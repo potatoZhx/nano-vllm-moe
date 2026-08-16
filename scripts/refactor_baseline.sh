@@ -44,6 +44,7 @@ COMMON=(
     --repeat-index-offset 0
     --fail-fast true
     --fail-on-output-validation-error true
+    --skip-existing false
     --seed "$SEED"
     --dist-port-base "$DIST_PORT_BASE"
     --mmlu-pro-path "$MMLU_JSONL"
