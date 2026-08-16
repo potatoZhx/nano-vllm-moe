@@ -25,7 +25,7 @@ Example:
         --allocation-modes profile_weighted \
         --slot-buckets 4 \
         --slot-max-bucket-ratio 2.0 \
-        --slot-profile-csv pre_exps/exp_and_figs/unique/unique_count_plot_summary_n1024.csv \
+        --slot-profile-csv artifacts/slot_profiles/unique_count_plot_summary_n1024.csv \
         --kt-num-threads 16 \
         --verify-cuda-graph-bucket-steps 3,5,7,10,13
 """
@@ -51,7 +51,7 @@ PROMPT_TEXT = (
 )
 
 DEFAULT_PROFILE = "results/reroute_impl_20260531/offline_profile_20260531_203257.safetensors"
-DEFAULT_PREDICTOR_PATH = "random_cache_srdp_scripts-1/res/run_20260614_133025"
+DEFAULT_PREDICTOR_PATH = "artifacts/acceptance_predictor/run_20260614_133025"
 MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
 NUM_MOE_LAYERS = 48
 

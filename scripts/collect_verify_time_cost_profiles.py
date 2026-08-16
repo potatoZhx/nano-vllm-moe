@@ -16,7 +16,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL = "/data1/models/Qwen3-30B-A3B"
 DEFAULT_PROFILE = "results/reroute_impl_20260531/offline_profile_20260531_203257.safetensors"
-DEFAULT_PREDICTOR = "random_cache_srdp_scripts-1/res/run_20260614_133025"
+DEFAULT_PREDICTOR = "artifacts/acceptance_predictor/run_20260614_133025"
 CLEARED_MEASUREMENT_ENV = (
     "NANOVLLM_VERIFY_COST_MODEL_PROFILE",
     "NANOVLLM_VERIFY_STREAM_EVENT_TIMING",

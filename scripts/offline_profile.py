@@ -17,7 +17,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from nanovllm.scheduling.draft_reroute_profile import save_draft_reroute_profile
-from pre_exps.expert_reroute.draft_decode_eval_v2 import (
+from scripts.offline_profile_lib import (
     calibrate,
     detect_moe_config,
     load_model_and_tokenizer,

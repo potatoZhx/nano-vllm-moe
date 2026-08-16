@@ -132,7 +132,7 @@ class Config:
     verify_prefetch_max_per_boundary: int = 4
     perf_profile_level: str = "basic"
     # On-GPU theoretical-acceptance predictor for the draft path. When enabled, a
-    # lightweight MLP (trained by random_cache_srdp_scripts-1) predicts per-step
+    # lightweight MLP (trained by the archived random_cache predictor toolchain) predicts per-step
     # acceptance alpha inside the draft segment-graph tail. Off by default.
     acceptance_predictor_enabled: bool = False
     acceptance_predictor_path: str = ""

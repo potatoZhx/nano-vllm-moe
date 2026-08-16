@@ -1,7 +1,7 @@
 """On-GPU theoretical-acceptance predictor for the speculative draft path.
 
 This module mirrors the lightweight branch-encoder MLP trained by
-``random_cache_srdp_scripts-1/train_acceptance_predictor.py`` and reproduces the
+``archive/random_cache_srdp/train_acceptance_predictor.py (archived)`` and reproduces the
 exact feature math of ``build_random_cache_dataset.py`` with pure PyTorch tensor
 ops so the whole thing can run on-GPU inside a CUDA graph during draft decode.
 
@@ -46,7 +46,7 @@ class AcceptancePredictor(nn.Module):
     """Small branch-encoder MLP for alpha = sum(min(p, q)) prediction.
 
     Architecture copied verbatim from
-    ``random_cache_srdp_scripts-1/train_acceptance_predictor.py`` so that
+    ``archive/random_cache_srdp/train_acceptance_predictor.py (archived)`` so that
     ``load_state_dict`` matches the saved checkpoint key-for-key.
     """
 

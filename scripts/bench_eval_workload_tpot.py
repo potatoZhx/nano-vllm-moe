@@ -62,7 +62,7 @@ Fixed-K=6 ablation:
         --allocation-modes profile_weighted \
         --slot-buckets 4 \
         --slot-max-bucket-ratio 2.0 \
-        --slot-profile-csv pre_exps/exp_and_figs/unique/unique_count_plot_summary_n1024.csv \
+        --slot-profile-csv artifacts/slot_profiles/unique_count_plot_summary_n1024.csv \
         --kt-num-threads 16 \
         --verify-cuda-graph-bucket-steps 3,5,7,10,13 \
         --verify-prefetch-max-per-boundary 10 \
@@ -81,7 +81,7 @@ Fixed-K=6 ablation:
     --allocation-modes profile_weighted \
     --slot-buckets 4 \
     --slot-max-bucket-ratio 2.0 \
-    --slot-profile-csv pre_exps/exp_and_figs/unique/unique_count_plot_summary_n1024.csv \
+    --slot-profile-csv artifacts/slot_profiles/unique_count_plot_summary_n1024.csv \
     --kt-num-threads 16
 
 Legacy K=12 per-layer-slots prompt benchmark:
@@ -100,7 +100,7 @@ Legacy K=12 per-layer-slots prompt benchmark:
         --allocation-modes profile_weighted \
         --slot-buckets 4 \
         --slot-max-bucket-ratio 2.0 \
-        --slot-profile-csv pre_exps/exp_and_figs/unique/unique_count_plot_summary_n1024.csv \
+        --slot-profile-csv artifacts/slot_profiles/unique_count_plot_summary_n1024.csv \
         --kt-num-threads 16 \
         --verify-cuda-graph-bucket-steps 3,5,7,10,13 \
         --verify-prefetch-max-per-boundary 10 \

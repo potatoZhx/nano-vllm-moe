@@ -29,7 +29,7 @@ from typing import Any
 
 
 DEFAULT_SLOT_PROFILE_CSV = (
-    "pre_exps/exp_and_figs/unique/unique_count_plot_summary_n1024.csv"
+    "artifacts/slot_profiles/unique_count_plot_summary_n1024.csv"
 )
 DEFAULT_VERIFY_BUCKETS = "3,5,7,10,13"
 

@@ -16,7 +16,7 @@ MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
 
 DEFAULT_PROFILE = "results/reroute_impl_20260531/offline_profile_20260531_203257.safetensors"
 
-DEFAULT_PREDICTOR_PATH = "random_cache_srdp_scripts-1/res/run_20260614_133025"
+DEFAULT_PREDICTOR_PATH = "artifacts/acceptance_predictor/run_20260614_133025"
 
 DEFAULT_WARMUP_PROMPT = "Warmup request for verify layer profile."
 
@@ -627,7 +627,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--slot-max-bucket-ratio", type=float, default=2.0)
     parser.add_argument(
         "--slot-profile-csv",
-        default="pre_exps/exp_and_figs/unique/unique_count_plot_summary_n1024.csv",
+        default="artifacts/slot_profiles/unique_count_plot_summary_n1024.csv",
     )
     parser.add_argument("--slots-per-layer", type=int, default=0)
     parser.add_argument(

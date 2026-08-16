@@ -391,7 +391,7 @@ def common_benchmark_args(
         "--slot-max-bucket-ratio",
         "2.0",
         "--slot-profile-csv",
-        "pre_exps/exp_and_figs/unique/unique_count_plot_summary_n1024.csv",
+        "artifacts/slot_profiles/unique_count_plot_summary_n1024.csv",
         "--kt-num-threads",
         "16",
         "--kt-direct-backend",

@@ -20,7 +20,7 @@ Example:
     rm -rf results/acc_predictor_bench
     CUDA_VISIBLE_DEVICES=2 python scripts/bench_acceptance_predictor.py \
         --output-dir results/acc_predictor_bench15 \
-        --acceptance-predictor-path random_cache_srdp_scripts-1/res/run_20260614_133025 \
+        --acceptance-predictor-path artifacts/acceptance_predictor/run_20260614_133025 \
         --gpu-memory-utilization 0.99 \
         --cache-ratios 0.3125 \
         --output-lens 512 \
@@ -52,7 +52,7 @@ PROMPT_TEXT = (
 
 DEFAULT_PROFILE = "results/reroute_impl_20260531/offline_profile_20260531_203257.safetensors"
 MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
-DEFAULT_PREDICTOR_PATH = "random_cache_srdp_scripts-1/res/run_20260614_133025"
+DEFAULT_PREDICTOR_PATH = "artifacts/acceptance_predictor/run_20260614_133025"
 
 
 def str2bool(value: str | bool) -> bool:

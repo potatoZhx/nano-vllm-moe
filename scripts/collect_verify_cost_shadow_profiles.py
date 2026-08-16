@@ -19,7 +19,7 @@ DEFAULT_PROFILE = (
     "results/reroute_impl_20260531/"
     "offline_profile_20260531_203257.safetensors"
 )
-DEFAULT_PREDICTOR = "random_cache_srdp_scripts-1/res/run_20260614_133025"
+DEFAULT_PREDICTOR = "artifacts/acceptance_predictor/run_20260614_133025"
 CLEARED_MEASUREMENT_ENV = (
     "NANOVLLM_VERIFY_COST_MODEL_PROFILE",
     "NANOVLLM_VERIFY_OP_EVENT_TIMING",
