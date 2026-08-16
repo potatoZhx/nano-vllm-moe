@@ -191,6 +191,20 @@ class Qwen3MoeExperts(nn.ModuleList):
             final_hidden_states.index_add_(0, top_x, current_hidden_states.to(hidden_states.dtype))
         return final_hidden_states
 
+def moe_router_topk(router_logits, num_selected: int, norm_topk_prob: bool, dtype):
+    """Router gate -> fp32 softmax -> topk -> optional renormalization.
+
+    Shared by every MoE block variant; previously duplicated at four call
+    sites. For the 2D [tokens, experts] logits used here, dim=-1 and the
+    historical dim=1 are equivalent.
+    """
+    routing_weights = nn.functional.softmax(router_logits, dim=-1, dtype=torch.float32)
+    routing_weights, selected_experts = torch.topk(routing_weights, num_selected, dim=-1)
+    if norm_topk_prob:
+        routing_weights = routing_weights / routing_weights.sum(dim=-1, keepdim=True)
+    return selected_experts, routing_weights.to(dtype)
+
+
 class Qwen3MoeSparseMoeBlock(nn.Module):
     def __init__(
         self,
@@ -212,11 +226,9 @@ class Qwen3MoeSparseMoeBlock(nn.Module):
         hidden_states: torch.Tensor,
         router_logits: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        routing_weights = nn.functional.softmax(router_logits, dim=-1, dtype=torch.float)
-        routing_weights, selected_experts = torch.topk(routing_weights, self.num_experts_per_tok, dim=-1)
-        if self.norm_topk_prob:
-            routing_weights /= routing_weights.sum(dim=-1, keepdim=True)
-        routing_weights = routing_weights.to(hidden_states.dtype)
+        selected_experts, routing_weights = moe_router_topk(
+            router_logits, self.num_experts_per_tok, self.norm_topk_prob, hidden_states.dtype
+        )
         return selected_experts, routing_weights
 
     def forward(
@@ -266,11 +278,9 @@ class Qwen3MoeFusedSparseMoeBlock(nn.Module):
     def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
         if self.heterogeneous_enabled:
             router_logits = self.gate(hidden_states)
-            routing_weights = nn.functional.softmax(router_logits, dim=1, dtype=torch.float32)
-            routing_weights, selected_experts = torch.topk(routing_weights, self.num_selected, dim=-1)
-            if self.norm_topk_prob:
-                routing_weights /= routing_weights.sum(dim=-1, keepdim=True)
-            routing_weights = routing_weights.to(hidden_states.dtype)
+            selected_experts, routing_weights = moe_router_topk(
+                router_logits, self.num_selected, self.norm_topk_prob, hidden_states.dtype
+            )
             return heterogeneous_moe_forward(
                 hidden_states=hidden_states,
                 selected_experts=selected_experts,
@@ -282,12 +292,9 @@ class Qwen3MoeFusedSparseMoeBlock(nn.Module):
 
         M, hidden_dim = hidden_states.shape
         router_logits = self.gate(hidden_states)
-        routing_weights = nn.functional.softmax(router_logits, dim=1, dtype=torch.float32)
-        routing_weights, selected_experts = torch.topk(routing_weights, self.num_selected, dim=-1)
-
-        if self.norm_topk_prob:
-            routing_weights /= routing_weights.sum(dim=-1, keepdim=True)
-        routing_weights = routing_weights.to(hidden_states.dtype)
+        selected_experts, routing_weights = moe_router_topk(
+            router_logits, self.num_selected, self.norm_topk_prob, hidden_states.dtype
+        )
 
         expanded_hidden = hidden_states.repeat_interleave(self.num_selected, dim=0)
         selected_experts = selected_experts.reshape(-1)
@@ -783,13 +790,9 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         with verify_op_event("moe.router_gate", layer_idx):
             router_logits = self.gate(hidden_states)
         with verify_op_event("moe.softmax_topk", layer_idx):
-            router_probs = nn.functional.softmax(router_logits, dim=1, dtype=torch.float32)
-            routing_weights, selected_experts = torch.topk(
-                router_probs, self.num_selected, dim=-1,
+            selected_experts, routing_weights = moe_router_topk(
+                router_logits, self.num_selected, self.norm_topk_prob, hidden_states.dtype
             )
-            if self.norm_topk_prob:
-                routing_weights = routing_weights / routing_weights.sum(dim=-1, keepdim=True)
-            routing_weights = routing_weights.to(hidden_states.dtype)
 
         with verify_op_event("moe.plan", layer_idx):
             plan = build_verify_graph_safe_plan_gpu(
