@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 from typing import Any
 
-from nanovllm.benchmarks.eval_tpot.runtime import parse_csv as _parse_csv
+from benchmarks.eval_tpot.runtime import parse_csv as _parse_csv
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 MODEL_PATH = "/data1/models/Qwen3-30B-A3B"

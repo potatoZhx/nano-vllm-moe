@@ -90,7 +90,7 @@ def _verify_submitted_bytes(engine_profile: dict[str, Any]) -> float:
 
 
 def build_bench_command(args: argparse.Namespace, extra_args: list[str]) -> list[str]:
-    repo_root = Path(__file__).resolve().parents[1]
+    repo_root = Path(__file__).resolve().parents[2]
     bench_script = repo_root / "scripts" / "bench_per_layer_slots.py"
     cmd = [
         sys.executable,
@@ -364,7 +364,7 @@ def write_markdown(path: Path, result: dict[str, Any]) -> None:
 
 
 def run(args: argparse.Namespace, extra_args: list[str]) -> dict[str, Any]:
-    repo_root = Path(__file__).resolve().parents[1]
+    repo_root = Path(__file__).resolve().parents[2]
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     command = build_bench_command(args, extra_args)

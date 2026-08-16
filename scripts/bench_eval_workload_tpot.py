@@ -113,8 +113,13 @@ Legacy K=12 per-layer-slots prompt benchmark:
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
-from nanovllm.benchmarks.eval_tpot.runtime import (
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from benchmarks.eval_tpot.runtime import (
     create_llm,
     parse_csv as _parse_csv,
     reset_runtime_seed,
@@ -123,7 +128,7 @@ from nanovllm.benchmarks.eval_tpot.runtime import (
     validate_kv_cache_capacity,
     warmup_llm,
 )
-from nanovllm.benchmarks.eval_tpot.config import (
+from benchmarks.eval_tpot.config import (
     DATASET_CHOICES,
     DEFAULT_PREDICTOR_PATH,
     DEFAULT_PROFILE,
@@ -144,8 +149,8 @@ from nanovllm.benchmarks.eval_tpot.config import (
     str2bool,
     validate_runtime_config,
 )
-from nanovllm.benchmarks.eval_tpot.cases import build_cases, case_name
-from nanovllm.benchmarks.eval_tpot.data import (
+from benchmarks.eval_tpot.cases import build_cases, case_name
+from benchmarks.eval_tpot.data import (
     PromptSample,
     _effective_request_mode,
     _effective_sample_offset,
@@ -154,7 +159,7 @@ from nanovllm.benchmarks.eval_tpot.data import (
     prepare_prompt_tokens,
     select_samples,
 )
-from nanovllm.benchmarks.eval_tpot.metrics import (
+from benchmarks.eval_tpot.metrics import (
     TPOT_DEFINITION,
     collect_profile_metrics,
     finalize_prompt_result,
@@ -164,13 +169,13 @@ from nanovllm.benchmarks.eval_tpot.metrics import (
     run_prompt_generate,
     steady_draft_call_stats,
 )
-from nanovllm.benchmarks.eval_tpot.reporting import (
+from benchmarks.eval_tpot.reporting import (
     flatten_rows,
     write_csv,
     write_markdown_report,
     write_summary_csv,
 )
-from nanovllm.benchmarks.eval_tpot.runner import run, run_case
+from benchmarks.eval_tpot.runner import run, run_case
 
 def main() -> None:
     run(parse_benchmark_args(sys.argv[1:]))

@@ -1,30 +1,34 @@
 #!/usr/bin/env python3
-"""Benchmark draft/verify segment-graph latency without prefetch transfers.
+"""Benchmark per-layer expert cache slot allocation (uniform vs profile_weighted).
 
-Measures raw forward latency when both draft and verify use segment-graph
-CUDA graphs but no expert prefetch is submitted, so there is zero transfer
-overlap or blocking.  Useful as a latency baseline for the prefetch-enabled
-runs produced by ``bench_dual_queue_prefetch.py``.
+Compares uniform allocation (same slots for every MoE layer) against
+profile-weighted allocation (slots proportional to per-layer expert demand,
+bucketed to a small number of discrete sizes) at the same total GPU memory
+budget.
 
-Optionally caps per-layer CPU expert routes during verify via
-``--verify-max-cpu-routes-per-layer``, which monkey-patches the plan builder
-to discard excess CPU routes.  This creates a controlled baseline for
-measuring how verify latency scales with bounded CPU work per MoE layer.
+Uses ``benchmarks/scripts/spec_verify_expert_count_stats.py --single-case``
+as the single-case runner, same as ``bench_acceptance_predictor.py`` and
+``bench_dual_queue_prefetch.py``.
 
 Example:
 
     conda activate nano_moe
     cd /home/linke/nano-vllm-moe
-    python scripts/bench_segment_graph_no_prefetch.py \
-        --output-dir results/segment_graph_no_prefetch \
+    rm -rf results/per_layer_slots_bench_76
+    CUDA_VISIBLE_DEVICES=2 python scripts/bench_per_layer_slots.py \
+        --output-dir results/per_layer_slots_bench \
         --gpu-memory-utilization 0.99 \
-        --cache-ratios 0.25,0.3125 \
-        --output-lens 128,512 \
-        --max-draft-tokens-values 4,8 \
+        --cache-ratios 0.3125 \
+        --output-lens 512 \
+        --max-draft-tokens-values 12 \
         --segment-sizes 12 \
-        --verify-max-cpu-routes-per-layer 4,8,16
+        --allocation-modes profile_weighted \
+        --slot-buckets 4 \
+        --slot-max-bucket-ratio 2.0 \
+        --slot-profile-csv artifacts/slot_profiles/unique_count_plot_summary_n1024.csv \
+        --kt-num-threads 16 \
+        --verify-cuda-graph-bucket-steps 3,5,7,10,13
 """
-
 from __future__ import annotations
 
 import argparse
@@ -46,6 +50,8 @@ PROMPT_TEXT = (
     "and why late best-effort transfers should be discarded instead of blocking compute."
 )
 
+DEFAULT_PROFILE = "results/reroute_impl_20260531/offline_profile_20260531_203257.safetensors"
+DEFAULT_PREDICTOR_PATH = "artifacts/acceptance_predictor/run_20260614_133025"
 MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
 NUM_MOE_LAYERS = 48
 
@@ -65,24 +71,39 @@ def _parse_csv(values: str, cast) -> list:
     return [cast(item.strip()) for item in values.split(",") if item.strip()]
 
 
+def _parse_allocation_modes(values: str) -> list[str]:
+    modes = []
+    for item in values.split(","):
+        item = item.strip().lower()
+        if not item:
+            continue
+        if item in {"uniform", "profile_weighted"}:
+            modes.append(item)
+        else:
+            raise argparse.ArgumentTypeError(f"invalid allocation mode: {item}")
+    if not modes:
+        raise argparse.ArgumentTypeError(
+            "--allocation-modes must list at least one of uniform/profile_weighted"
+        )
+    return modes
+
+
 def build_cases(args: argparse.Namespace) -> list[dict[str, Any]]:
-    cpu_caps = _parse_csv(args.verify_max_cpu_routes_per_layer, int)
-    if not cpu_caps:
-        cpu_caps = [0]  # 0 means "no cap"
+    allocation_modes = _parse_allocation_modes(args.allocation_modes)
     cases: list[dict[str, Any]] = []
     for output_len in _parse_csv(args.output_lens, int):
         for cache_ratio in _parse_csv(args.cache_ratios, float):
             for max_draft_tokens in _parse_csv(args.max_draft_tokens_values, int):
                 for segment_size in _parse_csv(args.segment_sizes, int):
-                    for cpu_cap in cpu_caps:
-                        for repeat in range(int(args.repeats)):
+                    for repeat in range(int(args.repeats)):
+                        for mode in allocation_modes:
                             cases.append(
                                 {
+                                    "allocation_mode": mode,
                                     "output_len": int(output_len),
                                     "cache_ratio": float(cache_ratio),
                                     "max_draft_tokens": int(max_draft_tokens),
                                     "segment_size": int(segment_size),
-                                    "verify_max_cpu_routes_per_layer": int(cpu_cap),
                                     "repeat": int(repeat),
                                 }
                             )
@@ -91,12 +112,10 @@ def build_cases(args: argparse.Namespace) -> list[dict[str, Any]]:
 
 def _case_name(case: dict[str, Any]) -> str:
     ratio_pct = int(round(float(case["cache_ratio"]) * 10000))
-    cpu_cap = int(case.get("verify_max_cpu_routes_per_layer", 0) or 0)
     return (
-        f"noseg_seg{int(case['segment_size'])}_"
+        f"{case['allocation_mode']}_seg{int(case['segment_size'])}_"
         f"ratio{ratio_pct:04d}_l{int(case['output_len'])}_"
-        f"k{int(case['max_draft_tokens'])}_"
-        f"cpucap{int(cpu_cap)}_r{int(case['repeat'])}"
+        f"k{int(case['max_draft_tokens'])}_r{int(case['repeat'])}"
     )
 
 
@@ -109,9 +128,35 @@ def _row_from_raw(
     acceptance = summary.get("acceptance", {})
     cache = summary.get("cache", {})
     cuda_graph = summary.get("cuda_graph", {})
+    prefetch = summary.get("prefetch", {})
     engine_profile = raw.get("engine_profile", {})
-    verify_calls = int(cuda_graph.get("verify_call_count", 0) or 0)
 
+    segment_size = int(case.get("segment_size", 12) or 12)
+    draft_seg_replays = int(
+        engine_profile.get("model_draft_segment_graph_replay_count", 0) or 0
+    )
+    verify_calls = int(cuda_graph.get("verify_call_count", 0) or 0)
+    num_segments = max(1, 48 // segment_size) if segment_size > 0 else 1
+    draft_forward_count = (
+        max(1, draft_seg_replays // num_segments) if draft_seg_replays else 1
+    )
+
+    pred_draft_seg_submit = int(
+        prefetch.get("draft_segment_indexed_submit_count", 0) or 0
+    )
+    pred_draft_live_submit = int(
+        engine_profile.get("model_draft_live_prefetch_submit_count", 0) or 0
+    )
+    pred_phase1_submit = int(
+        prefetch.get("predictive_phase1_submit_count", 0) or 0
+    )
+    pred_verify_seg_submit = int(
+        prefetch.get("verify_segment_prefetch_submit_count", 0) or 0
+    )
+    draft_phase_submit = (
+        pred_draft_seg_submit + pred_draft_live_submit + pred_phase1_submit
+    )
+    verify_phase_submit = pred_verify_seg_submit
     def ep_float(key: str) -> float:
         value = engine_profile.get(key)
         if value is None:
@@ -121,37 +166,6 @@ def _row_from_raw(
     def has_ep(key: str) -> bool:
         return key in engine_profile or f"model_{key}" in engine_profile
 
-    verify_tokens = ep_float("verify_tokens_in_total")
-    cpu_routes = ep_float("verify_cpu_routes_sum")
-    cpu_routes_source = "verify_profile" if has_ep("verify_cpu_routes_sum") else "aggregate_fallback"
-    cpu_compute_source = "verify_profile" if has_ep("verify_cpu_compute_ms") else "aggregate_fallback"
-    realized_cpu_experts_source = (
-        "verify_profile"
-        if has_ep("verify_realized_cpu_expert_count_sum")
-        else "aggregate_fallback"
-    )
-    cpu_compute_ms = ep_float("verify_cpu_compute_ms")
-    cpu_prepare_ms = ep_float("verify_cpu_prepare_ms")
-    cpu_merge_ms = ep_float("verify_cpu_to_gpu_merge_ms")
-    gpu_compute_ms = ep_float("verify_gpu_compute_ms")
-    parallel_wall_ms = ep_float("verify_parallel_wall_ms")
-    parallel_critical_path_ms = ep_float("verify_parallel_critical_path_est_ms")
-    parallel_overlap_ms = ep_float("verify_parallel_overlap_est_ms")
-    cpu_wait_ms = ep_float("verify_cpu_wait_ms")
-    gpu_wait_ms = ep_float("verify_gpu_wait_ms")
-    realized_cpu_experts = ep_float("verify_realized_cpu_expert_count_sum")
-    if cpu_routes <= 0.0:
-        cpu_routes = ep_float("cpu_routes_sum")
-    if cpu_compute_ms <= 0.0:
-        cpu_compute_ms = ep_float("cpu_compute_ms")
-    if cpu_prepare_ms <= 0.0:
-        cpu_prepare_ms = ep_float("cpu_prepare_ms")
-    if cpu_merge_ms <= 0.0:
-        cpu_merge_ms = ep_float("cpu_to_gpu_merge_ms")
-    if gpu_compute_ms <= 0.0:
-        gpu_compute_ms = ep_float("gpu_compute_ms")
-    if realized_cpu_experts <= 0.0:
-        realized_cpu_experts = ep_float("realized_cpu_expert_count_sum")
     def ep_float_prefer(preferred_key: str, fallback_key: str) -> float:
         if has_ep(preferred_key):
             return ep_float(preferred_key)
@@ -197,45 +211,61 @@ def _row_from_raw(
             int(item["layer"]),
         )
     )
-    segment_event_ms = ep_float("verify_segment_cuda_event_ms")
-    segment_event_count = ep_float("verify_segment_cuda_event_count")
 
     return {
         "name": _case_name(case),
+        "allocation_mode": str(case["allocation_mode"]),
         "output_len": int(case["output_len"]),
         "cache_ratio": float(case["cache_ratio"]),
         "max_draft_tokens": int(case["max_draft_tokens"]),
         "segment_size": int(case["segment_size"]),
-        "verify_max_cpu_routes_per_layer": int(case.get("verify_max_cpu_routes_per_layer", 0) or 0),
         "repeat": int(case["repeat"]),
         "wall_elapsed_sec": float(wall_elapsed_sec),
-        "generated_output_tokens": int(raw.get("generated_output_tokens", 0) or 0),
-        "throughput_output_tok_s": float(summary.get("throughput_output_tok_s", 0.0) or 0.0),
-        "decode_phase_output_tok_s": float(summary.get("decode_phase_output_tok_s", 0.0) or 0.0),
-        "draft_forward_ms_avg": float(summary.get("draft_forward_ms_avg", 0.0) or 0.0),
-        "verify_forward_ms_avg": float(summary.get("verify_forward_ms_avg", 0.0) or 0.0),
-        "acceptance_rate": float(acceptance.get("acceptance_rate", 0.0) or 0.0),
+        "generated_output_tokens": int(
+            raw.get("generated_output_tokens", 0) or 0
+        ),
+        "throughput_output_tok_s": float(
+            summary.get("throughput_output_tok_s", 0.0) or 0.0
+        ),
+        "decode_phase_output_tok_s": float(
+            summary.get("decode_phase_output_tok_s", 0.0) or 0.0
+        ),
+        "draft_forward_ms_avg": float(
+            summary.get("draft_forward_ms_avg", 0.0) or 0.0
+        ),
+        "verify_forward_ms_avg": float(
+            summary.get("verify_forward_ms_avg", 0.0) or 0.0
+        ),
+        "acceptance_rate": float(
+            acceptance.get("acceptance_rate", 0.0) or 0.0
+        ),
         "route_hit_rate": float(
-            cache.get("true_route_hit_rate", cache.get("route_hit_rate", 0.0)) or 0.0
+            cache.get(
+                "true_route_hit_rate", cache.get("route_hit_rate", 0.0)
+            )
+            or 0.0
         ),
-        "avg_miss_routes_per_layer": float(cache.get("avg_miss_per_layer", 0.0) or 0.0),
-        "avg_active_per_layer": float(cache.get("avg_active_per_layer", 0.0) or 0.0),
+        "avg_miss_routes_per_layer": float(
+            cache.get("avg_miss_per_layer", 0.0) or 0.0
+        ),
+        "avg_active_per_layer": float(
+            cache.get("avg_active_per_layer", 0.0) or 0.0
+        ),
+        "draft_forward_count": draft_forward_count,
         "verify_calls": verify_calls,
-        "verify_tokens_total": verify_tokens,
-        "verify_tokens_per_call": float(verify_tokens / verify_calls) if verify_calls else 0.0,
-        "verify_cpu_routes_total": cpu_routes,
-        "verify_cpu_routes_source": cpu_routes_source,
-        "verify_cpu_routes_per_call": float(cpu_routes / verify_calls) if verify_calls else 0.0,
-        "verify_cpu_routes_per_layer_call": (
-            float(cpu_routes / (verify_calls * NUM_MOE_LAYERS)) if verify_calls else 0.0
+        "verify_segment_graph_replays": int(
+            cuda_graph.get(
+                "verify_kt_hybrid_segment_graph_replay_count", 0
+            )
+            or 0
         ),
-        "verify_realized_cpu_expert_count_total": realized_cpu_experts,
-        "verify_realized_cpu_expert_count_source": realized_cpu_experts_source,
-        "verify_realized_cpu_expert_count_per_call": (
-            float(realized_cpu_experts / verify_calls) if verify_calls else 0.0
+        "draft_phase_submit": draft_phase_submit,
+        "verify_phase_submit": verify_phase_submit,
+        "draft_prefetch_per_forward": float(
+            draft_phase_submit / draft_forward_count
         ),
-        "verify_realized_cpu_expert_count_per_layer_call": (
-            float(realized_cpu_experts / (verify_calls * NUM_MOE_LAYERS)) if verify_calls else 0.0
+        "verify_prefetch_per_forward": (
+            float(verify_phase_submit / verify_calls) if verify_calls else 0.0
         ),
         "verify_layer_realized_cpu_expert_count_total": layer_cpu_expert_sums,
         "verify_layer_realized_cpu_expert_count_per_call": layer_cpu_experts_per_call,
@@ -247,47 +277,107 @@ def _row_from_raw(
         "verify_layer_active_routes_per_call": layer_active_routes_per_call,
         "verify_layer_moe_profile_count": layer_profile_counts,
         "verify_layer_cpu_expert_top": layer_top_cpu_experts[:12],
-        "verify_cpu_compute_ms_total": cpu_compute_ms,
-        "verify_cpu_compute_source": cpu_compute_source,
-        "verify_cpu_compute_ms_per_call": (
-            float(cpu_compute_ms / verify_calls) if verify_calls else 0.0
+        "prefetch_submit_count": int(
+            prefetch.get("submit_count", 0) or 0
         ),
-        "verify_cpu_compute_ms_per_route": (
-            float(cpu_compute_ms / cpu_routes) if cpu_routes > 0.0 else 0.0
+        "prefetch_completed_count": int(
+            prefetch.get("completed_count", 0) or 0
         ),
-        "verify_cpu_compute_ms_per_expert": (
-            float(cpu_compute_ms / realized_cpu_experts) if realized_cpu_experts > 0.0 else 0.0
+        "prefetch_late_count": int(
+            engine_profile.get("model_prefetch_late_count", 0) or 0
         ),
-        "verify_cpu_prepare_ms_total": cpu_prepare_ms,
-        "verify_cpu_prepare_ms_per_call": (
-            float(cpu_prepare_ms / verify_calls) if verify_calls else 0.0
+        "prefetch_publish_count": int(
+            engine_profile.get("model_publish_count", 0) or 0
         ),
-        "verify_cpu_to_gpu_merge_ms_total": cpu_merge_ms,
-        "verify_cpu_to_gpu_merge_ms_per_call": (
-            float(cpu_merge_ms / verify_calls) if verify_calls else 0.0
+        "prefetch_consumed_count": int(
+            prefetch.get("consumed_count", 0) or 0
         ),
-        "verify_gpu_compute_ms_total": gpu_compute_ms,
-        "verify_gpu_compute_ms_per_call": (
-            float(gpu_compute_ms / verify_calls) if verify_calls else 0.0
+        "predicted_alpha_avg": float(
+            acceptance.get("predicted_alpha_avg", 0.0) or 0.0
         ),
-        "verify_parallel_wall_ms_total": parallel_wall_ms,
-        "verify_parallel_wall_ms_per_call": (
-            float(parallel_wall_ms / verify_calls) if verify_calls else 0.0
+        "predicted_alpha_count": int(
+            acceptance.get("predicted_alpha_count", 0) or 0
         ),
-        "verify_parallel_critical_path_ms_total": parallel_critical_path_ms,
-        "verify_parallel_overlap_ms_total": parallel_overlap_ms,
-        "verify_cpu_wait_ms_total": cpu_wait_ms,
-        "verify_gpu_wait_ms_total": gpu_wait_ms,
-        "verify_segment_cuda_event_ms_total": segment_event_ms,
-        "verify_segment_cuda_event_count": int(round(segment_event_count)),
-        "verify_segment_cuda_event_ms_per_call": (
-            float(segment_event_ms / verify_calls) if verify_calls else 0.0
+        "predicted_alpha_min": float(
+            acceptance.get("predicted_alpha_min", 0.0) or 0.0
         ),
-        "verify_segment_cuda_event_ms_per_segment": (
-            float(segment_event_ms / segment_event_count) if segment_event_count > 0.0 else 0.0
+        "predicted_alpha_max": float(
+            acceptance.get("predicted_alpha_max", 0.0) or 0.0
         ),
         "outputs_digest": str(raw.get("outputs_digest", "")),
     }
+
+
+def _comparison_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    grouped: dict[
+        tuple[int, float, int, int, int], dict[str, dict[str, Any]]
+    ] = {}
+    for row in rows:
+        key = (
+            int(row["output_len"]),
+            round(float(row["cache_ratio"]), 6),
+            int(row["max_draft_tokens"]),
+            int(row["segment_size"]),
+            int(row["repeat"]),
+        )
+        grouped.setdefault(key, {})[str(row["allocation_mode"])] = row
+
+    comparisons: list[dict[str, Any]] = []
+    for pair in grouped.values():
+        uniform = pair.get("uniform")
+        weighted = pair.get("profile_weighted")
+        if uniform is None or weighted is None:
+            continue
+        u_tps = float(uniform["throughput_output_tok_s"])
+        w_tps = float(weighted["throughput_output_tok_s"])
+        comparisons.append(
+            {
+                "output_len": int(uniform["output_len"]),
+                "cache_ratio": float(uniform["cache_ratio"]),
+                "max_draft_tokens": int(uniform["max_draft_tokens"]),
+                "segment_size": int(uniform["segment_size"]),
+                "repeat": int(uniform["repeat"]),
+                "digest_match": uniform["outputs_digest"]
+                == weighted["outputs_digest"],
+                "throughput_uniform": u_tps,
+                "throughput_weighted": w_tps,
+                "throughput_delta": w_tps - u_tps,
+                "throughput_change_pct": (
+                    100.0 * (w_tps - u_tps) / u_tps if u_tps > 0.0 else 0.0
+                ),
+                "hit_rate_uniform": float(uniform["route_hit_rate"]),
+                "hit_rate_weighted": float(weighted["route_hit_rate"]),
+                "hit_rate_delta": float(weighted["route_hit_rate"])
+                - float(uniform["route_hit_rate"]),
+                "acceptance_uniform": float(uniform["acceptance_rate"]),
+                "acceptance_weighted": float(weighted["acceptance_rate"]),
+                "acceptance_delta": float(weighted["acceptance_rate"])
+                - float(uniform["acceptance_rate"]),
+                "draft_ms_uniform": float(uniform["draft_forward_ms_avg"]),
+                "draft_ms_weighted": float(weighted["draft_forward_ms_avg"]),
+                "draft_ms_delta": float(weighted["draft_forward_ms_avg"])
+                - float(uniform["draft_forward_ms_avg"]),
+                "verify_ms_uniform": float(uniform["verify_forward_ms_avg"]),
+                "verify_ms_weighted": float(
+                    weighted["verify_forward_ms_avg"]
+                ),
+                "verify_ms_delta": float(weighted["verify_forward_ms_avg"])
+                - float(uniform["verify_forward_ms_avg"]),
+                "miss_per_layer_uniform": float(
+                    uniform["avg_miss_routes_per_layer"]
+                ),
+                "miss_per_layer_weighted": float(
+                    weighted["avg_miss_routes_per_layer"]
+                ),
+                "predicted_alpha_uniform": float(
+                    uniform["predicted_alpha_avg"]
+                ),
+                "predicted_alpha_weighted": float(
+                    weighted["predicted_alpha_avg"]
+                ),
+            }
+        )
+    return comparisons
 
 
 def _command(
@@ -299,9 +389,13 @@ def _command(
     case_index: int,
 ) -> list[str]:
     single_case_script = (
-        repo_root / "benchmarks" / "scripts" / "spec_verify_expert_count_stats.py"
+        repo_root
+        / "benchmarks"
+        / "scripts"
+        / "spec_verify_expert_count_stats.py"
     )
     segment_size = int(case["segment_size"])
+    allocation_mode = str(case["allocation_mode"])
     return [
         sys.executable,
         str(single_case_script),
@@ -318,6 +412,14 @@ def _command(
         str(case["cache_ratio"]),
         "--slots-per-layer",
         "0",
+        "--slot-allocation",
+        allocation_mode,
+        "--slot-buckets",
+        str(args.slot_buckets),
+        "--slot-max-bucket-ratio",
+        str(args.slot_max_bucket_ratio),
+        "--slot-profile-csv",
+        args.slot_profile_csv,
         "--num-seqs",
         "1",
         "--input-len",
@@ -338,10 +440,50 @@ def _command(
         args.acceptance_strategy,
         "--acceptance-threshold",
         str(args.acceptance_threshold),
-        # -- disable prefetch entirely --
+        "--acceptance-predictor-enabled",
+        "true",
+        "--acceptance-predictor-path",
+        args.acceptance_predictor_path,
+        "--acceptance-predictor-step-horizon",
+        str(args.acceptance_predictor_step_horizon),
+        "--draft-alpha-stop-threshold",
+        str(args.draft_alpha_stop_threshold),
+        "--draft-stop-policy",
+        args.draft_stop_policy,
+        "--draft-tpot-td-ms",
+        str(args.draft_tpot_td_ms),
+        "--draft-tpot-tv-ms",
+        str(args.draft_tpot_tv_ms),
         "--prefetch-enabled",
-        "false",
-        # -- both draft and verify use segment graphs --
+        "true",
+        "--prefetch-runtime-mode",
+        "draft_segment_indexed",
+        "--prefetch-runtime-kind",
+        "predictive",
+        "--dual-queue-segment-size",
+        str(segment_size),
+        "--prefetch-strategy",
+        "history_window",
+        "--prefetch-staging-slots-per-layer",
+        str(args.prefetch_staging_slots_per_layer),
+        "--prefetch-max-inflight",
+        str(args.prefetch_max_inflight),
+        "--prefetch-transfer-stream-count",
+        str(args.prefetch_transfer_stream_count),
+        "--prefetch-metadata-host-buffer-pool-size",
+        str(args.prefetch_metadata_host_buffer_pool_size),
+        "--prefetch-step-budget",
+        str(args.prefetch_step_budget),
+        "--prefetch-verify-layer-max-budget",
+        str(args.prefetch_verify_layer_max_budget),
+        "--prefetch-verify-wait-ms",
+        "0",
+        "--prefetch-verify-attention-ratio",
+        str(args.prefetch_verify_attention_ratio),
+        "--cache-eviction-budget-per-step",
+        str(args.cache_eviction_budget_per_step),
+        "--prefetch-global-queue-capacity",
+        str(args.prefetch_global_queue_capacity),
         "--draft-cuda-graph-enabled",
         "true",
         "--draft-cuda-graph-cpu-backend",
@@ -349,13 +491,13 @@ def _command(
         "--draft-prefetch-segment-size",
         str(segment_size),
         "--draft-prefetch-segment-host-buffer-pool-size",
-        "0",
+        str(args.draft_segment_host_buffer_pool_size),
         "--draft-prefetch-visible-budget-ms",
-        "0",
+        str(args.draft_prefetch_visible_budget_ms),
         "--draft-prefetch-min-per-boundary",
         "0",
         "--draft-prefetch-max-per-boundary",
-        "0",
+        str(args.draft_prefetch_max_per_boundary),
         "--verify-cuda-graph",
         "true",
         "--verify-cuda-graph-bucket-steps",
@@ -363,11 +505,11 @@ def _command(
         "--verify-prefetch-segment-size",
         str(segment_size),
         "--verify-prefetch-visible-budget-ms",
-        "0",
+        str(args.verify_prefetch_visible_budget_ms),
         "--verify-prefetch-min-per-boundary",
         "0",
         "--verify-prefetch-max-per-boundary",
-        "0",
+        str(args.verify_prefetch_max_per_boundary),
         "--spec-verify-miss-policy",
         "cpu",
         "--cache-strategy",
@@ -416,8 +558,6 @@ def _command(
         str(args.seed),
         "--sync-layer-timing",
         str(args.sync_layer_timing).lower(),
-        "--verify-max-cpu-routes-per-layer",
-        str(case["verify_max_cpu_routes_per_layer"]),
     ]
 
 
@@ -435,11 +575,17 @@ def run_case(
 
     if args.skip_existing and case_json.exists():
         raw = json.loads(case_json.read_text(encoding="utf-8"))
-        return _row_from_raw(case, raw, float(raw.get("elapsed_sec", 0.0) or 0.0))
+        return _row_from_raw(
+            case, raw, float(raw.get("elapsed_sec", 0.0) or 0.0)
+        )
 
-    cmd = _command(args, repo_root, prompt_file, case, case_json, case_index)
+    cmd = _command(
+        args, repo_root, prompt_file, case, case_json, case_index
+    )
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(repo_root) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = (
+        str(repo_root) + os.pathsep + env.get("PYTHONPATH", "")
+    )
     print(f"[{case_index + 1}] running {name}", flush=True)
     started = time.time()
     with case_log.open("w", encoding="utf-8") as log_file:
@@ -464,22 +610,14 @@ def run_case(
 
     raw = json.loads(case_json.read_text(encoding="utf-8"))
     row = _row_from_raw(case, raw, wall_elapsed)
-    cpu_cap = int(row.get("verify_max_cpu_routes_per_layer", 0) or 0)
-    cap_str = f" cpu_cap={cpu_cap}" if cpu_cap > 0 else ""
     print(
         f"  tok/s={row['throughput_output_tok_s']:.3f} "
         f"decode_tok/s={row['decode_phase_output_tok_s']:.3f} "
         f"draft_ms={row['draft_forward_ms_avg']:.3f} "
         f"verify_ms={row['verify_forward_ms_avg']:.3f} "
         f"hit={row['route_hit_rate']:.4f} accept={row['acceptance_rate']:.4f} "
-        f"cpu_routes/call={row['verify_cpu_routes_per_call']:.1f} "
-        f"cpu_exp/call={row['verify_realized_cpu_expert_count_per_call']:.1f} "
-        f"cpu_compute/call={row['verify_cpu_compute_ms_per_call']:.3f}ms "
-        f"cpu_src={row['verify_cpu_compute_source']} "
-        f"cpu_compute/route={row['verify_cpu_compute_ms_per_route']:.5f}ms "
-        f"seg_event/call={row['verify_segment_cuda_event_ms_per_call']:.3f}ms "
         f"miss/L={row['avg_miss_routes_per_layer']:.2f} "
-        f"active/L={row['avg_active_per_layer']:.2f}{cap_str}",
+        f"active/L={row['avg_active_per_layer']:.2f}",
         flush=True,
     )
     top_layers = ", ".join(
@@ -489,44 +627,60 @@ def run_case(
         if float(item["cpu_experts_per_call"]) > 0.0
     )
     print(f"  verify per-layer cpu_exp top: {top_layers or 'none'}", flush=True)
+    print(
+        f"  prefetch: submit={row['prefetch_submit_count']} "
+        f"publish={row['prefetch_publish_count']} "
+        f"late={row['prefetch_late_count']} "
+        f"consumed={row['prefetch_consumed_count']} "
+        f"draft_phase={row['draft_phase_submit']} "
+        f"verify_phase={row['verify_phase_submit']} "
+        f"draft/fwd={row['draft_prefetch_per_forward']:.1f} "
+        f"verify/fwd={row['verify_prefetch_per_forward']:.1f}",
+        flush=True,
+    )
+    print(
+        f"  predictor: predict_alpha_avg={row['predicted_alpha_avg']:.4f} "
+        f"count={row['predicted_alpha_count']} "
+        f"min={row['predicted_alpha_min']:.4f} max={row['predicted_alpha_max']:.4f} ",
+        flush=True,
+    )
     return row
 
 
 def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
     metadata = summary["metadata"]
     rows = summary["rows"]
+    comparisons = summary["comparisons"]
     lines = [
-        "# Segment-Graph Latency Baseline (No Prefetch)",
+        "# Per-Layer Slot Allocation Benchmark",
         "",
         f"- timestamp: `{metadata['timestamp']}`",
         f"- model: `{metadata['model_path']}`",
+        f"- profile artifact: `{metadata['profile_artifact']}`",
+        f"- slot profile CSV: `{metadata.get('slot_profile_csv', '')}`",
+        f"- allocation modes: `{', '.join(metadata['allocation_modes'])}`",
+        f"- slot buckets: `{metadata['slot_buckets']}`",
+        f"- max bucket ratio: `{metadata['slot_max_bucket_ratio']}`",
         f"- segment sizes: `{', '.join(str(x) for x in metadata['segment_sizes'])}`",
         f"- output directory: `{metadata['output_dir']}`",
         "",
         "## Cases",
         "",
-        "| seg | out | ratio | K | cpu_cap | rep | tok/s | decode tok/s | draft ms | verify ms | hit | accept | routes/call | exp/call | cpu ms/call | cpu ms/route | gpu ms/call | seg event/call | miss/L | active/L |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| alloc | seg | out | ratio | K | rep | tok/s | draft ms | verify ms | hit | accept | pred_alpha | miss/L | submit | publish | late |",
+        "|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
-        cpu_cap = int(row.get("verify_max_cpu_routes_per_layer", 0) or 0)
         lines.append(
             "| "
-            f"{row['segment_size']} | {row['output_len']} | "
-            f"{row['cache_ratio']:.4f} | {row['max_draft_tokens']} | "
-            f"{cpu_cap} | {row['repeat']} | "
-            f"{row['throughput_output_tok_s']:.3f} | "
-            f"{row['decode_phase_output_tok_s']:.3f} | "
+            f"{row['allocation_mode']} | {row['segment_size']} | "
+            f"{row['output_len']} | {row['cache_ratio']:.4f} | {row['max_draft_tokens']} | "
+            f"{row['repeat']} | {row['throughput_output_tok_s']:.3f} | "
             f"{row['draft_forward_ms_avg']:.3f} | {row['verify_forward_ms_avg']:.3f} | "
             f"{row['route_hit_rate']:.4f} | {row['acceptance_rate']:.4f} | "
-            f"{row['verify_cpu_routes_per_call']:.1f} | "
-            f"{row['verify_realized_cpu_expert_count_per_call']:.1f} | "
-            f"{row['verify_cpu_compute_ms_per_call']:.3f} | "
-            f"{row['verify_cpu_compute_ms_per_route']:.5f} | "
-            f"{row['verify_gpu_compute_ms_per_call']:.3f} | "
-            f"{row['verify_segment_cuda_event_ms_per_call']:.3f} | "
+            f"{row['predicted_alpha_avg']:.4f} | "
             f"{row['avg_miss_routes_per_layer']:.2f} | "
-            f"{row['avg_active_per_layer']:.2f} |"
+            f"{row['prefetch_submit_count']} | {row['prefetch_publish_count']} | "
+            f"{row['prefetch_late_count']} |"
         )
 
     lines.extend(
@@ -536,19 +690,18 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
             "",
             "Full 48-layer arrays are in `summary.json`; the CSV export is `per_layer_cpu_experts.csv`.",
             "",
-            "| case | K | cpu_cap | layer | CPU experts/call | CPU routes/call | active experts/call | active routes/call |",
-            "|:---|---:|---:|---:|---:|---:|---:|---:|",
+            "| case | alloc | K | layer | CPU experts/call | CPU routes/call | active experts/call | active routes/call |",
+            "|:---|:---|---:|---:|---:|---:|---:|---:|",
         ]
     )
     for row in rows:
-        cpu_cap = int(row.get("verify_max_cpu_routes_per_layer", 0) or 0)
         for item in row["verify_layer_cpu_expert_top"]:
             if float(item["cpu_experts_per_call"]) <= 0.0:
                 continue
             lines.append(
                 "| "
-                f"{row['name']} | {row['max_draft_tokens']} | {cpu_cap} | "
-                f"{int(item['layer'])} | "
+                f"{row['name']} | {row['allocation_mode']} | "
+                f"{row['max_draft_tokens']} | {int(item['layer'])} | "
                 f"{float(item['cpu_experts_per_call']):.3f} | "
                 f"{float(item['cpu_routes_per_call']):.3f} | "
                 f"{float(item['active_experts_per_call']):.3f} | "
@@ -558,21 +711,39 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
     lines.extend(
         [
             "",
+            "## Uniform vs Profile-Weighted Comparison",
+            "",
+            "| seg | out | ratio | K | rep | digest | tok/s uniform | tok/s weighted | change % | hit uniform | hit weighted | hit delta | accept delta | alpha uniform | alpha weighted | draft ms delta | verify ms delta | miss/L uniform | miss/L weighted |",
+            "|---:|---:|---:|---:|---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for row in comparisons:
+        lines.append(
+            "| "
+            f"{row['segment_size']} | {row['output_len']} | {row['cache_ratio']:.4f} | "
+            f"{row['max_draft_tokens']} | {row['repeat']} | "
+            f"{'match' if row['digest_match'] else 'DIFF'} | "
+            f"{row['throughput_uniform']:.3f} | {row['throughput_weighted']:.3f} | "
+            f"{row['throughput_change_pct']:+.2f} | "
+            f"{row['hit_rate_uniform']:.4f} | {row['hit_rate_weighted']:.4f} | "
+            f"{row['hit_rate_delta']:+.4f} | "
+            f"{row['acceptance_delta']:+.4f} | "
+            f"{row['predicted_alpha_uniform']:.4f} | {row['predicted_alpha_weighted']:.4f} | "
+            f"{row['draft_ms_delta']:+.3f} | {row['verify_ms_delta']:+.3f} | "
+            f"{row['miss_per_layer_uniform']:.2f} | {row['miss_per_layer_weighted']:.2f} |"
+        )
+
+    lines.extend(
+        [
+            "",
             "## Interpretation",
             "",
-            "- Prefetch is **disabled** — no H2D transfers are submitted, so forward "
-            "latency is measured without any transfer overlap or blocking.",
-            "- Both draft and verify use per-segment CUDA graphs (segment size = `-s`).",
-            "- `draft_ms` and `verify_ms` are the mean forward latencies per call.",
-            "- `cpu_cap` > 0 means verify CPU routes per layer were capped at that count "
-            "(excess routes discarded); 0 means no cap.",
-            "- `cpu ms/call` and `cpu ms/route` use `model_verify_cpu_compute_ms` when "
-            "available and fall back to aggregate `model_cpu_compute_ms` otherwise.",
-            "- `seg event/call` is CUDA event elapsed time around verify segment graph "
-            "replay; with `NANOVLLM_VERIFY_SEGMENT_CUDA_EVENT_TIMING=1` it is available "
-            "even when prefetch is disabled.",
-            "- Compare these numbers against prefetch-enabled runs to quantify how much "
-            "transfer scheduling adds to (or hides behind) forward time.",
+            "- `change %` = throughput improvement of profile_weighted over uniform (positive = better).",
+            "- `hit delta` = route hit rate improvement (positive = better cache utilisation).",
+            "- `digest` should typically differ: different cache contents may cause different rerouting",
+            "  decisions and therefore different generated tokens. `match` is a bonus, not a requirement.",
+            "- `miss/L` = average miss routes per layer; lower is better.",
+            "- All other columns mirror `bench_dual_queue_prefetch.py` for direct comparison.",
             "",
         ]
     )
@@ -583,11 +754,11 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
 def write_per_layer_csv(rows: list[dict[str, Any]], path: Path) -> None:
     fieldnames = [
         "case",
+        "allocation_mode",
         "output_len",
         "cache_ratio",
         "segment_size",
         "max_draft_tokens",
-        "verify_max_cpu_routes_per_layer",
         "repeat",
         "layer",
         "cpu_experts_total",
@@ -610,13 +781,11 @@ def write_per_layer_csv(rows: list[dict[str, Any]], path: Path) -> None:
                 writer.writerow(
                     {
                         "case": row["name"],
+                        "allocation_mode": row["allocation_mode"],
                         "output_len": row["output_len"],
                         "cache_ratio": row["cache_ratio"],
                         "segment_size": row["segment_size"],
                         "max_draft_tokens": row["max_draft_tokens"],
-                        "verify_max_cpu_routes_per_layer": row[
-                            "verify_max_cpu_routes_per_layer"
-                        ],
                         "repeat": row["repeat"],
                         "layer": layer_idx,
                         "cpu_experts_total": row[
@@ -644,10 +813,10 @@ def write_per_layer_csv(rows: list[dict[str, Any]], path: Path) -> None:
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    repo_root = Path(__file__).resolve().parents[1]
+    repo_root = Path(__file__).resolve().parents[2]
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    prompt_file = output_dir / "noseg_prompt.txt"
+    prompt_file = output_dir / "per_layer_slots_prompt.txt"
     prompt_file.write_text(PROMPT_TEXT + "\n", encoding="utf-8")
 
     cases = build_cases(args)
@@ -656,28 +825,37 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     for case_index, case in enumerate(cases):
         try:
             print("=" * 80)
-            rows.append(run_case(args, repo_root, prompt_file, case, case_index))
+            rows.append(
+                run_case(args, repo_root, prompt_file, case, case_index)
+            )
         except Exception as error:
             failures.append({"case": case, "error": str(error)})
             if args.fail_fast:
                 raise
 
+    allocation_modes = _parse_allocation_modes(args.allocation_modes)
     summary = {
         "metadata": {
             "timestamp": time.strftime("%Y%m%d_%H%M%S"),
             "model_path": args.model_path,
             "profile_artifact": args.profile_artifact,
+            "slot_profile_csv": args.slot_profile_csv,
             "output_dir": str(output_dir),
+            "allocation_modes": allocation_modes,
+            "slot_buckets": int(args.slot_buckets),
+            "slot_max_bucket_ratio": float(args.slot_max_bucket_ratio),
             "segment_sizes": _parse_csv(args.segment_sizes, int),
             "cache_ratios": _parse_csv(args.cache_ratios, float),
             "output_lens": _parse_csv(args.output_lens, int),
-            "max_draft_tokens_values": _parse_csv(args.max_draft_tokens_values, int),
-            "verify_max_cpu_routes_per_layer": _parse_csv(args.verify_max_cpu_routes_per_layer, int),
+            "max_draft_tokens_values": _parse_csv(
+                args.max_draft_tokens_values, int
+            ),
             "repeats": int(args.repeats),
             "per_layer_cpu_experts_csv": str(output_dir / "per_layer_cpu_experts.csv"),
             "argv": sys.argv,
         },
         "rows": rows,
+        "comparisons": _comparison_rows(rows),
         "failures": failures,
     }
     summary_json = output_dir / "summary.json"
@@ -690,36 +868,97 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     write_markdown_report(summary, summary_md)
     if args.report_doc:
         write_markdown_report(summary, Path(args.report_doc))
+
     print(f"summary_json={summary_json}")
     print(f"summary_md={summary_md}")
+    if summary["comparisons"]:
+        for comp in summary["comparisons"]:
+            print(
+                f"  out={comp['output_len']} ratio={comp['cache_ratio']:.4f} "
+                f"throughput: {comp['throughput_change_pct']:+.2f}% "
+                f"hit_delta={comp['hit_rate_delta']:+.4f} "
+                f"accept_delta={comp['acceptance_delta']:+.4f}"
+            )
     return summary
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Benchmark draft/verify segment-graph latency without prefetch."
+        description=(
+            "Benchmark per-layer expert cache slot allocation "
+            "(uniform vs profile_weighted) in the draft segment-graph path."
+        )
     )
     parser.add_argument("--model-path", default=MODEL_PATH)
-    parser.add_argument("--profile-artifact", default="")
+    parser.add_argument("--profile-artifact", default=DEFAULT_PROFILE)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--report-doc", default="")
+    parser.add_argument(
+        "--allocation-modes",
+        default="uniform,profile_weighted",
+    )
+    parser.add_argument("--slot-buckets", type=int, default=4)
+    parser.add_argument("--slot-max-bucket-ratio", type=float, default=2.0)
+    parser.add_argument("--slot-profile-csv", default="")
     parser.add_argument("--output-lens", default="128,512")
     parser.add_argument("--cache-ratios", default="0.25,0.3125,0.50")
     parser.add_argument("--max-draft-tokens-values", default="4,8")
     parser.add_argument("--segment-sizes", default="12")
-    parser.add_argument(
-        "--verify-max-cpu-routes-per-layer", default="0",
-        help="CSV of per-layer CPU route caps for verify (0 = no cap). "
-             "Each value spawns its own sweep dimension."
-    )
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--cache-strategy", default="lru")
     parser.add_argument("--draft-reroute-policy", default="entropy_cache_bias")
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--acceptance-strategy", default="standard_sampling")
     parser.add_argument("--acceptance-threshold", type=float, default=0.7)
+    parser.add_argument("--acceptance-predictor-path", default=DEFAULT_PREDICTOR_PATH)
+    parser.add_argument("--acceptance-predictor-step-horizon", type=int, default=32)
+    parser.add_argument("--draft-alpha-stop-threshold", type=float, default=0.89)
+    parser.add_argument("--draft-stop-policy", choices=["none", "alpha_threshold", "tpot"], default="tpot")
+    parser.add_argument("--draft-tpot-td-ms", type=float, default=19.0)
+    parser.add_argument("--draft-tpot-tv-ms", type=float, default=80.0)
 
-    parser.add_argument("--cpu-expert-workspace-max-routes", type=int, default=327680)
+    parser.add_argument("--prefetch-step-budget", type=int, default=16)
+    parser.add_argument("--prefetch-max-inflight", type=int, default=16)
+    parser.add_argument(
+        "--prefetch-transfer-stream-count", type=int, default=1
+    )
+    parser.add_argument(
+        "--prefetch-staging-slots-per-layer", type=int, default=2
+    )
+    parser.add_argument(
+        "--prefetch-metadata-host-buffer-pool-size", type=int, default=3
+    )
+    parser.add_argument(
+        "--prefetch-global-queue-capacity", type=int, default=4096
+    )
+    parser.add_argument(
+        "--prefetch-verify-layer-max-budget", type=int, default=8
+    )
+    parser.add_argument(
+        "--prefetch-verify-attention-ratio", type=float, default=1.0
+    )
+    parser.add_argument(
+        "--cache-eviction-budget-per-step", type=int, default=2
+    )
+    parser.add_argument(
+        "--draft-segment-host-buffer-pool-size", type=int, default=0
+    )
+    parser.add_argument(
+        "--draft-prefetch-visible-budget-ms", type=float, default=3.0
+    )
+    parser.add_argument(
+        "--draft-prefetch-max-per-boundary", type=int, default=16
+    )
+    parser.add_argument(
+        "--verify-prefetch-visible-budget-ms", type=float, default=12.0
+    )
+    parser.add_argument(
+        "--verify-prefetch-max-per-boundary", type=int, default=4
+    )
+
+    parser.add_argument(
+        "--cpu-expert-workspace-max-routes", type=int, default=327680
+    )
     parser.add_argument("--cpu-expert-num-threads", type=int, default=4)
     parser.add_argument("--kt-num-threads", type=int, default=0)
     parser.add_argument("--kt-threadpool-count", type=int, default=1)
@@ -734,11 +973,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--max-num-batched-tokens", type=int, default=16384)
     parser.add_argument("--max-model-len", type=int, default=8192)
-    parser.add_argument("--gpu-memory-utilization", type=float, default=0.90)
-    parser.add_argument("--verify-cuda-graph-bucket-steps", default="3,5,8,12")
-    parser.add_argument("--dist-port-base", type=int, default=30500)
+    parser.add_argument("--gpu-memory-utilization", type=float, default=0.99)
+    parser.add_argument(
+        "--verify-cuda-graph-bucket-steps", default="3,5,8,12"
+    )
+    parser.add_argument("--dist-port-base", type=int, default=30800)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--sync-layer-timing", type=str2bool, default=False)
+    parser.add_argument(
+        "--sync-layer-timing", type=str2bool, default=False
+    )
     parser.add_argument("--case-timeout-sec", type=int, default=2400)
     parser.add_argument("--skip-existing", type=str2bool, default=True)
     parser.add_argument("--fail-fast", type=str2bool, default=True)

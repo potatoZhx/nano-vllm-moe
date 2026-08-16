@@ -356,7 +356,7 @@ def write_markdown_report(
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    repo_root = Path(__file__).resolve().parents[1]
+    repo_root = Path(__file__).resolve().parents[2]
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     prompt_file = output_dir / "meaningful_prompt.txt"

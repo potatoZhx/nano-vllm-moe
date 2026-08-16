@@ -1,6 +1,6 @@
 """Batch-size-one TPOT benchmark support."""
 
-from nanovllm.benchmarks.eval_tpot.runtime import (
+from benchmarks.eval_tpot.runtime import (
     build_llm_kwargs,
     create_llm,
     parse_csv,

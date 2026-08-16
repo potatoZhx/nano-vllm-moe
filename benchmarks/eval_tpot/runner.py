@@ -10,13 +10,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from nanovllm.benchmarks.eval_tpot.cases import build_cases, case_name
-from nanovllm.benchmarks.eval_tpot.config import (
+from benchmarks.eval_tpot.cases import build_cases, case_name
+from benchmarks.eval_tpot.config import (
     _num_samples_label,
     _parse_allocation_modes,
     configure_optimized_env,
 )
-from nanovllm.benchmarks.eval_tpot.data import (
+from benchmarks.eval_tpot.data import (
     DATASET_PATHS,
     _effective_request_mode,
     _effective_sample_offset,
@@ -25,7 +25,7 @@ from nanovllm.benchmarks.eval_tpot.data import (
     prepare_prompt_tokens,
     select_samples,
 )
-from nanovllm.benchmarks.eval_tpot.metrics import (
+from benchmarks.eval_tpot.metrics import (
     TPOT_DEFINITION,
     collect_profile_metrics,
     grouped_summaries,
@@ -36,13 +36,13 @@ from nanovllm.benchmarks.eval_tpot.metrics import (
     steady_draft_call_stats,
     summarize_rows,
 )
-from nanovllm.benchmarks.eval_tpot.reporting import (
+from benchmarks.eval_tpot.reporting import (
     flatten_rows,
     write_csv,
     write_markdown_report,
     write_summary_csv,
 )
-from nanovllm.benchmarks.eval_tpot.runtime import (
+from benchmarks.eval_tpot.runtime import (
     create_llm,
     parse_csv as _parse_csv,
     reset_runtime_seed,
@@ -53,7 +53,7 @@ from nanovllm.benchmarks.eval_tpot.runtime import (
 )
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def run_case(

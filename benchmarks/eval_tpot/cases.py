@@ -4,9 +4,9 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from nanovllm.benchmarks.eval_tpot.config import _parse_allocation_modes
-from nanovllm.benchmarks.eval_tpot.data import _requested_datasets
-from nanovllm.benchmarks.eval_tpot.runtime import parse_csv as _parse_csv
+from benchmarks.eval_tpot.config import _parse_allocation_modes
+from benchmarks.eval_tpot.data import _requested_datasets
+from benchmarks.eval_tpot.runtime import parse_csv as _parse_csv
 
 
 def _safe_name(value: str) -> str:

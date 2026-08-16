@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from nanovllm.benchmarks.eval_tpot.config import DATASET_CHOICES
+from benchmarks.eval_tpot.config import DATASET_CHOICES
 
 
 PER_LAYER_SLOTS_PROMPT_TEXT = (

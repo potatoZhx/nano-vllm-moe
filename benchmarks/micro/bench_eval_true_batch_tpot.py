@@ -13,22 +13,22 @@ import sys
 import time
 from pathlib import Path
 
-from nanovllm.benchmarks.eval_tpot.cases import build_cases
-from nanovllm.benchmarks.eval_tpot.config import (
+from benchmarks.eval_tpot.cases import build_cases
+from benchmarks.eval_tpot.config import (
     configure_optimized_env,
     parse_args,
     validate_runtime_config,
 )
-from nanovllm.benchmarks.eval_tpot.data import (
+from benchmarks.eval_tpot.data import (
     load_dataset_samples,
     prepare_prompt_tokens,
 )
-from nanovllm.benchmarks.eval_tpot.metrics import (
+from benchmarks.eval_tpot.metrics import (
     collect_profile_metrics,
     reset_llm_profile,
     run_prompt_batch_generate,
 )
-from nanovllm.benchmarks.eval_tpot.runtime import (
+from benchmarks.eval_tpot.runtime import (
     create_llm,
     parse_csv,
     reset_runtime_seed,

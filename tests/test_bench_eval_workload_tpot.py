@@ -20,7 +20,7 @@ from scripts.bench_eval_workload_tpot import (
     TPOT_DEFINITION,
     validate_kv_cache_capacity,
 )
-from nanovllm.benchmarks.eval_tpot.metrics import run_prompt_batch_generate
+from benchmarks.eval_tpot.metrics import run_prompt_batch_generate
 
 
 def test_tpot_excludes_prefill_first_token_from_decode_denominator():

@@ -1,12 +1,12 @@
 from dataclasses import fields
 
-from nanovllm.benchmarks.eval_tpot.cases import build_cases
-from nanovllm.benchmarks.eval_tpot.config import (
+from benchmarks.eval_tpot.cases import build_cases
+from benchmarks.eval_tpot.config import (
     TRANSFER_AWARE_V3_ARTIFACT,
     configure_optimized_env,
     parse_args,
 )
-from nanovllm.benchmarks.eval_tpot.runtime import build_llm_kwargs
+from benchmarks.eval_tpot.runtime import build_llm_kwargs
 from nanovllm.config import Config
 
 

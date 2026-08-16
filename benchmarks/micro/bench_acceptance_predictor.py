@@ -1,27 +1,34 @@
 #!/usr/bin/env python3
-"""Benchmark the dual-queue segment prefetch runtime.
+"""Benchmark the on-GPU acceptance predictor in the draft segment-graph path.
 
-The benchmark reuses the single-case runner from
-``benchmarks/scripts/spec_verify_expert_count_stats.py`` and compares
-``dual_queue`` against ``predictive`` under the same cache ratio, output
-length, draft length, and segment size.
+This mirrors ``scripts/bench_dual_queue_prefetch.py`` (it reuses the same
+single-case runner ``benchmarks/scripts/spec_verify_expert_count_stats.py`` and
+emits every field that benchmark emits) so results are directly comparable. The
+comparison dimension here is the acceptance predictor: ``on`` vs ``off`` under the
+otherwise identical ``predictive`` (draft_segment_indexed) configuration, which
+isolates the predictor's overhead and surfaces the predicted acceptance alpha.
+
+Per the predictor design, alpha is collected per draft sub-step and written into
+the profile file (``summary.acceptance.predicted_alpha_*`` and the per-sequence
+``spec_step_traces[*].sequences[*].predicted_alpha``). The console output adds
+``predict_alpha_avg``.
 
 Example:
 
     conda activate nano_moe
     cd /home/linke/nano-vllm-moe
-    rm -rf results/dual_queue_bench_613
-    python scripts/bench_dual_queue_prefetch.py \
-        --output-dir results/dual_queue_bench_613 \
+    rm -rf results/acc_predictor_bench
+    CUDA_VISIBLE_DEVICES=2 python scripts/bench_acceptance_predictor.py \
+        --output-dir results/acc_predictor_bench15 \
+        --acceptance-predictor-path artifacts/acceptance_predictor/run_20260614_133025 \
         --gpu-memory-utilization 0.99 \
-        --cache-ratios 0.25 \
-        --output-lens 512,4096 \
-        --budget-safety-ratio 0.8 \
-        --max-draft-tokens-values 6 \
+        --cache-ratios 0.3125 \
+        --output-lens 512 \
+        --draft-alpha-stop-threshold 0.89 \
+        --max-draft-tokens-values 15 \
         --segment-sizes 12 \
-        --runtime-kinds dual_queue,predictive \
-        --secondary-index-weight 0.8 \
-        --kt-num-threads 32
+        --predictor-modes on \
+        --kt-num-threads 16
 """
 from __future__ import annotations
 
@@ -45,8 +52,7 @@ PROMPT_TEXT = (
 
 DEFAULT_PROFILE = "results/reroute_impl_20260531/offline_profile_20260531_203257.safetensors"
 MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
-DUAL_DRAFT_SOURCE = "dual_queue_draft_predict"
-DUAL_GROUND_TRUTH_SOURCE = "dual_queue_ground_truth"
+DEFAULT_PREDICTOR_PATH = "artifacts/acceptance_predictor/run_20260614_133025"
 
 
 def str2bool(value: str | bool) -> bool:
@@ -64,22 +70,35 @@ def _parse_csv(values: str, cast) -> list:
     return [cast(item.strip()) for item in values.split(",") if item.strip()]
 
 
-def build_cases(args: argparse.Namespace) -> list[dict[str, Any]]:
-    runtime_kinds = _parse_csv(args.runtime_kinds, str)
-    invalid = sorted(set(runtime_kinds) - {"dual_queue", "predictive"})
-    if invalid:
-        raise ValueError(f"unsupported runtime kinds: {', '.join(invalid)}")
+def _parse_predictor_modes(values: str) -> list[bool]:
+    modes = []
+    for item in values.split(","):
+        item = item.strip().lower()
+        if not item:
+            continue
+        if item in {"on", "true", "1", "yes"}:
+            modes.append(True)
+        elif item in {"off", "false", "0", "no"}:
+            modes.append(False)
+        else:
+            raise argparse.ArgumentTypeError(f"invalid predictor mode: {item}")
+    if not modes:
+        raise argparse.ArgumentTypeError("--predictor-modes must list at least one of on/off")
+    return modes
 
+
+def build_cases(args: argparse.Namespace) -> list[dict[str, Any]]:
+    predictor_modes = _parse_predictor_modes(args.predictor_modes)
     cases: list[dict[str, Any]] = []
     for output_len in _parse_csv(args.output_lens, int):
         for cache_ratio in _parse_csv(args.cache_ratios, float):
             for max_draft_tokens in _parse_csv(args.max_draft_tokens_values, int):
                 for segment_size in _parse_csv(args.segment_sizes, int):
                     for repeat in range(int(args.repeats)):
-                        for runtime_kind in runtime_kinds:
+                        for predictor_enabled in predictor_modes:
                             cases.append(
                                 {
-                                    "runtime_kind": runtime_kind,
+                                    "predictor_enabled": bool(predictor_enabled),
                                     "output_len": int(output_len),
                                     "cache_ratio": float(cache_ratio),
                                     "max_draft_tokens": int(max_draft_tokens),
@@ -92,17 +111,12 @@ def build_cases(args: argparse.Namespace) -> list[dict[str, Any]]:
 
 def _case_name(case: dict[str, Any]) -> str:
     ratio_pct = int(round(float(case["cache_ratio"]) * 10000))
+    pred = "predON" if case["predictor_enabled"] else "predOFF"
     return (
-        f"{case['runtime_kind']}_seg{int(case['segment_size'])}_"
+        f"{pred}_seg{int(case['segment_size'])}_"
         f"ratio{ratio_pct:04d}_l{int(case['output_len'])}_"
         f"k{int(case['max_draft_tokens'])}_r{int(case['repeat'])}"
     )
-
-
-def _mapping_int(mapping: Any, key: str) -> int:
-    if not isinstance(mapping, dict):
-        return 0
-    return int(mapping.get(key, 0) or 0)
 
 
 def _row_from_raw(
@@ -115,21 +129,8 @@ def _row_from_raw(
     cache = summary.get("cache", {})
     cuda_graph = summary.get("cuda_graph", {})
     prefetch = summary.get("prefetch", {})
-    dual_queue = summary.get("dual_queue", {})
     engine_profile = raw.get("engine_profile", {})
 
-    submit_by_source = dual_queue.get("submit_count_by_source", {})
-    completed_by_source = dual_queue.get("completed_count_by_source", {})
-    published_by_source = dual_queue.get("published_count_by_source", {})
-    late_by_source = dual_queue.get("late_count_by_source", {})
-    draft_submit = _mapping_int(submit_by_source, DUAL_DRAFT_SOURCE)
-    gt_submit = _mapping_int(submit_by_source, DUAL_GROUND_TRUTH_SOURCE)
-    draft_published = _mapping_int(published_by_source, DUAL_DRAFT_SOURCE)
-    gt_published = _mapping_int(published_by_source, DUAL_GROUND_TRUTH_SOURCE)
-    dual_submit = draft_submit + gt_submit
-    dual_published = draft_published + gt_published
-
-    # Graph replay counts — used to compute per-forward averages.
     segment_size = int(case.get("segment_size", 12) or 12)
     draft_seg_replays = int(
         engine_profile.get("model_draft_segment_graph_replay_count", 0) or 0
@@ -138,27 +139,18 @@ def _row_from_raw(
     num_segments = max(1, 48 // segment_size) if segment_size > 0 else 1
     draft_forward_count = max(1, draft_seg_replays // num_segments) if draft_seg_replays else 1
 
-    # Per-phase prefetch submit for dual_queue.
-    dq_draft_phase_submit = int(dual_queue.get("draft_phase_submit_count", 0) or 0)
-    dq_verify_phase_submit = int(dual_queue.get("verify_phase_submit_count", 0) or 0)
-
-    # Per-phase prefetch submit for predictive.
     pred_draft_seg_submit = int(prefetch.get("draft_segment_indexed_submit_count", 0) or 0)
     pred_draft_live_submit = int(
         engine_profile.get("model_draft_live_prefetch_submit_count", 0) or 0
     )
     pred_phase1_submit = int(prefetch.get("predictive_phase1_submit_count", 0) or 0)
     pred_verify_seg_submit = int(prefetch.get("verify_segment_prefetch_submit_count", 0) or 0)
-
-    is_dual_queue = str(case.get("runtime_kind", "")) == "dual_queue"
-    draft_phase_submit = dq_draft_phase_submit if is_dual_queue else (
-        pred_draft_seg_submit + pred_draft_live_submit + pred_phase1_submit
-    )
-    verify_phase_submit = dq_verify_phase_submit if is_dual_queue else pred_verify_seg_submit
+    draft_phase_submit = pred_draft_seg_submit + pred_draft_live_submit + pred_phase1_submit
+    verify_phase_submit = pred_verify_seg_submit
 
     return {
         "name": _case_name(case),
-        "runtime_kind": str(case["runtime_kind"]),
+        "predictor_enabled": bool(case["predictor_enabled"]),
         "output_len": int(case["output_len"]),
         "cache_ratio": float(case["cache_ratio"]),
         "max_draft_tokens": int(case["max_draft_tokens"]),
@@ -181,84 +173,36 @@ def _row_from_raw(
         "verify_segment_graph_replays": int(
             cuda_graph.get("verify_kt_hybrid_segment_graph_replay_count", 0) or 0
         ),
-        # -- per-phase prefetch (works for both modes) --
+        # -- per-phase prefetch --
         "draft_phase_submit": draft_phase_submit,
         "verify_phase_submit": verify_phase_submit,
         "draft_prefetch_per_forward": float(draft_phase_submit / draft_forward_count),
         "verify_prefetch_per_forward": (
             float(verify_phase_submit / verify_calls) if verify_calls else 0.0
         ),
-        # -- total prefetch (mode-agnostic) --
+        # -- total prefetch --
         "prefetch_submit_count": int(prefetch.get("submit_count", 0) or 0),
         "prefetch_completed_count": int(prefetch.get("completed_count", 0) or 0),
         "prefetch_late_count": int(engine_profile.get("model_prefetch_late_count", 0) or 0),
         "prefetch_publish_count": int(engine_profile.get("model_publish_count", 0) or 0),
         "prefetch_consumed_count": int(prefetch.get("consumed_count", 0) or 0),
-        # -- dual_queue budget / queue --
-        "draft_budget": int(dual_queue.get("draft_budget", 0) or 0),
-        "verify_budget": int(dual_queue.get("verify_budget", 0) or 0),
-        "verify_budget_min": int(dual_queue.get("verify_budget_min", 0) or 0),
-        "verify_budget_max": int(dual_queue.get("verify_budget_max", 0) or 0),
-        "expert_transfer_ms": float(dual_queue.get("expert_transfer_ms", 0.0) or 0.0),
-        "draft_predict_size": int(dual_queue.get("draft_predict_size", 0) or 0),
-        "ground_truth_size": int(dual_queue.get("ground_truth_size", 0) or 0),
-        # -- dual_queue by-source breakdown --
-        "dual_submit_count": dual_submit,
-        "dual_completed_count": (
-            _mapping_int(completed_by_source, DUAL_DRAFT_SOURCE)
-            + _mapping_int(completed_by_source, DUAL_GROUND_TRUTH_SOURCE)
-        ),
-        "dual_published_count": dual_published,
-        "dual_late_count": (
-            _mapping_int(late_by_source, DUAL_DRAFT_SOURCE)
-            + _mapping_int(late_by_source, DUAL_GROUND_TRUTH_SOURCE)
-        ),
-        "draft_submit_count": draft_submit,
-        "ground_truth_submit_count": gt_submit,
-        "draft_published_count": draft_published,
-        "ground_truth_published_count": gt_published,
-        "dual_publish_ratio": float(dual_published / dual_submit) if dual_submit else 0.0,
-        # -- dual_queue health --
-        "target_miss_count": int(dual_queue.get("target_miss_count", 0) or 0),
-        "round_end_discard_count": int(dual_queue.get("round_end_discard_count", 0) or 0),
-        "expired_transfer_count": int(dual_queue.get("expired_transfer_count", 0) or 0),
-        "stale_draft_metadata_count": int(
-            dual_queue.get("stale_draft_metadata_count", 0) or 0
-        ),
-        "round_clear_count": int(dual_queue.get("round_clear_count", 0) or 0),
-        "all_slots_protected_count": int(
-            dual_queue.get("all_slots_protected_count", 0) or 0
-        ),
-        "metadata_host_buffer_drop_count": int(
-            dual_queue.get("metadata_host_buffer_drop_count", 0) or 0
-        ),
-        "metadata_drain_wait_ms": float(
-            engine_profile.get("model_prefetch_async_drain_wait_ms", 0.0) or 0.0
-        ),
-        "metadata_buffer_reuse_wait_ms": float(
-            engine_profile.get("model_prefetch_async_buffer_reuse_wait_ms", 0.0) or 0.0
-        ),
-        "protection_safety_valve_count": int(
-            dual_queue.get("protection_safety_valve_count", 0) or 0
-        ),
-        # -- dual_queue consumed by source --
-        "dual_draft_predict_consumed": int(
-            dual_queue.get("draft_predict_consumed_count", 0) or 0
-        ),
-        "dual_ground_truth_consumed": int(
-            dual_queue.get("ground_truth_consumed_count", 0) or 0
-        ),
         # -- predictive-specific breakdown --
         "pred_draft_seg_submit": pred_draft_seg_submit,
         "pred_draft_live_submit": pred_draft_live_submit,
         "pred_phase1_submit": pred_phase1_submit,
         "pred_verify_seg_submit": pred_verify_seg_submit,
+        # -- acceptance predictor outputs --
+        "predicted_alpha_avg": float(acceptance.get("predicted_alpha_avg", 0.0) or 0.0),
+        "predicted_alpha_count": int(acceptance.get("predicted_alpha_count", 0) or 0),
+        "predicted_alpha_min": float(acceptance.get("predicted_alpha_min", 0.0) or 0.0),
+        "predicted_alpha_max": float(acceptance.get("predicted_alpha_max", 0.0) or 0.0),
+        "predicted_alpha_position": acceptance.get("predicted_alpha_position", []),
         "outputs_digest": str(raw.get("outputs_digest", "")),
     }
 
 
 def _comparison_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    grouped: dict[tuple[int, float, int, int, int], dict[str, dict[str, Any]]] = {}
+    grouped: dict[tuple[int, float, int, int, int], dict[bool, dict[str, Any]]] = {}
     for row in rows:
         key = (
             int(row["output_len"]),
@@ -267,59 +211,37 @@ def _comparison_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             int(row["segment_size"]),
             int(row["repeat"]),
         )
-        grouped.setdefault(key, {})[str(row["runtime_kind"])] = row
+        grouped.setdefault(key, {})[bool(row["predictor_enabled"])] = row
 
     comparisons: list[dict[str, Any]] = []
     for pair in grouped.values():
-        dual = pair.get("dual_queue")
-        predictive = pair.get("predictive")
-        if dual is None or predictive is None:
+        on = pair.get(True)
+        off = pair.get(False)
+        if on is None or off is None:
             continue
+        on_tps = float(on["throughput_output_tok_s"])
+        off_tps = float(off["throughput_output_tok_s"])
         comparisons.append(
             {
-                "output_len": int(dual["output_len"]),
-                "cache_ratio": float(dual["cache_ratio"]),
-                "max_draft_tokens": int(dual["max_draft_tokens"]),
-                "segment_size": int(dual["segment_size"]),
-                "repeat": int(dual["repeat"]),
-                "digest_match": dual["outputs_digest"] == predictive["outputs_digest"],
-                "throughput_delta": (
-                    float(dual["throughput_output_tok_s"])
-                    - float(predictive["throughput_output_tok_s"])
+                "output_len": int(on["output_len"]),
+                "cache_ratio": float(on["cache_ratio"]),
+                "max_draft_tokens": int(on["max_draft_tokens"]),
+                "segment_size": int(on["segment_size"]),
+                "repeat": int(on["repeat"]),
+                "digest_match": on["outputs_digest"] == off["outputs_digest"],
+                "predicted_alpha_avg": float(on["predicted_alpha_avg"]),
+                "measured_acceptance_rate": float(on["acceptance_rate"]),
+                "alpha_vs_acceptance_delta": float(on["predicted_alpha_avg"]) - float(on["acceptance_rate"]),
+                "throughput_on": on_tps,
+                "throughput_off": off_tps,
+                "throughput_delta": on_tps - off_tps,
+                "throughput_overhead_pct": (
+                    100.0 * (off_tps - on_tps) / off_tps if off_tps > 0.0 else 0.0
                 ),
-                "throughput_ratio": (
-                    float(dual["throughput_output_tok_s"])
-                    / float(predictive["throughput_output_tok_s"])
-                    if float(predictive["throughput_output_tok_s"]) > 0.0
-                    else 0.0
-                ),
-                "draft_ms_delta": (
-                    float(dual["draft_forward_ms_avg"])
-                    - float(predictive["draft_forward_ms_avg"])
-                ),
-                "verify_ms_delta": (
-                    float(dual["verify_forward_ms_avg"])
-                    - float(predictive["verify_forward_ms_avg"])
-                ),
-                "route_hit_delta": (
-                    float(dual["route_hit_rate"]) - float(predictive["route_hit_rate"])
-                ),
-                "miss_per_layer_delta": (
-                    float(dual["avg_miss_routes_per_layer"])
-                    - float(predictive["avg_miss_routes_per_layer"])
-                ),
-                "acceptance_delta": (
-                    float(dual["acceptance_rate"]) - float(predictive["acceptance_rate"])
-                ),
-                "dual_draft_per_fwd": float(dual["draft_prefetch_per_forward"]),
-                "pred_draft_per_fwd": float(predictive["draft_prefetch_per_forward"]),
-                "dual_verify_per_fwd": float(dual["verify_prefetch_per_forward"]),
-                "pred_verify_per_fwd": float(predictive["verify_prefetch_per_forward"]),
-                "dual_publish_ratio": float(dual["dual_publish_ratio"]),
-                "dual_verify_budget_min": int(dual.get("verify_budget_min", 0)),
-                "dual_verify_budget_max": int(dual.get("verify_budget_max", 0)),
-                "dual_target_miss_count": int(dual["target_miss_count"]),
-                "dual_round_end_discard_count": int(dual["round_end_discard_count"]),
+                "draft_ms_on": float(on["draft_forward_ms_avg"]),
+                "draft_ms_off": float(off["draft_forward_ms_avg"]),
+                "draft_ms_delta": float(on["draft_forward_ms_avg"]) - float(off["draft_forward_ms_avg"]),
+                "acceptance_delta": float(on["acceptance_rate"]) - float(off["acceptance_rate"]),
             }
         )
     return comparisons
@@ -337,6 +259,7 @@ def _command(
         repo_root / "benchmarks" / "scripts" / "spec_verify_expert_count_stats.py"
     )
     segment_size = int(case["segment_size"])
+    predictor_enabled = bool(case["predictor_enabled"])
     return [
         sys.executable,
         str(single_case_script),
@@ -373,26 +296,30 @@ def _command(
         args.acceptance_strategy,
         "--acceptance-threshold",
         str(args.acceptance_threshold),
+        # -- acceptance predictor --
+        "--acceptance-predictor-enabled",
+        "true" if predictor_enabled else "false",
+        "--acceptance-predictor-path",
+        args.acceptance_predictor_path,
+        "--acceptance-predictor-step-horizon",
+        str(args.acceptance_predictor_step_horizon),
+        "--draft-alpha-stop-threshold",
+        str(args.draft_alpha_stop_threshold),
+        "--draft-stop-policy",
+        args.draft_stop_policy,
+        "--draft-tpot-td-ms",
+        str(args.draft_tpot_td_ms),
+        "--draft-tpot-tv-ms",
+        str(args.draft_tpot_tv_ms),
+        # -- predictive segment-indexed prefetch (required for the draft tail graph) --
         "--prefetch-enabled",
         "true",
         "--prefetch-runtime-mode",
         "draft_segment_indexed",
         "--prefetch-runtime-kind",
-        str(case["runtime_kind"]),
+        "predictive",
         "--dual-queue-segment-size",
         str(segment_size),
-        "--dual-queue-ground-truth-decay",
-        str(args.ground_truth_decay),
-        "--dual-queue-ground-truth-ttl-rounds",
-        str(args.ground_truth_ttl_rounds),
-        "--dual-queue-ground-truth-count-weight",
-        str(args.ground_truth_count_weight),
-        "--dual-queue-budget-safety-ratio",
-        str(args.budget_safety_ratio),
-        "--dual-queue-segment-time-ema-alpha",
-        str(args.segment_time_ema_alpha),
-        "--dual-queue-secondary-index-weight",
-        str(args.secondary_index_weight),
         "--prefetch-strategy",
         "history_window",
         "--prefetch-staging-slots-per-layer",
@@ -556,29 +483,16 @@ def run_case(
         f"verify/fwd={row['verify_prefetch_per_forward']:.1f}",
         flush=True,
     )
-    if str(row["runtime_kind"]) == "dual_queue":
-        vb_min = row.get("verify_budget_min", 0)
-        vb_max = row.get("verify_budget_max", 0)
-        vb_range = (
-            f"[{vb_min},{vb_max}]"
-            if vb_min != vb_max
-            else str(row["verify_budget"])
-        )
+    if row["predictor_enabled"]:
         print(
-            f"  dual_queue: budget_d={row['draft_budget']} budget_v={vb_range} "
-            f"submit={row['dual_submit_count']} publish={row['dual_published_count']} "
-            f"late={row['dual_late_count']} "
-            f"target_miss={row['target_miss_count']} "
-            f"discard={row['round_end_discard_count']} "
-            f"meta_drop={row['metadata_host_buffer_drop_count']} "
-            f"safety_valve={row['protection_safety_valve_count']}",
+            f"  predictor: predict_alpha_avg={row['predicted_alpha_avg']:.4f} "
+            f"count={row['predicted_alpha_count']} "
+            f"min={row['predicted_alpha_min']:.4f} max={row['predicted_alpha_max']:.4f} "
+            f"measured_accept={row['acceptance_rate']:.4f}",
             flush=True,
         )
-        print(
-            f"  consumed_by_src: draft_predict={row['dual_draft_predict_consumed']} "
-            f"ground_truth={row['dual_ground_truth_consumed']}",
-            flush=True,
-        )
+    else:
+        print("  predictor: disabled (baseline for overhead comparison)", flush=True)
     return row
 
 
@@ -587,52 +501,41 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
     rows = summary["rows"]
     comparisons = summary["comparisons"]
     lines = [
-        "# Dual-Queue Prefetch Benchmark",
+        "# Acceptance Predictor Benchmark",
         "",
         f"- timestamp: `{metadata['timestamp']}`",
         f"- model: `{metadata['model_path']}`",
-        f"- runtime kinds: `{', '.join(metadata['runtime_kinds'])}`",
+        f"- predictor path: `{metadata['acceptance_predictor_path']}`",
+        f"- predictor modes: `{', '.join('on' if m else 'off' for m in metadata['predictor_modes'])}`",
         f"- segment sizes: `{', '.join(str(x) for x in metadata['segment_sizes'])}`",
         f"- output directory: `{metadata['output_dir']}`",
         "",
         "## Cases",
         "",
-        "| runtime | seg | out | ratio | K | rep | tok/s | draft ms | verify ms | hit | accept | miss/L | active/L | submit | publish | late | draft/fwd | verify/fwd | budget D/V |",
-        "|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|",
+        "| predictor | seg | out | ratio | K | rep | tok/s | draft ms | verify ms | hit | accept | predict_alpha_avg | submit | publish | late | draft/fwd | verify/fwd |",
+        "|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
-        vb_min = row.get("verify_budget_min", 0)
-        vb_max = row.get("verify_budget_max", 0)
-        if row.get("draft_budget") or row.get("verify_budget"):
-            if vb_min != vb_max and vb_min > 0:
-                budget_str = f"{row['draft_budget']}/{row['verify_budget']}[{vb_min}-{vb_max}]"
-            else:
-                budget_str = f"{row['draft_budget']}/{row['verify_budget']}"
-        else:
-            budget_str = "-"
+        alpha_str = f"{row['predicted_alpha_avg']:.4f}" if row["predictor_enabled"] else "-"
         lines.append(
             "| "
-            f"{row['runtime_kind']} | {row['segment_size']} | {row['output_len']} | "
-            f"{row['cache_ratio']:.4f} | {row['max_draft_tokens']} | {row['repeat']} | "
-            f"{row['throughput_output_tok_s']:.3f} | "
+            f"{'on' if row['predictor_enabled'] else 'off'} | {row['segment_size']} | "
+            f"{row['output_len']} | {row['cache_ratio']:.4f} | {row['max_draft_tokens']} | "
+            f"{row['repeat']} | {row['throughput_output_tok_s']:.3f} | "
             f"{row['draft_forward_ms_avg']:.3f} | {row['verify_forward_ms_avg']:.3f} | "
-            f"{row['route_hit_rate']:.4f} | {row['acceptance_rate']:.4f} | "
-            f"{row['avg_miss_routes_per_layer']:.2f} | "
-            f"{row['avg_active_per_layer']:.2f} | "
+            f"{row['route_hit_rate']:.4f} | {row['acceptance_rate']:.4f} | {alpha_str} | "
             f"{row['prefetch_submit_count']} | {row['prefetch_publish_count']} | "
-            f"{row['prefetch_late_count']} | "
-            f"{row['draft_prefetch_per_forward']:.1f} | "
-            f"{row['verify_prefetch_per_forward']:.1f} | "
-            f"{budget_str} |"
+            f"{row['prefetch_late_count']} | {row['draft_prefetch_per_forward']:.1f} | "
+            f"{row['verify_prefetch_per_forward']:.1f} |"
         )
 
     lines.extend(
         [
             "",
-            "## Dual Queue vs Predictive",
+            "## Predictor on vs off (overhead + prediction quality)",
             "",
-            "| seg | out | ratio | K | rep | digest | tok/s delta | ratio | draft ms delta | verify ms delta | hit delta | miss/L delta | accept delta | draft/fwd D | draft/fwd P | verify/fwd D | verify/fwd P |",
-            "|---:|---:|---:|---:|---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            "| seg | out | ratio | K | rep | digest | tok/s on | tok/s off | overhead % | draft ms delta | predict_alpha_avg | measured accept | alpha-accept delta |",
+            "|---:|---:|---:|---:|---:|:---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
     for row in comparisons:
@@ -641,13 +544,10 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
             f"{row['segment_size']} | {row['output_len']} | {row['cache_ratio']:.4f} | "
             f"{row['max_draft_tokens']} | {row['repeat']} | "
             f"{'match' if row['digest_match'] else 'DIFF'} | "
-            f"{row['throughput_delta']:+.3f} | {row['throughput_ratio']:.3f} | "
-            f"{row['draft_ms_delta']:+.3f} | {row['verify_ms_delta']:+.3f} | "
-            f"{row['route_hit_delta']:+.4f} | "
-            f"{row['miss_per_layer_delta']:+.2f} | "
-            f"{row['acceptance_delta']:+.4f} | "
-            f"{row['dual_draft_per_fwd']:.1f} | {row['pred_draft_per_fwd']:.1f} | "
-            f"{row['dual_verify_per_fwd']:.1f} | {row['pred_verify_per_fwd']:.1f} |"
+            f"{row['throughput_on']:.3f} | {row['throughput_off']:.3f} | "
+            f"{row['throughput_overhead_pct']:+.2f} | {row['draft_ms_delta']:+.3f} | "
+            f"{row['predicted_alpha_avg']:.4f} | {row['measured_acceptance_rate']:.4f} | "
+            f"{row['alpha_vs_acceptance_delta']:+.4f} |"
         )
 
     lines.extend(
@@ -655,12 +555,12 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
             "",
             "## Interpretation",
             "",
-            "- `submit/publish/late` are mode-agnostic totals from the prefetch runtime.",
-            "- `draft/fwd` and `verify/fwd` show average prefetch submissions per forward call for each phase.",
-            "- `miss/L` is the average number of cache-miss routes per MoE layer (before CPU fallback).",
-            "- `target miss` (dual_queue) means the H2D was still inflight when the next publish check ran.",
-            "- `round discard` counts transfers still unfinished when verify ended.",
-            "- `metadata drop` counts samples skipped because every host metadata buffer was busy.",
+            "- `predict_alpha_avg` is the mean predicted theoretical acceptance alpha over all draft sub-steps.",
+            "- `overhead %` = throughput reduction from enabling the predictor (predictor-off is the baseline).",
+            "- `digest` should be `match`: the predictor must not change generated tokens (it only observes).",
+            "- `alpha-accept delta` compares predicted alpha against the measured acceptance rate; a large gap",
+            "  indicates distribution shift between the predictor's training mechanism and the live draft.",
+            "- All other columns mirror `bench_dual_queue_prefetch.py` for direct comparison.",
             "",
         ]
     )
@@ -669,10 +569,10 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    repo_root = Path(__file__).resolve().parents[1]
+    repo_root = Path(__file__).resolve().parents[2]
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    prompt_file = output_dir / "dual_queue_prompt.txt"
+    prompt_file = output_dir / "acc_predictor_prompt.txt"
     prompt_file.write_text(PROMPT_TEXT + "\n", encoding="utf-8")
 
     cases = build_cases(args)
@@ -687,13 +587,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             if args.fail_fast:
                 raise
 
+    predictor_modes = _parse_predictor_modes(args.predictor_modes)
     summary = {
         "metadata": {
             "timestamp": time.strftime("%Y%m%d_%H%M%S"),
             "model_path": args.model_path,
             "profile_artifact": args.profile_artifact,
+            "acceptance_predictor_path": args.acceptance_predictor_path,
+            "acceptance_predictor_step_horizon": int(args.acceptance_predictor_step_horizon),
             "output_dir": str(output_dir),
-            "runtime_kinds": _parse_csv(args.runtime_kinds, str),
+            "predictor_modes": predictor_modes,
             "segment_sizes": _parse_csv(args.segment_sizes, int),
             "cache_ratios": _parse_csv(args.cache_ratios, float),
             "output_lens": _parse_csv(args.output_lens, int),
@@ -714,6 +617,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     write_markdown_report(summary, summary_md)
     if args.report_doc:
         write_markdown_report(summary, Path(args.report_doc))
+
+    # Aggregate predicted-alpha summary across all predictor-on rows.
+    on_rows = [r for r in rows if r["predictor_enabled"] and r["predicted_alpha_count"] > 0]
+    if on_rows:
+        total_count = sum(r["predicted_alpha_count"] for r in on_rows)
+        weighted = sum(r["predicted_alpha_avg"] * r["predicted_alpha_count"] for r in on_rows)
+        predict_alpha_avg = weighted / total_count if total_count else 0.0
+        print(f"predict_alpha_avg={predict_alpha_avg:.4f} (over {total_count} draft sub-steps)")
     print(f"summary_json={summary_json}")
     print(f"summary_md={summary_md}")
     return summary
@@ -721,13 +632,19 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Benchmark dual_queue segment prefetch against predictive prefetch."
+        description="Benchmark the on-GPU acceptance predictor (on vs off) in the draft segment-graph path."
     )
     parser.add_argument("--model-path", default=MODEL_PATH)
     parser.add_argument("--profile-artifact", default=DEFAULT_PROFILE)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--report-doc", default="")
-    parser.add_argument("--runtime-kinds", default="dual_queue,predictive")
+    parser.add_argument("--predictor-modes", default="on,off")
+    parser.add_argument("--acceptance-predictor-path", default=DEFAULT_PREDICTOR_PATH)
+    parser.add_argument("--acceptance-predictor-step-horizon", type=int, default=32)
+    parser.add_argument("--draft-alpha-stop-threshold", type=float, default=-1.0)
+    parser.add_argument("--draft-stop-policy", choices=["none", "alpha_threshold", "tpot"], default="tpot")
+    parser.add_argument("--draft-tpot-td-ms", type=float, default=19.0)
+    parser.add_argument("--draft-tpot-tv-ms", type=float, default=80.0)
     parser.add_argument("--output-lens", default="128,512")
     parser.add_argument("--cache-ratios", default="0.25,0.3125,0.50")
     parser.add_argument("--max-draft-tokens-values", default="4,8")
@@ -738,13 +655,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--acceptance-strategy", default="standard_sampling")
     parser.add_argument("--acceptance-threshold", type=float, default=0.7)
-
-    parser.add_argument("--ground-truth-decay", type=float, default=0.9)
-    parser.add_argument("--ground-truth-ttl-rounds", type=int, default=64)
-    parser.add_argument("--ground-truth-count-weight", type=float, default=0.1)
-    parser.add_argument("--budget-safety-ratio", type=float, default=0.8)
-    parser.add_argument("--segment-time-ema-alpha", type=float, default=0.2)
-    parser.add_argument("--secondary-index-weight", type=float, default=0.5)
 
     parser.add_argument("--prefetch-step-budget", type=int, default=16)
     parser.add_argument("--prefetch-max-inflight", type=int, default=16)
@@ -776,9 +686,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--max-num-batched-tokens", type=int, default=16384)
     parser.add_argument("--max-model-len", type=int, default=8192)
-    parser.add_argument("--gpu-memory-utilization", type=float, default=0.90)
+    parser.add_argument("--gpu-memory-utilization", type=float, default=0.99)
     parser.add_argument("--verify-cuda-graph-bucket-steps", default="3,5,8,12")
-    parser.add_argument("--dist-port-base", type=int, default=30500)
+    parser.add_argument("--dist-port-base", type=int, default=30700)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--sync-layer-timing", type=str2bool, default=False)
     parser.add_argument("--case-timeout-sec", type=int, default=2400)
