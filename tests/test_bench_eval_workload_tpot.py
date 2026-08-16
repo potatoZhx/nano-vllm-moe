@@ -7,6 +7,7 @@ from scripts.bench_eval_workload_tpot import (
     apply_optimized_config,
     build_cases,
     build_parser,
+    configure_optimized_env,
     collect_profile_metrics,
     create_llm,
     _effective_sample_offset,
@@ -108,6 +109,8 @@ def test_k6_decode_preset_uses_fast_path_controls(tmp_path):
     assert resolution["effective"] is False
     assert applied["applied"]["acceptance_predictor_enabled"] is False
     assert build_cases(args)[0]["acceptance_predictor_enabled"] is False
+    env = configure_optimized_env(args)
+    assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
 
 
 def test_cpu_expert_memory_and_dual_numa_options_reach_llm(tmp_path, monkeypatch):
@@ -324,9 +327,16 @@ def test_k12_transfer_step_preset_uses_dense_one_step_policy(tmp_path):
     assert args.draft_tpot_min_steps == 6
     assert args.draft_tpot_cost_model == "history"
     assert args.draft_tpot_lookahead_cache_credit_ms_per_step == 0.0
+    assert args.draft_tpot_verify_model_mode == "active"
+    assert args.draft_tpot_verify_model_path == (
+        "results/transfer_v3_artifact_20260719/verify_cost_v3.json"
+    )
+    assert args.draft_tpot_uncertainty_scale == 0.0
     assert args.verify_cuda_graph_bucket_steps == "5,7,8,9,10,11,12,13"
     assert args.verify_prefetch_max_per_boundary == 4
     assert predictor["effective"] is True
+    env = configure_optimized_env(args)
+    assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
 
 
 def test_steady_draft_gate_drops_first_round_and_reports_distribution():

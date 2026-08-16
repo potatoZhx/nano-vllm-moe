@@ -158,6 +158,21 @@ def fixed_qwen3_moe_config(M: int, N: int, K: int) -> dict[str, int]:
     )
 
 
+def _maybe_fixed_qwen3_moe_config(M: int, N: int, K: int) -> dict[str, int] | None:
+    """Use decode-aware Qwen3 tilings unless explicitly disabled.
+
+    Unset or any value other than ``0`` enables the measured dispatch for the
+    two Qwen3 expert shapes.  Other ``(N,K)`` pairs fall back to autotune so
+    non-Qwen3 models keep working when this is the process default.
+    """
+    if os.getenv("NANOVLLM_GROUPED_GEMM_FIXED_QWEN3", "1") == "0":
+        return None
+    try:
+        return fixed_qwen3_moe_config(M, N, K)
+    except ValueError:
+        return None
+
+
 def grouped_gemm_forward(
     x: torch.Tensor, w: torch.Tensor, m_sizes: torch.Tensor, dtype: torch.dtype | None = None
 ) -> torch.Tensor:
@@ -181,9 +196,7 @@ def grouped_gemm_forward(
     y = torch.empty((M, N), device=x.device, dtype=dtype)
     NUM_SMS = get_num_sms()
     grid = lambda META: (NUM_SMS,)
-    fixed_config = None
-    if os.getenv("NANOVLLM_GROUPED_GEMM_FIXED_QWEN3", "0") == "1":
-        fixed_config = fixed_qwen3_moe_config(M, N, K)
+    fixed_config = _maybe_fixed_qwen3_moe_config(M, N, K)
     kernel = (
         _grouped_gemm_forward_kernel
         if fixed_config is None

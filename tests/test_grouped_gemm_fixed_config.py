@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from nanovllm.layers.fuse_moe.grouped_gemm import (
+    _maybe_fixed_qwen3_moe_config,
     fixed_qwen3_moe_config,
     grouped_gemm_forward,
 )
@@ -44,6 +45,23 @@ def test_fixed_qwen3_down_config_separates_decode_from_prefill() -> None:
 def test_fixed_qwen3_config_rejects_unmeasured_shapes() -> None:
     with pytest.raises(ValueError, match="only supports"):
         fixed_qwen3_moe_config(16, 4096, 4096)
+
+
+def test_maybe_fixed_qwen3_config_defaults_on_for_qwen3_shapes(monkeypatch) -> None:
+    monkeypatch.delenv("NANOVLLM_GROUPED_GEMM_FIXED_QWEN3", raising=False)
+    assert _maybe_fixed_qwen3_moe_config(16, 1536, 2048) == fixed_qwen3_moe_config(
+        16, 1536, 2048
+    )
+
+
+def test_maybe_fixed_qwen3_config_can_be_disabled(monkeypatch) -> None:
+    monkeypatch.setenv("NANOVLLM_GROUPED_GEMM_FIXED_QWEN3", "0")
+    assert _maybe_fixed_qwen3_moe_config(16, 1536, 2048) is None
+
+
+def test_maybe_fixed_qwen3_config_falls_back_for_other_shapes(monkeypatch) -> None:
+    monkeypatch.delenv("NANOVLLM_GROUPED_GEMM_FIXED_QWEN3", raising=False)
+    assert _maybe_fixed_qwen3_moe_config(16, 4096, 4096) is None
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")

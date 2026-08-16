@@ -1,7 +1,11 @@
 from dataclasses import fields
 
 from nanovllm.benchmarks.eval_tpot.cases import build_cases
-from nanovllm.benchmarks.eval_tpot.config import configure_optimized_env, parse_args
+from nanovllm.benchmarks.eval_tpot.config import (
+    TRANSFER_AWARE_V3_ARTIFACT,
+    configure_optimized_env,
+    parse_args,
+)
 from nanovllm.benchmarks.eval_tpot.runtime import build_llm_kwargs
 from nanovllm.config import Config
 
@@ -50,6 +54,27 @@ def test_parse_args_accepts_ktransformers_sampling_filters(tmp_path):
 
     assert args.top_k == 20
     assert args.top_p == 0.95
+
+
+def test_default_optimized_config_is_k12_transfer_step(tmp_path):
+    args = parse_args(["--output-dir", str(tmp_path)])
+
+    assert args.optimized_config == "k12_transfer_step"
+    assert args.max_draft_tokens_values == "12"
+    assert args.cache_ratios == "0.3125"
+    assert args.draft_stop_policy == "tpot"
+    assert args.draft_tpot_stop_rule == "transfer_aware_step"
+    assert args.draft_tpot_min_steps == 6
+    assert args.draft_tpot_verify_model_mode == "active"
+    assert args.draft_tpot_verify_model_path == TRANSFER_AWARE_V3_ARTIFACT
+    assert args.draft_tpot_uncertainty_scale == 0.0
+    assert args.acceptance_predictor_enabled is True
+    assert args.kt_num_threads == 16
+    assert args.kt_direct_backend == "avx2_bf16"
+    assert args.decode_driver == "generate"
+    assert args._acceptance_predictor_resolution["effective"] is True
+    env = configure_optimized_env(args)
+    assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
 
 
 def test_k3_3080_preset_encodes_measured_low_latency_topology(tmp_path):

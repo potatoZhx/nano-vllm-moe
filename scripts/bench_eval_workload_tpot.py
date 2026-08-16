@@ -17,13 +17,26 @@ It intentionally does not install layer probes and does not enable
 path: it sets the maximum output tokens and ignores EOS. TPOT is measured with
 wall-clock decode time by excluding the initial prefill step and dividing by
 ``generated_output_tokens - 1`` inter-token intervals. The default
-``--decode-driver step`` drives ``LLM.step()`` directly; ``--decode-driver
-generate`` uses the same ``LLM.generate`` driver as ``bench_per_layer_slots.py``
-and times each internal step with a hook.
+``--optimized-config k12_transfer_step`` enables dynamic
+``transfer_aware_step`` draft length (Kmax=12, min_steps=6, v3 verify cost,
+predictor) plus decode-aware grouped GEMM. Use ``--optimized-config k6_decode``
+for the fixed-K=6 ablation. The default ``--decode-driver generate`` matches
+``bench_per_layer_slots.py``; ``--decode-driver step`` times the explicit
+``LLM.step()`` loop.
 
 Example:
 
-Validated fixed-K decode configuration for the 0.3125-cache, 512-token target:
+Default evaluation configuration (dynamic transfer_aware_step, 0.3125 cache):
+
+    CUDA_VISIBLE_DEVICES=2 python scripts/bench_eval_workload_tpot.py \
+        --request-mode per_layer_slots \
+        --output-lens 512 \
+        --output-dir results/eval_workload_tpot_k12_transfer_step \
+        --save-token-ids true \
+        --save-text true \
+        --skip-existing false
+
+Fixed-K=6 ablation:
 
     CUDA_VISIBLE_DEVICES=2 python scripts/bench_eval_workload_tpot.py \
         --request-mode per_layer_slots \

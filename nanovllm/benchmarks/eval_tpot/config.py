@@ -170,6 +170,8 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
+    # Fixed-K=6 ablation on the local 4090 / 0.3125 path.  Final evaluation
+    # uses k12_transfer_step (dynamic transfer_aware_step) instead.
     "k6_decode": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -215,6 +217,10 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
+    # Local 4090 evaluation default: dynamic transfer_aware_step on the
+    # k6_decode runtime (0.3125 cache, 16 threads, avx2_bf16) plus the
+    # suite-complete v3 verify-cost path.  k6_decode remains the fixed-K
+    # ablation; this preset is the final scoring configuration.
     "k12_transfer_step": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -228,6 +234,8 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_stop_margin": 0.0,
         "draft_tpot_lookahead_cache_credit_ms_per_step": 0.0,
         "draft_tpot_verify_model_mode": "active",
+        "draft_tpot_verify_model_path": TRANSFER_AWARE_V3_ARTIFACT,
+        "draft_tpot_uncertainty_scale": 0.0,
         "acceptance_predictor_enabled": True,
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
@@ -303,6 +311,8 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
             "--draft-tpot-lookahead-cache-credit-ms-per-step"
         ),
         "draft_tpot_verify_model_mode": "--draft-tpot-verify-model-mode",
+        "draft_tpot_verify_model_path": "--draft-tpot-verify-model-path",
+        "draft_tpot_uncertainty_scale": "--draft-tpot-uncertainty-scale",
         "acceptance_predictor_enabled": "--acceptance-predictor-enabled",
         "cpu_expert_pin_memory": "--cpu-expert-pin-memory",
         "kt_num_threads": "--kt-num-threads",
@@ -489,6 +499,10 @@ def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
             "k1_f16_3080",
             "k2_dynamic_f16_3080",
             "k2_dynamic_f16_3080_active14",
+            # Local 4090 / cache 0.3125: fixed-K k6_decode and the dynamic
+            # k12_transfer_step evaluation default both use decode-aware GEMM.
+            "k6_decode",
+            "k12_transfer_step",
         }:
             env_overrides["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] = "1"
         else:
@@ -546,15 +560,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--optimized-config",
         choices=OPTIMIZED_CONFIG_CHOICES,
-        default="none",
+        default="k12_transfer_step",
         help=(
-            "Apply an optimized inference preset. k4_verify uses the verified "
-            "K=4 low-latency settings; k2_dynamic_f16_3080 retains the full-context "
-            "dynamic K1/K2 policy and k2_dynamic_f16_3080_active14 the best "
-            "measured workload-sized policy; k3_3080 is the validated dual-NUMA "
-            "llamafile path for this RTX 3080 host; k6_decode uses the legacy "
-            "fixed-K6 decode settings; k12_decode retains K=12. "
-            "Explicit CLI options override preset values."
+            "Apply an optimized inference preset. Default k12_transfer_step is "
+            "the local evaluation policy: dynamic transfer_aware_step on Kmax=12 "
+            "with the v3 verify-cost model, predictor, 0.3125 cache, and decode-"
+            "aware grouped GEMM. k6_decode is the fixed-K=6 ablation. "
+            "k2_dynamic_f16_3080 / k2_dynamic_f16_3080_active14 / k1_f16_3080 / "
+            "k3_3080 are RTX 3080 presets and must be selected explicitly. "
+            "Pass none to use raw CLI defaults. Explicit CLI options override "
+            "preset values."
         ),
     )
     parser.add_argument(
