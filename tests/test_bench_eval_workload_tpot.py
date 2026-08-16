@@ -327,6 +327,7 @@ def test_k12_transfer_step_preset_uses_dense_one_step_policy(tmp_path):
     assert args.draft_tpot_min_steps == 6
     assert args.draft_tpot_cost_model == "history"
     assert args.draft_tpot_lookahead_cache_credit_ms_per_step == 0.0
+    assert args.draft_tpot_continue_min_improve_ms == 0.5
     assert args.draft_tpot_verify_model_mode == "active"
     assert args.draft_tpot_verify_model_path == (
         "results/transfer_v3_artifact_20260719/verify_cost_v3.json"

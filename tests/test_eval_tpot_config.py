@@ -65,6 +65,7 @@ def test_default_optimized_config_is_k12_transfer_step(tmp_path):
     assert args.draft_stop_policy == "tpot"
     assert args.draft_tpot_stop_rule == "transfer_aware_step"
     assert args.draft_tpot_min_steps == 6
+    assert args.draft_tpot_continue_min_improve_ms == 0.5
     assert args.draft_tpot_verify_model_mode == "active"
     assert args.draft_tpot_verify_model_path == TRANSFER_AWARE_V3_ARTIFACT
     assert args.draft_tpot_uncertainty_scale == 0.0

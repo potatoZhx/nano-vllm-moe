@@ -150,6 +150,10 @@ class Config:
     draft_tpot_history_alpha: float = 0.2
     draft_tpot_min_steps: int = 0
     draft_tpot_stop_margin: float = 0.0
+    # Stop unless optimistic T(K+1) beats conservative T(K) by this many ms.
+    # 0 keeps the previous equality test; a small positive value ignores
+    # sub-millisecond lookahead noise that otherwise walks K=7 to K=11.
+    draft_tpot_continue_min_improve_ms: float = 0.0
     draft_tpot_stop_patience: int = 1
     draft_tpot_lookahead_cache_credit_ms_per_step: float = 0.0
     draft_tpot_short_verify_penalty_ms: float = 0.0
@@ -349,6 +353,7 @@ class Config:
         assert 0.0 < self.draft_tpot_history_alpha <= 1.0
         assert self.draft_tpot_min_steps >= 0
         assert self.draft_tpot_stop_margin >= 0.0
+        assert self.draft_tpot_continue_min_improve_ms >= 0.0
         assert self.draft_tpot_stop_patience >= 1
         assert self.draft_tpot_lookahead_cache_credit_ms_per_step >= 0.0
         assert self.draft_tpot_short_verify_penalty_ms >= 0.0
@@ -400,7 +405,8 @@ class Config:
                 "transfer_aware_step is validated only with max_draft_tokens=12"
             )
             assert self.draft_tpot_min_steps == 6, (
-                "transfer_aware_step is validated only with draft_tpot_min_steps=6"
+                "transfer_aware_step is validated only with draft_tpot_min_steps=6; "
+                "min_steps=4 collapses to K=4 on this 4090 path"
             )
             assert self.verify_cuda_graph, (
                 "transfer_aware_step requires verify CUDA graphs"

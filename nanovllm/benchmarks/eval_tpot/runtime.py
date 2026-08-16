@@ -134,6 +134,9 @@ def build_llm_kwargs(
         "draft_tpot_history_alpha": float(args.draft_tpot_history_alpha),
         "draft_tpot_min_steps": int(args.draft_tpot_min_steps),
         "draft_tpot_stop_margin": float(args.draft_tpot_stop_margin),
+        "draft_tpot_continue_min_improve_ms": float(
+            args.draft_tpot_continue_min_improve_ms
+        ),
         "draft_tpot_stop_patience": int(args.draft_tpot_stop_patience),
         "draft_tpot_lookahead_cache_credit_ms_per_step": float(
             args.draft_tpot_lookahead_cache_credit_ms_per_step

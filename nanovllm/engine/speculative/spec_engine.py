@@ -77,6 +77,9 @@ class SpeculativeEngine:
         self.draft_tpot_history_alpha = float(getattr(config, "draft_tpot_history_alpha", 0.2))
         self.draft_tpot_min_steps = int(getattr(config, "draft_tpot_min_steps", 0))
         self.draft_tpot_stop_margin = float(getattr(config, "draft_tpot_stop_margin", 0.0))
+        self.draft_tpot_continue_min_improve_ms = float(
+            getattr(config, "draft_tpot_continue_min_improve_ms", 0.0)
+        )
         self.draft_tpot_stop_patience = max(
             1, int(getattr(config, "draft_tpot_stop_patience", 1))
         )
@@ -241,6 +244,14 @@ class SpeculativeEngine:
             self._tpot_draft_cost_ms(),
             self._tpot_verify_cost_ms(draft_len, predicted_verify_ms),
         )
+
+    def _transfer_aware_may_decide(self, candidate_len: int, draft_steps: int) -> bool:
+        """One-step decisions run from min_steps through Kmax-1.
+
+        Kmax always drafts.  min_steps is the first length that may stop.
+        """
+        min_k = max(1, int(self.draft_tpot_min_steps))
+        return min_k <= int(candidate_len) < int(draft_steps)
 
     def _budget_draft_steps(self, seqs) -> int:
         limits = [self.max_draft_tokens]
@@ -445,12 +456,12 @@ class SpeculativeEngine:
             boundary_prediction_needed = lookahead_candidate_len is not None
             transfer_step_prediction_needed = bool(
                 self.draft_tpot_stop_rule == "transfer_aware_step"
-                and candidate_len >= 6
-                and candidate_len < min(12, draft_steps)
+                and self._transfer_aware_may_decide(candidate_len, draft_steps)
             )
             if self.draft_tpot_stop_rule == "transfer_aware_step":
-                # Shadow must exercise precisely the same one-step hot path as
-                # active mode, but it must not predict at K1-K5 or forced K12.
+                # Same one-step hot path in shadow and active: predict only
+                # inside [min_steps, Kmax).  Lengths below min_steps and Kmax
+                # itself never stop.
                 predict_verify_cost = bool(
                     track_verify_cost and transfer_step_prediction_needed
                 )
@@ -572,7 +583,9 @@ class SpeculativeEngine:
                         )
                         prediction_complete = bool(
                             can_stop
-                            and candidate_len < min(12, draft_steps)
+                            and self._transfer_aware_may_decide(
+                                candidate_len, draft_steps
+                            )
                             and verify_cost_prediction_ms is not None
                             and next_verify_ms is not None
                             and current_error_ms is not None
@@ -681,7 +694,10 @@ class SpeculativeEngine:
                             threshold = current_high * (
                                 1.0 + self.draft_tpot_stop_margin
                             )
-                            raw_should_stop = bool(next_low > threshold)
+                            raw_should_stop = bool(
+                                next_low + self.draft_tpot_continue_min_improve_ms
+                                > threshold
+                            )
                             should_stop = bool(
                                 raw_should_stop
                                 and self.draft_tpot_verify_model_mode == "active"
@@ -708,12 +724,17 @@ class SpeculativeEngine:
                                     "lookahead_optimistic_tpot_ms": float(
                                         next_low
                                     ),
+                                    "continue_min_improve_ms": float(
+                                        self.draft_tpot_continue_min_improve_ms
+                                    ),
                                     "uncertainty_scale": float(uncertainty),
                                 }
                             )
                         elif (
                             can_stop
-                            and candidate_len < min(12, draft_steps)
+                            and self._transfer_aware_may_decide(
+                                candidate_len, draft_steps
+                            )
                             and self.draft_tpot_verify_model_mode == "active"
                         ):
                             # Prediction uncertainty/state gaps are fail-open:

@@ -637,6 +637,95 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert cost["stop_decision"] == 1.0
         assert cost["draft_ms"] == pytest.approx(sum(trace["draft_call_ms"]))
 
+    def test_transfer_aware_min_steps_four_can_stop_before_k6(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TransferAwareTpotModelRunner(next_ms=500.0)
+        config = SimpleNamespace(
+            max_draft_tokens=12,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="transfer_aware_step",
+            draft_tpot_verify_model_mode="active",
+            draft_tpot_min_steps=4,
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.2,
+            draft_tpot_alpha_error_p90=0.0,
+            draft_tpot_draft_error_p90_ms=0.0,
+            draft_tpot_uncertainty_scale=1.0,
+            verify_cuda_graph_bucket_steps=[5, 6, 7, 8, 9, 10, 11, 12, 13],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine.speculative_step([seq])
+        assert model_runner.draft_calls == 4
+        assert model_runner.controls == [False] * 3 + [True]
+        cost = engine.get_profile()["step_traces"][0]["draft_tpot_costs"][-1]
+        assert cost["lookahead_draft_len"] == 5.0
+        assert cost["stop_decision"] == 1.0
+
+    def test_transfer_aware_tiny_lookahead_gain_continues_without_hysteresis(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        # Same current/next verify cost: extra accepted length makes T(K+1)
+        # look slightly better, which previously walked past K=6.
+        model_runner = _TransferAwareTpotModelRunner(next_ms=10.0)
+        config = SimpleNamespace(
+            max_draft_tokens=12,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="transfer_aware_step",
+            draft_tpot_verify_model_mode="active",
+            draft_tpot_min_steps=6,
+            draft_tpot_continue_min_improve_ms=0.0,
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.2,
+            draft_tpot_alpha_error_p90=0.0,
+            draft_tpot_draft_error_p90_ms=0.0,
+            draft_tpot_uncertainty_scale=0.0,
+            verify_cuda_graph_bucket_steps=[5, 7, 8, 9, 10, 11, 12, 13],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine.speculative_step([seq])
+        assert model_runner.draft_calls > 6
+
+    def test_transfer_aware_tiny_lookahead_gain_stops_with_hysteresis(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TransferAwareTpotModelRunner(next_ms=10.0)
+        config = SimpleNamespace(
+            max_draft_tokens=12,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="transfer_aware_step",
+            draft_tpot_verify_model_mode="active",
+            draft_tpot_min_steps=6,
+            draft_tpot_continue_min_improve_ms=1.0,
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.2,
+            draft_tpot_alpha_error_p90=0.0,
+            draft_tpot_draft_error_p90_ms=0.0,
+            draft_tpot_uncertainty_scale=0.0,
+            verify_cuda_graph_bucket_steps=[5, 7, 8, 9, 10, 11, 12, 13],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine.speculative_step([seq])
+        assert model_runner.draft_calls == 6
+        cost = engine.get_profile()["step_traces"][0]["draft_tpot_costs"][-1]
+        assert cost["continue_min_improve_ms"] == 1.0
+        assert cost["stop_decision"] == 1.0
+
     def test_transfer_aware_uncertain_state_fails_open_until_k12(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
         scheduler = _DummyScheduler()

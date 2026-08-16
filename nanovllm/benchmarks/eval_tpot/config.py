@@ -232,6 +232,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_stop_rule": "transfer_aware_step",
         "draft_tpot_min_steps": 6,
         "draft_tpot_stop_margin": 0.0,
+        "draft_tpot_continue_min_improve_ms": 0.5,
         "draft_tpot_lookahead_cache_credit_ms_per_step": 0.0,
         "draft_tpot_verify_model_mode": "active",
         "draft_tpot_verify_model_path": TRANSFER_AWARE_V3_ARTIFACT,
@@ -306,6 +307,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "draft_tpot_tv_ms": "--draft-tpot-tv-ms",
         "draft_tpot_min_steps": "--draft-tpot-min-steps",
         "draft_tpot_stop_margin": "--draft-tpot-stop-margin",
+        "draft_tpot_continue_min_improve_ms": "--draft-tpot-continue-min-improve-ms",
         "draft_tpot_cost_model": "--draft-tpot-cost-model",
         "draft_tpot_lookahead_cache_credit_ms_per_step": (
             "--draft-tpot-lookahead-cache-credit-ms-per-step"
@@ -741,6 +743,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--draft-tpot-history-alpha", type=float, default=0.2)
     parser.add_argument("--draft-tpot-min-steps", type=int, default=0)
     parser.add_argument("--draft-tpot-stop-margin", type=float, default=0.0)
+    parser.add_argument(
+        "--draft-tpot-continue-min-improve-ms",
+        type=float,
+        default=0.0,
+        help=(
+            "transfer_aware_step: stop unless optimistic T(K+1) beats "
+            "conservative T(K) by at least this many milliseconds. "
+            "Filters sub-ms lookahead noise that otherwise walks past K=7."
+        ),
+    )
     parser.add_argument("--draft-tpot-stop-patience", type=int, default=1)
     parser.add_argument(
         "--draft-tpot-lookahead-cache-credit-ms-per-step",
