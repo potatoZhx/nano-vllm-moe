@@ -61,7 +61,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B0 | — | 新鲜 k12 baseline | 修复归档后失效的 slot-profile 路径 | complete | 29.648355 ms/token，24/24 |
 | B1 | `9eea588` | production-off 跳过 draft-M3 | `prefetcher/base.py` profile gate | fallback | 31.468345 ms/token，+6.14% |
 | B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + 两条 verify enqueue gate | retained | 29.368890 / 29.486508 ms，-0.94% / -0.55% |
-| B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | pending | — |
+| B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | fallback | 29.501160 / 29.559460 ms，+0.45% / +0.25% vs 配对 B2 |
 | B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | pending | — |
 | B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | pending | — |
 | B6 | `1bb2588` | ghost8 | 先由 source lifecycle profile 证明重载 churn | conditional | — |
@@ -182,6 +182,51 @@ enqueue 都覆盖；显式 engine/spec/transfer-aware profile 时保留原行为
 也连续改善，且 production 每请求不再进行约 2.47 万次只供统计的消费归因。独立实现与
 验收文档：`docs/optimize_ops/20260826_b2_skip_production_verify_consumption.md`。下一项 B3
 以本保留点为直接前序。
+
+### B3：NumPy draft histogram collect
+
+来源：`461165c perf(prefetch): speed up draft histogram collection`
+
+候选只把标准 draft `metadata_format="histogram"` 的 128-wide CPU row 解析从
+`torch.nonzero + index_select + to` 改为 NumPy 零拷贝 view、`np.flatnonzero` 和
+`torch.from_numpy`。GPU histogram record、D2H、verify `histogram_kt_hybrid`、transfer-aware
+raw metadata 和 candidate index 均不改变。
+
+相关测试 `101 passed, 3 subtests passed`；新增断言确认标准 draft collect 不再调用
+`torch.nonzero`，并核对 ids/counts/scores。segment12 合成微基准逐层 `torch.equal`，单个
+12-layer item 从 0.151464 降到 0.067580 ms，CPU 解析减少 55.4%。
+
+候选仍在 ±2% 噪声带，按两轮 B2/B3 顺序结果配对：
+
+| 指标 | B2 首轮 | B3 首轮 | B2 复验 | B3 复验 |
+|:---|---:|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 29.368890 | 29.501160 (**+0.45%**) | 29.486508 | 29.559460 (**+0.25%**) |
+| TPOT p50 | 29.072492 | 29.722524 | 29.873863 | 29.504082 |
+| TPOT p90 | 31.889041 | 31.061815 | 31.658154 | 31.923047 |
+| TPOT p99 | 33.084684 | 33.853037 | 32.531609 | 32.774744 |
+| decode tok/s mean | 34.180123 | 34.012245 | 34.049656 | 33.966213 |
+| decode steps mean | 83.2083 | 83.2917 | 84.1667 | 83.7917 |
+| mean step wall | 180.5416 ms | 181.2175 ms | 179.0732 ms | 180.4365 ms |
+| acceptance | 0.776100 | 0.782028 | 0.768517 | 0.773425 |
+| metadata collect/item | 1.20249 ms | **0.57124 ms** | 1.22547 ms | **0.55982 ms** |
+| transfer wait/request | 387.79 ms | 1485.07 ms | 360.05 ms | 1522.62 ms |
+
+结果目录：
+
+- `results/opt/swport_b3_numpy_hist_20260826/`
+- `results/opt/swport_b3_numpy_hist_repeat_20260826/`
+
+B2 两轮均值 29.427699，B3 两轮均值 29.530310 ms/token，候选累计 +0.35%。逐请求
+候选更快数为 12/24 和 10/24，配对中位 delta 为 +0.008793 和 +0.326963 ms/token；
+digest 匹配均为 0/24，但 48 个请求全部固定生成 512 tokens 且 validation 通过。
+
+机制解释：collect/item 的约 53% 降幅在两轮真实 workload 中稳定重现，但 worker 更早到达
+D2H 等待点，transfer wait 增加约 1.1 秒/request，重叠后没有转化为 TPOT 正收益。两轮
+mean step wall 也分别回退 0.37% 和 0.76%。
+
+决定：**fallback**。按“正收益才保留”的门禁撤销全部 runtime 和测试修改，不创建独立
+实现文档；只保留本过程证据。B4 仍以 B2 retained commit 为直接前序。
 
 ### 后续记录模板
 
