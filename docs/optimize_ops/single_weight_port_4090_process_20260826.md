@@ -1,0 +1,92 @@
+# single-weight 优化迁移：RTX 4090 过程记录
+
+日期：2026-08-26
+
+分支：`opt/single-weight-port-4090`
+
+来源分支：`single-weight`
+
+当前基线分支：`refactor/structure`，分叉点 `af3de30`
+
+## 1. 目标与不变量
+
+本轮把 `single-weight` 在 RTX 3080 上保留的优化逐项适配到当前结构化代码和本机
+RTX 4090 / EPYC 9554 环境。每项候选必须独立实现、测试和测量：
+
+1. 正收益候选保留代码，新增独立实现文档，并以单独 commit 提交；
+2. 负收益或证据不足的候选撤销运行时代码，只在本文记录结果并提交 docs-only 结论；
+3. 不把多个未验证候选打包成一次 TPOT 归因；
+4. 不改变 standard sampling、single-weight、动态 draft length、predictive prefetch、
+   CPU/GPU expert 数值语义；
+5. performance gate 使用 instrumentation-off 路径。分析 profile 只用于解释机制，
+   不参与 TPOT 排名。
+
+## 2. 固定本机口径
+
+- GPU：`CUDA_VISIBLE_DEVICES=2`，RTX 4090 24 GiB，SM89；
+- CPU：`taskset --cpu-list 64-96`，GPU2 所在 NUMA node1 的 33 个物理核；
+- Python：`/home/linke/miniconda3/envs/nano_moe_refactor/bin/python`；
+- 模型：`/data1/models/Qwen3-30B-A3B`；
+- 数据：MMLU-Pro validation 固定前 24 条；
+- seed：`20260719`，temperature `0.8`，固定输出 512 tokens；
+- 主策略：`k12_transfer_step`，segment12，cache ratio 0.3125，vpb4；
+- CPUInfer：`avx2_bf16`，16 threads，单 pool；
+- verify buckets：`5,7,8,9,10,11,12,13`；
+- `skip_existing=false`，输出 validation 必须通过。
+
+基准命令：
+
+```bash
+REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
+  bash scripts/refactor_baseline.sh k12
+```
+
+当前结构重构终验参考为 24/24、`30.093864 ms/token`，但只作历史锚点；本分支在任何
+候选前必须先重跑新鲜基线。
+
+## 3. 判定规则
+
+- 必须 `ok_count=24/24`、无 output validation error；
+- 首轮相对本轮直接基线改善超过 2% 才直接保留；
+- 处于 ±2% 噪声带的候选必须重复 A/B，至少两轮同方向且累计证据明确才保留；
+- 同时记录 TPOT mean/p50/p90、decode steps、mean step wall、acceptance、CPU routes、
+  metadata/prefetch/publication 计数；
+- 数值或 kernel 路径改动额外运行对应正确性测试；
+- 每个候选的 output 目录不得复用。
+
+## 4. 迁移顺序与状态
+
+| 顺序 | 来源 commit | 候选 | 本机适配 | 状态 | 结论 / TPOT |
+|---:|:---|:---|:---|:---|:---|
+| B0 | — | 新鲜 k12 baseline | 修复归档后失效的 slot-profile 路径 | pending | — |
+| B1 | `9eea588` | production-off 跳过 draft-M3 | `prefetcher/base.py` profile gate | pending | — |
+| B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + verify enqueue gate | pending | — |
+| B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | pending | — |
+| B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | pending | — |
+| B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | pending | — |
+| B6 | `1bb2588` | ghost8 | 先由 source lifecycle profile 证明重载 churn | conditional | — |
+| B7 | `41008d4` | recent-verify phase1 | 当前实际约 1 submit/round，只测 selector | conditional | — |
+| B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile 本机胜出后迁移 | conditional | — |
+
+明确不迁移的旧候选：verify NumPy collect、async verify prefetch、ghost16、0.95
+threshold、CPUInfer static schedule、LRU frequency tie-break、F16 hugepage、draft-first 和
+selective K3。旧 t32/双 NUMA、active14、K1/K2 preset 只保留为历史证据，不直接复制。
+
+## 5. 基准与实验流水
+
+### B0：新鲜基线
+
+状态：pending。
+
+结果目录：`results/opt/swport_b0_baseline_20260826/`
+
+### 后续记录模板
+
+每项完成后追加：
+
+- commit / 候选开关；
+- 直接前序和候选输出目录；
+- 单元测试与 correctness gate；
+- TPOT、steps、step wall、validation；
+- 机制证据、决定与 fallback；
+- 若保留，链接独立 `docs/optimize_ops/` 实现文档和最终 commit。
