@@ -132,6 +132,9 @@ class Config:
     prefetch_verify_attention_ratio: float = 0.3
     # Phase-1 cold-start prefetch budget (number of experts) for segment n-1.
     predictive_phase1_budget: int = 4
+    # Fuse each CUDA cache mapping commit into one prewarmed tiny kernel.
+    # Opt-in so existing deployments retain their mapping update path.
+    fused_cache_lut_updates: bool = False
     # Dual-queue segment prefetcher. A single segment size drives both draft and
     # verify graphs so queue segment ids have identical layer ranges.
     # The whole dual_queue block is DEPRECATED(P2-L): full implementation with

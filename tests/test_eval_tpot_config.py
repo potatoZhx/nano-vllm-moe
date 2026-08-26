@@ -73,6 +73,7 @@ def test_default_optimized_config_is_k12_transfer_step(tmp_path):
     assert args.kt_num_threads == 16
     assert args.kt_direct_backend == "avx2_bf16"
     assert args.decode_driver == "generate"
+    assert args.fused_cache_lut_updates is False
     assert args._acceptance_predictor_resolution["effective"] is True
     env = configure_optimized_env(args)
     assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
@@ -289,6 +290,8 @@ def test_llm_kwargs_match_config_schema_and_preserve_topology(tmp_path):
             "3",
             "--verify-cuda-graph-bucket-steps",
             "7,14,21",
+            "--fused-cache-lut-updates",
+            "true",
         ]
     )
     case = build_cases(args)[0]
@@ -304,6 +307,7 @@ def test_llm_kwargs_match_config_schema_and_preserve_topology(tmp_path):
     assert kwargs["kt_threadpool_count"] == 2
     assert kwargs["kt_numa_nodes"] == [0, 1]
     assert kwargs["max_num_seqs"] == 3
+    assert kwargs["fused_cache_lut_updates"] is True
 
 
 def test_llm_kwargs_keep_every_verify_bucket_buffer_persistent(tmp_path):

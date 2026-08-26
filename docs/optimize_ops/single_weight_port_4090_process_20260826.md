@@ -6,7 +6,7 @@
 
 来源分支：`single-weight`
 
-当前基线分支：`refactor/structure`，分叉点 `af3de30`
+当前基线分支：`refactor/structure`，分叉点 `3a6caba`
 
 ## 1. 目标与不变量
 
@@ -62,7 +62,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B1 | `9eea588` | production-off 跳过 draft-M3 | `prefetcher/base.py` profile gate | fallback | 31.468345 ms/token，+6.14% |
 | B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + 两条 verify enqueue gate | retained | 29.368890 / 29.486508 ms，-0.94% / -0.55% |
 | B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | fallback | 29.501160 / 29.559460 ms，+0.45% / +0.25% vs 配对 B2 |
-| B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | pending | — |
+| B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | retained | 27.804549 / 26.912951 ms，-5.33% / -8.73% vs 配对 B2 |
 | B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | pending | — |
 | B6 | `1bb2588` | ghost8 | 先由 source lifecycle profile 证明重载 churn | conditional | — |
 | B7 | `41008d4` | recent-verify phase1 | 当前实际约 1 submit/round，只测 selector | conditional | — |
@@ -227,6 +227,74 @@ mean step wall 也分别回退 0.37% 和 0.76%。
 
 决定：**fallback**。按“正收益才保留”的门禁撤销全部 runtime 和测试修改，不创建独立
 实现文档；只保留本过程证据。B4 仍以 B2 retained commit 为直接前序。
+
+### B4：融合 cache LUT updates
+
+来源：`fc0c406 perf(cache): fuse prefetch LUT commits`
+
+候选新增 opt-in `fused_cache_lut_updates`。CUDA cache 在 eager eviction、普通 active
+publication 和 deferred active publication 时，不再从 Python 分别发出 3--5 个标量
+PyTorch 写 kernel，而是各用一个 Triton kernel 原子地更新 `expert_to_slot_lut`、
+`slot_to_expert_lut` 和 `cached_expert_mask`。host dict/list/mask 的更新顺序和 fallback 路径
+不变；CPU tensor 或开关关闭时继续走原标量实现。
+
+这是一个动态索引 kernel，`previous_expert`、`expert_idx` 和 `slot_idx` 必须使用
+`do_not_specialize`，否则真实请求会为不同整数值持续 JIT。loader 在初始 placement 后、
+既有全局 synchronize 前，用 scratch LUT 预热 eager unmap、无 eviction commit 和带
+eviction commit 三种 runtime specialization。当前 k12 实验通过
+`REFACTOR_FUSED_CACHE_LUT_UPDATES=true` 显式开启，默认仍为 false，以保留独立 fallback。
+
+正确性与接线测试覆盖 raw dynamic-index mapping、真实 `LayerExpertCache` 的 CUDA eager /
+deferred lifecycle、CPU fallback、benchmark CLI 到 `Config` 的传递和 loader 传播；结果为
+`57 passed, 3 subtests passed`。
+
+RTX 4090、5000 次动态操作、7 轮微基准：
+
+| 操作 | 标量 PyTorch | fused Triton | 加速 |
+|:---|---:|---:|---:|
+| deferred commit（5 writes） | 0.036948 ms | 0.009524 ms | 3.88x |
+| eager unmap（3 writes） | 0.020403 ms | 0.008948 ms | 2.28x |
+
+两轮 B4 都以对应的 B2 retained run 为直接对照：
+
+| 指标 | B2 首轮 | B4 首轮 | B2 复验 | B4 clean 复验 |
+|:---|---:|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 29.368890 | **27.804549 (-5.33%)** | 29.486508 | **26.912951 (-8.73%)** |
+| TPOT p50 | 29.072492 | 27.805153 | 29.873863 | 26.946770 |
+| TPOT p90 | 31.889041 | 30.484272 | 31.658154 | 28.563773 |
+| TPOT p99 | 33.084684 | 31.102122 | 32.531609 | 30.551676 |
+| decode tok/s mean | 34.180123 | 36.153565 | 34.049656 | 37.264462 |
+| decode steps mean | 83.2083 | 83.3333 | 84.1667 | 82.0833 |
+| mean step wall | 180.5416 ms | 170.9451 ms | 179.0732 ms | 167.6756 ms |
+| acceptance | 0.776100 | 0.778171 | 0.768517 | 0.782456 |
+| publication count/request | 7725.2 | 7663.3 | 7723.7 | 7637.8 |
+| publication time/request | 4674.0 ms | **408.3 ms** | 4681.0 ms | **389.8 ms** |
+| verify forward mean | 63.1893 ms | **11.1034 ms** | 62.1167 ms | **10.6604 ms** |
+
+结果目录：
+
+- `results/opt/swport_b4_fused_lut_retry_20260826/`
+- `results/opt/swport_b4_fused_lut_repeat_clean_20260826/`
+
+首轮和 clean 复验逐请求分别有 16/24、23/24 个候选更快。B2 两轮合并均值
+29.427699，B4 两轮合并均值 27.358750 ms/token，累计改善 **7.03%**。publication 数只
+降低约 0.8%--1.1%，CPU routes、decode steps 和 acceptance 也接近，因此收益不是通过
+少做请求工作获得；相反，同量级 publication 的累计 launch/update 时间稳定下降约 91%，
+并直接缩短 verify forward 和 step wall。
+
+实验期间还有两项不进入性能统计的环境事件：首次输出目录
+`swport_b4_fused_lut_20260826` 在模型加载前因外部进程占用默认端口 37970 失败；随后一次
+repeat 在前 10 条正常后，另一仓库 benchmark 启动并占用约 2934% CPU，样本阶跃到
+38--47 ms，因此在 16/24 时主动中止，目录
+`swport_b4_fused_lut_repeat_20260826` 仅作污染审计。脚本新增
+`REFACTOR_DIST_PORT_BASE` 覆盖，正式两轮分别使用 38040 和 38042；clean repeat 启动前已
+确认无其他 benchmark 进程。
+
+决定：**retained**。双轮改善都超过 2% 强收益门禁，correctness、工作量与机制证据一致。
+独立实现与验收文档：
+`docs/optimize_ops/20260826_b4_fused_cache_lut_updates.md`。后续候选以 B2+B4 为累计前序，
+benchmark 必须继续显式设置 `REFACTOR_FUSED_CACHE_LUT_UPDATES=true`。
 
 ### 后续记录模板
 

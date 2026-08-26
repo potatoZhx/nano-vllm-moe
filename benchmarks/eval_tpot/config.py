@@ -325,6 +325,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "kt_capture_bs": "--kt-capture-bs",
         "verify_cuda_graph_bucket_steps": "--verify-cuda-graph-bucket-steps",
         "verify_prefetch_rank_multiplier": "--verify-prefetch-rank-multiplier",
+        "fused_cache_lut_updates": "--fused-cache-lut-updates",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
         "decode_driver": "--decode-driver",
@@ -813,6 +814,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--prefetch-verify-layer-max-budget", type=int, default=8)
     parser.add_argument("--prefetch-verify-attention-ratio", type=float, default=1.0)
     parser.add_argument("--predictive-phase1-budget", type=int, default=4)
+    parser.add_argument(
+        "--fused-cache-lut-updates",
+        type=str2bool,
+        default=False,
+        help="Fuse each CUDA cache mapping commit instead of launching scalar updates.",
+    )
     parser.add_argument("--dual-queue-ground-truth-decay", type=float, default=0.9)
     parser.add_argument("--dual-queue-ground-truth-ttl-rounds", type=int, default=64)
     parser.add_argument("--dual-queue-ground-truth-count-weight", type=float, default=0.1)

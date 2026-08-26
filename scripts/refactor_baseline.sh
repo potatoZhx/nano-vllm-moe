@@ -15,9 +15,10 @@ CPU_LIST=64-96
 MODEL=/data1/models/Qwen3-30B-A3B
 MMLU_JSONL=results/k6_vpb4_eval_workloads_seed20260719_20260720/inputs/mmlu_pro_validation.jsonl
 SEED=20260719
-DIST_PORT_BASE=37970
+DIST_PORT_BASE="${REFACTOR_DIST_PORT_BASE:-37970}"
 NUM_SAMPLES="${REFACTOR_BASELINE_SAMPLES:-24}"
 OUT_ROOT="${REFACTOR_BASELINE_OUT_ROOT:-results/refactor_baseline}"
+FUSED_CACHE_LUT_UPDATES="${REFACTOR_FUSED_CACHE_LUT_UPDATES:-false}"
 
 COMMON=(
     --model-path "$MODEL"
@@ -35,6 +36,7 @@ COMMON=(
     --kt-direct-backend avx2_bf16
     --verify-prefetch-max-per-boundary 4
     --verify-prefetch-rank-multiplier 1
+    --fused-cache-lut-updates "$FUSED_CACHE_LUT_UPDATES"
     --decode-driver generate
     --reuse-engine-across-draft-lengths true
     --save-token-ids true

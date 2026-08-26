@@ -169,6 +169,17 @@ class TestDraftRerouteProfile(unittest.TestCase):
         self.assertEqual(layer_caches[0].slot_to_expert, [0, 1])
         self.assertEqual(layer_caches[0].access_count, [0, 0, 0, 0])
 
+    def test_layer_cache_receives_fused_lut_option(self):
+        config = self._config(slots_per_layer=2)
+        config.fused_cache_lut_updates = True
+        loader = HeterogeneousModelLoader(config)
+
+        layer_caches = loader._init_layer_caches(
+            self._cpu_pool(layer_indices=(0,), num_experts=4)
+        )
+
+        self.assertTrue(layer_caches[0].fused_lut_updates)
+
     def test_lfu_rank_guard_seed_uses_activation_frequency_times_topk(self):
         profile = DraftRerouteProfile(
             cond_sim=None,
