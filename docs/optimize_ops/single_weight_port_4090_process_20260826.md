@@ -58,7 +58,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 
 | 顺序 | 来源 commit | 候选 | 本机适配 | 状态 | 结论 / TPOT |
 |---:|:---|:---|:---|:---|:---|
-| B0 | — | 新鲜 k12 baseline | 修复归档后失效的 slot-profile 路径 | pending | — |
+| B0 | — | 新鲜 k12 baseline | 修复归档后失效的 slot-profile 路径 | complete | 29.648355 ms/token，24/24 |
 | B1 | `9eea588` | production-off 跳过 draft-M3 | `prefetcher/base.py` profile gate | pending | — |
 | B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + verify enqueue gate | pending | — |
 | B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | pending | — |
@@ -76,9 +76,34 @@ selective K3。旧 t32/双 NUMA、active14、K1/K2 preset 只保留为历史证�
 
 ### B0：新鲜基线
 
-状态：pending。
+状态：complete。
 
 结果目录：`results/opt/swport_b0_baseline_20260826/`
+
+实际结果：
+
+| 指标 | 数值 |
+|:---|---:|
+| ok / samples | 24 / 24 |
+| TPOT mean | **29.648355 ms/token** |
+| TPOT p50 / p90 / p99 | 29.414935 / 32.164909 / 34.773001 ms |
+| decode tok/s mean | 33.871927 |
+| prompt tokens mean / max | 126.917 / 248 |
+| output tokens | 512 x 24 |
+| KV capacity | 6912 tokens |
+
+24 个 profile 的每请求均值：draft-M3 group 557.58、metadata offload 2314.75、
+metadata collect 2841.01 ms、consumption count 24696.17、prefetch submit 7749.96、
+direct-active publication 7749.83。它们是累计/后台计时，不能直接加到 TPOT，但证明
+B1--B4 命中本机仍然活跃的控制面路径。
+
+CPUInfer 启动日志确认实际为 NUMA node1、16 threads、单 pool。它同时警告外层
+`taskset 64-96` 阻止内部 hwloc 绑定若干 worker core；为了保持和历史基线一致，本轮代码
+迁移 A/B 继续固定该口径。去掉 taskset 将作为独立 settings 候选测量，不混入 B1--B5
+归因。
+
+与结构重构终验 30.093864 ms/token 相比本次低 1.48%，位于既知运行漂移范围附近；后续
+只使用本次 29.648355 及相邻累计保留点作直接对照。
 
 ### 后续记录模板
 
