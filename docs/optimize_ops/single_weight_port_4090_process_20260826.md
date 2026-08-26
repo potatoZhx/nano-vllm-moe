@@ -64,7 +64,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | fallback | 29.501160 / 29.559460 ms，+0.45% / +0.25% vs 配对 B2 |
 | B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | retained | 27.804549 / 26.912951 ms，-5.33% / -8.73% vs 配对 B2 |
 | B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | fallback | 26.956308 / 26.664251 ms；夹心 pooled -0.36%，方向不一致 |
-| B6 | `1bb2588` | ghost8 | 先由 source lifecycle profile 证明重载 churn | conditional | — |
+| B6 | `1bb2588` | ghost8 | lifecycle profile + window/protect 8 | fallback | 27.000834 / 27.441602 ms，+0.37% / +2.01% |
 | B7 | `41008d4` | recent-verify phase1 | 当前实际约 1 submit/round，只测 selector | conditional | — |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile 本机胜出后迁移 | conditional | — |
 
@@ -350,6 +350,70 @@ acceptance 的 stochastic 差异足以解释最终 TPOT 摆动。source-aware se
 决定：**fallback**。机制生效但没有“两轮同方向”的正收益证据，不创建独立实现文档。
 Config、runtime、selector、脚本和测试修改已全部撤销；B2+B4 retained 仍是下一项的直接
 前序。
+
+### B6：短期 ghost8 cache 保护
+
+来源：`1bb2588 perf(cache): protect short-term expert reloads`
+
+来源优化只在“expert 换出后短期内又被 publication”形成明显 churn 时才有意义。现有 B4
+正式 profile 未开启 lifecycle event，因此先在 B2+B4 保留点上用同一 sample 0、512 token
+运行 `transfer_aware_profile=true` 的 analysis-only 请求；该轮 instrumentation 不进入 TPOT
+排名。
+
+结果目录：`results/opt/swport_b6_ghost_lifecycle_profile_20260826/`。
+
+它记录 7,135 次 publication、7,135 次 eviction，以及 5,278 次可观察 reload。reload gap
+中位数 25 steps，8 steps 内有 1,270 次（24.06%）：draft-segment 855、phase1 249、verify
+166。按历史 event 回放不同 window/TTL：
+
+| window / protect | ghost hit | 实际 victim 为 hot 的机会 | 占 publication |
+|:---:|---:|---:|---:|
+| 4 / 4 | 569 | 51 | 0.72% |
+| **8 / 8** | **1270** | **253** | **3.55%** |
+| 16 / 16 | 2075 | 464 | 6.50% |
+
+8/8 比来源 3080 的 2.3% victim 机会还高，满足实现前置条件。候选在拆分后的 predictive
+runtime 中维护 `(layer, expert) -> evicted_step/hot_until`；同轮保护、rankguard 和 ghost
+保护合并，所有 slot 均受保护时仍用原 LRU/LFU safety valve。ghost publication override
+在 B2 production consumption diagnostics 关闭时仍更新调度状态。Config、validation、CLI、
+runtime metadata 和本机脚本都用默认 0 的 opt-in 接线；目标测试为
+`59 passed, 3 subtests passed`。
+
+正式两轮均在 B4 fusion=true、ghost window/protect=8 下运行，以紧邻的 B4 after control 为
+直接对照：
+
+| 指标 | B4 control | B6 首轮 | B6 复验 |
+|:---|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 26.900145 | 27.000834 (**+0.37%**) | 27.441602 (**+2.01%**) |
+| TPOT p50 | 27.223501 | 26.975366 | 27.302243 |
+| TPOT p90 | 28.922476 | 29.035207 | 29.078732 |
+| TPOT p99 | 29.188317 | 30.245776 | 30.979774 |
+| decode tok/s | 37.386942 | 37.157923 | 36.558842 |
+| decode steps | 82.7917 | 82.4583 | 83.7083 |
+| mean step wall | 166.2936 ms | 167.9198 ms | 167.8917 ms |
+| acceptance | 0.779864 | 0.783919 | 0.770203 |
+| ghost hits/request | 0 | 1520.63 | 1502.04 |
+| victim avoided/request | 0 | 1594.92 | 1624.00 |
+| safety valve/request | 0 | 0 | 0 |
+| publication/request | 7500.83 | 7652.04 | 7732.38 |
+| prefetch wait/request | 49.90 ms | 54.22 ms | 55.92 ms |
+| CPU routes/request | 24921.42 | 24031.50 | 24985.25 |
+| verify forward | 10.6301 ms | 11.4798 ms | 11.5968 ms |
+
+结果目录：
+
+- `results/opt/swport_b6_ghost8_20260826/`
+- `results/opt/swport_b6_ghost8_repeat_20260826/`
+
+ghost hit 和 victim avoided 在两轮都稳定出现，且未触发 safety valve；所以不是开关未生效。
+但首轮 CPU routes 虽减少 3.57%，第二轮没有复现；两轮 publication 都增加约 2%--3%，
+prefetch wait、verify forward 和 step wall 均回退。两轮候选均值 27.221218，相对 control
+回退 1.19%。
+
+决定：**fallback**。当前大 cache/vpb4 路径确有短期重载 churn，但 8-step victim 干预把
+工作转移为更多 publication，未产生端到端收益。全部 Config/runtime/script/test 修改已撤销，
+不创建独立实现文档；不继续扫描风险更高的 ghost16。
 
 ### 后续记录模板
 
