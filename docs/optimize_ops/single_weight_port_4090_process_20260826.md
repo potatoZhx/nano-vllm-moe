@@ -63,7 +63,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + 两条 verify enqueue gate | retained | 29.368890 / 29.486508 ms，-0.94% / -0.55% |
 | B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | fallback | 29.501160 / 29.559460 ms，+0.45% / +0.25% vs 配对 B2 |
 | B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | retained | 27.804549 / 26.912951 ms，-5.33% / -8.73% vs 配对 B2 |
-| B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | pending | — |
+| B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | fallback | 26.956308 / 26.664251 ms；夹心 pooled -0.36%，方向不一致 |
 | B6 | `1bb2588` | ghost8 | 先由 source lifecycle profile 证明重载 churn | conditional | — |
 | B7 | `41008d4` | recent-verify phase1 | 当前实际约 1 submit/round，只测 selector | conditional | — |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile 本机胜出后迁移 | conditional | — |
@@ -295,6 +295,61 @@ repeat 在前 10 条正常后，另一仓库 benchmark 启动并占用约 2934% 
 独立实现与验收文档：
 `docs/optimize_ops/20260826_b4_fused_cache_lut_updates.md`。后续候选以 B2+B4 为累计前序，
 benchmark 必须继续显式设置 `REFACTOR_FUSED_CACHE_LUT_UPDATES=true`。
+
+### B5：source-aware verify prefetch
+
+来源：`e59824e perf(prefetch): balance verify history and draft sources`
+
+3080 来源配置的 vpb2 把 global-priority 的两个 history 改为 history1 + draft1。当前 k12
+固定 vpb4，适配候选保持总预算 4 不变：当同一 boundary 同时存在 `verify_history` 和
+`draft_live` 时，把最高优先级的一个 marginal draft 放入 dispatch prefix，同时保留三个
+history；cached/pending/reservation 失败时仍按原全局顺序继续扫描 tail。
+
+候选以默认 0 的 `verify_prefetch_draft_reserve` opt-in，纯 selector 放入重构后的
+`prefetcher/indexes.py`，runtime 在既有 sort 后调用。Config package、validation、benchmark
+CLI/runtime/metadata 和本机脚本均完成接线。单 source、reserve=0、vpb4 的 3+1 prefix 和
+真实四次 submit source 均有测试；连同 B4 cache 回归，候选状态为 `89 passed`。来源 commit
+同时修正了一个 stale replay test 的 fixture；fallback 时它与全部 B5 测试一并撤销，避免
+把无关测试维护混入 docs-only 结论。
+
+迁移前 B4 clean profile 已显示 reserve 的机制空间：31,514 次 verify-boundary submit 中，
+只有 1,630 次来自 draft-live（5.17%），其余 29,884 次来自 verify-history。候选两轮都把
+draft 占比稳定提升到约 23.7%--23.8%，而 submit 总数仍等于 dispatch budget，证明它只
+改变 vpb4 source 构成，没有增加传输预算。
+
+首轮落在 ±2% 噪声带且轻微回退，因此补做第二轮候选和后置 reserve=0 control，构成
+B4--B5--B5--B4 夹心：
+
+| 指标 | B4 before | B5 首轮 | B5 复验 | B4 after |
+|:---|---:|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 26.912951 | 26.956308 (**+0.16%**) | 26.664251 (**-0.88% vs after**) | 26.900145 |
+| TPOT p50 | 26.946770 | 26.834443 | 26.794187 | 27.223501 |
+| TPOT p90 | 28.563773 | 28.380830 | 28.000140 | 28.922476 |
+| TPOT p99 | 30.551676 | 29.595282 | 31.056055 | 29.188317 |
+| decode tok/s | 37.264462 | 37.194922 | 37.628434 | 37.386942 |
+| decode steps | 82.0833 | 82.7500 | 81.9167 | 82.7917 |
+| mean step wall | 167.6756 ms | 166.5854 ms | 166.5683 ms | 166.2936 ms |
+| acceptance | 0.782456 | 0.781742 | 0.790059 | 0.779864 |
+| verify draft submit/request | 67.92 | **315.13** | **310.42** | 18.25 |
+| verify history submit/request | 1245.17 | **1008.88** | **1000.17** | 1299.75 |
+| verify rank time/request | 23.49 ms | 28.91 ms | 27.76 ms | 24.48 ms |
+
+结果目录：
+
+- `results/opt/swport_b5_source31_20260826/`
+- `results/opt/swport_b5_source31_repeat_20260826/`
+- `results/opt/swport_b5_control_repeat_20260826/`
+
+两次 control 均值为 26.906548，两次候选均值为 26.810280 ms/token，pooled 改善只有
+0.358%。按时间相邻的两组方向相反：before→候选首轮回退 0.16%，候选复验相对 after
+改善 0.88%。mean step wall 虽在候选中接近，但后置 control 还略低；decode steps 和
+acceptance 的 stochastic 差异足以解释最终 TPOT 摆动。source-aware selector 还使 rank
+累计时间增加约 3--5 ms/request，没有产生稳定端到端回报。
+
+决定：**fallback**。机制生效但没有“两轮同方向”的正收益证据，不创建独立实现文档。
+Config、runtime、selector、脚本和测试修改已全部撤销；B2+B4 retained 仍是下一项的直接
+前序。
 
 ### 后续记录模板
 
