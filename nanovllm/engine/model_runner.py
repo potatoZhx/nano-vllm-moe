@@ -1451,7 +1451,14 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                         enqueue_ms=enqueue_ms,
                         host_buffer_slot=host_buffer_slot,
                         submit_after_phase=None if self._dual_queue_prefetch_enabled() else "after_verify",
-                        record_verify_consumed=True,
+                        record_verify_consumed=bool(
+                            getattr(
+                                prefetch_runtime,
+                                "_consumption_diagnostics_enabled",
+                                False,
+                            )
+                            is True
+                        ),
                     )
                 runtime_meta_recorder.reset()
                 self._flush_pending_prefetch_metadata(block=False)
@@ -1460,4 +1467,3 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     prefetch_runtime.end_draft_iteration()
         _record_verify_call(outputs_ready=not return_logits)
         return verify_outputs
-

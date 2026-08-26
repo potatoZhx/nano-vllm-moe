@@ -40,8 +40,9 @@ class TestPrefetchRuntime(unittest.TestCase):
             draft_prefetch_max_per_boundary=4,
         )
 
-    def _build_runtime(self):
-        cfg = self._config()
+    def _build_runtime(self, cfg=None):
+        if cfg is None:
+            cfg = self._config()
         cpu_pool = {
             0: {
                 0: {"gate_up": torch.zeros(2, 2), "down": torch.zeros(2, 2)},
@@ -71,6 +72,21 @@ class TestPrefetchRuntime(unittest.TestCase):
         )
         return runtime, cache
 
+    def test_consumption_diagnostics_follow_profile_flags(self):
+        runtime, _ = self._build_runtime()
+        self.assertFalse(runtime._consumption_diagnostics_enabled)
+
+        for profile_flag in (
+            "engine_profile",
+            "spec_profile",
+            "transfer_aware_profile",
+        ):
+            with self.subTest(profile_flag=profile_flag):
+                cfg = self._config()
+                setattr(cfg, profile_flag, True)
+                runtime, _ = self._build_runtime(cfg)
+                self.assertTrue(runtime._consumption_diagnostics_enabled)
+
     def test_submit_and_publish(self):
         runtime, cache = self._build_runtime()
         runtime_meta = {
@@ -94,6 +110,8 @@ class TestPrefetchRuntime(unittest.TestCase):
         prof = runtime.get_profile(reset=False)
         self.assertGreaterEqual(prof["prefetch_submit_count"], 1)
         self.assertGreaterEqual(prof["publish_count"], 1)
+        self.assertEqual(runtime._recent_published, {})
+        self.assertEqual(runtime._recent_published_source, {})
 
     def test_verify_layer_prefetch_direct_active_publish(self):
         cfg = self._config()
@@ -153,6 +171,8 @@ class TestPrefetchRuntime(unittest.TestCase):
         prof = runtime.get_profile(reset=False)
         self.assertEqual(prof["verify_layer_prefetch_submit_count"], 1)
         self.assertEqual(prof["verify_layer_prefetch_publish_count"], 1)
+        self.assertEqual(runtime._recent_published, {})
+        self.assertEqual(runtime._recent_published_source, {})
 
     def test_draft_direct_active_prefetch_respects_frontier(self):
         cfg = self._config()
@@ -237,6 +257,7 @@ class TestPrefetchRuntime(unittest.TestCase):
 
     def test_draft_segment_indexed_prefetch_uses_segment_index_and_deferred_mapping(self):
         cfg = self._config()
+        cfg.engine_profile = True
         cfg.prefetch_runtime_mode = "draft_segment_indexed"
         cfg.prefetch_staging_slots_per_layer = 0
         cfg.draft_prefetch_segment_size = 1

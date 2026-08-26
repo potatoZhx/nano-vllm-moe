@@ -56,6 +56,14 @@ class PrefetchRuntime:
         self.cache_strategy = cache_strategy
         self.prefetch_strategy = prefetch_strategy
         self.runtime_meta_recorder = runtime_meta_recorder
+        # Recent-publication residency and verify-consumption accounting are
+        # diagnostic-only: they do not affect admission, ranking, eviction,
+        # or speculative draft-length decisions.
+        self._consumption_diagnostics_enabled = bool(
+            getattr(config, "engine_profile", False)
+            or getattr(config, "spec_profile", False)
+            or getattr(config, "transfer_aware_profile", False)
+        )
 
         self.global_queue = GlobalWarmStartQueue(config)
         self.long_term_segment_index = SegmentCandidateIndex(config)
@@ -195,6 +203,18 @@ class PrefetchRuntime:
         self._prefetch_published_count_by_source[source] += 1
         self._prefetch_published_bytes_by_source[source] += num_bytes
         self._record_transfer_lifecycle("publish", ticket)
+
+    def _record_prefetch_residency_published(
+        self,
+        ticket: PrefetchTicket,
+        *,
+        step_id: int,
+    ) -> None:
+        if not bool(getattr(self, "_consumption_diagnostics_enabled", False)):
+            return
+        key = (int(ticket.layer_idx), int(ticket.expert_idx))
+        self._recent_published[key] = int(step_id)
+        self._recent_published_source[key] = str(ticket.source)
 
     def _record_prefetch_late(self, ticket: PrefetchTicket) -> None:
         source = str(ticket.source)
@@ -1436,8 +1456,7 @@ class PrefetchRuntime:
 
             self._finalize_publish(cache, published_item)
             self.inflight.pop((ticket.layer_idx, ticket.expert_idx), None)
-            self._recent_published[(ticket.layer_idx, ticket.expert_idx)] = int(step_id)
-            self._recent_published_source[(ticket.layer_idx, ticket.expert_idx)] = str(ticket.source)
+            self._record_prefetch_residency_published(ticket, step_id=step_id)
             published += 1
             self._profile["publish_count"] += 1
             self._profile["staging_prefetch_publish_count"] += 1
@@ -1503,8 +1522,7 @@ class PrefetchRuntime:
                 self._profile["prefetch_late_count"] += 1
                 self._record_prefetch_late(ticket)
                 continue
-            self._recent_published[(ticket.layer_idx, ticket.expert_idx)] = int(step_id)
-            self._recent_published_source[(ticket.layer_idx, ticket.expert_idx)] = str(ticket.source)
+            self._record_prefetch_residency_published(ticket, step_id=step_id)
             published += 1
             self._profile["publish_count"] += 1
             self._profile["direct_active_prefetch_publish_count"] += 1
@@ -1606,7 +1624,10 @@ class PrefetchRuntime:
         runtime_meta: dict[int, LayerRuntimeMetaCPU] | None,
         step_id: int,
     ) -> None:
-        if not runtime_meta:
+        if (
+            not bool(getattr(self, "_consumption_diagnostics_enabled", False))
+            or not runtime_meta
+        ):
             return
         consumed = 0
         for layer_idx, meta in runtime_meta.items():
@@ -2009,4 +2030,3 @@ class PrefetchRuntime:
             self._draft_m3_step0_steps.clear()
             self._draft_m3_next_is_step0 = True
         return out
-

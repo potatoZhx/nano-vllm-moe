@@ -60,7 +60,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 |---:|:---|:---|:---|:---|:---|
 | B0 | — | 新鲜 k12 baseline | 修复归档后失效的 slot-profile 路径 | complete | 29.648355 ms/token，24/24 |
 | B1 | `9eea588` | production-off 跳过 draft-M3 | `prefetcher/base.py` profile gate | fallback | 31.468345 ms/token，+6.14% |
-| B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + verify enqueue gate | pending | — |
+| B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + 两条 verify enqueue gate | retained | 29.368890 / 29.486508 ms，-0.94% / -0.55% |
 | B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | pending | — |
 | B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | pending | — |
 | B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | pending | — |
@@ -136,6 +136,52 @@ metadata worker/cache 异步时序下，“CPU 工作更少”没有转化为更
 
 决定：**fallback**。撤销全部 runtime 和测试修改，不新增实现文档，不保留开关；只提交
 本过程记录。下一项 B2 仍从 B0 原始运行时开始。
+
+### B2：production-off 跳过 consumption diagnostics
+
+来源：`ac254df perf(prefetch): skip production consumption diagnostics`
+
+当前分支没有保留 B1 的通用 diagnostic gate，因此 B2 独立新增
+`_consumption_diagnostics_enabled`，只控制 recent-publication residency 和 verify
+consumption 归因。staging/direct-active publication、segmented verify enqueue 和普通 verify
+enqueue 都覆盖；显式 engine/spec/transfer-aware profile 时保留原行为。
+
+针对性测试结果为 `40 passed, 3 subtests passed`。完整
+`tests/test_verify_segment_graph.py` 的既有 stale test 与来源提交文档记录一致：测试把
+`runtime_meta_recorder=None` 却期待 metadata enqueue，未修改。仓库 `tests/` 广覆盖另得到
+470 passed / 7 skipped，同时有 10 个既有失败和 31 个既有错误，来源为已搬走脚本、旧模型
+路径和过期 CUDA mock，不属于 B2。
+
+候选位于 ±2% 噪声带，按规则完成两轮：
+
+| 指标 | B0 | B2 首轮 | B2 复验 |
+|:---|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 29.648355 | **29.368890 (-0.94%)** | **29.486508 (-0.55%)** |
+| TPOT p50 | 29.414935 | 29.072492 | 29.873863 |
+| TPOT p90 | 32.164909 | 31.889041 | 31.658154 |
+| TPOT p99 | 34.773001 | 33.084684 | 32.531609 |
+| decode tok/s mean | 33.871927 | 34.180123 | 34.049656 |
+| decode steps mean | 83.4167 | 83.2083 | 84.1667 |
+| mean step wall | 182.2896 ms | 180.5416 ms | 179.0732 ms |
+| acceptance | 0.770564 | 0.776100 | 0.768517 |
+| consumption count/request | 24696.17 | **0** | **0** |
+
+结果目录：
+
+- `results/opt/swport_b2_skip_consumption_20260826/`
+- `results/opt/swport_b2_skip_consumption_repeat_20260826/`
+
+逐请求相对 B0 的候选更快数为 11/24 和 13/24，配对中位 delta 分别 +0.520640 与
+-0.047717 ms/token；temperature sampling 下各轮 digest 匹配均为 0/24，但 48 个请求全部
+固定生成 512 tokens 且 validation 通过。两轮候选均值 29.427699 ms/token，相对 B0
+改善 0.74%。合成 48 层 x 12 expert 扫描微基准从 0.328166 降至 0.000071 ms/call，确认
+控制面工作确实被跳过。
+
+决定：**retained**。它没有达到“单轮 >2%”强收益，但两轮同方向无回归，mean step wall
+也连续改善，且 production 每请求不再进行约 2.47 万次只供统计的消费归因。独立实现与
+验收文档：`docs/optimize_ops/20260826_b2_skip_production_verify_consumption.md`。下一项 B3
+以本保留点为直接前序。
 
 ### 后续记录模板
 
