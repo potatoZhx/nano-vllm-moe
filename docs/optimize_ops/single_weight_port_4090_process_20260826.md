@@ -65,7 +65,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | retained | 27.804549 / 26.912951 ms，-5.33% / -8.73% vs 配对 B2 |
 | B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | fallback | 26.956308 / 26.664251 ms；夹心 pooled -0.36%，方向不一致 |
 | B6 | `1bb2588` | ghost8 | lifecycle profile + window/protect 8 | fallback | 27.000834 / 27.441602 ms，+0.37% / +2.01% |
-| B7 | `41008d4` | recent-verify phase1 | 当前实际约 1 submit/round，只测 selector | conditional | — |
+| B7 | `41008d4` | recent-verify phase1 | last-segment recent selector | fallback | 27.455956 ms，+2.07% |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile 本机胜出后迁移 | conditional | — |
 
 明确不迁移的旧候选：verify NumPy collect、async verify prefetch、ghost16、0.95
@@ -414,6 +414,52 @@ prefetch wait、verify forward 和 step wall 均回退。两轮候选均值 27.2
 决定：**fallback**。当前大 cache/vpb4 路径确有短期重载 churn，但 8-step victim 干预把
 工作转移为更多 publication，未产生端到端收益。全部 Config/runtime/script/test 修改已撤销，
 不创建独立实现文档；不继续扫描风险更高的 ghost16。
+
+### B7：recent-verify phase1 selector
+
+来源：`41008d4 perf(prefetch): prefer recent verify experts in phase1`
+
+来源优化用上一轮 verify 的近期 expert 代替 lifetime frequency，前提是 phase1 存在足够的
+重复发布和 slot 驻留窗口。B6 的 analysis-only lifecycle 样本中共有 308 次 phase1
+publication、39 个唯一 `(layer, expert)`，重复率 87.34%；77 个 phase1 round 均为每轮
+4 个 publication。269 个重复项的 gap 中位数为 15 steps、46 个不超过 8 steps；282 个
+可以追踪到下一次同 slot publication 的驻留窗口中位数为 8 steps，149 个不超过 8、254
+个不超过 16。因此本机路径满足“近期集合可用”的实现前置条件，不是静态跳过项。
+
+候选用默认关闭的 `predictive_phase1_recent_verify` 接线 Config、CLI、runtime metadata 和
+本机脚本。仅在最后一个 segment 的 phase1 budget 上，优先调用现有
+`verify_segment_index.candidates_for_layer_range`；近期集合为空时回退原 lifetime-frequency
+排序。新增测试覆盖近期项压过 lifetime 高频项和空集合 fallback，连同 B4 回归共
+`59 passed, 3 subtests passed`。
+
+正式候选在 B2+B4、fusion=true 上运行，以紧邻的 B4 control 为直接对照：
+
+| 指标 | B4 control | B7 recent phase1 | 变化 |
+|:---|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 持平 |
+| TPOT mean | 26.900145 | 27.455956 ms | **+2.07%** |
+| TPOT p50 | 27.223501 | 26.984694 ms | -0.88% |
+| TPOT p90 | 28.922476 | 30.263844 ms | +4.64% |
+| TPOT p99 | 29.188317 | 32.146813 ms | +10.14% |
+| decode tok/s | 37.386942 | 36.610734 | -2.08% |
+| decode steps | 82.7917 | 83.7500 | +1.16% |
+| mean step wall | 166.2936 ms | 167.8012 ms | +0.91% |
+| acceptance | 0.779864 | 0.770654 | -1.18% |
+| phase1 recent candidates/request | 0 | 335.00 | selector 生效 |
+| phase1 recent rounds/request | 0 | 83.75 | 每轮命中 |
+| frequency fallback/request | — | 0 | 未走 fallback |
+| publication/request | 7500.83 | 7795.63 | +3.93% |
+| prefetch wait/request | 49.90 ms | 55.31 ms | +10.84% |
+| verify forward | 10.6301 ms | 11.4143 ms | +7.38% |
+
+结果目录：`results/opt/swport_b7_phase1_recent_20260826/`。
+
+recent selector 在所有 phase1 round 都拿到候选，说明机制完全激活；但它增加 publication、
+prefetch wait 和 verify critical path，高分位回退尤其明显。TPOT 回退已超过 2% 负向强门禁，
+无需用第二轮为明显负收益候选扩大实验成本。
+
+决定：**fallback**。全部 Config/runtime/script/test 修改已撤销，不创建独立实现文档；B2+B4
+仍是后续候选的直接前序。
 
 ### 后续记录模板
 
