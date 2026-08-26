@@ -59,7 +59,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | 顺序 | 来源 commit | 候选 | 本机适配 | 状态 | 结论 / TPOT |
 |---:|:---|:---|:---|:---|:---|
 | B0 | — | 新鲜 k12 baseline | 修复归档后失效的 slot-profile 路径 | complete | 29.648355 ms/token，24/24 |
-| B1 | `9eea588` | production-off 跳过 draft-M3 | `prefetcher/base.py` profile gate | pending | — |
+| B1 | `9eea588` | production-off 跳过 draft-M3 | `prefetcher/base.py` profile gate | fallback | 31.468345 ms/token，+6.14% |
 | B2 | `ac254df` | production-off 跳过 consumption diagnostics | base + verify enqueue gate | pending | — |
 | B3 | `461165c` | NumPy draft histogram collect | `expert/runtime_meta.py` | pending | — |
 | B4 | `fc0c406` | fused cache LUT updates | Config package + cache/loader + prewarm | pending | — |
@@ -104,6 +104,38 @@ CPUInfer 启动日志确认实际为 NUMA node1、16 threads、单 pool。它同
 
 与结构重构终验 30.093864 ms/token 相比本次低 1.48%，位于既知运行漂移范围附近；后续
 只使用本次 29.648355 及相邻累计保留点作直接对照。
+
+### B1：production-off 跳过 draft-M3
+
+来源：`9eea588 perf(prefetch): skip unprofiled draft M3 diagnostics`
+
+候选实现把 `_mark_draft_m3_step_start()` 和 `_record_draft_m3_cache_hits()` 放在
+`engine_profile || spec_profile || transfer_aware_profile` gate 后。相关 predictive、runtime
+meta、model-runner、spec-engine 测试共 48 项通过；新增测试确认 production-off 不调用
+`torch.unique`，profile-on 保留全部 M3 字段。
+
+结果目录：`results/opt/swport_b1_skip_m3_20260826/`
+
+| 指标 | B0 baseline | B1 skip M3 | 变化 |
+|:---|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 持平 |
+| TPOT mean | 29.648355 | 31.468345 ms | **+6.14%** |
+| TPOT p50 | 29.414935 | 31.529695 ms | +7.19% |
+| TPOT p90 | 32.164909 | 34.023021 ms | +5.78% |
+| decode steps mean | 83.4167 | 83.4583 | +0.05% |
+| mean step wall | 182.2896 | 192.9912 ms | +5.87% |
+| acceptance | 0.770564 | 0.770627 | 基本持平 |
+| M3 groups/request | 557.58 | 0 | gate 生效 |
+| draft EMA | 17.1329 | 17.6377 ms | +2.95% |
+| verify EMA | 65.6311 | 71.3771 ms | +8.75% |
+
+逐请求配对中 18/24 个候选更慢，平均 delta +1.819990 ms/token，中位 delta
++1.513203 ms/token；24 个 stochastic output digest 全部分叉。虽然 M3 诊断被完全删除，
+decode steps 与 acceptance 没有显著变化，单 step 和 verify cost 明显回退。说明在当前
+metadata worker/cache 异步时序下，“CPU 工作更少”没有转化为更短关键路径。
+
+决定：**fallback**。撤销全部 runtime 和测试修改，不新增实现文档，不保留开关；只提交
+本过程记录。下一项 B2 仍从 B0 原始运行时开始。
 
 ### 后续记录模板
 
