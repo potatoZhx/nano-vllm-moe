@@ -73,10 +73,31 @@ def test_default_optimized_config_is_k12_transfer_step(tmp_path):
     assert args.kt_num_threads == 16
     assert args.kt_direct_backend == "avx2_bf16"
     assert args.decode_driver == "generate"
-    assert args.fused_cache_lut_updates is False
+    assert args.fused_cache_lut_updates is True
     assert args._acceptance_predictor_resolution["effective"] is True
     env = configure_optimized_env(args)
     assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
+
+
+def test_k12_transfer_step_allows_fused_cache_lut_fallback(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "k12_transfer_step",
+            "--fused-cache-lut-updates",
+            "false",
+        ]
+    )
+
+    assert args.fused_cache_lut_updates is False
+    assert (
+        args._optimized_config_applied["manual_overrides"][
+            "fused_cache_lut_updates"
+        ]
+        is False
+    )
 
 
 def test_k3_3080_preset_encodes_measured_low_latency_topology(tmp_path):

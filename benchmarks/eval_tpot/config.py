@@ -219,8 +219,9 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
     },
     # Local 4090 evaluation default: dynamic transfer_aware_step on the
     # k6_decode runtime (0.3125 cache, 16 threads, avx2_bf16) plus the
-    # suite-complete v3 verify-cost path.  k6_decode remains the fixed-K
-    # ablation; this preset is the final scoring configuration.
+    # suite-complete v3 verify-cost path and the retained fused cache-LUT
+    # update.  k6_decode remains the fixed-K ablation; this preset is the final
+    # scoring configuration.
     "k12_transfer_step": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -240,6 +241,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "acceptance_predictor_enabled": True,
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
+        "fused_cache_lut_updates": True,
         "verify_cuda_graph_bucket_steps": "5,7,8,9,10,11,12,13",
         "verify_prefetch_rank_multiplier": 1,
         "decode_driver": "generate",

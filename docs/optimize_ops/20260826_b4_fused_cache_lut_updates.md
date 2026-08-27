@@ -13,16 +13,17 @@ kernel。在当前 MMLU-Pro 24 请求 k12 workload 上，两轮 TPOT 分别从 2
 27.804549 ms/token（-5.33%），以及从 29.486508 降到 26.912951 ms/token（-8.73%）。
 两轮合并改善 7.03%，因此保留。
 
-该优化是显式 opt-in：
+迁移阶段该优化通过 `REFACTOR_FUSED_CACHE_LUT_UPDATES=true` 显式 opt-in。最终收敛后的
+本机推荐命令为：
 
 ```bash
 REFACTOR_DIST_PORT_BASE=38040 \
-REFACTOR_FUSED_CACHE_LUT_UPDATES=true \
 REFACTOR_BASELINE_OUT_ROOT=results/opt/<output> \
   bash scripts/refactor_baseline.sh k12
 ```
 
-关闭 `REFACTOR_FUSED_CACHE_LUT_UPDATES` 或传入
+最终收敛后，本机 runner 和 `k12_transfer_step`（Local 4090 evaluation default）默认开启；
+通用 `Config` 默认仍为 false。传入 `REFACTOR_FUSED_CACHE_LUT_UPDATES=false` 或
 `--fused-cache-lut-updates false` 即回到原标量更新路径。
 
 ## 问题与设计
@@ -76,8 +77,10 @@ config 和拆分后的 benchmark runtime，因此适配为：
 - `nanovllm/expert/cache.py`：在三条 active-cache lifecycle 上选择 fused/fallback；
 - `scripts/refactor_baseline.sh`：增加本机实验环境变量和可覆盖 dist port。
 
-没有把开关写入原 `k12_transfer_step` preset，避免改变已有配置含义；本轮累计候选通过
-脚本环境变量显式开启。最终本机 settings 收敛时可建立新的组合 preset，而不是覆盖旧 preset。
+迁移阶段不改变 `k12_transfer_step` preset，累计候选只通过脚本环境变量显式开启。全部来源
+候选和 CPU affinity A/B 完成后，本机 settings 收敛 commit 才把已经两轮验证的开关加入
+这个明确标注为 Local 4090 evaluation default 的 preset，并让本机 runner 默认开启；显式
+false fallback 和通用 Config 默认均保留。
 
 ## 正确性验证
 
@@ -92,7 +95,7 @@ config 和拆分后的 benchmark runtime，因此适配为：
 - raw CUDA LUT 使用变化的 expert/slot 索引，验证 publish、evict、unmap；
 - `LayerExpertCache` CUDA deferred 和 eager 完整 lifecycle；
 - 开关打开但使用 CPU tensor 时仍走标量 fallback；
-- benchmark CLI 默认 false、显式 true 能进入 LLM kwargs；
+- benchmark CLI 的通用字段默认 false；4090 preset 默认 true、显式 false 能 fallback；
 - heterogeneous loader 将开关传播到 layer cache。
 
 所有正式 workload 均为 24/24 fixed 512-token output，output validation 通过。

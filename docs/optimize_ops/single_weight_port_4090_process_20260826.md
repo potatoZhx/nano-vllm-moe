@@ -68,6 +68,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B7 | `41008d4` | recent-verify phase1 | last-segment recent selector | fallback | 27.455956 ms，+2.07% |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile；AVX2 路径无行为变化 | skipped / fallback | single-weight 扩展前置不成立 |
 | S1 | — | 去掉外层 taskset | 仍显式固定 CPUInfer NUMA node1 | fallback | pooled 28.008684 ms，+1.89% |
+| S2 | — | 收敛本机推荐 preset | k12 + B2 + B4 + taskset 64-96 | retained | B4 两轮 pooled -7.03% |
 
 明确不迁移的旧候选：verify NumPy collect、async verify prefetch、ghost16、0.95
 threshold、CPUInfer static schedule、LRU frequency tie-break、F16 hugepage、draft-first 和
@@ -242,8 +243,9 @@ PyTorch 写 kernel，而是各用一个 Triton kernel 原子地更新 `expert_to
 这是一个动态索引 kernel，`previous_expert`、`expert_idx` 和 `slot_idx` 必须使用
 `do_not_specialize`，否则真实请求会为不同整数值持续 JIT。loader 在初始 placement 后、
 既有全局 synchronize 前，用 scratch LUT 预热 eager unmap、无 eviction commit 和带
-eviction commit 三种 runtime specialization。当前 k12 实验通过
-`REFACTOR_FUSED_CACHE_LUT_UPDATES=true` 显式开启，默认仍为 false，以保留独立 fallback。
+eviction commit 三种 runtime specialization。迁移实验通过
+`REFACTOR_FUSED_CACHE_LUT_UPDATES=true` 显式开启，以保留独立 fallback；全部候选完成后，
+S2 才把它固化进本机推荐 preset。通用 `Config` 默认仍为 false。
 
 正确性与接线测试覆盖 raw dynamic-index mapping、真实 `LayerExpertCache` 的 CUDA eager /
 deferred lifecycle、CPU fallback、benchmark CLI 到 `Config` 的传递和 loader 传播；结果为
@@ -295,7 +297,7 @@ repeat 在前 10 条正常后，另一仓库 benchmark 启动并占用约 2934% 
 决定：**retained**。双轮改善都超过 2% 强收益门禁，correctness、工作量与机制证据一致。
 独立实现与验收文档：
 `docs/optimize_ops/20260826_b4_fused_cache_lut_updates.md`。后续候选以 B2+B4 为累计前序，
-benchmark 必须继续显式设置 `REFACTOR_FUSED_CACHE_LUT_UPDATES=true`。
+迁移阶段 benchmark 显式设置 `REFACTOR_FUSED_CACHE_LUT_UPDATES=true`。
 
 ### B5：source-aware verify prefetch
 
@@ -536,6 +538,42 @@ NUMA 0，而后置 taskset control 的 48 层都报告 NUMA 1。完整 TPOT 更�
 决定：**fallback**。本机推荐继续使用原 `taskset 64-96`；临时的空 affinity 和显式 NUMA
 脚本接线已完整撤销。warning 只能视为要求实测的诊断提示，不能覆盖本机两轮完整 TPOT
 证据。
+
+### S2：最终本机推荐 settings
+
+来源候选与 affinity A/B 全部结束后，只把有正收益证据的 B2、B4 合入本机 scoring
+configuration：
+
+- `k12_transfer_step`：dynamic K≤12、segment12、cache ratio 0.3125、vpb4；
+- RTX 4090 GPU2，`taskset 64-96`；
+- CPUInfer `avx2_bf16`、16 threads、单 pool；
+- B2 production-off consumption diagnostics 自动跳过；
+- B4 `fused_cache_lut_updates=true`；
+- B1/B3/B5/B6/B7 均无残留开关或 runtime 代码，B8 不适用；
+- standard sampling、single-weight、active v3 verify model 和 verify buckets
+  `5,7,8,9,10,11,12,13` 不变。
+
+实现上不修改通用 `Config.fused_cache_lut_updates=False`，避免未经测量的 GPU/调用方静默
+改变路径；只给明确命名为 Local 4090 evaluation default 的 `k12_transfer_step` preset
+设置 true，同时把 `scripts/refactor_baseline.sh` 的本机默认改为 true。最终推荐命令因此
+不再需要隐藏的环境变量：
+
+```bash
+REFACTOR_BASELINE_OUT_ROOT=results/opt/<run> \
+  bash scripts/refactor_baseline.sh k12
+```
+
+需要诊断或回退时使用：
+
+```bash
+REFACTOR_FUSED_CACHE_LUT_UPDATES=false \
+  REFACTOR_BASELINE_OUT_ROOT=results/opt/<run> \
+  bash scripts/refactor_baseline.sh k12
+```
+
+决定：**retained**。preset 的性能依据复用 B4 两轮强收益和 S1 对 affinity 的两轮反证，
+不再为同一 runtime 组合重复消耗一轮 24-request；新增 parser 测试同时锁定默认开启和显式
+false fallback。
 
 ### 后续记录模板
 
