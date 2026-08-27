@@ -67,6 +67,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B6 | `1bb2588` | ghost8 | lifecycle profile + window/protect 8 | fallback | 27.000834 / 27.441602 ms，+0.37% / +2.01% |
 | B7 | `41008d4` | recent-verify phase1 | last-segment recent selector | fallback | 27.455956 ms，+2.07% |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile；AVX2 路径无行为变化 | skipped / fallback | single-weight 扩展前置不成立 |
+| S1 | — | 去掉外层 taskset | 仍显式固定 CPUInfer NUMA node1 | fallback | pooled 28.008684 ms，+1.89% |
 
 明确不迁移的旧候选：verify NumPy collect、async verify prefetch、ghost16、0.95
 threshold、CPUInfer static schedule、LRU frequency tie-break、F16 hugepage、draft-first 和
@@ -492,6 +493,49 @@ Python 3.12 环境 ABI 不兼容。
 cpuinfer_ext 应用仓库内 `patches/ktransformers-single-weight.patch` 并重编译，应先单独做
 llamafile BF16/F16 对 avx2_bf16 的同权重、同 NUMA、同 qlen bucket kernel 对照；只有胜出
 后才重新打开这两项，而不能直接照搬 3080 / Cascade Lake 的 F16 结论。
+
+### S1：本机 CPU affinity setting
+
+B0 启动时的通用 warning 建议解除外层 `taskset`，因此在全部来源候选完成后把它作为独立
+settings 候选测量。实验临时让 `scripts/refactor_baseline.sh` 接受空 `REFACTOR_CPU_LIST`，
+同时两组都显式传 `--kt-numa-nodes 1`；这样唯一变量是进程 affinity，不会让无 taskset
+候选因为默认排序而换到 NUMA node0。其余保持 B2+B4、fusion=true 和固定 24-request 口径。
+
+按 ±2% 门禁完成 control--candidate--candidate--control 夹心：
+
+| 指标 | taskset control 1 | no-taskset 1 | no-taskset 2 | taskset control 2 |
+|:---|---:|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 27.667480 | 28.022961 (**+1.29%**) | 27.994408 (**+2.50% vs control 2**) | 27.311064 |
+| TPOT p50 | 27.704980 | 27.900166 | 28.153608 | 27.045790 |
+| TPOT p90 | 30.276583 | 30.120086 | 30.233129 | 28.864197 |
+| TPOT p99 | 31.053680 | 32.268532 | 31.665482 | 31.284412 |
+| decode tok/s | 36.285440 | 35.812970 | 35.879544 | 36.719388 |
+| decode steps | 83.8333 | 84.8333 | 83.4167 | 84.1667 |
+| mean step wall | 168.8968 ms | 168.8827 ms | 171.7705 ms | 166.0018 ms |
+| acceptance | 0.770207 | 0.758981 | 0.774811 | 0.769123 |
+| verify forward | 11.1782 ms | 11.0766 ms | 11.4819 ms | 11.1413 ms |
+
+两次 taskset control 均值为 27.489272，两次无 taskset 候选均值为 28.008684 ms/token，
+候选 pooled 回退 **1.89%**。逐请求配对候选更快数分别为 11/24、5/24，mean delta 为
++0.355480、+0.683344 ms/token，中位 delta 为 +0.072104、+0.630006 ms/token；两组均为
+同方向回退。
+
+启动机制也没有支持 warning 的泛化结论。两种 affinity 下 CPUInfer 都报告部分 node1 core
+lookup 失败并发生 `alloc from other numa`；第二次无 taskset 运行最后 8 层还报告创建在
+NUMA 0，而后置 taskset control 的 48 层都报告 NUMA 1。完整 TPOT 更没有复现 warning 所称
+的 7--10x taskset 回退。
+
+结果目录：
+
+- `results/opt/swport_s1_affinity_control_20260827/`；
+- `results/opt/swport_s2_no_taskset_20260827/`；
+- `results/opt/swport_s2_no_taskset_repeat_20260827/`；
+- `results/opt/swport_s1_affinity_control_repeat_20260827/`。
+
+决定：**fallback**。本机推荐继续使用原 `taskset 64-96`；临时的空 affinity 和显式 NUMA
+脚本接线已完整撤销。warning 只能视为要求实测的诊断提示，不能覆盖本机两轮完整 TPOT
+证据。
 
 ### 后续记录模板
 
