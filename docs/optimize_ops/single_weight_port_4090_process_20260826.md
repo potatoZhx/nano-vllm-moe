@@ -66,7 +66,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | fallback | 26.956308 / 26.664251 ms；夹心 pooled -0.36%，方向不一致 |
 | B6 | `1bb2588` | ghost8 | lifecycle profile + window/protect 8 | fallback | 27.000834 / 27.441602 ms，+0.37% / +2.01% |
 | B7 | `41008d4` | recent-verify phase1 | last-segment recent selector | fallback | 27.455956 ms，+2.07% |
-| B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile 本机胜出后迁移 | conditional | — |
+| B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile；AVX2 路径无行为变化 | skipped / fallback | single-weight 扩展前置不成立 |
 
 明确不迁移的旧候选：verify NumPy collect、async verify prefetch、ghost16、0.95
 threshold、CPUInfer static schedule、LRU frequency tie-break、F16 hugepage、draft-first 和
@@ -460,6 +460,38 @@ prefetch wait 和 verify critical path，高分位回退尤其明显。TPOT 回�
 
 决定：**fallback**。全部 Config/runtime/script/test 修改已撤销，不创建独立实现文档；B2+B4
 仍是后续候选的直接前序。
+
+### B8：legacy llamafile mask fast paths
+
+来源：
+
+- `296cf59 perf(moe): skip unused legacy mask copies`；
+- `cd2cb06 perf(moe): reuse verify CPU route masks`。
+
+这两项不能按“通用 MoE 优化”迁移。第一项只在 `_legacy_llamafile=true` 时跳过 legacy
+`MOEConfig` 从未消费的 128-bool host-mask refresh；native `avx2_bf16` 把该 host mask
+指针交给 CPU kernel，删除 copy 会破坏 cache route 语义。第二项同样只让 legacy
+`_cpu_topk_ids()` 复用 verify plan 的 `cpu_route_mask`；native backend 仍必须由自己的
+config 消费完整 GPU expert mask。故当前固定主路径 `avx2_bf16` 应用来源 diff 后不会获得
+任何性能行为变化。
+
+按预先约定，只有本机 llamafile 能作为 single-weight 后端运行且胜过 AVX2，才进入代码
+迁移。检查两份与当前 Python 3.12 ABI 兼容的扩展：
+
+- `/home/linke/ktransformers/build/lib.linux-x86_64-cpython-312/`；
+- `/home/linke/miniconda3/envs/ktransformers/lib/python3.12/site-packages/`。
+
+它们都能加载 `cpuinfer_ext.moe.MOE`，但都只有 `load_weights`，没有 single-weight 必需的
+`MOE.get_weight_ptrs()`。当前 runtime 在 `kt_single_weight=true` 时会因此 fail fast；显式
+关闭该选项会恢复 CPUInfer native buffer 与 raw CPU expert pool 两份权重，已偏离本轮
+single-weight 不变量，不能用其 benchmark 为 B8 背书。本机另有 Python 3.11 扩展，与当前
+Python 3.12 环境 ABI 不兼容。
+
+决定：**skipped / fallback**。前置条件不成立，且主路径无收益面；没有临时 runtime 修改
+需要保留或回退，不运行无意义的 24-request TPOT，不创建独立实现文档。若未来给
+cpuinfer_ext 应用仓库内 `patches/ktransformers-single-weight.patch` 并重编译，应先单独做
+llamafile BF16/F16 对 avx2_bf16 的同权重、同 NUMA、同 qlen bucket kernel 对照；只有胜出
+后才重新打开这两项，而不能直接照搬 3080 / Cascade Lake 的 F16 结论。
 
 ### 后续记录模板
 
