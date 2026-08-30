@@ -748,13 +748,46 @@ REFACTOR_PREDICTIVE_PHASE1_BUDGET=4 \
 决定：**retained**。preset 的性能依据为 B4 两轮强收益、B7a 两轮同方向收益，以及 S1 对
 affinity 的两轮反证；新增 parser 测试同时锁定两个保留开关的默认开启和显式 fallback。
 
-### 后续记录模板
+## 6. 终验与交付状态
 
-每项完成后追加：
+最终净保留项只有三项：
 
-- commit / 候选开关；
-- 直接前序和候选输出目录；
-- 单元测试与 correctness gate；
-- TPOT、steps、step wall、validation；
-- 机制证据、决定与 fallback；
-- 若保留，链接独立 `docs/optimize_ops/` 实现文档和最终 commit。
+| 项目 | 实现提交 | 独立实现文档 |
+|:---|:---|:---|
+| B2 production-off consumption gate | `e7248f8` | [`20260826_b2_skip_production_verify_consumption.md`](20260826_b2_skip_production_verify_consumption.md) |
+| B4 fused cache LUT update | `c9a52a2`；本机 preset 收口 `7697a66` | [`20260826_b4_fused_cache_lut_updates.md`](20260826_b4_fused_cache_lut_updates.md) |
+| B7a recent phase1 budget2 | `24d7436` | [`20260827_b7_recent_phase1_budget2.md`](20260827_b7_recent_phase1_budget2.md) |
+
+所有 fallback/skip 都只有过程文档提交，且对应候选运行时代码已撤销：B1 `a366f54`、B3
+`91f3c0b`、B5 `3b3e038`、B6 `ca31eb0`、B7 budget4 `e34dc09`、B8 `1528873`、S1
+`000a4d2`、B7b `c1160ea`、B7c `73865a4`。完整来源覆盖审计为 `5fd4e73`。
+
+从 campaign 起点 `3a6caba` 到最终 HEAD 的 production 净 diff 已逐文件复核，只包含上述
+B2/B4/B7a、它们的 Config/CLI/runtime 接线、本机 preset/runner 默认和对应测试；不存在
+B1/B3/B5/B6/B7b/B7c/B8/S1 的 runtime 或 setting 残留。通用 Config 仍为 fusion=false、
+recent=false、budget4，只有 Local 4090 `k12_transfer_step` 与本机脚本采用
+fusion=true、recent=true、budget2。
+
+最终定向测试命令覆盖 segmented/non-segmented consumption enqueue、profile-on fallback、
+recent/frequency selector、preset/manual fallback、CUDA/CPU cache lifecycle、Triton 动态索引
+和 loader 接线：
+
+```bash
+bash -n scripts/refactor_baseline.sh
+CUDA_VISIBLE_DEVICES=2 \
+  /home/linke/miniconda3/envs/nano_moe_refactor/bin/python -m pytest -q \
+  tests/test_prefetch_runtime.py \
+  tests/test_verify_feedback.py \
+  tests/test_verify_segment_graph.py::TestEnqueueVerifySegmentMetadata \
+  tests/test_model_runner_prefetch.py \
+  tests/test_predictive_prefetch.py \
+  tests/test_config_predictive_prefetch.py \
+  tests/test_eval_tpot_config.py \
+  tests/test_cache_lut.py \
+  tests/test_expert_cache_staging.py \
+  tests/test_draft_reroute_profile.py
+```
+
+结果：`82 passed, 3 subtests passed`，脚本语法检查通过。43/43 source commit hash 覆盖
+检查为 0 missing，所有正式 TPOT 候选均为 24/24、固定 512 output tokens 且 validation
+通过。分支 `opt/single-weight-port-4090` 至此完成迁移与本机 settings 收敛。
