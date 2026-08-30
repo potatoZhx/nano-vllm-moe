@@ -120,6 +120,26 @@ def test_cli_alias_conflict_and_override(capsys):
     assert dumped["sources"]["max_draft_tokens"] == "override"
 
 
+def test_cli_parses_explicit_per_layer_slots():
+    values = ",".join(["32", "36", "40", "42"] * 12)
+    _, resolution = parse_and_resolve(
+        [
+            "--model",
+            QWEN,
+            "--config",
+            "generic",
+            "--heterogeneous-slots-per-layer-list",
+            values,
+        ]
+    )
+    assert resolution.values["heterogeneous_slots_per_layer_list"] == [
+        32,
+        36,
+        40,
+        42,
+    ] * 12
+
+
 def test_unknown_python_override_is_rejected():
     with pytest.raises(TypeError, match="unknown engine configuration override"):
         resolve_config(

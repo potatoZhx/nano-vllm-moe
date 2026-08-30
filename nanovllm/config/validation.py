@@ -143,6 +143,36 @@ def validate_prefetch(cfg) -> None:
 
 def validate_cpu_expert(cfg) -> None:
     """Slot allocation + CPU/kt backends + kt_capture_bs union (original lines 225-234, 285-323)."""
+    if isinstance(cfg.heterogeneous_slots_per_layer_list, str):
+        try:
+            cfg.heterogeneous_slots_per_layer_list = [
+                int(value.strip())
+                for value in cfg.heterogeneous_slots_per_layer_list.split(",")
+                if value.strip()
+            ]
+        except ValueError as error:
+            raise ValueError(
+                "heterogeneous_slots_per_layer_list must be comma-separated integers"
+            ) from error
+    if any(
+        isinstance(value, bool) or not isinstance(value, int)
+        for value in cfg.heterogeneous_slots_per_layer_list
+    ):
+        raise TypeError(
+            "heterogeneous_slots_per_layer_list entries must be integers"
+        )
+    if any(value < 0 for value in cfg.heterogeneous_slots_per_layer_list):
+        raise ValueError(
+            "heterogeneous_slots_per_layer_list entries must be non-negative"
+        )
+    if (
+        cfg.heterogeneous_slots_per_layer_list
+        and cfg.heterogeneous_slot_allocation != "uniform"
+    ):
+        raise ValueError(
+            "heterogeneous_slots_per_layer_list is explicit and cannot be combined "
+            "with heterogeneous_slot_allocation='profile_weighted'"
+        )
     assert cfg.heterogeneous_slot_allocation in {"uniform", "profile_weighted"}, (
         f"invalid heterogeneous_slot_allocation: {cfg.heterogeneous_slot_allocation}"
     )
@@ -297,6 +327,7 @@ def validate_tpot_stop(cfg) -> None:
 def finalize(cfg) -> None:
     """Post-validation finalization (original lines 426-436)."""
     cfg.hf_config = normalize_hf_config(AutoConfig.from_pretrained(cfg.model))
+    _validate_explicit_layer_slots(cfg)
     if cfg.prefetch_runtime_kind == "dual_queue":
         assert cfg.prefetch_staging_slots_per_layer >= 1, (
             "dual_queue requires prefetch_staging_slots_per_layer >= 1"
@@ -307,3 +338,70 @@ def finalize(cfg) -> None:
     cfg.max_model_len = min(cfg.max_model_len, cfg.hf_config.max_position_embeddings)
     assert cfg.max_num_batched_tokens >= cfg.max_model_len
     assert cfg.warmup_model_tokens >= 0
+
+
+def _moe_layer_indices(hf_config) -> list[int]:
+    """Return physical hidden-layer indices which own routed experts."""
+    num_layers = int(hf_config.num_hidden_layers)
+    if getattr(hf_config, "model_type", "") == "deepseek_v2":
+        first = int(getattr(hf_config, "first_k_dense_replace", 0))
+        frequency = int(getattr(hf_config, "moe_layer_freq", 1))
+        return [
+            layer_idx
+            for layer_idx in range(num_layers)
+            if layer_idx >= first and layer_idx % frequency == 0
+        ]
+
+    num_experts = int(getattr(hf_config, "num_experts", 0))
+    sparse_step = int(getattr(hf_config, "decoder_sparse_step", 1))
+    dense_only = {int(value) for value in getattr(hf_config, "mlp_only_layers", [])}
+    return [
+        layer_idx
+        for layer_idx in range(num_layers)
+        if num_experts > 0
+        and layer_idx not in dense_only
+        and (layer_idx + 1) % sparse_step == 0
+    ]
+
+
+def _validate_explicit_layer_slots(cfg) -> None:
+    requested = list(cfg.heterogeneous_slots_per_layer_list)
+    if not requested:
+        return
+
+    num_layers = int(cfg.hf_config.num_hidden_layers)
+    if len(requested) != num_layers:
+        raise ValueError(
+            "heterogeneous_slots_per_layer_list must have one entry per physical "
+            f"hidden layer: expected {num_layers}, got {len(requested)}"
+        )
+
+    num_experts = int(getattr(cfg.hf_config, "num_experts", 0))
+    if num_experts <= 0:
+        raise ValueError(
+            "heterogeneous_slots_per_layer_list requires a model with routed experts"
+        )
+    oversized = [
+        (layer_idx, value)
+        for layer_idx, value in enumerate(requested)
+        if value > num_experts
+    ]
+    if oversized:
+        layer_idx, value = oversized[0]
+        raise ValueError(
+            "heterogeneous_slots_per_layer_list exceeds routed-expert capacity at "
+            f"physical layer {layer_idx}: requested {value}, capacity {num_experts}"
+        )
+
+    moe_layers = _moe_layer_indices(cfg.hf_config)
+    effective_buckets = {
+        num_experts if requested[layer_idx] == 0 else requested[layer_idx]
+        for layer_idx in moe_layers
+    }
+    if len(effective_buckets) > int(cfg.heterogeneous_slot_buckets):
+        raise ValueError(
+            "heterogeneous_slots_per_layer_list produces "
+            f"{len(effective_buckets)} compiled slot shapes {sorted(effective_buckets)}, "
+            "which exceeds heterogeneous_slot_buckets="
+            f"{cfg.heterogeneous_slot_buckets}"
+        )

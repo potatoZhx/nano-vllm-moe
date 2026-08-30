@@ -163,6 +163,9 @@ class Config:
 
     # ===================== Heterogeneous CPU experts =====================
     heterogeneous_slots_per_layer: int = 0
+    # Optional physical-layer-indexed allocation.  An empty list keeps the
+    # scalar/profile allocator; 0 means all routed experts for that layer.
+    heterogeneous_slots_per_layer_list: list[int] = field(default_factory=list)
     heterogeneous_slot_allocation: str = "uniform"  # "uniform" | "profile_weighted"
     heterogeneous_slot_buckets: int = 4
     heterogeneous_slot_max_bucket_ratio: float = 2.0

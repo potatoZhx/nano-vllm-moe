@@ -75,6 +75,11 @@ def resolved_runtime_config(args: argparse.Namespace) -> dict[str, Any]:
         "verify_cuda_graph": bool(args.verify_cuda_graph),
         "draft_reroute_policy": str(args.draft_reroute_policy),
         "cache_strategy": str(args.cache_strategy),
+        "heterogeneous_slots_per_layer_list": (
+            parse_csv(args.heterogeneous_slots_per_layer_list, int)
+            if args.heterogeneous_slots_per_layer_list
+            else []
+        ),
         "cpu_expert_pin_memory": bool(args.cpu_expert_pin_memory),
         "kt_num_threads": int(args.kt_num_threads),
         "kt_threadpool_count": int(args.kt_threadpool_count),
@@ -114,6 +119,11 @@ def build_llm_kwargs(
         "enable_heterogeneous": mode in {"heter", "spec"},
         "enable_speculative": mode == "spec",
         "heterogeneous_slots_per_layer": slots,
+        "heterogeneous_slots_per_layer_list": (
+            parse_csv(args.heterogeneous_slots_per_layer_list, int)
+            if args.heterogeneous_slots_per_layer_list
+            else []
+        ),
         "heterogeneous_slot_allocation": str(case["allocation_mode"]),
         "heterogeneous_slot_buckets": int(args.slot_buckets),
         "heterogeneous_slot_max_bucket_ratio": float(args.slot_max_bucket_ratio),

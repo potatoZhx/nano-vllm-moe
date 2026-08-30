@@ -424,6 +424,14 @@ def resolve_acceptance_predictor(args: argparse.Namespace) -> dict[str, Any]:
 
 def validate_runtime_config(args: argparse.Namespace) -> None:
     mode = str(args.inference_mode)
+    if args.heterogeneous_slots_per_layer_list:
+        _parse_csv(args.heterogeneous_slots_per_layer_list, int)
+        allocation_modes = _parse_allocation_modes(args.allocation_modes)
+        if allocation_modes != ["uniform"]:
+            raise ValueError(
+                "--heterogeneous-slots-per-layer-list is explicit and requires "
+                "--allocation-modes=uniform"
+            )
     if bool(args.spec_enable_prefetch) and mode != "spec":
         raise ValueError(
             "--spec-enable-prefetch=true requires --inference-mode=spec"
@@ -678,6 +686,17 @@ def build_parser() -> argparse.ArgumentParser:
         default="artifacts/slot_profiles/unique_count_plot_summary_n1024.csv",
     )
     parser.add_argument("--slots-per-layer", type=int, default=0)
+    parser.add_argument(
+        "--heterogeneous-slots-per-layer-list",
+        "--slots-per-layer-list",
+        dest="heterogeneous_slots_per_layer_list",
+        default="",
+        help=(
+            "Comma-separated active expert slots indexed by physical hidden "
+            "layer; empty uses --slots-per-layer/profile allocation and 0 "
+            "means all routed experts for that layer."
+        ),
+    )
     parser.add_argument(
         "--max-output-tokens",
         type=int,

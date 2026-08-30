@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import torch
@@ -13,6 +14,94 @@ from nanovllm.expert.slot_allocation import (
     compute_layer_demand_from_act_freq,
     compute_layer_demand_from_csv,
 )
+from nanovllm.config import Config
+from nanovllm.utils.heterogeneous_loader import HeterogeneousModelLoader
+
+
+QWEN = "/data1/models/Qwen3-30B-A3B"
+DEEPSEEK = "/data1/models/DeepSeek-V2-Lite"
+
+
+def _config(model: str, slots: list[int], **overrides) -> Config:
+    values = {
+        "model": model,
+        "max_model_len": 4096,
+        "max_num_batched_tokens": 16384,
+        "heterogeneous_slots_per_layer_list": slots,
+    }
+    values.update(overrides)
+    return Config(**values)
+
+
+class TestExplicitPerLayerSlots:
+    def test_qwen_validates_physical_length_and_four_compile_buckets(self):
+        slots = [32, 36, 40, 42] * 12
+        config = _config(QWEN, slots)
+        assert config.heterogeneous_slots_per_layer_list == slots
+
+    def test_legacy_csv_string_is_normalized(self):
+        config = _config(QWEN, ",".join(["32"] * 48))
+        assert config.heterogeneous_slots_per_layer_list == [32] * 48
+
+    def test_length_must_match_all_physical_layers(self):
+        with pytest.raises(ValueError, match="expected 48, got 47"):
+            _config(QWEN, [32] * 47)
+
+    def test_negative_slot_count_is_rejected(self):
+        with pytest.raises(ValueError, match="non-negative"):
+            _config(QWEN, [32] * 47 + [-1])
+
+    def test_slot_count_cannot_exceed_expert_capacity(self):
+        with pytest.raises(ValueError, match="capacity 128"):
+            _config(QWEN, [32] * 47 + [129])
+
+    def test_explicit_compile_shapes_cannot_exceed_bucket_limit(self):
+        slots = [20, 21, 22, 23, 24] + [20] * 43
+        with pytest.raises(ValueError, match="5 compiled slot shapes"):
+            _config(QWEN, slots, heterogeneous_slot_buckets=4)
+
+    def test_zero_resolves_to_full_expert_capacity_for_bucket_count(self):
+        config = _config(QWEN, [0, 32, 36, 40] * 12)
+        assert config.heterogeneous_slots_per_layer_list[0] == 0
+
+    def test_explicit_list_rejects_profile_weighted_mode(self):
+        with pytest.raises(ValueError, match="cannot be combined"):
+            _config(
+                QWEN,
+                [32] * 48,
+                heterogeneous_slot_allocation="profile_weighted",
+                heterogeneous_slot_profile_csv="profile.csv",
+            )
+
+    def test_deepseek_loader_uses_physical_indices_after_dense_layer(self):
+        config = _config(DEEPSEEK, [0, 1] + [2] * 25)
+        config.spec_enable_prefetch = False
+        config.prefetch_staging_slots_per_layer = 0
+        config.fused_cache_lut_updates = False
+        sample = {"gate_up": torch.empty(2, 2), "down": torch.empty(2, 2)}
+        cpu_pool = {
+            1: {0: sample, 1: sample},
+            2: {0: sample, 1: sample},
+        }
+
+        class FakeCache:
+            def __init__(self, **kwargs):
+                self.num_slots = kwargs["slots_per_layer"]
+
+        loader = HeterogeneousModelLoader(config)
+        with patch(
+            "nanovllm.utils.heterogeneous_loader.LayerExpertCache", FakeCache
+        ):
+            caches = loader._init_layer_caches(cpu_pool)
+        assert caches[1].num_slots == 1
+        assert caches[2].num_slots == 2
+
+    def test_loader_rejects_incomplete_expert_pool_capacity(self):
+        config = _config(DEEPSEEK, [0, 2] + [1] * 25)
+        sample = {"gate_up": torch.empty(2, 2), "down": torch.empty(2, 2)}
+        loader = HeterogeneousModelLoader(config)
+        with pytest.raises(ValueError, match="requested 2, loaded 1"):
+            loader._init_layer_caches({1: {0: sample}})
 
 
 class TestComputeLayerDemandFromActFreq:

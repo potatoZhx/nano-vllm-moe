@@ -127,11 +127,23 @@ class HeterogeneousModelLoader:
         cpu_pool: dict[int, dict[int, dict[str, torch.Tensor]]],
     ) -> dict[int, LayerExpertCache]:
         base_slots = self.config.heterogeneous_slots_per_layer
+        explicit_slots = list(
+            getattr(self.config, "heterogeneous_slots_per_layer_list", []) or []
+        )
         allocation_mode = getattr(self.config, "heterogeneous_slot_allocation", "uniform")
         sorted_layers = sorted(cpu_pool.keys())
 
         per_layer_slots = None
-        if allocation_mode == "profile_weighted":
+        if explicit_slots:
+            per_layer_slots = {
+                layer_idx: (
+                    len(cpu_pool[layer_idx])
+                    if int(explicit_slots[layer_idx]) == 0
+                    else int(explicit_slots[layer_idx])
+                )
+                for layer_idx in sorted_layers
+            }
+        elif allocation_mode == "profile_weighted":
             per_layer_slots = self._compute_profile_weighted_slots(sorted_layers, cpu_pool, base_slots)
 
         layer_caches: dict[int, LayerExpertCache] = {}
@@ -140,7 +152,14 @@ class HeterogeneousModelLoader:
             experts = cpu_pool[layer_idx]
             num_experts = len(experts)
             if per_layer_slots is not None:
-                slots = min(per_layer_slots[layer_idx], num_experts)
+                slots = int(per_layer_slots[layer_idx])
+                if explicit_slots and slots > num_experts:
+                    raise ValueError(
+                        "explicit expert slot capacity exceeds loaded experts at "
+                        f"physical layer {layer_idx}: requested {slots}, "
+                        f"loaded {num_experts}"
+                    )
+                slots = min(slots, num_experts)
             else:
                 slots = num_experts if base_slots <= 0 else min(base_slots, num_experts)
             sample = next(iter(experts.values()))

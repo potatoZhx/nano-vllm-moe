@@ -1,4 +1,5 @@
 from dataclasses import fields
+import pytest
 import json
 
 from benchmarks.eval_tpot.cases import build_cases
@@ -412,6 +413,39 @@ def test_llm_kwargs_match_config_schema_and_preserve_topology(tmp_path):
     assert kwargs["max_num_seqs"] == 3
     assert kwargs["fused_cache_lut_updates"] is True
     assert kwargs["predictive_phase1_recent_verify"] is False
+
+
+def test_llm_kwargs_accept_explicit_per_layer_slots(tmp_path):
+    explicit = ",".join(["32", "36", "40", "42"] * 12)
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--request-mode",
+            "per_layer_slots",
+            "--optimized-config",
+            "none",
+            "--allocation-modes",
+            "uniform",
+            "--heterogeneous-slots-per-layer-list",
+            explicit,
+        ]
+    )
+    case = build_cases(args)[0]
+    kwargs = build_llm_kwargs(args, case, 0, num_experts=128)
+    assert kwargs["heterogeneous_slots_per_layer_list"] == [32, 36, 40, 42] * 12
+
+
+def test_eval_cli_rejects_explicit_slots_with_profile_allocation(tmp_path):
+    with pytest.raises(ValueError, match="requires --allocation-modes=uniform"):
+        parse_args(
+            [
+                "--output-dir",
+                str(tmp_path),
+                "--heterogeneous-slots-per-layer-list",
+                ",".join(["32"] * 48),
+            ]
+        )
 
 
 def test_llm_kwargs_keep_every_verify_bucket_buffer_persistent(tmp_path):

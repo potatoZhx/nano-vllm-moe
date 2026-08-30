@@ -85,6 +85,7 @@ verify_prefetch_tpot_dynamic_budget_enabled = { type = "bool", default = false, 
 verify_prefetch_tpot_dynamic_budget_token_threshold = { type = "int", default = 10, min = 0, models = ["*"], cli = "--verify-prefetch-tpot-dynamic-budget-token-threshold" }
 verify_prefetch_tpot_dynamic_budget_small = { type = "int", default = 4, min = 0, models = ["*"], cli = "--verify-prefetch-tpot-dynamic-budget-small" }
 heterogeneous_slots_per_layer = { type = "int", default = 0, min = 0, models = ["*"], cli = "--heterogeneous-slots-per-layer" }
+heterogeneous_slots_per_layer_list = { type = "list[int]", default = [], models = ["qwen3_moe", "deepseek_v2"], cli = "--heterogeneous-slots-per-layer-list" }
 heterogeneous_slot_allocation = { type = "str", default = "uniform", choices = ["uniform", "profile_weighted"], models = ["*"], cli = "--heterogeneous-slot-allocation" }
 heterogeneous_slot_buckets = { type = "int", default = 4, min = 1, models = ["*"], cli = "--heterogeneous-slot-buckets" }
 heterogeneous_slot_max_bucket_ratio = { type = "float", default = 2.0, min = 1.0, models = ["*"], cli = "--heterogeneous-slot-max-bucket-ratio" }

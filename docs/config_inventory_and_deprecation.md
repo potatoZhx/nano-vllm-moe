@@ -92,6 +92,7 @@
 | `cache_strategy`("lru") | GPU 专家缓存驱逐策略 | config.py:33 | model_runner.py:87-95,144；prefetcher.py:1867-1907 | CLI | 保留 lru；lfu/adaptive/lfu_rankguard* 选项 **P2**（见 §7.2） |
 | `rank_guard_threshold`(0.15) / `rank_guard_ema_alpha`(0.95) | 仅 lfu_rankguard 策略使用 | config.py:34-35 | model_runner.py:92-93 | CLI | **P2**（随 cache_strategy 选项） |
 | `heterogeneous_slots_per_layer`(0) | 每层 GPU 专家槽位数（0=按 cache_ratio 算） | config.py:87 | heterogeneous_loader.py | CLI `--slots-per-layer`+case | 保留 |
+| `heterogeneous_slots_per_layer_list`([]) | 按物理层显式指定 GPU 专家槽位；空列表关闭，0=该 MoE 层全部专家 | config/__init__.py | heterogeneous_loader.py | 引擎 CLI `--heterogeneous-slots-per-layer-list` | 保留（实验，默认关闭） |
 | `heterogeneous_slot_allocation`("uniform") | 槽位分配：uniform / profile_weighted | config.py:88 | expert/slot_allocation.py | case `--allocation-modes` | 保留 |
 | `heterogeneous_slot_buckets`(4) / `_max_bucket_ratio`(2.0) / `_profile_csv`("") | profile_weighted 分桶参数 | config.py:89-91 | expert/slot_allocation.py | CLI `--slot-*` | 保留 |
 

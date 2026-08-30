@@ -9,3 +9,4 @@ model_types = ["qwen3_moe", "deepseek_v2"]
 [values]
 spec_profile = false
 engine_profile = false
+heterogeneous_slots_per_layer_list = []
