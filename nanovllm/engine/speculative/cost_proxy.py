@@ -16,6 +16,15 @@ from nanovllm.engine.profiling import _cpu_model_name
 
 
 class VerifyCostProxyMixin:
+    def _logical_moe_layer_caches(self) -> dict[int, object]:
+        """Return execution caches indexed by contiguous MoE-layer ordinal."""
+        return {
+            logical_idx: cache
+            for logical_idx, (_, cache) in enumerate(
+                sorted(self.layer_caches.items())
+            )
+        }
+
     def _configure_verify_cost_proxy(self) -> None:
         mode = str(
             getattr(self.config, "draft_tpot_verify_model_mode", "off")
@@ -62,7 +71,13 @@ class VerifyCostProxyMixin:
         )
         hf_config = self.config.hf_config
         expected = (
-            int(hf_config.num_hidden_layers),
+            int(
+                getattr(
+                    hf_config,
+                    "nanovllm_num_moe_layers",
+                    hf_config.num_hidden_layers,
+                )
+            ),
             int(hf_config.num_experts),
             int(hf_config.num_experts_per_tok),
         )
@@ -196,7 +211,13 @@ class VerifyCostProxyMixin:
         model = TransferAwareVerifyCostModel.load(artifact_path)
         hf_config = self.config.hf_config
         expected = (
-            int(hf_config.num_hidden_layers),
+            int(
+                getattr(
+                    hf_config,
+                    "nanovllm_num_moe_layers",
+                    hf_config.num_hidden_layers,
+                )
+            ),
             int(hf_config.num_experts),
             int(hf_config.num_experts_per_tok),
         )
@@ -280,9 +301,14 @@ class VerifyCostProxyMixin:
             }
         )
         self._verify_cost_model = model
+        # Cost artifacts use contiguous MoE rows.  Most supported models have
+        # an MoE block at every physical layer, while DeepSeek-V2 starts with a
+        # dense layer and therefore has physical cache keys 1..26 for rows
+        # 0..25.  Keep execution keys untouched and expose a cost-model view.
+        self._verify_cost_layer_caches = self._logical_moe_layer_caches()
         self._verify_cost_cache_host_matrices = (
             bind_runtime_cache_host_matrices(
-                layer_caches=self.layer_caches,
+                layer_caches=self._verify_cost_layer_caches,
                 num_layers=model.num_layers,
                 num_experts=model.num_experts,
             )
@@ -576,7 +602,9 @@ class VerifyCostProxyMixin:
         if prefetch_runtime is not None:
             with self._prefetch_runtime_lock:
                 state = snapshot_runtime_state(
-                    layer_caches=self.layer_caches,
+                    layer_caches=getattr(
+                        self, "_verify_cost_layer_caches", self.layer_caches
+                    ),
                     prefetch_runtime=prefetch_runtime,
                     num_layers=model.num_layers,
                     num_experts=model.num_experts,
@@ -589,7 +617,9 @@ class VerifyCostProxyMixin:
                 )
         else:
             state = snapshot_runtime_state(
-                layer_caches=self.layer_caches,
+                layer_caches=getattr(
+                    self, "_verify_cost_layer_caches", self.layer_caches
+                ),
                 prefetch_runtime=None,
                 num_layers=model.num_layers,
                 num_experts=model.num_experts,
@@ -711,4 +741,3 @@ class VerifyCostProxyMixin:
             reset_round=True,
             predict=bool(predict),
         )
-

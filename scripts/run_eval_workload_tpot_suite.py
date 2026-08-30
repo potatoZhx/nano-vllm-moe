@@ -36,12 +36,23 @@ K12_OUTPUT_DIR = REPO_ROOT / "results" / "transfer_v3_active_screen_u000_2026071
 K6_VPB4_OUTPUT_DIR = (
     REPO_ROOT / "results" / "k6_vpb4_eval_workloads_seed20260719_20260720"
 )
+DEEPSEEK_V2_LITE_OUTPUT_DIR = (
+    REPO_ROOT / "results" / "deepseek_v2_lite_fixed_k4_eval_workloads"
+)
 DEFAULT_SUITE_CONFIG = "k12_transfer_step"
-SUITE_CONFIG_CHOICES = (DEFAULT_SUITE_CONFIG, "k6_vpb4")
+DEEPSEEK_SUITE_CONFIG = "deepseek_v2_lite_fixed_k4"
+SUITE_CONFIG_CHOICES = (
+    DEFAULT_SUITE_CONFIG,
+    "k6_vpb4",
+    DEEPSEEK_SUITE_CONFIG,
+)
 OUTPUT_DIR_BY_CONFIG = {
     DEFAULT_SUITE_CONFIG: K12_OUTPUT_DIR,
     "k6_vpb4": K6_VPB4_OUTPUT_DIR,
+    DEEPSEEK_SUITE_CONFIG: DEEPSEEK_V2_LITE_OUTPUT_DIR,
 }
+DEFAULT_QWEN_MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
+DEFAULT_DEEPSEEK_MODEL_PATH = "/data1/models/DeepSeek-V2-Lite"
 DEFAULT_DATASETS = ("mmlu_pro", "mt_bench", "humaneval")
 SUPPORTED_DATASETS = frozenset(DEFAULT_DATASETS)
 NANO_MOE_PYTHON = Path("/home/linke/miniconda3/envs/nano_moe/bin/python")
@@ -131,13 +142,30 @@ def cpu_list_for_args(args: argparse.Namespace) -> str:
 def cuda_visible_devices_for_args(args: argparse.Namespace) -> str:
     if suite_config(args) == "k6_vpb4":
         return K6_VPB4_CUDA_VISIBLE_DEVICES
-    return str(args.cuda_visible_devices)
+    devices = str(args.cuda_visible_devices)
+    if suite_config(args) == DEEPSEEK_SUITE_CONFIG:
+        visible = [item.strip() for item in devices.split(",") if item.strip()]
+        if len(visible) != 1:
+            raise ValueError(
+                "the DeepSeek-V2-Lite acceptance suite requires exactly one "
+                "CUDA_VISIBLE_DEVICES entry"
+            )
+    return devices
 
 
 def mmlu_split_for_args(args: argparse.Namespace) -> str:
     if suite_config(args) == "k6_vpb4":
         return DEFAULT_MMLU_PRO_SPLIT
     return str(args.mmlu_split)
+
+
+def model_path_for_args(args: argparse.Namespace) -> str:
+    configured = str(getattr(args, "model_path", "") or "").strip()
+    if configured:
+        return configured
+    if suite_config(args) == DEEPSEEK_SUITE_CONFIG:
+        return DEFAULT_DEEPSEEK_MODEL_PATH
+    return DEFAULT_QWEN_MODEL_PATH
 
 
 def benchmark_command(
@@ -155,7 +183,7 @@ def benchmark_command(
         str(Path(args.python).expanduser()),
         str(BENCHMARK_SCRIPT),
         "--model-path",
-        str(args.model_path),
+        model_path_for_args(args),
         "--dataset",
         dataset,
         "--request-mode",
@@ -165,7 +193,88 @@ def benchmark_command(
         "--output-dir",
         str(result_dir),
     ]
-    if config == "k6_vpb4":
+    if config == DEEPSEEK_SUITE_CONFIG:
+        command.extend(
+            [
+                "--optimized-config",
+                "deepseek_v2_lite_fixed_k4",
+                "--cache-ratios",
+                "0.65625",
+                "--output-lens",
+                "512",
+                "--max-draft-tokens-values",
+                "4",
+                "--segment-sizes",
+                "12",
+                "--allocation-modes",
+                "uniform",
+                "--profile-artifact",
+                "",
+                "--slot-profile-csv",
+                "",
+                "--spec-enable-prefetch",
+                "true",
+                "--prefetch-staging-slots-per-layer",
+                "0",
+                "--verify-prefetch-max-per-boundary",
+                "4",
+                "--draft-reroute-policy",
+                "round_robin",
+                "--draft-stop-policy",
+                "none",
+                "--acceptance-predictor-enabled",
+                "false",
+                "--kt-num-threads",
+                "16",
+                "--kt-direct-backend",
+                "avx2_bf16",
+                "--verify-cuda-graph-bucket-steps",
+                "5",
+                "--kt-capture-bs",
+                "1,2,4,5,8",
+                "--gpu-memory-utilization",
+                "0.99",
+                "--warmup-model-tokens",
+                "128",
+                "--max-model-len",
+                "7680",
+                "--temperature",
+                "0.8",
+                "--acceptance-strategy",
+                "standard_sampling",
+                "--decode-driver",
+                "generate",
+                "--reuse-engine-across-draft-lengths",
+                "true",
+                "--collect-profile",
+                "true",
+                "--engine-profile",
+                "true",
+                "--engine-profile-cuda-sync",
+                "false",
+                "--save-profile-json",
+                "false",
+                "--save-token-ids",
+                "true",
+                "--save-text",
+                "true",
+                "--reset-seed-after-warmup",
+                "true",
+                "--reset-profile-before-request",
+                "true",
+                "--skip-existing",
+                "false",
+                "--fail-fast",
+                "true",
+                "--fail-on-output-validation-error",
+                "true",
+                "--seed",
+                str(FIXED_SEED),
+                "--dist-port-base",
+                str(FIXED_DIST_PORT_BASE),
+            ]
+        )
+    elif config == "k6_vpb4":
         command.extend(
             [
                 "--optimized-config",
@@ -844,7 +953,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_SUITE_CONFIG,
         help=(
             "Benchmark command preset. k12_transfer_step preserves the existing "
-            "active-stop suite; k6_vpb4 selects the fixed K=6/vpb=4 suite."
+            "active-stop suite; k6_vpb4 selects the fixed K=6/vpb=4 suite; "
+            "deepseek_v2_lite_fixed_k4 selects the single-GPU DeepSeek fixed-K "
+            "suite with predictive expert prefetch enabled."
         ),
     )
     parser.add_argument(
@@ -866,7 +977,14 @@ def build_parser() -> argparse.ArgumentParser:
         default="all",
         help="Requests per dataset; defaults to the full dataset.",
     )
-    parser.add_argument("--model-path", default="/data1/models/Qwen3-30B-A3B")
+    parser.add_argument(
+        "--model-path",
+        default="",
+        help=(
+            "Model directory override. Defaults to Qwen3-30B-A3B for existing "
+            "suites and DeepSeek-V2-Lite for the DeepSeek suite."
+        ),
+    )
     parser.add_argument(
         "--mmlu-pro-path",
         default="",
@@ -897,7 +1015,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--cuda-visible-devices",
         default="2",
-        help="CUDA devices for K12; k6_vpb4 always forces device 2.",
+        help=(
+            "CUDA devices for K12; DeepSeek requires one device; k6_vpb4 "
+            "always forces device 2."
+        ),
     )
     parser.add_argument(
         "--cpu-list",

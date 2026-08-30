@@ -2,6 +2,8 @@ import csv
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from scripts import run_eval_workload_tpot_suite as suite
 
 
@@ -121,6 +123,63 @@ def test_k6_vpb4_command_contains_fixed_historical_controls(tmp_path):
     assert "--draft-tpot-stop-rule" not in command
     assert "--draft-tpot-verify-model-mode" not in command
     assert "--draft-tpot-verify-model-path" not in command
+
+
+def test_deepseek_fixed_k4_command_is_single_gpu_with_prefetch(tmp_path):
+    args = suite.build_parser().parse_args(
+        [
+            "--suite-config",
+            "deepseek_v2_lite_fixed_k4",
+            "--datasets",
+            "mt_bench",
+            "--num-samples",
+            "1",
+        ]
+    )
+    command = suite.benchmark_command(
+        args,
+        "mt_bench",
+        tmp_path / "mt_bench",
+    )
+
+    expected_options = {
+        "--model-path": "/data1/models/DeepSeek-V2-Lite",
+        "--optimized-config": "deepseek_v2_lite_fixed_k4",
+        "--num-samples": "1",
+        "--cache-ratios": "0.65625",
+        "--max-draft-tokens-values": "4",
+        "--allocation-modes": "uniform",
+        "--profile-artifact": "",
+        "--slot-profile-csv": "",
+        "--spec-enable-prefetch": "true",
+        "--prefetch-staging-slots-per-layer": "0",
+        "--verify-prefetch-max-per-boundary": "4",
+        "--draft-reroute-policy": "round_robin",
+        "--draft-stop-policy": "none",
+        "--acceptance-predictor-enabled": "false",
+        "--verify-cuda-graph-bucket-steps": "5",
+        "--temperature": "0.8",
+        "--acceptance-strategy": "standard_sampling",
+        "--engine-profile-cuda-sync": "false",
+    }
+    for option, value in expected_options.items():
+        assert option_value(command, option) == value
+    assert "--draft-tpot-stop-rule" not in command
+    assert "--draft-tpot-verify-model-path" not in command
+
+
+def test_deepseek_suite_rejects_multiple_visible_gpus():
+    args = suite.build_parser().parse_args(
+        [
+            "--suite-config",
+            "deepseek_v2_lite_fixed_k4",
+            "--cuda-visible-devices",
+            "0,1",
+        ]
+    )
+
+    with pytest.raises(ValueError, match="exactly one"):
+        suite.cuda_visible_devices_for_args(args)
 
 
 def test_k6_vpb4_forces_gpu_2_in_subprocess_environment(tmp_path, monkeypatch):

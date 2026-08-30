@@ -158,6 +158,30 @@ def fixed_qwen3_moe_config(M: int, N: int, K: int) -> dict[str, int]:
     )
 
 
+def fixed_deepseek_v2_moe_config(M: int, N: int, K: int) -> dict[str, int]:
+    """Return measured RTX-4090 decode tilings for DeepSeek-V2-Lite experts."""
+    if (int(N), int(K)) == (2816, 2048):
+        return {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 64 if int(M) <= 16 else 128,
+            "BLOCK_SIZE_K": 128,
+            "num_warps": 4,
+            "num_stages": 3,
+        }
+    if (int(N), int(K)) == (2048, 1408):
+        return {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128 if int(M) <= 16 else 64,
+            "BLOCK_SIZE_K": 64 if int(M) <= 16 else 128,
+            "num_warps": 4,
+            "num_stages": 3,
+        }
+    raise ValueError(
+        "fixed DeepSeek-V2 MoE grouped GEMM only supports "
+        f"(N,K)=(2816,2048)/(2048,1408), got ({int(N)},{int(K)})"
+    )
+
+
 def _maybe_fixed_qwen3_moe_config(M: int, N: int, K: int) -> dict[str, int] | None:
     """Use decode-aware Qwen3 tilings unless explicitly disabled.
 
@@ -170,7 +194,10 @@ def _maybe_fixed_qwen3_moe_config(M: int, N: int, K: int) -> dict[str, int] | No
     try:
         return fixed_qwen3_moe_config(M, N, K)
     except ValueError:
-        return None
+        try:
+            return fixed_deepseek_v2_moe_config(M, N, K)
+        except ValueError:
+            return None
 
 
 def grouped_gemm_forward(

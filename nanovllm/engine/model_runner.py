@@ -14,7 +14,7 @@ from multiprocessing.shared_memory import SharedMemory
 
 from nanovllm.config import Config
 from nanovllm.engine.sequence import Sequence
-from nanovllm.models import Qwen3ForCausalLM, Qwen3MoeForCausalLM
+from nanovllm.models import DeepseekV2ForCausalLM, Qwen3ForCausalLM, Qwen3MoeForCausalLM
 from nanovllm.layers.sampler import Sampler
 from nanovllm.scheduling.draft_scheduler import create_draft_scheduler
 from nanovllm.scheduling.cache_strategy import LFURankGuardStrategy, create_cache_strategy
@@ -89,6 +89,7 @@ from nanovllm.engine.execution.cudagraph.verify import VerifyGraphMixin
 
 class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, DecodeGraphMixin, DraftGraphMixin, VerifyGraphMixin):
     MODEL_TYPE_DICT = {
+        "deepseek_v2": DeepseekV2ForCausalLM,
         "qwen3": Qwen3ForCausalLM,
         "qwen3_moe": Qwen3MoeForCausalLM,
     }
@@ -318,10 +319,17 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             )
             device = torch.device("cuda")
             predictor, pmeta = load_acceptance_predictor(config.acceptance_predictor_path, device)
-            if pmeta.num_layers != int(hf_config.num_hidden_layers):
+            expected_moe_layers = int(
+                getattr(
+                    hf_config,
+                    "nanovllm_num_moe_layers",
+                    hf_config.num_hidden_layers,
+                )
+            )
+            if pmeta.num_layers != expected_moe_layers:
                 raise ValueError(
                     f"acceptance predictor num_layers={pmeta.num_layers} != model "
-                    f"num_hidden_layers={hf_config.num_hidden_layers}"
+                    f"num_moe_layers={expected_moe_layers}"
                 )
             if pmeta.top_k != int(getattr(hf_config, "num_experts_per_tok", -1)):
                 raise ValueError(
@@ -503,7 +511,12 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         peak = torch.cuda.memory_stats()["allocated_bytes.all.peak"]
         current = torch.cuda.memory_stats()["allocated_bytes.all.current"]
         num_kv_heads = hf_config.num_key_value_heads // self.world_size
-        block_bytes = 2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * hf_config.head_dim * hf_config.torch_dtype.itemsize
+        kv_head_dim = int(
+            hf_config.nanovllm_kv_head_dim
+            if hasattr(hf_config, "nanovllm_kv_head_dim")
+            else hf_config.head_dim
+        )
+        block_bytes = 2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * kv_head_dim * hf_config.torch_dtype.itemsize
         available_bytes = int(
             total * config.gpu_memory_utilization - used - peak + current
         )
@@ -530,7 +543,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 f"gpu_memory_utilization={config.gpu_memory_utilization:.4f}",
                 flush=True,
             )
-        self.kv_cache = torch.empty(2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads, hf_config.head_dim)
+        self.kv_cache = torch.empty(2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads, kv_head_dim)
         layer_id = 0
         for module in self.model.modules():
             if hasattr(module, "k_cache") and hasattr(module, "v_cache"):
@@ -1090,7 +1103,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             snapshot_now_ms = perf_counter() * 1000.0
             with self._prefetch_runtime_lock:
                 cache_rows = {}
-                for layer_idx, cache in self.layer_caches.items():
+                for layer_idx, cache in self._logical_moe_layer_caches().items():
                     cache_rows[str(int(layer_idx))] = {
                         "resident_experts": [
                             int(expert_idx)

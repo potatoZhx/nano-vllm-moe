@@ -9,7 +9,7 @@ authors = [{ name = "Xingkai Yu" }, { name = "nano-vllm-moe contributors" }]
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
-description = "nano-vLLM fork: MoE expert offloading + self-speculative decoding for Qwen3-30B-A3B class models"
+description = "nano-vLLM fork: single-GPU MoE offloading and self-speculative decoding for Qwen3 and DeepSeek-V2"
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "torch>=2.4.0",

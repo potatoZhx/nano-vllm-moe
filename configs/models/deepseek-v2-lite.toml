@@ -8,6 +8,26 @@ min_gpu_memory_gib = 23
 min_gpu_count = 1
 
 [values]
+inference_mode = "spec"
+warmup_model_tokens = 128
+gpu_memory_utilization = 0.99
+heterogeneous_slots_per_layer = 42
+heterogeneous_slot_allocation = "uniform"
 max_draft_tokens = 4
+draft_reroute_policy = "round_robin"
 draft_stop_policy = "none"
+acceptance_strategy = "standard_sampling"
+spec_verify_miss_policy = "cpu"
+spec_enable_prefetch = true
+prefetch_runtime_kind = "predictive"
+prefetch_runtime_mode = "draft_segment_indexed"
+prefetch_staging_slots_per_layer = 0
+prefetch_max_inflight = 16
+prefetch_step_budget = 16
+prefetch_verify_attention_ratio = 1.0
+verify_cuda_graph = true
 verify_cuda_graph_bucket_steps = [5]
+verify_prefetch_max_per_boundary = 4
+cpu_expert_backend = "kt_direct"
+kt_num_threads = 16
+kt_direct_backend = "avx2_bf16"

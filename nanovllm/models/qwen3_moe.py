@@ -592,7 +592,9 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                 # original (target) vs draft-modified (reroute) top-k experts/weights.
                 with verify_op_event("moe.draft_feature_record", layer_idx):
                     self.draft_feature_recorder.record_layer(
-                        self.layer_idx,
+                        getattr(
+                            self, "draft_feature_layer_idx", self.layer_idx
+                        ),
                         selected_experts,
                         routing_weights,
                         execution_experts,

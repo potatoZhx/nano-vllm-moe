@@ -18,6 +18,8 @@ import os
 
 from transformers import AutoConfig
 
+from nanovllm.config.hf_config import normalize_hf_config
+
 
 def validate_engine(cfg) -> None:
     """Core engine + inference-mode resolution (original lines 178-209, 324)."""
@@ -294,7 +296,7 @@ def validate_tpot_stop(cfg) -> None:
 
 def finalize(cfg) -> None:
     """Post-validation finalization (original lines 426-436)."""
-    cfg.hf_config = AutoConfig.from_pretrained(cfg.model)
+    cfg.hf_config = normalize_hf_config(AutoConfig.from_pretrained(cfg.model))
     if cfg.prefetch_runtime_kind == "dual_queue":
         assert cfg.prefetch_staging_slots_per_layer >= 1, (
             "dual_queue requires prefetch_staging_slots_per_layer >= 1"

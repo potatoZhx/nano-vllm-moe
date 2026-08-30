@@ -5,6 +5,7 @@
 | Doc | Content |
 |---|---|
 | `architecture.md` | Layered architecture, request flow, MoE forward path, prefetch runtimes, config map |
+| `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
 | `config_inventory_and_deprecation.md` | Full inventory of every config field / env var / preset with keep/deprecate grading (P0/P1/P2) |
 | `formal_problem_definition.md` | Formal problem statement of the offloading + speculative TPOT optimization |
 | `system_design_report.md` | Overall system design |

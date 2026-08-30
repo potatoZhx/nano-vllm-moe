@@ -160,16 +160,42 @@ def calibrate(model, moe_attr: str, chunks: List[torch.Tensor],
 
     def _ghook(li):
         def h(m, inp, out):
-            router_logits = out[0] if isinstance(out, tuple) else out
+            selected = None
+            selected_weights = None
+            if (
+                isinstance(out, tuple)
+                and len(out) >= 2
+                and isinstance(out[0], torch.Tensor)
+                and isinstance(out[1], torch.Tensor)
+                and not out[0].dtype.is_floating_point
+            ):
+                # DeepSeek-V2's MoEGate returns selected ids/weights instead
+                # of router logits. Reconstruct logits from the gate input so
+                # correlation/similarity calibration remains available while
+                # retaining the checkpoint's actual top-k decisions.
+                hidden = inp[0].detach().reshape(-1, inp[0].shape[-1])
+                router_logits = F.linear(
+                    hidden.float(), m.weight.detach().float()
+                )
+                selected = out[0].detach().reshape(-1, top_k).cpu()
+                selected_weights = out[1].detach().reshape(-1, top_k).float().cpu()
+            else:
+                router_logits = out[0] if isinstance(out, tuple) else out
+
+            router_logits = router_logits.detach().reshape(-1, N)
             g = router_logits.float().cpu().numpy()
             T = g.shape[0]
             g_sum[li]  += g.sum(0); g_sum2[li] += (g**2).sum(0)
             g_cross[li]+= g.T @ g;  g_n[li]    += T
             w = np.exp(g - g.max(-1, keepdims=True))
             w /= w.sum(-1, keepdims=True)
-            ti = np.argsort(w, -1)[:, -top_k:]
+            if selected is None:
+                ti = np.argsort(w, -1)[:, -top_k:]
+                tw = np.take_along_axis(w, ti, -1)
+            else:
+                ti = selected.numpy()
+                tw = selected_weights.numpy()
             selected_bufs[li] = torch.tensor(ti, dtype=torch.int64)
-            tw = np.take_along_axis(w, ti, -1)
             for t in range(T):
                 for ei, we in zip(ti[t], tw[t]):
                     freq[li, ei] += 1; act_cnt[li][ei] += 1

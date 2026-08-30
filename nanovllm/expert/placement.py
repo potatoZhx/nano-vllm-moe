@@ -473,8 +473,28 @@ def _build_topc0_substitution_lut(
 
     rr_slot = torch.remainder(expert_ids, int(slot_to_expert_lut.numel()))
     fallback_experts = slot_to_expert_lut.index_select(0, rr_slot)
-    # Defensive fallback: if a slot is not populated, keep identity for that id.
-    fallback_experts = torch.where(fallback_experts >= 0, fallback_experts, expert_ids)
+    # A direct-active prefetch reservation deliberately unmaps its victim slot
+    # before the asynchronous H2D copy starts.  Round-robin can therefore land
+    # on a temporary -1 entry while other cache slots are still valid.  Keeping
+    # identity in that case is unsafe: the identity expert can also be
+    # uncached, which propagates a -1 slot id into grouped-layout scatter_add.
+    # Redirect holes to the first populated slot instead.  The fixed-shape
+    # argmax/where sequence remains CUDA-graph capture safe.
+    populated_slots = slot_to_expert_lut >= 0
+    first_populated_slot = populated_slots.to(torch.int64).argmax()
+    first_cached_expert = slot_to_expert_lut.index_select(
+        0, first_populated_slot.reshape(1)
+    ).reshape(())
+    fallback_experts = torch.where(
+        fallback_experts >= 0,
+        fallback_experts,
+        first_cached_expert.expand_as(fallback_experts),
+    )
+    # A zero-slot/fully-empty cache is not a runnable heterogeneous draft
+    # configuration, but preserve the old identity behavior defensively.
+    fallback_experts = torch.where(
+        populated_slots.any(), fallback_experts, expert_ids
+    )
     return torch.where(cached_expert_mask, expert_ids, fallback_experts.to(torch.int64))
 
 

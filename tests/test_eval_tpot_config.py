@@ -1,4 +1,5 @@
 from dataclasses import fields
+import json
 
 from benchmarks.eval_tpot.cases import build_cases
 from benchmarks.eval_tpot.config import (
@@ -122,6 +123,63 @@ def test_k12_transfer_step_allows_phase1_policy_fallback(tmp_path):
         "predictive_phase1_budget": 4,
         "predictive_phase1_recent_verify": False,
     }
+
+
+def test_deepseek_fixed_k4_preset_enables_prefetch_without_predictor(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "deepseek_v2_lite_fixed_k4",
+        ]
+    )
+
+    assert args.cache_ratios == "0.65625"
+    assert args.max_draft_tokens_values == "4"
+    assert args.allocation_modes == "uniform"
+    assert args.profile_artifact == ""
+    assert args.slot_profile_csv == ""
+    assert args.spec_enable_prefetch is True
+    assert args.predictive_phase1_budget == 4
+    assert args.verify_prefetch_max_per_boundary == 4
+    assert args.draft_reroute_policy == "round_robin"
+    assert args.draft_stop_policy == "none"
+    assert args.acceptance_predictor_enabled is False
+    assert args.verify_cuda_graph_bucket_steps == "5"
+    assert args.temperature == 0.8
+    assert args.acceptance_strategy == "standard_sampling"
+    assert args.fused_cache_lut_updates is False
+    assert (
+        args._optimized_config_applied["applied"][
+            "fused_cache_lut_updates"
+        ]
+        is False
+    )
+
+
+def test_qwen_transfer_aware_draft_accepts_existing_explicit_artifact(tmp_path):
+    model_dir = tmp_path / "qwen"
+    model_dir.mkdir()
+    (model_dir / "config.json").write_text(
+        json.dumps({"model_type": "qwen3_moe"}), encoding="utf-8"
+    )
+    custom_artifact = tmp_path / "custom_verify_cost.json"
+    custom_artifact.write_text("{}", encoding="utf-8")
+
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--optimized-config",
+            "k12_transfer_step",
+            "--model-path",
+            str(model_dir),
+            "--draft-tpot-verify-model-path",
+            str(custom_artifact),
+        ]
+    )
+    assert args.draft_tpot_verify_model_path == str(custom_artifact)
 
 
 def test_k3_3080_preset_encodes_measured_low_latency_topology(tmp_path):

@@ -424,6 +424,38 @@ class TestPlacementSpec(unittest.TestCase):
         remapped = plan.substitution_lut.index_select(0, torch.tensor([4, 5], dtype=torch.int64))
         self.assertTrue(torch.all(remapped < 3).item())
 
+    def test_draft_plan_topc_zero_skips_temporarily_unmapped_prefetch_slot(self):
+        cache = self._build_cache()
+        reservation = cache.reserve_active_slot_for_prefetch(
+            layer_idx=0,
+            active_slot_idx=1,
+            expert_idx=7,
+        )
+        self.assertIsNotNone(reservation)
+        self.assertEqual(cache.get_slot_to_expert_lut().tolist(), [0, -1, 2])
+
+        selected = torch.tensor([1, 4, 5, 7], dtype=torch.int64)
+        plan = build_draft_plan(
+            layer_idx=0,
+            selected_experts=selected,
+            routing_weights=torch.ones(2, 2, dtype=torch.float32),
+            expert_cache=cache,
+            draft_scheduler=SimpleDraftScheduler(),
+            num_experts=8,
+            top_c=0,
+        )
+
+        effective_slots = cache.expert_to_slot_lut.index_select(
+            0, plan.flat_selected_effective
+        )
+        self.assertTrue(torch.all(effective_slots >= 0).item())
+        self.assertEqual(int(plan.gpu_m_sizes.sum().item()), selected.numel())
+        # Expert ids whose round-robin slot is the temporary hole fall back to
+        # the first still-populated expert instead of retaining an uncached id.
+        self.assertEqual(int(plan.substitution_lut[1].item()), 0)
+        self.assertEqual(int(plan.substitution_lut[4].item()), 0)
+        self.assertEqual(int(plan.substitution_lut[7].item()), 0)
+
     def test_draft_plan_all_cached_uses_gpu_only_fast_path(self):
         cache = LayerExpertCache(
             num_experts=8,

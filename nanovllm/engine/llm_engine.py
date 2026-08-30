@@ -15,6 +15,27 @@ from nanovllm.engine.model_runner import ModelRunner
 from nanovllm.engine.speculative.spec_engine import SpeculativeEngine
 
 
+def encode_prompt_for_model(tokenizer, prompt: str, hf_config) -> list[int]:
+    """Encode text while preserving model-family special-token semantics.
+
+    Transformers 5 loads the DeepSeek-V2 tokenizer.json through the generic
+    ``TokenizersBackend``.  That backend currently reports ``add_bos_token``
+    as false even though the checkpoint's tokenizer_config.json explicitly
+    enables it.  The official DeepSeek loader prepends BOS, so do the same at
+    the runtime boundary instead of silently changing every text prompt.
+    """
+    token_ids = list(tokenizer.encode(prompt))
+    if getattr(hf_config, "model_type", None) == "deepseek_v2":
+        bos_token_id = getattr(tokenizer, "bos_token_id", None)
+        if bos_token_id is None:
+            bos_token_id = getattr(hf_config, "bos_token_id", None)
+        if bos_token_id is not None and (
+            not token_ids or int(token_ids[0]) != int(bos_token_id)
+        ):
+            token_ids.insert(0, int(bos_token_id))
+    return token_ids
+
+
 class LLMEngine:
 
     def __init__(self, model, config="auto", **overrides):
@@ -32,6 +53,12 @@ class LLMEngine:
             self.events.append(event)
         self.model_runner = ModelRunner(config, 0, self.events)
         self.tokenizer = AutoTokenizer.from_pretrained(config.model, use_fast=True)
+        if getattr(config.hf_config, "model_type", None) == "deepseek_v2":
+            # Transformers 5's generic tokenizer backend does not apply the
+            # checkpoint's add_bos_token=true setting unless it is restored
+            # explicitly.  Benchmark callers also tokenize through this public
+            # tokenizer before passing token-id lists back to the engine.
+            self.tokenizer.add_bos_token = True
         config.eos = self.tokenizer.eos_token_id
         self.scheduler = Scheduler(config)
         self.spec_engine = SpeculativeEngine(self.model_runner, self.scheduler, config)
@@ -202,7 +229,9 @@ class LLMEngine:
 
     def add_request(self, prompt: str | list[int], sampling_params: SamplingParams):
         if isinstance(prompt, str):
-            prompt = self.tokenizer.encode(prompt)
+            prompt = encode_prompt_for_model(
+                self.tokenizer, prompt, self.config.hf_config
+            )
         seq = Sequence(prompt, sampling_params)
         self.scheduler.add(seq)
 

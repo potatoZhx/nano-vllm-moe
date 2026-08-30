@@ -46,6 +46,7 @@ OPTIMIZED_CONFIG_CHOICES = (
     "k12_decode",
     "k12_bucket_stop",
     "k12_transfer_step",
+    "deepseek_v2_lite_fixed_k4",
 )
 
 OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
@@ -249,6 +250,35 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
+    # Single-RTX-4090 DeepSeek-V2-Lite validation preset.  Draft length remains
+    # fixed because the Qwen acceptance predictor cannot be reused, while the
+    # model-agnostic predictive expert-prefetch runtime stays enabled.  Forty-
+    # two routed experts per MoE layer leave room for paged KV cache while
+    # keeping fixed-K=4 sampling TPOT below 30 ms.
+    "deepseek_v2_lite_fixed_k4": {
+        "allocation_modes": "uniform",
+        "cache_ratios": "0.65625",
+        "max_draft_tokens_values": "4",
+        "segment_sizes": "12",
+        "profile_artifact": "",
+        "slot_profile_csv": "",
+        "spec_enable_prefetch": True,
+        "prefetch_staging_slots_per_layer": 0,
+        "verify_prefetch_max_per_boundary": 4,
+        "draft_reroute_policy": "round_robin",
+        "draft_stop_policy": "none",
+        "acceptance_predictor_enabled": False,
+        "kt_num_threads": 16,
+        "kt_direct_backend": "avx2_bf16",
+        "verify_cuda_graph_bucket_steps": "5",
+        "fused_cache_lut_updates": False,
+        "gpu_memory_utilization": 0.99,
+        "warmup_model_tokens": 128,
+        "temperature": 0.8,
+        "acceptance_strategy": "standard_sampling",
+        "decode_driver": "generate",
+        "reset_seed_after_warmup": True,
+    },
 }
 
 def str2bool(value: str | bool) -> bool:
@@ -293,6 +323,7 @@ def _parse_allocation_modes(values: str) -> list[str]:
 def _arg_was_provided(argv: list[str], option: str) -> bool:
     return any(arg == option or arg.startswith(f"{option}=") for arg in argv)
 
+
 def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[str, Any]:
     preset_name = str(getattr(args, "optimized_config", "none") or "none")
     if preset_name == "none":
@@ -300,11 +331,15 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
     preset = OPTIMIZED_CONFIG_PRESETS[preset_name]
     option_by_dest = {
         "allocation_modes": "--allocation-modes",
+        "profile_artifact": "--profile-artifact",
+        "slot_profile_csv": "--slot-profile-csv",
         "cache_ratios": "--cache-ratios",
         "max_draft_tokens_values": "--max-draft-tokens-values",
         "segment_sizes": "--segment-sizes",
         "verify_prefetch_max_per_boundary": "--verify-prefetch-max-per-boundary",
+        "spec_enable_prefetch": "--spec-enable-prefetch",
         "prefetch_staging_slots_per_layer": "--prefetch-staging-slots-per-layer",
+        "draft_reroute_policy": "--draft-reroute-policy",
         "draft_stop_policy": "--draft-stop-policy",
         "draft_tpot_stop_rule": "--draft-tpot-stop-rule",
         "draft_tpot_td_ms": "--draft-tpot-td-ms",
@@ -334,6 +369,8 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "fused_cache_lut_updates": "--fused-cache-lut-updates",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
+        "temperature": "--temperature",
+        "acceptance_strategy": "--acceptance-strategy",
         "decode_driver": "--decode-driver",
         "reset_seed_after_warmup": "--reset-seed-after-warmup",
     }
@@ -512,6 +549,7 @@ def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
             # k12_transfer_step evaluation default both use decode-aware GEMM.
             "k6_decode",
             "k12_transfer_step",
+            "deepseek_v2_lite_fixed_k4",
         }:
             env_overrides["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] = "1"
         else:
@@ -575,6 +613,9 @@ def build_parser() -> argparse.ArgumentParser:
             "the local evaluation policy: dynamic transfer_aware_step on Kmax=12 "
             "with the v3 verify-cost model, predictor, 0.3125 cache, and decode-"
             "aware grouped GEMM. k6_decode is the fixed-K=6 ablation. "
+            "deepseek_v2_lite_fixed_k4 is the single-4090 fixed-K=4 "
+            "DeepSeek-V2-Lite preset with predictive expert prefetch enabled "
+            "and predictor-driven draft length disabled. "
             "k2_dynamic_f16_3080 / k2_dynamic_f16_3080_active14 / k1_f16_3080 / "
             "k3_3080 are RTX 3080 presets and must be selected explicitly. "
             "Pass none to use raw CLI defaults. Explicit CLI options override "

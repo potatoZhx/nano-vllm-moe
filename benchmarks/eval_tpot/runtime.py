@@ -13,6 +13,7 @@ from dataclasses import fields
 from typing import Any, Callable, TypeVar
 
 from nanovllm.config import Config
+from nanovllm.config.hf_config import normalize_hf_config
 
 
 T = TypeVar("T")
@@ -248,7 +249,7 @@ def create_llm(args: argparse.Namespace, case: dict[str, Any], case_index: int) 
     from transformers import AutoConfig
 
     reset_runtime_seed(runtime_seed(args, case, 0))
-    hf_config = AutoConfig.from_pretrained(args.model_path)
+    hf_config = normalize_hf_config(AutoConfig.from_pretrained(args.model_path))
     kwargs = build_llm_kwargs(
         args,
         case,

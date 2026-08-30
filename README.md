@@ -1,6 +1,6 @@
 # nano-vllm-moe
 
-A research inference engine for **MoE expert offloading + self-speculative decoding**, forked from [nano-vllm](https://github.com/GeeeekExplorer/nano-vllm). Primary target: Qwen3-30B-A3B class models on a single consumer GPU with CPU expert execution (KTransformers CPUInfer direct binding).
+A research inference engine for **MoE expert offloading + self-speculative decoding**, forked from [nano-vllm](https://github.com/GeeeekExplorer/nano-vllm). Primary targets are Qwen3-30B-A3B and DeepSeek-V2-Lite on a single consumer GPU with CPU expert execution (KTransformers CPUInfer direct binding).
 
 The upstream nano-vllm serving core (continuous batching, paged KV cache with prefix caching, tensor parallelism, CUDA graphs) is preserved; this fork adds:
 
@@ -30,16 +30,19 @@ outputs = llm.generate(["Introduce MoE inference."], sampling_params)
 print(outputs[0]["text"])
 ```
 
-`inference_mode` selects the execution path: `standard` (dense GPU), `heter` (offloaded MoE), `spec` (offloaded MoE + self-speculative decoding; the benchmarked mainline).
+`inference_mode` selects the execution path: `standard` (dense GPU), `heter` (offloaded MoE), `spec` (offloaded MoE + self-speculative decoding; the benchmarked mainline). DeepSeek-V2-Lite support includes MLA/YaRN attention, its dense first layer, routed and shared experts, static expert profiles and rerouting, eager and CUDA-graph execution, KT CPU offload, predictive expert prefetch, fixed draft lengths, and greedy or standard-sampling acceptance. Predictor-driven dynamic draft length is intentionally excluded until a DeepSeek-specific acceptance predictor is trained and validated.
+
+The complete DeepSeek-V2-Lite implementation record, code walkthrough, troubleshooting notes, feature matrix, single-GPU acceptance evidence, and beginner guide are in [`docs/deepseek_v2_lite_adaptation.md`](docs/deepseek_v2_lite_adaptation.md).
 
 ## TPOT Benchmarks
 
-Two reference configurations drive evaluation (`scripts/run_eval_workload_tpot_suite.py`):
+Three reference configurations drive evaluation (`scripts/run_eval_workload_tpot_suite.py`):
 
 | Path | Preset | Meaning |
 |---|---|---|
 | `k6_vpb4` | `k6_decode` | fixed K=6 draft, no stop policy — baseline |
 | `k12_transfer_step` | `k12_transfer_step` | K=12 + transfer-aware dynamic stop + v3 verify cost model + acceptance predictor — target strategy |
+| `deepseek_v2_lite_fixed_k4` | `deepseek_v2_lite_fixed_k4` | DeepSeek-V2-Lite, fixed K=4, 42/64 GPU expert slots, predictive prefetch enabled |
 
 ```bash
 # small-scale run (single dataset, N samples), as used by the refactor smoke gate
@@ -47,6 +50,10 @@ bash scripts/refactor_baseline.sh both
 
 # full dataset suite (mmlu_pro / mt_bench / humaneval)
 python scripts/run_eval_workload_tpot_suite.py --suite-config k12_transfer_step
+
+# DeepSeek-V2-Lite single-GPU fixed-draft acceptance suite
+CUDA_VISIBLE_DEVICES=0 python scripts/run_eval_workload_tpot_suite.py \
+  --suite-config deepseek_v2_lite_fixed_k4
 ```
 
 The per-request TPOT harness itself lives in `benchmarks/eval_tpot/`; micro-benchmarks and profile analyzers live in `benchmarks/micro/`.
