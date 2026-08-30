@@ -77,6 +77,46 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 threshold、CPUInfer static schedule、LRU frequency tie-break、F16 hugepage、draft-first 和
 selective K3。旧 t32/双 NUMA、active14、K1/K2 preset 只保留为历史证据，不直接复制。
 
+### 4.1 `single-weight` 完整提交覆盖审计
+
+终验以 `git log --reverse --no-merges refactor/structure..single-weight` 为权威清单，共 43 个
+提交。表中逐个覆盖生产优化、benchmark setting、source 自行回退项和配套文档；docs-only
+负候选不在 source tip 中留下运行时代码，因此不为“逐项迁移”而重新制造已被来源否决的
+实现。硬件相关 setting 则按本机拓扑重新测量，不直接复制 3080 / 双路 Xeon 数值。
+
+| 来源 commit | 性质 / 候选 | 本机归宿 |
+|:---|:---|:---|
+| `296cf59`, `104e7eb`, `cd2cb06` | legacy mask copy / route-mask 复用及 crossover 记录 | B8；仅 legacy llamafile 生效，本机 Python 3.12 扩展缺 single-weight `get_weight_ptrs()`，AVX2 主路径无收益面，skipped/fallback |
+| `9eea588` | production-off draft-M3 gate | B1；24-request 回退 6.14%，代码完整撤销 |
+| `461165c`, `4175186` | NumPy draft histogram 与 metadata/cache audit closeout | B3；配对两轮 +0.45%/+0.25%，代码完整撤销 |
+| `0a40f64` | source-residency lifecycle telemetry | 只作为 B6/B7 实验前置证据；instrumentation 不进入 production-off 保留组合 |
+| `41008d4`, `dc2c2d4`, `2bf1efc` | recent phase1 selector 及来源复验记录 | B7 budget4 回退；selector 后由依赖 B7a budget2 重新打开并保留 |
+| `28ca880` | CPUInfer precision/NUMA benchmark 工具 | 分析型脚本，不是 serving 优化；其硬件问题由 B8 backend 检查与 S1 本机 affinity A/B 取代 |
+| `2654eb4`, `f844475`, `1699642` | verify NumPy histogram、source revert 与回退验证 | 来源已自行恢复原实现，source tip 无候选行为；不迁移 |
+| `ac254df`, `74cb7f2` | production-off consumption diagnostics gate 及记录 | B2；两轮同方向 -0.94%/-0.55%，保留为 `e7248f8`，有独立实现文档 |
+| `da55218` | 删除 verify metadata profile aggregation | 来源单请求回退 15.48% 后 docs-only 撤销；source tip 无代码，不迁移其隐含 pacing 改动 |
+| `b8be0aa`, `425a612`, `d14f133`, `597f1e6`, `9dcca1a` | t32/t28/group-min 扫描与最终统一 t16 公平性修正 | 来源最终否决 t32 公平性；本机所有 optimized preset 和脚本从 B0 起已为 16 threads。S1 另证实保留 node1 `taskset 64-96`；不复制双 NUMA preset，也不增加阻止手工资源扫描的全局校验 |
+| `1602a85` | recent phase1 budget2 | B7a；两轮相对最近 B4 control -1.53%/-1.04%，保留为 `24d7436`，有独立实现文档 |
+| `7c5e139`, `e8f549e` | budget1 保留提交与 budget0 来源否决 | B7b；本机 budget1 相对配对 budget2 +0.09%/-0.87%，方向不一致，回退到 budget2；budget0 在来源已负且不在 tip 中，不复造 |
+| `7acb865`, `1290bee` | lifecycle 分析，verify vpb1/2-2-1 与 async boundary 否决 | 来源仅留下负结果文档；本机固定 vpb4/sync，不迁移已撤销的低预算和 async 路径 |
+| `f0c9c8a` | 第一阶段 closeout 文档 | 无运行时代码；其候选分别由本表实际实验项覆盖 |
+| `1bb2588` | ghost8 | B6 在 B4 上两轮回退；B7c 在最终 budget2 依赖上再测仍 +1.43%/+1.68%，完整撤销 |
+| `fc0c406` | fused cache LUT commits | B4；配对两轮 -5.33%/-8.73%，保留为 `c9a52a2`，preset 收口为 `7697a66`，有独立实现文档 |
+| `da1a017` | LUT fusion 后 publication batching shadow | 来源只读上界低于 0.1% TPOT、无 runtime candidate；不增加会改变 expert 可见时刻的 batching |
+| `d22f4f6` | ghost16 | 来源回退；本机 ghost8 已在 B4 和 B7a 两个前序均失败，不扫描更长保护窗口 |
+| `e8e752d` | dynamic threshold 0.95 | 来源回退且无 tip 代码；当前 transfer-aware K≤12 controller 不复制 K1/K2 的静态阈值 |
+| `0d40bac` | CPUInfer static schedule | 来源回退且针对 legacy llamafile；本机 AVX2 native backend 不适用 |
+| `3018697` | LRU frequency tie-break | 来源回退且无 tip 代码；不为负证据候选增加 cache-policy 复杂度 |
+| `f849645` | 禁止压缩权重约束 | 已满足：全轮保持原始 single-weight BF16/F16 语义，没有量化、压缩或额外权重副本 |
+| `ca49270` | F16 hugepage collapse | 来源 +0.21% 回退且只针对 legacy F16 buffer；本机主路径为 AVX2 BF16，B8 前置同样不成立 |
+| `4e30516`, `a835071` | per-layer CPU-route attribution 与 draft economics 分析 | analysis-only；本轮记录 CPU routes/steps/step wall 用于解释，不把 instrumentation 放入 TPOT gate |
+| `e59824e`, `408336a` | source-aware verify prefetch 及来源 optimum 记录 | B5；本机两轮方向不一致、夹心 pooled 仅 -0.36%，完整撤销 |
+| `59637ac` | draft-first verify prefetch | 来源回退 9.88%，且依赖本机已回退的 B5 source-aware parent；不迁移 |
+| `ca58448` | selective dynamic K3 | 来源回退 1.82% 且只留下 docs；本机使用不同的 transfer-aware K≤12 controller，不复制旧 K1/K2 preset |
+
+覆盖结论：43/43 个来源提交均有明确归宿；不存在尚未分析的 source production commit。
+本机实际保留代码只有 B2、B4、B7a，settings 只收口这三项及经 S1 复验的 CPU affinity。
+
 ## 5. 基准与实验流水
 
 ### B0：新鲜基线
