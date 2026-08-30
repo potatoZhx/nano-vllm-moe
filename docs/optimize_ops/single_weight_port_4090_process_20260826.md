@@ -67,6 +67,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B6 | `1bb2588` | ghost8 | lifecycle profile + window/protect 8 | fallback | 27.000834 / 27.441602 ms，+0.37% / +2.01% |
 | B7 | `41008d4` | recent-verify phase1 | last-segment recent selector | fallback | 27.455956 ms，+2.07% |
 | B7a | `1602a85` | recent phase1 budget2 | recent selector + 每轮上限 2 | retained | 26.892673 / 27.026729 ms，-1.53% / -1.04% vs 最近 B4 control |
+| B7b | `7c5e139` | recent phase1 budget1 | budget2 → 1 | fallback | 26.916151 / 26.791930 ms；相对配对 budget2 +0.09% / -0.87%，方向不一致 |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile；AVX2 路径无行为变化 | skipped / fallback | single-weight 扩展前置不成立 |
 | S1 | — | 去掉外层 taskset | 仍显式固定 CPUInfer NUMA node1 | fallback | pooled 28.008684 ms，+1.89% |
 | S2 | — | 收敛本机推荐 preset | k12 + B2 + B4 + B7a + taskset 64-96 | retained | B7a 两轮 pooled 26.959701 ms |
@@ -508,6 +509,47 @@ Config、preset/CLI/runtime 接线、recent/frequency 两条 selector 路径及 
 决定：**retained**。实现、边界、测试和 fallback 命令见
 [`20260827_b7_recent_phase1_budget2.md`](20260827_b7_recent_phase1_budget2.md)。
 
+### B7b：recent-verify phase1，budget1
+
+来源：`7c5e139 perf(prefetch): retain recent phase1 budget one`，依赖 B7a。
+
+本项无需新 runtime 实现，只在两次实验中用
+`REFACTOR_PREDICTIVE_PHASE1_BUDGET=1` 覆盖 B7a 的本机 budget2；recent selector、B2、B4、
+taskset 和其余固定口径完全不变。两轮都确认 summary 中
+`predictive_phase1_budget=1`、`predictive_phase1_recent_verify=true`，并通过 24/24 output
+validation。
+
+| 指标 | budget2 首轮 | budget1 首轮 | budget2 复验 | budget1 复验 |
+|:---|---:|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 26.892673 | 26.916151（+0.09%） | 27.026729 | 26.791930（-0.87%） |
+| TPOT p50 | 26.820262 | 26.575499 | 26.818988 | 26.810368 |
+| TPOT p90 | 28.745765 | 29.130240 | 29.311641 | 28.814086 |
+| TPOT p99 | 29.261423 | 31.049073 | 30.376467 | 29.844053 |
+| decode tok/s | 37.270475 | 37.314212 | 37.131072 | 37.432947 |
+| decode steps | 82.3333 | 83.0000 | 82.6250 | 82.3750 |
+| mean step wall | 167.0295 ms | 165.9193 ms | 167.4374 ms | 166.5704 ms |
+| acceptance | 0.783078 | 0.779425 | 0.776673 | 0.782079 |
+| phase1 submit/request | 164.33 | **82.75** | 164.92 | **82.33** |
+| publication/request | 7467.42 | 7440.71 | 7548.50 | 7435.96 |
+| prefetch wait/request | 52.86 ms | 53.17 ms | 53.23 ms | 50.47 ms |
+| verify forward | 10.9126 ms | 11.0301 ms | 11.1599 ms | 10.5618 ms |
+| CPU routes/request | 24853.67 | 24500.17 | 24479.92 | 24740.38 |
+
+逐请求配对的 budget1 mean delta 为 +0.023478、-0.234799 ms/token，中位 delta 为
+-0.1019、-0.3811 ms/token，候选更快数为 14/24、13/24。虽然 budget1 确实把 phase1
+submit 再减半，但两个完整 TPOT 对照方向相反，首轮高分位也明显变差；按 ±2% 门禁不能用
+其中较好的一轮覆盖稳定复现的 budget2。
+
+结果目录：
+
+- `results/opt/swport_b7_budget1_20260827/`；
+- `results/opt/swport_b7_budget1_repeat_20260827/`。
+
+决定：**fallback**。本机 preset 和脚本保持 budget2；没有 budget1 专属 runtime 代码、测试
+或开关需要保留，实验环境覆盖已移除。`predictive_phase1_budget` 字段属于 B7a 的显式 fallback
+能力，不能误记为 B7b 残留。
+
 ### B8：legacy llamafile mask fast paths
 
 来源：
@@ -594,7 +636,7 @@ configuration：
 - B2 production-off consumption diagnostics 自动跳过；
 - B4 `fused_cache_lut_updates=true`；
 - B7a `predictive_phase1_recent_verify=true`、`predictive_phase1_budget=2`；
-- B1/B3/B5/B6 和 B7 budget4 均无残留 runtime 行为，B8 不适用；
+- B1/B3/B5/B6、B7 budget4 和 B7b budget1 均未进入最终 preset，B8 不适用；
 - standard sampling、single-weight、active v3 verify model 和 verify buckets
   `5,7,8,9,10,11,12,13` 不变。
 
