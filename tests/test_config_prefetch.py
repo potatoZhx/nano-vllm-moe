@@ -194,7 +194,7 @@ class TestConfigPrefetch(unittest.TestCase):
         )
         self.assertEqual(cfg.cpu_expert_backend, "kt_direct")
         self.assertEqual(cfg.kt_direct_backend, "avx2_bf16")
-        self.assertEqual(cfg.kt_capture_bs, [1, 2, 4])
+        self.assertEqual(cfg.kt_capture_bs, [1, 2, 4, 8, 12, 16])
 
     def test_invalid_prefetch_decay_fails(self):
         with self.assertRaises(AssertionError):

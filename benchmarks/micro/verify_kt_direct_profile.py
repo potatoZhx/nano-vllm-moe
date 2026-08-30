@@ -552,6 +552,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     kt_numa = [int(x) for x in args.kt_numa_nodes.split(",") if x.strip()] if args.kt_numa_nodes else []
     kt_bs = [int(x) for x in args.kt_capture_bs.split(",") if x.strip()] if args.kt_capture_bs else [1, 2, 4, 8, 16, 32]
     verify_buckets = [int(x) for x in args.verify_cuda_graph_bucket_steps.split(",") if x.strip()] if args.verify_cuda_graph_bucket_steps else [4, 8, 12, 16]
+    if args.verify_cuda_graph and args.auto_extend_verify_cuda_graph_buckets:
+        verify_buckets.append(int(args.max_draft_tokens) + 1)
+    verify_buckets = sorted(set(verify_buckets))
 
     prefetch_enabled = args.prefetch_enabled
 
@@ -628,6 +631,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         draft_cuda_graph_enabled=args.draft_cuda_graph_enabled,
         draft_cuda_graph_cpu_backend=args.draft_cuda_graph_cpu_backend,
         verify_cuda_graph=args.verify_cuda_graph,
+        verify_cuda_graph_auto_complete=(
+            args.auto_extend_verify_cuda_graph_buckets
+        ),
         verify_cuda_graph_bucket_steps=verify_buckets,
         spec_profile=True,
         engine_profile=True,
@@ -745,6 +751,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 "output_len": args.output_len,
                 "max_draft_tokens": args.max_draft_tokens,
                 "verify_cuda_graph": args.verify_cuda_graph,
+                "verify_cuda_graph_auto_complete": (
+                    args.auto_extend_verify_cuda_graph_buckets
+                ),
                 "verify_cuda_graph_bucket_steps": verify_buckets,
                 "engine_profile_cuda_sync": args.engine_profile_cuda_sync,
                 "torch_profile_output": args.torch_profile_output,
@@ -1016,6 +1025,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "output_len": args.output_len,
             "max_draft_tokens": args.max_draft_tokens,
             "verify_cuda_graph": args.verify_cuda_graph,
+            "verify_cuda_graph_auto_complete": (
+                args.auto_extend_verify_cuda_graph_buckets
+            ),
             "verify_cuda_graph_bucket_steps": verify_buckets,
             "engine_profile_cuda_sync": args.engine_profile_cuda_sync,
             "torch_profile_output": args.torch_profile_output,
@@ -1125,6 +1137,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--draft-cuda-graph-cpu-backend", default="none")
     p.add_argument("--verify-cuda-graph", type=lambda x: x.lower() == "true", default="false")
     p.add_argument("--verify-cuda-graph-bucket-steps", default="4,8,12,16")
+    p.add_argument(
+        "--auto-extend-verify-cuda-graph-buckets",
+        type=lambda x: x.lower() == "true",
+        default=True,
+    )
 
     p.add_argument("--sync-layer-timing", type=lambda x: x.lower() == "true", default="true")
     p.add_argument("--engine-profile-cuda-sync", type=lambda x: x.lower() == "true", default=True)

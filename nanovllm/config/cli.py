@@ -8,9 +8,9 @@ from typing import Any
 
 from nanovllm.config.file_config import (
     available_profiles,
+    build_config,
     dump_effective_config,
     load_option_specs,
-    resolve_config,
 )
 
 
@@ -95,7 +95,7 @@ def parse_and_resolve(argv: list[str] | None = None):
         "model", "config", "optimized_config", "print_config_options", "dump_effective_config"
     }
     overrides = {key: value for key, value in vars(args).items() if key not in reserved}
-    _, resolution, _ = resolve_config(args.model, requested, overrides)
+    _, resolution = build_config(args.model, requested, **overrides)
     return args, resolution
 
 

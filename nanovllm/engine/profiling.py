@@ -136,6 +136,39 @@ class ProfilingMixin:
         self._wait_for_verify_boundary_prefetch_drain()
         with self._prefetch_profile_lock:
             out = {k: (int(v) if k.endswith("_count") else float(v)) for k, v in self._profile.items()}
+            config = getattr(self, "config", None)
+            effective_verify_buckets = sorted(
+                {
+                    int(value)
+                    for value in (
+                        getattr(self, "verify_graph_bs", None)
+                        or getattr(
+                            config,
+                            "verify_cuda_graph_bucket_steps",
+                            (),
+                        )
+                    )
+                }
+            )
+            out["verify_cuda_graph_effective_buckets"] = effective_verify_buckets
+            out["verify_cuda_graph_required_bucket"] = (
+                int(getattr(config, "max_draft_tokens", 0)) + 1
+                if bool(getattr(config, "enable_speculative", False))
+                else 0
+            )
+            out["verify_cuda_graph_auto_complete"] = bool(
+                getattr(config, "verify_cuda_graph_auto_complete", True)
+            )
+            verify_graph_hits = int(out.get("verify_graph_hit_count", 0))
+            verify_graph_fallbacks = int(
+                out.get("verify_graph_fallback_count", 0)
+            )
+            verify_graph_calls = verify_graph_hits + verify_graph_fallbacks
+            out["verify_graph_hit_rate"] = (
+                float(verify_graph_hits / verify_graph_calls)
+                if verify_graph_calls > 0
+                else 0.0
+            )
             out["verify_length_buckets"] = {
                 str(length): {
                     "call_count": int(values.get("call_count", 0.0)),

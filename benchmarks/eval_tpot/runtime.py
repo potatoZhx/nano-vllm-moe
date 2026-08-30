@@ -73,6 +73,19 @@ def resolved_runtime_config(args: argparse.Namespace) -> dict[str, Any]:
         "prefetch_runtime_class": runtime_class,
         "draft_cuda_graph_enabled": bool(args.draft_cuda_graph_enabled),
         "verify_cuda_graph": bool(args.verify_cuda_graph),
+        "verify_cuda_graph_auto_complete": bool(
+            args.verify_cuda_graph_auto_complete
+        ),
+        "verify_cuda_graph_requested_bucket_steps": list(
+            getattr(
+                args,
+                "_requested_verify_cuda_graph_bucket_steps",
+                parse_csv(args.verify_cuda_graph_bucket_steps, int),
+            )
+        ),
+        "verify_cuda_graph_bucket_steps": parse_csv(
+            args.verify_cuda_graph_bucket_steps, int
+        ),
         "draft_reroute_policy": str(args.draft_reroute_policy),
         "cache_strategy": str(args.cache_strategy),
         "heterogeneous_slots_per_layer_list": (
@@ -230,6 +243,9 @@ def build_llm_kwargs(
         "draft_prefetch_min_per_boundary": 0,
         "draft_prefetch_max_per_boundary": int(args.draft_prefetch_max_per_boundary),
         "verify_cuda_graph": bool(args.verify_cuda_graph),
+        "verify_cuda_graph_auto_complete": bool(
+            args.verify_cuda_graph_auto_complete
+        ),
         "verify_cuda_graph_bucket_steps": parse_csv(args.verify_cuda_graph_bucket_steps, int),
         "verify_prefetch_segment_size": segment_size,
         "verify_prefetch_visible_budget_ms": float(args.verify_prefetch_visible_budget_ms),

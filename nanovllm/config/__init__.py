@@ -204,6 +204,7 @@ class Config:
     draft_cuda_graph_bucket_steps: list[int] = field(default_factory=lambda: [1, 2, 4, 8])
     draft_cuda_graph_cpu_backend: str = "none"  # DEPRECATED(P2-F): experimental top_c>0 graph bridge
     verify_cuda_graph: bool = False
+    verify_cuda_graph_auto_complete: bool = True
     verify_cuda_graph_bucket_steps: list[int] = field(default_factory=lambda: [4, 8, 12, 16])
     verify_cuda_graph_kt_hybrid: bool = False  # FIXED: derived from backend + miss policy
     verify_prefetch_segment_size: int = 12

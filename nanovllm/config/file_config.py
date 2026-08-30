@@ -333,12 +333,40 @@ def build_config(model: str, config: str | Path = "auto", **overrides: Any):
         overrides,
         hf_config=hf_config,
     )
-    return Config(
+    runtime_config = Config(
         model=model,
         hf_config=loaded_hf_config,
         **values,
         **legacy_derived_inputs,
-    ), resolution
+    )
+    effective_values = dict(resolution.values)
+    effective_sources = dict(resolution.sources)
+    for name, dependency in (
+        ("verify_cuda_graph_bucket_steps", "max_draft_tokens"),
+        ("kt_capture_bs", "verify_cuda_graph_bucket_steps"),
+    ):
+        requested_values = list(effective_values[name])
+        normalized_values = sorted(set(requested_values))
+        effective = list(getattr(runtime_config, name))
+        reasons: list[str] = []
+        if normalized_values != requested_values:
+            reasons.append("normalization")
+        if effective != normalized_values:
+            reasons.append(dependency)
+        if reasons:
+            effective_values[name] = effective
+            effective_sources[name] = effective_sources[name] + "".join(
+                f"+derived:{reason}" for reason in reasons
+            )
+    resolution = Resolution(
+        requested=resolution.requested,
+        model_type=resolution.model_type,
+        profiles=resolution.profiles,
+        values=effective_values,
+        sources=effective_sources,
+        hardware=resolution.hardware,
+    )
+    return runtime_config, resolution
 
 
 def dump_effective_config(resolution: Resolution, path: str | Path | None = None) -> str:

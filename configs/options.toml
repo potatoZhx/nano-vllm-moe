@@ -118,6 +118,7 @@ draft_cuda_graph_max_bs = { type = "int", default = 512, min = 1, models = ["*"]
 draft_cuda_graph_bucket_steps = { type = "list[int]", default = [1, 2, 4, 8], models = ["*"], cli = "--draft-cuda-graph-bucket-steps" }
 draft_cuda_graph_cpu_backend = { type = "str", default = "none", models = ["*"], cli = "--draft-cuda-graph-cpu-backend" }
 verify_cuda_graph = { type = "bool", default = false, models = ["*"], cli = "--verify-cuda-graph" }
+verify_cuda_graph_auto_complete = { type = "bool", default = true, models = ["*"], cli = "--verify-cuda-graph-auto-complete" }
 verify_cuda_graph_bucket_steps = { type = "list[int]", default = [4, 8, 12, 16], models = ["*"], cli = "--verify-cuda-graph-bucket-steps" }
 verify_prefetch_segment_size = { type = "int", default = 12, min = 1, models = ["*"], cli = "--verify-prefetch-segment-size" }
 verify_prefetch_visible_budget_ms = { type = "float", default = 12.0, min = 0.0, models = ["*"], cli = "--verify-prefetch-visible-budget-ms" }

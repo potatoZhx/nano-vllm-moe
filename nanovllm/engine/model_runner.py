@@ -1246,6 +1246,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             self._current_verify_prefetch_step_id = int(step_id)
             self.model.set_verify_prefetch_controller(self)
 
+        used_verify_graph = False
         used_verify_segment_graph = False
         # compute_logits() slices prefill outputs to last token per sequence.
         # Verify needs logits for every queried token position.
@@ -1254,9 +1255,12 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             verify_stream_timing = self._start_verify_stream_timing()
 
             def _execute_verify_forward():
-                nonlocal used_verify_segment_graph
+                nonlocal used_verify_graph, used_verify_segment_graph
                 breakdown_sync = bool(os.getenv("NANOVLLM_VERIFY_BREAKDOWN_SYNC", "").strip())
-                if self._can_use_verify_cudagraph(int(input_ids.numel())):
+                used_verify_graph = self._can_use_verify_cudagraph(
+                    int(input_ids.numel())
+                )
+                if used_verify_graph:
                     if getattr(self.config, "verify_cuda_graph_kt_hybrid", False):
                         if self._verify_segment_graph_enabled():
                             used_verify_segment_graph = True
@@ -1382,11 +1386,23 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 torch.cuda.synchronize()
             verify_forward_ms = (perf_counter() - t0) * 1000.0
             self._record_profile("verify_forward_ms", verify_forward_ms / 1000.0)
+            if (
+                self.profile_enabled
+                and self.rank == 0
+                and bool(getattr(self.config, "verify_cuda_graph", False))
+            ):
+                with self._prefetch_profile_lock:
+                    key = (
+                        "verify_graph_hit_count"
+                        if used_verify_graph
+                        else "verify_graph_fallback_count"
+                    )
+                    self._profile[key] += 1.0
             self._record_verify_length_bucket(
                 verify_lengths=verify_lengths,
                 token_count=token_count,
                 forward_ms=verify_forward_ms,
-                used_graph=self._can_use_verify_cudagraph(int(token_count)),
+                used_graph=used_verify_graph,
                 moe_profile=verify_moe_profile,
             )
         finally:

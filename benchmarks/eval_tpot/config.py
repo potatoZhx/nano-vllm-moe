@@ -362,6 +362,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "kt_direct_backend": "--kt-direct-backend",
         "kt_single_weight": "--kt-single-weight",
         "kt_capture_bs": "--kt-capture-bs",
+        "verify_cuda_graph_auto_complete": "--verify-cuda-graph-auto-complete",
         "verify_cuda_graph_bucket_steps": "--verify-cuda-graph-bucket-steps",
         "verify_prefetch_rank_multiplier": "--verify-prefetch-rank-multiplier",
         "predictive_phase1_budget": "--predictive-phase1-budget",
@@ -460,9 +461,23 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
 
     if mode == "spec" and bool(args.verify_cuda_graph):
         max_draft_tokens = max(_parse_csv(args.max_draft_tokens_values, int))
-        verify_buckets = _parse_csv(args.verify_cuda_graph_bucket_steps, int)
+        requested_verify_buckets = _parse_csv(
+            args.verify_cuda_graph_bucket_steps, int
+        )
+        args._requested_verify_cuda_graph_bucket_steps = list(
+            requested_verify_buckets
+        )
+        verify_buckets = set(requested_verify_buckets)
+        if bool(args.verify_cuda_graph_auto_complete):
+            verify_buckets.add(max_draft_tokens + 1)
+        args.verify_cuda_graph_bucket_steps = ",".join(
+            str(value) for value in sorted(verify_buckets)
+        )
         required_verify_tokens = int(args.batch_size) * (max_draft_tokens + 1)
-        if max(verify_buckets) < required_verify_tokens:
+        if (
+            bool(args.verify_cuda_graph_auto_complete)
+            and max(verify_buckets) < required_verify_tokens
+        ):
             raise ValueError(
                 "verify CUDA graph buckets do not cover the configured draft "
                 f"length: batch_size={args.batch_size}, "
@@ -1009,6 +1024,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--max-model-len", type=int, default=8192)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.99)
+    parser.add_argument(
+        "--verify-cuda-graph-auto-complete",
+        type=str2bool,
+        default=True,
+        help=(
+            "Add max_draft_tokens + 1 to verify CUDA graph buckets. Set false "
+            "only for explicit bucket experiments that may allow eager fallback."
+        ),
+    )
     parser.add_argument("--verify-cuda-graph-bucket-steps", default="3,5,8,13")
     parser.add_argument("--dist-port-base", type=int, default=31800)
     parser.add_argument("--seed", type=int, default=0)

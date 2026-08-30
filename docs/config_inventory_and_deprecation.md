@@ -166,6 +166,7 @@
 | `draft_cuda_graph_bucket_steps`([1,2,4,8]) | draft graph 桶 | config.py:113 | model_runner capture | 默认（无 CLI） | 保留 |
 | `draft_cuda_graph_cpu_backend`("none") | 实验性 top_c>0 graph CPU 桥 | config.py:114 | model_runner.py:2604；qwen3_moe.py:576-610 | bench固定="none" | **P2**（随 draft_top_c） |
 | `verify_cuda_graph`(False) | verify CUDA graph 开关 | config.py:115 | model_runner.py:4848+ | CLI（bench 默认开） | 保留 |
+| `verify_cuda_graph_auto_complete`(True) | speculative 模式自动把 `max_draft_tokens + 1` 加入 effective verify graph 桶；可关闭以执行显式 fallback 对照 | `nanovllm/config/__init__.py` | config validation、benchmark preflight | schema CLI `--verify-cuda-graph-auto-complete` | 保留 |
 | `verify_cuda_graph_bucket_steps`([4,8,12,16]) | verify graph 桶 | config.py:116 | capture:4848-4913；选桶:5223-5227 | CLI+preset | 保留 |
 | `verify_cuda_graph_kt_hybrid`(False) | kt_direct+cpu miss 下的混合 graph | config.py:117 | model_runner verify 路径 | 派生 config.py:296-301 | 收编（自动推导） |
 | `verify_prefetch_segment_size`(12) | verify 段大小 | config.py:118 | model_runner | case segment_size | 保留 |

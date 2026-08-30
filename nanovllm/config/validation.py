@@ -147,6 +147,7 @@ def validate_prefetch(cfg) -> None:
 
 def validate_cpu_expert(cfg) -> None:
     """Slot allocation + CPU/kt backends + kt_capture_bs union (original lines 225-234, 285-323)."""
+    _complete_verify_cuda_graph_buckets(cfg)
     if isinstance(cfg.heterogeneous_slots_per_layer_list, str):
         try:
             cfg.heterogeneous_slots_per_layer_list = [
@@ -227,6 +228,35 @@ def validate_cpu_expert(cfg) -> None:
     )
     assert cfg.kt_capture_bs
     assert all(batch_size >= 1 for batch_size in cfg.kt_capture_bs)
+
+
+def _complete_verify_cuda_graph_buckets(cfg) -> None:
+    """Normalize verify buckets and add the maximum single-request verify rows."""
+    raw = cfg.verify_cuda_graph_bucket_steps
+    if isinstance(raw, str):
+        try:
+            raw = [int(value.strip()) for value in raw.split(",") if value.strip()]
+        except ValueError as error:
+            raise ValueError(
+                "verify_cuda_graph_bucket_steps must be comma-separated integers"
+            ) from error
+    if not isinstance(raw, (list, tuple)):
+        raise TypeError("verify_cuda_graph_bucket_steps must be a list of integers")
+    if not raw:
+        raise ValueError("verify_cuda_graph_bucket_steps must not be empty")
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in raw):
+        raise TypeError("verify_cuda_graph_bucket_steps entries must be integers")
+    if any(int(value) < 1 for value in raw):
+        raise ValueError("verify_cuda_graph_bucket_steps entries must be positive")
+
+    buckets = {int(value) for value in raw}
+    if (
+        bool(cfg.verify_cuda_graph)
+        and bool(cfg.enable_speculative)
+        and bool(cfg.verify_cuda_graph_auto_complete)
+    ):
+        buckets.add(int(cfg.max_draft_tokens) + 1)
+    cfg.verify_cuda_graph_bucket_steps = sorted(buckets)
 
 
 def validate_execution(cfg) -> None:

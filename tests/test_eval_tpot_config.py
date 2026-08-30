@@ -316,23 +316,36 @@ def test_active14_dynamic_preset_retains_workload_sized_tpot_optimum(tmp_path):
     assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
 
 
-def test_parse_args_rejects_verify_buckets_that_force_eager_fallback(tmp_path):
-    try:
-        parse_args(
-            [
-                "--output-dir",
-                str(tmp_path),
-                "--optimized-config",
-                "k6_decode",
-                "--verify-cuda-graph-bucket-steps",
-                "3,4,5,6",
-            ]
-        )
-    except ValueError as error:
-        assert "requires a bucket >= 7" in str(error)
-        assert "silently falls back to the eager path" in str(error)
-    else:
-        raise AssertionError("an uncovered fixed-K verify length must be rejected")
+def test_parse_args_auto_completes_fixed_k_verify_bucket(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "k6_decode",
+            "--verify-cuda-graph-bucket-steps",
+            "3,4,5,6",
+        ]
+    )
+    assert args._requested_verify_cuda_graph_bucket_steps == [3, 4, 5, 6]
+    assert args.verify_cuda_graph_bucket_steps == "3,4,5,6,7"
+
+
+def test_parse_args_explicit_bucket_override_can_allow_fallback(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "k6_decode",
+            "--verify-cuda-graph-auto-complete",
+            "false",
+            "--verify-cuda-graph-bucket-steps",
+            "3,4,5,6",
+        ]
+    )
+    assert args.verify_cuda_graph_auto_complete is False
+    assert args.verify_cuda_graph_bucket_steps == "3,4,5,6"
 
 
 def test_parse_args_requires_total_verify_rows_for_true_batch(tmp_path):

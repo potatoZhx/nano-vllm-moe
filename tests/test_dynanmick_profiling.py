@@ -54,6 +54,7 @@ def test_profile_tool_exposes_torch_nsys_and_nvtx_switches():
     assert args.torch_profile_memory is True
     assert args.cuda_profiler_range is True
     assert args.nvtx_ranges is True
+    assert args.auto_extend_verify_cuda_graph_buckets is True
 
 
 def test_profile_tool_accepts_documented_dual_queue_graph_smoke_arguments():
