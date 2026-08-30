@@ -33,6 +33,8 @@ from nanovllm.config.validation import (
     validate_tpot_stop,
 )
 
+__all__ = ["Config", "build_config", "resolve_config"]
+
 
 @dataclass
 class Config:
@@ -238,3 +240,8 @@ class Config:
         validate_execution(self)
         validate_tpot_stop(self)
         finalize(self)
+
+
+# Imported after Config is defined to avoid a circular import during schema
+# correspondence checks.
+from nanovllm.config.file_config import build_config, resolve_config  # noqa: E402

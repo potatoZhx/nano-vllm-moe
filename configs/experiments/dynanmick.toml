@@ -1,0 +1,11 @@
+[profile]
+name = "dynanmick"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe", "deepseek_v2"]
+
+# Profiling switches are intentionally disabled by default.  Later profiling
+# commits extend this profile without changing production auto selection.
+[values]
+spec_profile = false
+engine_profile = false

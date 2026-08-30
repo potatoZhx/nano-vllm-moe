@@ -23,6 +23,9 @@ dependencies = [
 Homepage = "https://github.com/potatoZhx/nano-vllm-moe"
 Upstream = "https://github.com/GeeeekExplorer/nano-vllm"
 
+[project.scripts]
+nanovllm-config = "nanovllm.config.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["nanovllm*"]

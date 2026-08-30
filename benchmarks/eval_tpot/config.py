@@ -448,15 +448,15 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
         requested_artifact = Path(
             str(args.draft_tpot_verify_model_path)
         ).expanduser()
-        expected_artifact = (
-            REPO_ROOT / TRANSFER_AWARE_V3_ARTIFACT
-        )
-        if requested_artifact.resolve() != expected_artifact.resolve():
-            errors.append(
-                "draft_tpot_verify_model_path must be "
-                f"{TRANSFER_AWARE_V3_ARTIFACT}"
-            )
-        elif not requested_artifact.is_file():
+        expected_artifact = REPO_ROOT / TRANSFER_AWARE_V3_ARTIFACT
+        # The unified worktree may consume a validated artifact from another
+        # ignored results root.  Preserve the default path, but accept an
+        # explicit existing artifact instead of coupling runtime validity to
+        # one repository checkout's absolute location.
+        if (
+            requested_artifact.resolve() != expected_artifact.resolve()
+            and not requested_artifact.is_file()
+        ):
             errors.append(
                 f"transfer-aware artifact does not exist: {requested_artifact}"
             )

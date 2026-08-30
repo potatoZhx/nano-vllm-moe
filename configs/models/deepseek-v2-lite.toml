@@ -1,0 +1,13 @@
+[profile]
+name = "deepseek-v2-lite"
+kind = "model"
+base = "generic"
+model_types = ["deepseek_v2"]
+gpu_name_pattern = "RTX 4090"
+min_gpu_memory_gib = 23
+min_gpu_count = 1
+
+[values]
+max_draft_tokens = 4
+draft_stop_policy = "none"
+verify_cuda_graph_bucket_steps = [5]

@@ -1,0 +1,12 @@
+[profile]
+name = "qwen3-30b-a3b"
+kind = "model"
+base = "generic"
+model_types = ["qwen3_moe"]
+gpu_name_pattern = "RTX 4090"
+min_gpu_memory_gib = 23
+min_gpu_count = 1
+
+# The initial unified profile deliberately reproduces the 3979ea5 dataclass
+# defaults exactly.  Production tuning is promoted only after measured A/B.
+[values]

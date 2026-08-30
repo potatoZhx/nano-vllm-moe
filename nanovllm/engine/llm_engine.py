@@ -1,6 +1,5 @@
 import atexit
 import gc
-from dataclasses import fields
 from collections import defaultdict
 from time import perf_counter
 from tqdm.auto import tqdm
@@ -8,7 +7,7 @@ from transformers import AutoTokenizer
 import torch
 import torch.multiprocessing as mp
 
-from nanovllm.config import Config
+from nanovllm.config import build_config
 from nanovllm.sampling_params import SamplingParams
 from nanovllm.engine.sequence import Sequence
 from nanovllm.engine.scheduler import Scheduler
@@ -18,11 +17,10 @@ from nanovllm.engine.speculative.spec_engine import SpeculativeEngine
 
 class LLMEngine:
 
-    def __init__(self, model, **kwargs):
-        config_fields = {field.name for field in fields(Config)}
-        config_kwargs = {k: v for k, v in kwargs.items() if k in config_fields}
-        config = Config(model, **config_kwargs)
+    def __init__(self, model, config="auto", **overrides):
+        config, resolution = build_config(model, config=config, **overrides)
         self.config = config
+        self.config_resolution = resolution
         self.ps = []
         self.events = []
         ctx = mp.get_context("spawn")

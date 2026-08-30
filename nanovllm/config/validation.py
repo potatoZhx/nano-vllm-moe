@@ -43,10 +43,10 @@ def validate_engine(cfg) -> None:
     if cfg.inference_mode == "standard":
         cfg.enable_speculative = False
     elif cfg.inference_mode == "heter":
-        assert cfg.enable_heterogeneous, "heter mode requires enable_heterogeneous=True"
+        cfg.enable_heterogeneous = True
         cfg.enable_speculative = False
     else:  # spec
-        assert cfg.enable_heterogeneous, "spec mode requires enable_heterogeneous=True"
+        cfg.enable_heterogeneous = True
         cfg.enable_speculative = True
 
     assert cfg.perf_profile_level in {"basic", "detailed"}
