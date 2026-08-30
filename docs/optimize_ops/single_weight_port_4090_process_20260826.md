@@ -66,9 +66,10 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B5 | `e59824e` | source-aware verify prefetch | vpb4 的 history3 + draft1 | fallback | 26.956308 / 26.664251 ms；夹心 pooled -0.36%，方向不一致 |
 | B6 | `1bb2588` | ghost8 | lifecycle profile + window/protect 8 | fallback | 27.000834 / 27.441602 ms，+0.37% / +2.01% |
 | B7 | `41008d4` | recent-verify phase1 | last-segment recent selector | fallback | 27.455956 ms，+2.07% |
+| B7a | `1602a85` | recent phase1 budget2 | recent selector + 每轮上限 2 | retained | 26.892673 / 27.026729 ms，-1.53% / -1.04% vs 最近 B4 control |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile；AVX2 路径无行为变化 | skipped / fallback | single-weight 扩展前置不成立 |
 | S1 | — | 去掉外层 taskset | 仍显式固定 CPUInfer NUMA node1 | fallback | pooled 28.008684 ms，+1.89% |
-| S2 | — | 收敛本机推荐 preset | k12 + B2 + B4 + taskset 64-96 | retained | B4 两轮 pooled -7.03% |
+| S2 | — | 收敛本机推荐 preset | k12 + B2 + B4 + B7a + taskset 64-96 | retained | B7a 两轮 pooled 26.959701 ms |
 
 明确不迁移的旧候选：verify NumPy collect、async verify prefetch、ghost16、0.95
 threshold、CPUInfer static schedule、LRU frequency tie-break、F16 hugepage、draft-first 和
@@ -461,8 +462,51 @@ recent selector 在所有 phase1 round 都拿到候选，说明机制完全激�
 prefetch wait 和 verify critical path，高分位回退尤其明显。TPOT 回退已超过 2% 负向强门禁，
 无需用第二轮为明显负收益候选扩大实验成本。
 
-决定：**fallback**。全部 Config/runtime/script/test 修改已撤销，不创建独立实现文档；B2+B4
-仍是后续候选的直接前序。
+决定：**fallback（budget4）**。budget4 这个原始移植点不保留；来源分支后续针对该机制还有
+budget2、budget1 两个依赖提交，因此不能把本项结论外推成“recent selector 永久回退”。
+B7a 从相同 B2+B4 前序重新实现 recent selector，并独立验证更低 publication budget。
+
+### B7a：recent-verify phase1，budget2
+
+来源：`1602a85 perf(prefetch): retain recent phase1 budget two`，依赖 B7 的 recent selector。
+
+本项重新接入 B7 的 opt-in recent selector，但把本机 preset 的
+`predictive_phase1_budget` 从 4 收紧为 2。通用 `Config` 仍为 budget4、recent=false；只有
+明确标注为 Local 4090 evaluation default 的 `k12_transfer_step` 和本机基准脚本使用
+budget2、recent=true。recent index 在首轮为空时继续回退 lifetime frequency。
+
+以最近 taskset B4 control 27.311064 ms/token 为直接对照，两轮完整结果如下：
+
+| 指标 | B4 control | B7 budget2 | B7 budget2 复验 |
+|:---|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 27.311064 | **26.892673（-1.53%）** | **27.026729（-1.04%）** |
+| TPOT p50 | 27.045790 | 26.820262 | 26.818988 |
+| TPOT p90 | 28.864197 | 28.745765 | 29.311641 |
+| TPOT p99 | 31.284412 | 29.261423 | 30.376467 |
+| decode tok/s | 36.719388 | 37.270475 | 37.131072 |
+| decode steps | 84.1667 | 82.3333 | 82.6250 |
+| mean step wall | 166.0018 ms | 167.0295 ms | 167.4374 ms |
+| acceptance | 0.769123 | 0.783078 | 0.776673 |
+| phase1 submit/request | 336.17 | **164.33** | **164.92** |
+| publication/request | 7727.50 | **7467.42** | **7548.50** |
+| prefetch wait/request | 55.39 ms | **52.86 ms** | **53.23 ms** |
+| verify forward | 11.1413 ms | **10.9126 ms** | 11.1599 ms |
+
+两轮都在 ±2% 噪声带内，因此按门禁完成复验；两轮相对同一最近 control 同方向改善，逐请求
+候选更快均为 14/24。两轮候选合并为 26.959701 ms/token，相对同日两次 taskset control
+合并值 27.489272 改善 1.93%。相对 B7 budget4，两轮分别改善 2.05%、1.56%。机制上 phase1
+submit 稳定减半，publication 和 prefetch wait 两轮都降到 control 以下，与 TPOT 方向一致。
+Config、preset/CLI/runtime 接线、recent/frequency 两条 selector 路径及 B4 cache lifecycle
+定向回归为 `61 passed, 3 subtests passed`，脚本语法检查通过。
+
+结果目录：
+
+- `results/opt/swport_b7_budget2_20260827/`；
+- `results/opt/swport_b7_budget2_repeat_20260827/`。
+
+决定：**retained**。实现、边界、测试和 fallback 命令见
+[`20260827_b7_recent_phase1_budget2.md`](20260827_b7_recent_phase1_budget2.md)。
 
 ### B8：legacy llamafile mask fast paths
 
@@ -541,7 +585,7 @@ NUMA 0，而后置 taskset control 的 48 层都报告 NUMA 1。完整 TPOT 更�
 
 ### S2：最终本机推荐 settings
 
-来源候选与 affinity A/B 全部结束后，只把有正收益证据的 B2、B4 合入本机 scoring
+来源候选与 affinity A/B 全部结束后，只把有正收益证据的 B2、B4、B7a 合入本机 scoring
 configuration：
 
 - `k12_transfer_step`：dynamic K≤12、segment12、cache ratio 0.3125、vpb4；
@@ -549,14 +593,16 @@ configuration：
 - CPUInfer `avx2_bf16`、16 threads、单 pool；
 - B2 production-off consumption diagnostics 自动跳过；
 - B4 `fused_cache_lut_updates=true`；
-- B1/B3/B5/B6/B7 均无残留开关或 runtime 代码，B8 不适用；
+- B7a `predictive_phase1_recent_verify=true`、`predictive_phase1_budget=2`；
+- B1/B3/B5/B6 和 B7 budget4 均无残留 runtime 行为，B8 不适用；
 - standard sampling、single-weight、active v3 verify model 和 verify buckets
   `5,7,8,9,10,11,12,13` 不变。
 
-实现上不修改通用 `Config.fused_cache_lut_updates=False`，避免未经测量的 GPU/调用方静默
+实现上不修改通用 `Config.fused_cache_lut_updates=False`、
+`Config.predictive_phase1_recent_verify=False` 和 budget4，避免未经测量的 GPU/调用方静默
 改变路径；只给明确命名为 Local 4090 evaluation default 的 `k12_transfer_step` preset
-设置 true，同时把 `scripts/refactor_baseline.sh` 的本机默认改为 true。最终推荐命令因此
-不再需要隐藏的环境变量：
+设置 fusion=true、recent=true、budget2，脚本本机默认保持相同。最终推荐命令因此不再需要
+隐藏的环境变量：
 
 ```bash
 REFACTOR_BASELINE_OUT_ROOT=results/opt/<run> \
@@ -567,13 +613,14 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<run> \
 
 ```bash
 REFACTOR_FUSED_CACHE_LUT_UPDATES=false \
+REFACTOR_PREDICTIVE_PHASE1_RECENT_VERIFY=false \
+REFACTOR_PREDICTIVE_PHASE1_BUDGET=4 \
   REFACTOR_BASELINE_OUT_ROOT=results/opt/<run> \
   bash scripts/refactor_baseline.sh k12
 ```
 
-决定：**retained**。preset 的性能依据复用 B4 两轮强收益和 S1 对 affinity 的两轮反证，
-不再为同一 runtime 组合重复消耗一轮 24-request；新增 parser 测试同时锁定默认开启和显式
-false fallback。
+决定：**retained**。preset 的性能依据为 B4 两轮强收益、B7a 两轮同方向收益，以及 S1 对
+affinity 的两轮反证；新增 parser 测试同时锁定两个保留开关的默认开启和显式 fallback。
 
 ### 后续记录模板
 

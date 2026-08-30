@@ -219,9 +219,9 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
     },
     # Local 4090 evaluation default: dynamic transfer_aware_step on the
     # k6_decode runtime (0.3125 cache, 16 threads, avx2_bf16) plus the
-    # suite-complete v3 verify-cost path and the retained fused cache-LUT
-    # update.  k6_decode remains the fixed-K ablation; this preset is the final
-    # scoring configuration.
+    # suite-complete v3 verify-cost path, recent-verify phase-1 with budget two,
+    # and the retained fused cache-LUT update.  k6_decode remains the fixed-K
+    # ablation; this preset is the final scoring configuration.
     "k12_transfer_step": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -241,6 +241,8 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "acceptance_predictor_enabled": True,
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
+        "predictive_phase1_budget": 2,
+        "predictive_phase1_recent_verify": True,
         "fused_cache_lut_updates": True,
         "verify_cuda_graph_bucket_steps": "5,7,8,9,10,11,12,13",
         "verify_prefetch_rank_multiplier": 1,
@@ -327,6 +329,8 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "kt_capture_bs": "--kt-capture-bs",
         "verify_cuda_graph_bucket_steps": "--verify-cuda-graph-bucket-steps",
         "verify_prefetch_rank_multiplier": "--verify-prefetch-rank-multiplier",
+        "predictive_phase1_budget": "--predictive-phase1-budget",
+        "predictive_phase1_recent_verify": "--predictive-phase1-recent-verify",
         "fused_cache_lut_updates": "--fused-cache-lut-updates",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
@@ -816,6 +820,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--prefetch-verify-layer-max-budget", type=int, default=8)
     parser.add_argument("--prefetch-verify-attention-ratio", type=float, default=1.0)
     parser.add_argument("--predictive-phase1-budget", type=int, default=4)
+    parser.add_argument(
+        "--predictive-phase1-recent-verify",
+        type=str2bool,
+        default=False,
+        help=(
+            "Prefer recent verify-route candidates for predictive phase-1; "
+            "fall back to lifetime access frequency when the index is empty."
+        ),
+    )
     parser.add_argument(
         "--fused-cache-lut-updates",
         type=str2bool,

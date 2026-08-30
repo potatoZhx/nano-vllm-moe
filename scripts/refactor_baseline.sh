@@ -19,6 +19,8 @@ DIST_PORT_BASE="${REFACTOR_DIST_PORT_BASE:-37970}"
 NUM_SAMPLES="${REFACTOR_BASELINE_SAMPLES:-24}"
 OUT_ROOT="${REFACTOR_BASELINE_OUT_ROOT:-results/refactor_baseline}"
 FUSED_CACHE_LUT_UPDATES="${REFACTOR_FUSED_CACHE_LUT_UPDATES:-true}"
+PREDICTIVE_PHASE1_BUDGET="${REFACTOR_PREDICTIVE_PHASE1_BUDGET:-2}"
+PREDICTIVE_PHASE1_RECENT_VERIFY="${REFACTOR_PREDICTIVE_PHASE1_RECENT_VERIFY:-true}"
 
 COMMON=(
     --model-path "$MODEL"
@@ -36,6 +38,8 @@ COMMON=(
     --kt-direct-backend avx2_bf16
     --verify-prefetch-max-per-boundary 4
     --verify-prefetch-rank-multiplier 1
+    --predictive-phase1-budget "$PREDICTIVE_PHASE1_BUDGET"
+    --predictive-phase1-recent-verify "$PREDICTIVE_PHASE1_RECENT_VERIFY"
     --fused-cache-lut-updates "$FUSED_CACHE_LUT_UPDATES"
     --decode-driver generate
     --reuse-engine-across-draft-lengths true

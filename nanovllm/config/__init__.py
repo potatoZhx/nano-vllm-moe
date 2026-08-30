@@ -132,6 +132,9 @@ class Config:
     prefetch_verify_attention_ratio: float = 0.3
     # Phase-1 cold-start prefetch budget (number of experts) for segment n-1.
     predictive_phase1_budget: int = 4
+    # Prefer recent verify-route candidates over lifetime access frequency for
+    # predictive phase-1. Opt-in so existing deployments keep their policy.
+    predictive_phase1_recent_verify: bool = False
     # Fuse each CUDA cache mapping commit into one prewarmed tiny kernel.
     # Opt-in so existing deployments retain their mapping update path.
     fused_cache_lut_updates: bool = False
