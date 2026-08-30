@@ -9,6 +9,8 @@ from time import perf_counter
 import os
 import torch
 
+from nanovllm.engine.profiling import nvtx_range
+
 from nanovllm.expert.placement import (
     apply_verify_cache_fill_no_cpu_policy_ids,
     apply_verify_cache_fill_policy,
@@ -855,6 +857,7 @@ class VerifyGraphMixin:
         if not getattr(self, "_prefetch_async_enabled", False):
             self._flush_pending_prefetch_metadata(block=False)
 
+    @nvtx_range("nano:verify_segment_graph_total")
     def _run_verify_with_kt_hybrid_segment_graph(
         self,
         input_ids: torch.Tensor,
@@ -949,36 +952,43 @@ class VerifyGraphMixin:
         ):
             prefetch_hook_t0 = perf_counter()
             if prefetch_runtime is not None:
-                with self._prefetch_runtime_lock:
-                    if self._dual_queue_prefetch_enabled():
-                        prefetch_runtime.on_verify_segment_start(
-                            step_id=step_id,
-                            segment_id=seg_idx,
-                            boundaries=boundaries,
-                        )
-                        next_seg = (seg_idx + 1) % num_segments
-                        next_start, next_end = boundaries[next_seg]
-                        prefetch_runtime.submit_verify_segment_prefetch(
-                            step_id=step_id,
-                            target_layer_start=int(next_start),
-                            target_layer_end=int(next_end),
-                            target_segment_id=next_seg,
-                        )
-                    else:
-                        on_verify_layer_start = getattr(prefetch_runtime, "on_verify_layer_start", None)
-                        if on_verify_layer_start is not None:
-                            for layer_idx in range(int(layer_start), int(layer_end)):
-                                on_verify_layer_start(layer_idx)
-                        prefetch_runtime.publish_direct_active_ready(step_id=step_id)
-                        if async_boundary_prefetch:
+                self._nvtx_push(
+                    f"nano:verify_segment_prefetch_start:{seg_idx}:"
+                    f"{layer_start}-{layer_end}"
+                )
+                try:
+                    with self._prefetch_runtime_lock:
+                        if self._dual_queue_prefetch_enabled():
+                            prefetch_runtime.on_verify_segment_start(
+                                step_id=step_id,
+                                segment_id=seg_idx,
+                                boundaries=boundaries,
+                            )
                             next_seg = (seg_idx + 1) % num_segments
                             next_start, next_end = boundaries[next_seg]
-                            self._enqueue_verify_boundary_prefetch(
+                            prefetch_runtime.submit_verify_segment_prefetch(
                                 step_id=step_id,
                                 target_layer_start=int(next_start),
                                 target_layer_end=int(next_end),
-                                target_segment_id=int(next_seg),
+                                target_segment_id=next_seg,
                             )
+                        else:
+                            on_verify_layer_start = getattr(prefetch_runtime, "on_verify_layer_start", None)
+                            if on_verify_layer_start is not None:
+                                for layer_idx in range(int(layer_start), int(layer_end)):
+                                    on_verify_layer_start(layer_idx)
+                            prefetch_runtime.publish_direct_active_ready(step_id=step_id)
+                            if async_boundary_prefetch:
+                                next_seg = (seg_idx + 1) % num_segments
+                                next_start, next_end = boundaries[next_seg]
+                                self._enqueue_verify_boundary_prefetch(
+                                    step_id=step_id,
+                                    target_layer_start=int(next_start),
+                                    target_layer_end=int(next_end),
+                                    target_segment_id=int(next_seg),
+                                )
+                finally:
+                    self._nvtx_pop()
             prefetch_hook_ms = (perf_counter() - prefetch_hook_t0) * 1000.0
             if self.profile_enabled and self.rank == 0:
                 with self._prefetch_profile_lock:
@@ -987,12 +997,19 @@ class VerifyGraphMixin:
 
             timing_start = self._start_dual_queue_segment_timing()
             replay_enqueue_t0 = perf_counter()
-            if deep_profile:
-                from torch.profiler import record_function
-                with record_function(f"nanovllm::verify.segment_{seg_idx}.graph_replay_enqueue"):
+            self._nvtx_push(
+                f"nano:verify_segment_graph_replay:{seg_idx}:"
+                f"{layer_start}-{layer_end}"
+            )
+            try:
+                if deep_profile:
+                    from torch.profiler import record_function
+                    with record_function(f"nanovllm::verify.segment_{seg_idx}.graph_replay_enqueue"):
+                        graph.replay()
+                else:
                     graph.replay()
-            else:
-                graph.replay()
+            finally:
+                self._nvtx_pop()
             replay_enqueue_ms = (perf_counter() - replay_enqueue_t0) * 1000.0
             if self.profile_enabled and self.rank == 0:
                 with self._prefetch_profile_lock:
@@ -1020,13 +1037,20 @@ class VerifyGraphMixin:
 
             is_last = seg_idx == num_segments - 1
             if record_verify_metadata and not defer_segment_metadata:
-                self._enqueue_verify_segment_metadata(
-                    step_id=step_id,
-                    token_capacity=max_bucket,
-                    layer_start_idx=int(layer_start),
-                    layer_end_idx=int(layer_end),
-                    is_last_segment=True,
+                self._nvtx_push(
+                    f"nano:verify_segment_metadata:{seg_idx}:"
+                    f"{layer_start}-{layer_end}"
                 )
+                try:
+                    self._enqueue_verify_segment_metadata(
+                        step_id=step_id,
+                        token_capacity=max_bucket,
+                        layer_start_idx=int(layer_start),
+                        layer_end_idx=int(layer_end),
+                        is_last_segment=is_last,
+                    )
+                finally:
+                    self._nvtx_pop()
             boundary_submit_t0 = perf_counter()
             if (
                 prefetch_runtime is not None

@@ -504,7 +504,7 @@ class TestVerifySegmentReplay(unittest.TestCase):
             "hidden_states": torch.zeros(4, 8),
         }
         mr._select_verify_bucket = MagicMock(return_value=4)
-        mr.runtime_meta_recorder = None
+        mr.runtime_meta_recorder = MagicMock()
         mr._enqueue_verify_segment_metadata = MagicMock()
         mr._prefetch_runtime_lock = MagicMock()
         mr.profile_enabled = False
@@ -527,18 +527,27 @@ class TestVerifySegmentReplay(unittest.TestCase):
             block_tables=torch.zeros(1, 2, dtype=torch.int32),
         )
         try:
-            ModelRunner._run_verify_with_kt_hybrid_segment_graph(
-                mr,
-                torch.tensor([1, 2], dtype=torch.int64),
-                torch.tensor([0, 1], dtype=torch.int64),
-                step_id=7,
-            )
+            with patch.dict(
+                "os.environ",
+                {"NANOVLLM_VERIFY_DEFER_SEGMENT_METADATA": "0"},
+            ):
+                ModelRunner._run_verify_with_kt_hybrid_segment_graph(
+                    mr,
+                    torch.tensor([1, 2], dtype=torch.int64),
+                    torch.tensor([0, 1], dtype=torch.int64),
+                    step_id=7,
+                )
         finally:
             reset_context()
 
         self.assertEqual(mr._enqueue_verify_segment_metadata.call_count, 2)
-        for call in mr._enqueue_verify_segment_metadata.call_args_list:
+        metadata_calls = mr._enqueue_verify_segment_metadata.call_args_list
+        for call in metadata_calls:
             self.assertEqual(call.kwargs["step_id"], 7)
+        self.assertEqual(
+            [call.kwargs["is_last_segment"] for call in metadata_calls],
+            [False, True],
+        )
         self.assertEqual(runtime.submit_verify_segment_prefetch.call_count, 2)
         self.assertEqual(
             [

@@ -9,4 +9,8 @@ model_types = ["qwen3_moe", "deepseek_v2"]
 [values]
 spec_profile = false
 engine_profile = false
+perf_profile_level = "detailed"
+profile_nvtx_ranges = false
+draft_torch_profile_dir = ""
+verify_torch_profile_dir = ""
 heterogeneous_slots_per_layer_list = []

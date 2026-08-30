@@ -128,6 +128,39 @@ class _ManualEvent:
 
 
 class TestDualQueueData(unittest.TestCase):
+    def test_fine_profile_is_disabled_without_detailed_engine_profile(self):
+        runtime, _ = _runtime(engine_profile=False, perf_profile_level="detailed")
+        runtime.record_segment_compute_ms("verify", 0, 1.25)
+        runtime.publish_direct_active_ready(step_id=1)
+        self.assertFalse(runtime._fine_profile_enabled)
+        self.assertNotIn("dual_queue_verify_segment_compute_count", runtime._profile)
+        self.assertNotIn("direct_active_prefetch_publish_call_count", runtime._profile)
+
+    def test_detailed_profile_reports_publish_submit_and_segment_metrics(self):
+        runtime, _ = _runtime(engine_profile=True, perf_profile_level="detailed")
+        runtime.record_segment_compute_ms("verify", 0, 1.25)
+        self.assertEqual(runtime.publish_direct_active_ready(step_id=1), 0)
+        runtime._verify_segment_budgets = {0: 0}
+        self.assertEqual(
+            runtime.submit_verify_segment_prefetch(
+                step_id=1,
+                target_layer_start=0,
+                target_layer_end=2,
+                target_segment_id=0,
+            ),
+            0,
+        )
+        profile = runtime.get_profile()
+        self.assertTrue(runtime._fine_profile_enabled)
+        self.assertEqual(profile["direct_active_prefetch_publish_call_count"], 1)
+        self.assertEqual(profile["direct_active_prefetch_ready_query_ms"], 0.0)
+        self.assertEqual(profile["direct_active_prefetch_commit_ms"], 0.0)
+        self.assertEqual(profile["direct_active_prefetch_device_update_count"], 0)
+        self.assertEqual(profile["dual_queue_verify_submit_call_count"], 1)
+        self.assertEqual(profile["dual_queue_verify_submit_skipped_by_budget_count"], 1)
+        self.assertEqual(profile["dual_queue_verify_segment_compute_count"], 1)
+        self.assertAlmostEqual(profile["dual_queue_verify_segment_compute_ms"], 1.25)
+
     def test_draft_score_sum_accumulates_and_protects(self):
         runtime, _ = _runtime()
         runtime.begin_draft_iteration(step_id=7)

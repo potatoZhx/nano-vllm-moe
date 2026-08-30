@@ -81,7 +81,12 @@ def _create_gpu_fallback_workspace(
 
 from nanovllm.engine.prefetch_wiring import PrefetchWiringMixin
 from nanovllm.engine.speculative.cost_proxy import VerifyCostProxyMixin
-from nanovllm.engine.profiling import ProfilingMixin, _export_torch_profile_summary, _cpu_model_name
+from nanovllm.engine.profiling import (
+    ProfilingMixin,
+    _cpu_model_name,
+    _export_torch_profile_summary,
+    nvtx_range,
+)
 from nanovllm.engine.execution.cudagraph.decode import DecodeGraphMixin
 from nanovllm.engine.execution.cudagraph.draft import DraftGraphMixin
 from nanovllm.engine.execution.cudagraph.verify import VerifyGraphMixin
@@ -104,6 +109,11 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         self.event = event
         self.profile_enabled = bool(getattr(config, "engine_profile", False))
         self.profile_cuda_sync = bool(getattr(config, "engine_profile_cuda_sync", True))
+        self._nvtx_ranges_enabled = bool(
+            getattr(config, "profile_nvtx_ranges", False)
+            or os.getenv("NANOVLLM_NVTX_RANGES", "0").strip().lower()
+            in {"1", "true", "yes", "on"}
+        )
         self._profile = defaultdict(float)
         self.layer_caches = {}
         self.cpu_expert_pool = {}
@@ -138,6 +148,9 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         self._verify_layer_compute_ms_ema: dict[int, float] = {}
         self._verify_layer_timing_events: list[tuple[int, torch.cuda.Event, torch.cuda.Event]] = []
         self._verify_layer_active_timing: dict[int, object] = {}
+        self._verify_length_buckets: dict[int, defaultdict[str, float]] = defaultdict(
+            lambda: defaultdict(float)
+        )
         self._dual_queue_segment_timing_events: list[tuple[str, int, object, object]] = []
         self._verify_op_event_records: list[dict[str, object]] = []
         self._draft_op_event_records: list[dict[str, object]] = []
@@ -743,6 +756,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             self.model.set_speculative_execution_mode(mode, self.draft_scheduler, draft_top_c)
 
     @torch.inference_mode()
+    @nvtx_range("nano:run_draft_total")
     def run_draft(
         self,
         seqs: list[Sequence],
@@ -827,7 +841,10 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 acceptance_extractor.write_state_in(seqs)
 
             core_run_t0 = perf_counter()
-            profile_dir = os.getenv("NANOVLLM_DRAFT_TORCH_PROFILE_DIR", "").strip()
+            profile_dir = str(
+                getattr(self.config, "draft_torch_profile_dir", "")
+                or os.getenv("NANOVLLM_DRAFT_TORCH_PROFILE_DIR", "")
+            ).strip()
             capture_draft_profile = (
                 bool(profile_dir)
                 and self.rank == 0
@@ -1031,6 +1048,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         }
 
     @torch.inference_mode()
+    @nvtx_range("nano:run_verify_total")
     def run_verify(
         self,
         seqs: list[Sequence],
@@ -1242,22 +1260,38 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     if getattr(self.config, "verify_cuda_graph_kt_hybrid", False):
                         if self._verify_segment_graph_enabled():
                             used_verify_segment_graph = True
-                            hidden = self._run_verify_with_kt_hybrid_segment_graph(
-                                input_ids,
-                                positions,
-                                step_id=step_id,
-                            )
+                            self._nvtx_push("nano:verify_segment_graph_dispatch")
+                            try:
+                                hidden = self._run_verify_with_kt_hybrid_segment_graph(
+                                    input_ids,
+                                    positions,
+                                    step_id=step_id,
+                                )
+                            finally:
+                                self._nvtx_pop()
                         else:
-                            hidden = self._run_verify_with_kt_hybrid_graph(
-                                input_ids,
-                                positions,
-                                step_id=step_id,
-                            )
+                            self._nvtx_push("nano:verify_kt_hybrid_graph_total")
+                            try:
+                                hidden = self._run_verify_with_kt_hybrid_graph(
+                                    input_ids,
+                                    positions,
+                                    step_id=step_id,
+                                )
+                            finally:
+                                self._nvtx_pop()
                     else:
-                        hidden = self._run_verify_with_prefix_graph(input_ids, positions)
+                        self._nvtx_push("nano:verify_prefix_graph_total")
+                        try:
+                            hidden = self._run_verify_with_prefix_graph(input_ids, positions)
+                        finally:
+                            self._nvtx_pop()
                     lm_head_t0 = perf_counter()
                     lm_head_timing = self._start_latency_cuda_timing()
-                    logits_out = F.linear(hidden, self.model.lm_head.weight)
+                    self._nvtx_push("nano:verify_lm_head")
+                    try:
+                        logits_out = F.linear(hidden, self.model.lm_head.weight)
+                    finally:
+                        self._nvtx_pop()
                     self._finish_latency_cuda_timing(
                         "verify_lm_head", lm_head_timing
                     )
@@ -1270,10 +1304,18 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                         torch.cuda.synchronize()
                         self._record_profile("verify_lm_head_sync_ms", perf_counter() - lm_head_sync_t0)
                     return hidden, logits_out
-                hidden = self.model(input_ids, positions)
+                self._nvtx_push("nano:verify_eager_model")
+                try:
+                    hidden = self.model(input_ids, positions)
+                finally:
+                    self._nvtx_pop()
                 lm_head_t0 = perf_counter()
                 lm_head_timing = self._start_latency_cuda_timing()
-                logits_out = F.linear(hidden, self.model.lm_head.weight)
+                self._nvtx_push("nano:verify_lm_head")
+                try:
+                    logits_out = F.linear(hidden, self.model.lm_head.weight)
+                finally:
+                    self._nvtx_pop()
                 self._finish_latency_cuda_timing(
                     "verify_lm_head", lm_head_timing
                 )
@@ -1287,7 +1329,10 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     self._record_profile("verify_lm_head_sync_ms", perf_counter() - lm_head_sync_t0)
                 return hidden, logits_out
 
-            profile_dir = os.getenv("NANOVLLM_VERIFY_TORCH_PROFILE_DIR", "").strip()
+            profile_dir = str(
+                getattr(self.config, "verify_torch_profile_dir", "")
+                or os.getenv("NANOVLLM_VERIFY_TORCH_PROFILE_DIR", "")
+            ).strip()
             capture_verify_profile = (
                 bool(profile_dir)
                 and self.rank == 0
@@ -1318,9 +1363,10 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 self._verify_torch_profile_done = True
             else:
                 hidden_states, logits = _execute_verify_forward()
+            verify_moe_profile: dict[str, float] = {}
             if hasattr(self.model, "get_and_reset_heterogeneous_profile") and self.rank == 0:
-                prof = self.model.get_and_reset_heterogeneous_profile()
-                for key, value in prof.items():
+                verify_moe_profile = self.model.get_and_reset_heterogeneous_profile()
+                for key, value in verify_moe_profile.items():
                     value = float(value)
                     self._profile[key] = float(self._profile.get(key, 0.0) + value)
                     self._profile[f"verify_{key}"] = float(self._profile.get(f"verify_{key}", 0.0) + value)
@@ -1336,6 +1382,13 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 torch.cuda.synchronize()
             verify_forward_ms = (perf_counter() - t0) * 1000.0
             self._record_profile("verify_forward_ms", verify_forward_ms / 1000.0)
+            self._record_verify_length_bucket(
+                verify_lengths=verify_lengths,
+                token_count=token_count,
+                forward_ms=verify_forward_ms,
+                used_graph=self._can_use_verify_cudagraph(int(token_count)),
+                moe_profile=verify_moe_profile,
+            )
         finally:
             if _dynamic_verify_prefetch_budget_applied and _original_verify_prefetch_max is not None:
                 self.config.verify_prefetch_max_per_boundary = _original_verify_prefetch_max

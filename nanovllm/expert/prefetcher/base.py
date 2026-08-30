@@ -79,6 +79,12 @@ class PrefetchRuntime:
 
         self.inflight: dict[tuple[int, int], PrefetchTicket] = {}
         self._profile = defaultdict(float)
+        self._fine_profile_enabled = bool(
+            getattr(config, "engine_profile", False)
+            and getattr(config, "perf_profile_level", "basic") == "detailed"
+        ) or os.getenv("NANOVLLM_PREFETCH_FINE_PROFILE", "0").strip().lower() in {
+            "1", "true", "yes", "on"
+        }
         self._recent_published: dict[tuple[int, int], int] = {}
         self._recent_published_source: dict[tuple[int, int], str] = {}
         self._draft_direct_active_budget = self._initial_draft_direct_active_budget()
@@ -1476,6 +1482,11 @@ class PrefetchRuntime:
     ) -> int:
         t0 = time.perf_counter()
         published = 0
+        fine_profile = bool(getattr(self, "_fine_profile_enabled", False))
+        query_ms = 0.0
+        commit_ms = 0.0
+        if fine_profile:
+            self._profile["direct_active_prefetch_publish_call_count"] += 1
         for key, ticket in list(self.inflight.items()):
             if not ticket.direct_active:
                 continue
@@ -1484,7 +1495,11 @@ class PrefetchRuntime:
             if source is not None and str(ticket.source) != str(source):
                 continue
             self._profile["direct_active_prefetch_ready_scan_count"] += 1
-            if not bool(ticket.ready_event.query()):
+            query_t0 = time.perf_counter() if fine_profile else 0.0
+            is_ready = bool(ticket.ready_event.query())
+            if fine_profile:
+                query_ms += (time.perf_counter() - query_t0) * 1000.0
+            if not is_ready:
                 continue
             self._profile["direct_active_prefetch_ready_count"] += 1
             self._profile["prefetch_completed_count"] += 1
@@ -1511,10 +1526,13 @@ class PrefetchRuntime:
                 prev_expert=ticket.active_slot_prev_expert,
             )
             _non_deferred = ticket.source in _NON_DEFERRED_SOURCES
+            commit_t0 = time.perf_counter() if fine_profile else 0.0
             if _non_deferred:
                 published_item = cache.commit_active_prefetch(reservation)
             else:
                 published_item = cache.commit_deferred_active_prefetch(reservation)
+            if fine_profile:
+                commit_ms += (time.perf_counter() - commit_t0) * 1000.0
             self.inflight.pop(key, None)
             if published_item is None:
                 if not _non_deferred:
@@ -1538,6 +1556,9 @@ class PrefetchRuntime:
         publish_ms = (time.perf_counter() - t0) * 1000.0
         self._profile["publish_ms"] += publish_ms
         self._profile["direct_active_prefetch_publish_ms"] += publish_ms
+        if fine_profile:
+            self._profile["direct_active_prefetch_ready_query_ms"] += query_ms
+            self._profile["direct_active_prefetch_commit_ms"] += commit_ms
         return published
 
     def drain_direct_active_ready(self, step_id: int, *, source: str | None = None) -> int:
@@ -1794,6 +1815,21 @@ class PrefetchRuntime:
             "direct_active_prefetch_ready_count": int(self._profile.get("direct_active_prefetch_ready_count", 0.0)),
             "direct_active_prefetch_publish_count": int(self._profile.get("direct_active_prefetch_publish_count", 0.0)),
             "direct_active_prefetch_publish_ms": float(self._profile.get("direct_active_prefetch_publish_ms", 0.0)),
+            "direct_active_prefetch_publish_call_count": int(
+                self._profile.get("direct_active_prefetch_publish_call_count", 0.0)
+            ),
+            "direct_active_prefetch_ready_query_ms": float(
+                self._profile.get("direct_active_prefetch_ready_query_ms", 0.0)
+            ),
+            "direct_active_prefetch_commit_ms": float(
+                self._profile.get("direct_active_prefetch_commit_ms", 0.0)
+            ),
+            "direct_active_prefetch_device_update_ms": float(
+                self._profile.get("direct_active_prefetch_device_update_ms", 0.0)
+            ),
+            "direct_active_prefetch_device_update_count": int(
+                self._profile.get("direct_active_prefetch_device_update_count", 0.0)
+            ),
             "direct_active_prefetch_drain_count": int(self._profile.get("direct_active_prefetch_drain_count", 0.0)),
             "direct_active_prefetch_drain_ms": float(self._profile.get("direct_active_prefetch_drain_ms", 0.0)),
             "direct_active_prefetch_sync_wait_ms": float(

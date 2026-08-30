@@ -5,11 +5,26 @@ refactor: the canonical get_profile aggregation and torch-profile export.
 """
 import json
 import os
+from functools import wraps
 from time import perf_counter
 
 import torch
 
 from nanovllm.expert.prefetcher import DualQueuePrefetchRuntime
+
+
+def nvtx_range(name: str):
+    """Annotate a ModelRunner method while remaining a no-op by default."""
+    def decorate(function):
+        @wraps(function)
+        def wrapped(self, *args, **kwargs):
+            self._nvtx_push(name)
+            try:
+                return function(self, *args, **kwargs)
+            finally:
+                self._nvtx_pop()
+        return wrapped
+    return decorate
 
 
 def _export_torch_profile_summary(prof, profile_dir: str, stem: str, rank: int, extra: dict) -> None:
@@ -58,6 +73,54 @@ def _cpu_model_name() -> str:
 
 
 class ProfilingMixin:
+    def _nvtx_push(self, name: str) -> None:
+        if (
+            bool(getattr(self, "_nvtx_ranges_enabled", False))
+            and torch.cuda.is_available()
+        ):
+            torch.cuda.nvtx.range_push(str(name))
+
+    def _nvtx_pop(self) -> None:
+        if (
+            bool(getattr(self, "_nvtx_ranges_enabled", False))
+            and torch.cuda.is_available()
+        ):
+            torch.cuda.nvtx.range_pop()
+
+    def _record_verify_length_bucket(
+        self,
+        *,
+        verify_lengths: list[int],
+        token_count: int,
+        forward_ms: float,
+        used_graph: bool,
+        moe_profile: dict[str, float],
+    ) -> None:
+        if not (self.profile_enabled and self.rank == 0):
+            return
+        bucket_len = max(
+            (int(length) for length in verify_lengths),
+            default=int(token_count),
+        )
+        moe_count = float(moe_profile.get("moe_profile_count", 0.0) or 0.0)
+        active_per_layer = 0.0
+        miss_per_layer = 0.0
+        if moe_count > 0.0:
+            active_per_layer = float(
+                moe_profile.get("pre_transfer_active_count_sum", 0.0) or 0.0
+            ) / moe_count
+            miss_per_layer = float(
+                moe_profile.get("pre_transfer_cache_miss_sum", 0.0) or 0.0
+            ) / moe_count
+        with self._prefetch_profile_lock:
+            bucket = self._verify_length_buckets[int(bucket_len)]
+            bucket["call_count"] += 1.0
+            bucket["forward_ms_sum"] += float(forward_ms)
+            bucket["token_count_sum"] += float(token_count)
+            bucket["graph_hit_count"] += 1.0 if used_graph else 0.0
+            bucket["active_per_layer_sum"] += active_per_layer
+            bucket["miss_per_layer_sum"] += miss_per_layer
+
     def get_profile(self, reset: bool = False) -> dict:
         self._ensure_prefetch_internal_state()
         if self.rank != 0:
@@ -73,6 +136,40 @@ class ProfilingMixin:
         self._wait_for_verify_boundary_prefetch_drain()
         with self._prefetch_profile_lock:
             out = {k: (int(v) if k.endswith("_count") else float(v)) for k, v in self._profile.items()}
+            out["verify_length_buckets"] = {
+                str(length): {
+                    "call_count": int(values.get("call_count", 0.0)),
+                    "forward_ms_avg": (
+                        float(values.get("forward_ms_sum", 0.0)) / calls
+                        if (calls := float(values.get("call_count", 0.0))) > 0.0
+                        else 0.0
+                    ),
+                    "token_count_avg": (
+                        float(values.get("token_count_sum", 0.0)) / calls
+                        if calls > 0.0
+                        else 0.0
+                    ),
+                    "graph_hit_rate": (
+                        float(values.get("graph_hit_count", 0.0)) / calls
+                        if calls > 0.0
+                        else 0.0
+                    ),
+                    "active_per_layer_avg": (
+                        float(values.get("active_per_layer_sum", 0.0)) / calls
+                        if calls > 0.0
+                        else 0.0
+                    ),
+                    "miss_per_layer_avg": (
+                        float(values.get("miss_per_layer_sum", 0.0)) / calls
+                        if calls > 0.0
+                        else 0.0
+                    ),
+                }
+                for length, values in sorted(self._verify_length_buckets.items())
+            }
+            out["nvtx_ranges_enabled"] = bool(
+                getattr(self, "_nvtx_ranges_enabled", False)
+            )
             out["verify_op_event_records"] = list(getattr(self, "_verify_op_event_records", []))
             out["draft_op_event_records"] = list(getattr(self, "_draft_op_event_records", []))
             metadata_by_step = getattr(self, "_verify_metadata_records_by_step", {})
@@ -234,6 +331,7 @@ class ProfilingMixin:
                 self._verify_op_event_records.clear()
                 self._draft_op_event_records.clear()
                 self._verify_call_records.clear()
+                self._verify_length_buckets.clear()
                 self._verify_metadata_records_by_step.clear()
                 self._verify_stream_timing_events.clear()
                 self._verify_stream_ms_by_step.clear()
@@ -631,4 +729,3 @@ class ProfilingMixin:
 
     def after_verify_layer(self, layer_idx: int) -> None:
         self._record_verify_layer_timing_end(layer_idx)
-

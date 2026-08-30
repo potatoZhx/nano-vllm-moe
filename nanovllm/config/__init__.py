@@ -65,6 +65,9 @@ class Config:
     engine_profile: bool = False
     engine_profile_cuda_sync: bool = True
     perf_profile_level: str = "basic"  # basic | detailed
+    profile_nvtx_ranges: bool = False
+    draft_torch_profile_dir: str = ""
+    verify_torch_profile_dir: str = ""
 
     # ========================= Speculative decoding =========================
     max_draft_tokens: int = 8

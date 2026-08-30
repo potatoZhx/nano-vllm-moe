@@ -8,6 +8,8 @@ from time import perf_counter
 
 import torch
 
+from nanovllm.engine.profiling import nvtx_range
+
 from nanovllm.utils.context import set_context, get_context, reset_context
 
 
@@ -110,6 +112,7 @@ class DraftGraphMixin:
         if not getattr(self, "_prefetch_async_enabled", False):
             self._flush_pending_prefetch_metadata(block=True)
 
+    @nvtx_range("nano:draft_segment_graph_total")
     def _replay_draft_segment_graph(self, input_ids: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
         from nanovllm.utils.verify_op_events import draft_op_event_enabled
 
@@ -136,15 +139,26 @@ class DraftGraphMixin:
             zip(graphs, boundaries, strict=True)
         ):
             if dual_queue and prefetch_runtime is not None:
-                with self._prefetch_runtime_lock:
-                    prefetch_runtime.on_draft_segment_start(
-                        step_id=step_id,
-                        segment_id=segment_id,
-                        boundaries=boundaries,
-                    )
+                self._nvtx_push(f"nano:draft_segment_prefetch_start:{segment_id}")
+                try:
+                    with self._prefetch_runtime_lock:
+                        prefetch_runtime.on_draft_segment_start(
+                            step_id=step_id,
+                            segment_id=segment_id,
+                            boundaries=boundaries,
+                        )
+                finally:
+                    self._nvtx_pop()
             timing_start = self._start_dual_queue_segment_timing()
             segment_t0 = perf_counter()
-            graph.replay()
+            self._nvtx_push(
+                f"nano:draft_segment_graph_replay:{segment_id}:"
+                f"{layer_start}-{layer_end}"
+            )
+            try:
+                graph.replay()
+            finally:
+                self._nvtx_pop()
             self._end_dual_queue_segment_timing("draft", segment_id, timing_start)
             segment_enqueue_ms = (perf_counter() - segment_t0) * 1000.0
             if self.profile_enabled and self.rank == 0:
@@ -166,12 +180,19 @@ class DraftGraphMixin:
                     token_count=int(bs),
                 )
             if step_id >= 0:
-                self._enqueue_draft_segment_metadata(
-                    step_id=step_id,
-                    token_capacity=int(bucket),
-                    layer_start_idx=int(layer_start),
-                    layer_end_idx=int(layer_end),
+                self._nvtx_push(
+                    f"nano:draft_segment_metadata:{segment_id}:"
+                    f"{layer_start}-{layer_end}"
                 )
+                try:
+                    self._enqueue_draft_segment_metadata(
+                        step_id=step_id,
+                        token_capacity=int(bucket),
+                        layer_start_idx=int(layer_start),
+                        layer_end_idx=int(layer_end),
+                    )
+                finally:
+                    self._nvtx_pop()
             self._poll_dual_queue_segment_timings(block=False)
 
         if self.profile_enabled and self.rank == 0:
@@ -192,15 +213,27 @@ class DraftGraphMixin:
             if tail_graph is not None:
                 # Eager LM head -> eager token_features (stays on GPU) -> replay the
                 # captured tail graph (route/history/predictor) -> alpha_buf/state_out.
-                logits = self.model.compute_logits(final_hidden)
+                self._nvtx_push("nano:draft_lm_head")
+                try:
+                    logits = self.model.compute_logits(final_hidden)
+                finally:
+                    self._nvtx_pop()
                 extractor.set_token_features_from_logits(logits)
-                tail_graph.replay()
+                self._nvtx_push("nano:draft_acceptance_tail_graph")
+                try:
+                    tail_graph.replay()
+                finally:
+                    self._nvtx_pop()
                 self._pending_acceptance = True
                 self._finish_latency_cuda_timing(
                     "draft_tail", tail_timing
                 )
                 return logits
-        logits = self.model.compute_logits(final_hidden)
+        self._nvtx_push("nano:draft_lm_head")
+        try:
+            logits = self.model.compute_logits(final_hidden)
+        finally:
+            self._nvtx_pop()
         self._finish_latency_cuda_timing("draft_tail", tail_timing)
         return logits
 
@@ -477,4 +510,3 @@ class DraftGraphMixin:
             outputs=segment_outputs[-1],
             segment_outputs=segment_outputs,
         )
-

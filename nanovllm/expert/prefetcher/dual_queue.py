@@ -207,6 +207,11 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
             if previous is None
             else (1.0 - alpha) * float(previous) + alpha * float(compute_ms)
         )
+        if bool(getattr(self, "_fine_profile_enabled", False)):
+            self._profile[f"dual_queue_{phase_key}_segment_compute_ms"] += float(
+                compute_ms
+            )
+            self._profile[f"dual_queue_{phase_key}_segment_compute_count"] += 1
         if self._calibrated and not self._calibrating:
             self._budget_recompute_counter += 1
             if self._budget_recompute_counter >= self._budget_recompute_interval:
@@ -605,13 +610,29 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
         visible_budget_ms: float | None = None,
     ) -> int:
         """Synchronous verify prefetch merging both draft-predict and ground-truth indices."""
+        fine_profile = bool(getattr(self, "_fine_profile_enabled", False))
+        submit_t0 = time.perf_counter() if fine_profile else 0.0
+        if fine_profile:
+            self._profile["dual_queue_verify_submit_call_count"] += 1
+
+        def finish(value: int) -> int:
+            if fine_profile:
+                self._profile["dual_queue_verify_submit_total_ms"] += (
+                    time.perf_counter() - submit_t0
+                ) * 1000.0
+            return int(value)
+
         if self._calibrating:
-            return 0
+            if fine_profile:
+                self._profile["dual_queue_verify_submit_skipped_calibrating_count"] += 1
+            return finish(0)
         budget = max(0, self._verify_budget_for_segment(target_segment_id))
         inflight_budget = max(0, int(self.config.prefetch_max_inflight) - len(self.inflight))
         dispatch_budget = min(budget, inflight_budget)
         if dispatch_budget <= 0:
-            return 0
+            if fine_profile:
+                self._profile["dual_queue_verify_submit_skipped_by_budget_count"] += 1
+            return finish(0)
 
         if visible_budget_ms is None:
             visible_budget_ms = self._visible_budget_ms_for_segment(target_segment_id)
@@ -629,6 +650,7 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
             inflight_keys=self.inflight,
         )
 
+        rank_t0 = time.perf_counter() if fine_profile else 0.0
         ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
         for c in self.draft_predict_index.ranked_for_range(**range_kwargs, source=self.DRAFT_SOURCE):
             ranked_by_key[(c.layer_idx, c.expert_idx)] = c
@@ -639,9 +661,22 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
                 ranked_by_key[key] = c
 
         ranked = sorted(ranked_by_key.values(), key=lambda c: (-c.priority, c.layer_idx, c.expert_idx))
+        if fine_profile:
+            self._profile["dual_queue_verify_submit_rank_ms"] += (
+                time.perf_counter() - rank_t0
+            ) * 1000.0
+            self._profile["dual_queue_verify_submit_candidate_count"] += len(ranked)
 
         submitted = 0
         used_transfer_ms = 0.0
+        loop_t0 = time.perf_counter() if fine_profile else 0.0
+        victim_select_ms = 0.0
+        reservation_ms = 0.0
+        transfer_call_ms = 0.0
+        transfer_enqueue_ms = 0.0
+        missing_weights = 0
+        pending_skip = 0
+        budget_stop = 0
         for candidate in ranked:
             if submitted >= dispatch_budget:
                 break
@@ -650,30 +685,45 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
             key = (layer_idx, expert_idx)
             cache = self.layer_caches.get(layer_idx)
             if cache is None or key in self.inflight:
+                pending_skip += 1
                 continue
             if cache.is_cached_cpu(expert_idx) or cache.is_pending_cpu(expert_idx):
+                pending_skip += 1
                 continue
             weights = self.cpu_expert_pool.get(layer_idx, {}).get(expert_idx)
             if not weights or "gate_up" not in weights or "down" not in weights:
+                missing_weights += 1
                 continue
             transfer_ms = self._estimated_expert_transfer_ms(weights)
             if isfinite(transfer_ms) and transfer_budget_ms > 0.0 and used_transfer_ms + transfer_ms > transfer_budget_ms:
+                budget_stop += 1
                 break
+            victim_t0 = time.perf_counter() if fine_profile else 0.0
             victim_slot = self._select_dual_queue_victim(
                 cache, layer_idx=layer_idx, source=candidate.source,
             )
+            if fine_profile:
+                victim_select_ms += (time.perf_counter() - victim_t0) * 1000.0
             if victim_slot is None:
                 self._profile["dual_queue_all_slots_protected_count"] += 1
                 continue
+            reservation_t0 = time.perf_counter() if fine_profile else 0.0
             reservation = cache.reserve_active_slot_for_prefetch_deferred(
                 layer_idx=layer_idx, active_slot_idx=victim_slot, expert_idx=expert_idx,
             )
+            if fine_profile:
+                reservation_ms += (time.perf_counter() - reservation_t0) * 1000.0
             if reservation is None:
+                pending_skip += 1
                 continue
+            transfer_t0 = time.perf_counter() if fine_profile else 0.0
             ready_event, submit_ts_ms, enqueue_ms, num_bytes, stream_idx = self._begin_prefetch_transfer(
                 cache=cache, reservation=reservation, weights=weights,
                 source=candidate.source, direct_active=True,
             )
+            if fine_profile:
+                transfer_call_ms += (time.perf_counter() - transfer_t0) * 1000.0
+                transfer_enqueue_ms += float(enqueue_ms)
             ticket = PrefetchTicket(
                 step_id=int(step_id),
                 layer_idx=layer_idx,
@@ -700,8 +750,21 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
             self._profile["prefetch_submit_count"] += 1
             self._profile["direct_active_prefetch_submit_count"] += 1
             self._profile[f"{candidate.source}_submit_count"] += 1
+        if fine_profile:
+            self._profile["dual_queue_verify_submit_loop_ms"] += (
+                time.perf_counter() - loop_t0
+            ) * 1000.0
+            self._profile["dual_queue_verify_submit_victim_select_ms"] += victim_select_ms
+            self._profile["dual_queue_verify_submit_reservation_ms"] += reservation_ms
+            self._profile["dual_queue_verify_submit_transfer_call_ms"] += transfer_call_ms
+            self._profile["dual_queue_verify_submit_transfer_enqueue_ms"] += transfer_enqueue_ms
+            self._profile["dual_queue_verify_submit_missing_weights_count"] += missing_weights
+            self._profile["dual_queue_verify_submit_pending_skip_count"] += pending_skip
+            self._profile["dual_queue_verify_submit_budget_stop_count"] += budget_stop
+            self._profile["dual_queue_verify_submit_used_transfer_budget_ms"] += used_transfer_ms
+            self._profile["dual_queue_verify_submit_submitted_count"] += submitted
         self._profile["dual_queue_verify_phase_submit_count"] += submitted
-        return submitted
+        return finish(submitted)
 
     def _segment_id_for_frontier(self, frontier_layer_idx: int, boundaries: list[tuple[int, int]]) -> int:
         for seg_id, (start, end) in enumerate(boundaries):
@@ -758,6 +821,54 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
             "dual_queue_verify_phase_submit_count": int(
                 self._profile.get("dual_queue_verify_phase_submit_count", 0.0)
             ),
+            "dual_queue_verify_submit_call_count": int(
+                self._profile.get("dual_queue_verify_submit_call_count", 0.0)
+            ),
+            "dual_queue_verify_submit_total_ms": float(
+                self._profile.get("dual_queue_verify_submit_total_ms", 0.0)
+            ),
+            "dual_queue_verify_submit_rank_ms": float(
+                self._profile.get("dual_queue_verify_submit_rank_ms", 0.0)
+            ),
+            "dual_queue_verify_submit_loop_ms": float(
+                self._profile.get("dual_queue_verify_submit_loop_ms", 0.0)
+            ),
+            "dual_queue_verify_submit_victim_select_ms": float(
+                self._profile.get("dual_queue_verify_submit_victim_select_ms", 0.0)
+            ),
+            "dual_queue_verify_submit_reservation_ms": float(
+                self._profile.get("dual_queue_verify_submit_reservation_ms", 0.0)
+            ),
+            "dual_queue_verify_submit_transfer_call_ms": float(
+                self._profile.get("dual_queue_verify_submit_transfer_call_ms", 0.0)
+            ),
+            "dual_queue_verify_submit_transfer_enqueue_ms": float(
+                self._profile.get("dual_queue_verify_submit_transfer_enqueue_ms", 0.0)
+            ),
+            "dual_queue_verify_submit_candidate_count": int(
+                self._profile.get("dual_queue_verify_submit_candidate_count", 0.0)
+            ),
+            "dual_queue_verify_submit_submitted_count": int(
+                self._profile.get("dual_queue_verify_submit_submitted_count", 0.0)
+            ),
+            "dual_queue_verify_submit_missing_weights_count": int(
+                self._profile.get("dual_queue_verify_submit_missing_weights_count", 0.0)
+            ),
+            "dual_queue_verify_submit_pending_skip_count": int(
+                self._profile.get("dual_queue_verify_submit_pending_skip_count", 0.0)
+            ),
+            "dual_queue_verify_submit_budget_stop_count": int(
+                self._profile.get("dual_queue_verify_submit_budget_stop_count", 0.0)
+            ),
+            "dual_queue_verify_submit_skipped_by_budget_count": int(
+                self._profile.get("dual_queue_verify_submit_skipped_by_budget_count", 0.0)
+            ),
+            "dual_queue_verify_submit_skipped_calibrating_count": int(
+                self._profile.get("dual_queue_verify_submit_skipped_calibrating_count", 0.0)
+            ),
+            "dual_queue_verify_submit_used_transfer_budget_ms": float(
+                self._profile.get("dual_queue_verify_submit_used_transfer_budget_ms", 0.0)
+            ),
             "dual_queue_draft_predict_size": sum(
                 len(entries) for entries in self.draft_predict_index.entries_by_segment.values()
             ),
@@ -773,6 +884,26 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
             "dual_queue_protection_safety_valve_count": int(
                 self._profile.get("dual_queue_protection_safety_valve_count", 0.0)
             ),
+            "dual_queue_draft_segment_compute_ms": float(
+                self._profile.get("dual_queue_draft_segment_compute_ms", 0.0)
+            ),
+            "dual_queue_draft_segment_compute_count": int(
+                self._profile.get("dual_queue_draft_segment_compute_count", 0.0)
+            ),
+            "dual_queue_verify_segment_compute_ms": float(
+                self._profile.get("dual_queue_verify_segment_compute_ms", 0.0)
+            ),
+            "dual_queue_verify_segment_compute_count": int(
+                self._profile.get("dual_queue_verify_segment_compute_count", 0.0)
+            ),
+            "dual_queue_draft_segment_compute_ema_by_segment": {
+                str(key): float(value)
+                for key, value in self._segment_compute_ms.get("draft", {}).items()
+            },
+            "dual_queue_verify_segment_compute_ema_by_segment": {
+                str(key): float(value)
+                for key, value in self._segment_compute_ms.get("verify", {}).items()
+            },
         }
         if self._verify_segment_budgets:
             extra["dual_queue_verify_segment_budgets"] = dict(self._verify_segment_budgets)
@@ -786,4 +917,3 @@ class DualQueuePrefetchRuntime(PrefetchRuntime):
         out = super().get_profile(reset=reset)
         out.update(extra)
         return out
-

@@ -337,6 +337,43 @@ class TestModelRunnerSpecModes(unittest.TestCase):
         _ = ModelRunner.get_profile(mr, reset=True)
         self.assertEqual(len(mr._profile), 0)
 
+    def test_verify_length_buckets_aggregate_and_reset(self):
+        mr = object.__new__(ModelRunner)
+        mr.rank = 0
+        mr.profile_enabled = True
+        mr._profile = defaultdict(float)
+        mr._ensure_prefetch_internal_state()
+        ModelRunner._record_verify_length_bucket(
+            mr,
+            verify_lengths=[3, 5],
+            token_count=8,
+            forward_ms=20.0,
+            used_graph=True,
+            moe_profile={
+                "moe_profile_count": 2.0,
+                "pre_transfer_active_count_sum": 12.0,
+                "pre_transfer_cache_miss_sum": 4.0,
+            },
+        )
+        ModelRunner._record_verify_length_bucket(
+            mr,
+            verify_lengths=[5],
+            token_count=5,
+            forward_ms=30.0,
+            used_graph=False,
+            moe_profile={},
+        )
+        profile = ModelRunner.get_profile(mr)
+        bucket = profile["verify_length_buckets"]["5"]
+        self.assertEqual(bucket["call_count"], 2)
+        self.assertAlmostEqual(bucket["forward_ms_avg"], 25.0)
+        self.assertAlmostEqual(bucket["token_count_avg"], 6.5)
+        self.assertAlmostEqual(bucket["graph_hit_rate"], 0.5)
+        self.assertAlmostEqual(bucket["active_per_layer_avg"], 3.0)
+        self.assertAlmostEqual(bucket["miss_per_layer_avg"], 1.0)
+        ModelRunner.get_profile(mr, reset=True)
+        self.assertEqual(dict(mr._verify_length_buckets), {})
+
     def test_verify_metadata_separates_logical_and_execution_cpu_routes(self):
         mr = object.__new__(ModelRunner)
         mr.rank = 0

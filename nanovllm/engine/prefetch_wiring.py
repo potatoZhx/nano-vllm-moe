@@ -23,6 +23,8 @@ class PrefetchWiringMixin:
             self.profile_enabled = False
         if not hasattr(self, "profile_cuda_sync"):
             self.profile_cuda_sync = False
+        if not hasattr(self, "_nvtx_ranges_enabled"):
+            self._nvtx_ranges_enabled = False
         if not hasattr(self, "rank"):
             self.rank = 0
         if not hasattr(self, "_profile"):
@@ -69,6 +71,8 @@ class PrefetchWiringMixin:
             self._verify_layer_timing_events = []
         if not hasattr(self, "_verify_layer_active_timing"):
             self._verify_layer_active_timing = {}
+        if not hasattr(self, "_verify_length_buckets"):
+            self._verify_length_buckets = defaultdict(lambda: defaultdict(float))
         if not hasattr(self, "_dual_queue_segment_timing_events"):
             self._dual_queue_segment_timing_events = []
         if not hasattr(self, "_verify_op_event_records"):
@@ -1564,4 +1568,3 @@ class PrefetchWiringMixin:
         self._draft_perfect_profile["rejected_tokens"] += float(rejected)
         self._draft_perfect_pending = pending
         self._refill_rejected_verify_experts_for_perfect_match(pending)
-

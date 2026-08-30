@@ -18,6 +18,9 @@ spec_profile = { type = "bool", default = false, models = ["*"], cli = "--spec-p
 engine_profile = { type = "bool", default = false, models = ["*"], cli = "--engine-profile" }
 engine_profile_cuda_sync = { type = "bool", default = true, models = ["*"], cli = "--engine-profile-cuda-sync" }
 perf_profile_level = { type = "str", default = "basic", choices = ["basic", "detailed"], models = ["*"], cli = "--perf-profile-level" }
+profile_nvtx_ranges = { type = "bool", default = false, models = ["*"], cli = "--profile-nvtx-ranges" }
+draft_torch_profile_dir = { type = "str", default = "", models = ["*"], cli = "--draft-torch-profile-dir" }
+verify_torch_profile_dir = { type = "str", default = "", models = ["*"], cli = "--verify-torch-profile-dir" }
 max_draft_tokens = { type = "int", default = 8, min = 1, models = ["*"], cli = "--max-draft-tokens" }
 draft_top_c = { type = "int", default = 0, min = 0, models = ["*"], cli = "--draft-top-c" }
 draft_reroute_policy = { type = "str", default = "entropy_cache_bias", choices = ["round_robin", "drop_miss", "entropy_cache_bias", "bounded_cache_bias", "similarity_replace"], models = ["*"], cli = "--draft-reroute-policy" }

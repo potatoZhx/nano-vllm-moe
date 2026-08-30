@@ -52,6 +52,10 @@ def validate_engine(cfg) -> None:
         cfg.enable_speculative = True
 
     assert cfg.perf_profile_level in {"basic", "detailed"}
+    if cfg.profile_nvtx_ranges or cfg.draft_torch_profile_dir or cfg.verify_torch_profile_dir:
+        assert cfg.engine_profile, (
+            "NVTX and one-shot torch traces require engine_profile=True"
+        )
 
 
 def validate_speculative(cfg) -> None:

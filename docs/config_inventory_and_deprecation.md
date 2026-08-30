@@ -43,7 +43,7 @@
 第 4 层  Config + env      nanovllm/config.py:8-160（约 135 字段）
                            LLMEngine 按字段名过滤 kwargs、未知项静默丢弃
                            （nanovllm/engine/llm_engine.py:19-23）
-                           + 34 个 NANOVLLM_* 环境变量（引擎内直接 os.getenv）
+                           + 37 个已注册 NANOVLLM_* 环境变量
 ```
 
 单命令可配置性缺口（重构第一阶段要消除的）：
@@ -172,8 +172,10 @@
 | `verify_prefetch_visible_budget_ms`(12.0) | verify 段边界可见预算 | config.py:119 | prefetcher.py | CLI | 保留 |
 | `verify_prefetch_min_per_boundary`(0) | verify 段边界最小提交 | config.py:120 | prefetcher.py | bench固定=0 | 收编 |
 | `verify_prefetch_max_per_boundary`(4) | verify 段边界最大提交（vpb，核心调优项） | config.py:121 | prefetcher.py:1662-1675；同时作 v3 仿真参数 model_runner.py:3305-3311 | CLI+preset | 保留 |
-| `perf_profile_level`("basic") | 引擎 profile 细度 | config.py:122 | model_runner profile | 默认（无 CLI） | 保留（诊断） |
-| `spec_profile`(False) / `engine_profile`(False) / `engine_profile_cuda_sync`(True) | 引擎计数器/计时开关 | config.py:84-86 | spec_engine、model_runner | CLI（spec_profile bench固定 False） | 保留（诊断） |
+| `perf_profile_level`("basic") | 引擎 profile 细度；`detailed` 启用 publish/submit/segment 细分计时 | `nanovllm/config/__init__.py` | model_runner、prefetch runtime | schema CLI `--perf-profile-level` | 保留（诊断） |
+| `spec_profile`(False) / `engine_profile`(False) / `engine_profile_cuda_sync`(True) | 引擎计数器/计时开关 | `nanovllm/config/__init__.py` | spec_engine、model_runner | schema CLI | 保留（诊断） |
+| `profile_nvtx_ranges`(False) | 为 draft/verify/graph/prefetch/metadata 边界写 NVTX range | `nanovllm/config/__init__.py` | profiling 与 CUDA graph mixin | schema CLI `--profile-nvtx-ranges` | 保留（诊断，要求 `engine_profile`） |
+| `draft_torch_profile_dir`("") / `verify_torch_profile_dir`("") | 首次实际 draft/verify forward 的 torch trace 与 summary 目录 | `nanovllm/config/__init__.py` | model_runner | schema CLI | 保留（诊断，要求 `engine_profile`） |
 
 ### 3.7 Acceptance predictor 与 TPOT 停止策略
 
@@ -204,7 +206,7 @@
 | `transfer_aware_profile`(False) | v3 真值采集 profile | config.py:157 | runtime_meta.py:129-131 | CLI（或 env） | 保留（诊断） |
 | `verify_prefetch_tpot_dynamic_budget_enabled/token_threshold/small`(False/10/4) | TPOT 短 verify 动态降 vpb（20260709 实验，未采用） | config.py:158-160 | model_runner.py:4229-4240 | CLI | **P2**（docs/optimize_ops/draft_tpot_stop_policy_analysis.md:816 起，结论未进主配置） |
 
-## 4. NANOVLLM_* 环境变量（34 个）
+## 4. NANOVLLM_* 环境变量（37 个已注册）
 
 ### 4.1 主链路功能项（由 configure_optimized_env 设置，bench:488-567）
 
@@ -231,6 +233,8 @@
 | `NANOVLLM_VERIFY_STREAM_EVENT_TIMING` / `NANOVLLM_VERIFY_BREAKDOWN_SYNC` / `NANOVLLM_VERIFY_DEEP_PROFILE(_SYNC)` | verify 深度剖析 | model_runner.py:3869,4288,5663,5701-5702 |
 | `NANOVLLM_SEGMENT_CUDA_EVENT_TIMING` / `NANOVLLM_VERIFY_SEGMENT_...` / `NANOVLLM_DRAFT_SEGMENT_...` | 段级 CUDA event | model_runner.py:3724-3726 |
 | `NANOVLLM_DRAFT_TORCH_PROFILE_DIR` / `NANOVLLM_VERIFY_TORCH_PROFILE_DIR` | torch profiler 输出目录 | model_runner.py:3498,4338 |
+| `NANOVLLM_NVTX_RANGES` | `profile_nvtx_ranges` 的兼容环境变量入口 | `engine/profiling.py`、model_runner/CUDA graph mixin |
+| `NANOVLLM_PREFETCH_FINE_PROFILE` | 不经配置临时启用 prefetch publish/submit 细分计时的兼容入口 | `expert/prefetcher/base.py`、`dual_queue.py` |
 | `NANOVLLM_DRAFT_PERFECT_MATCH_TRACE` / `_REFILL_REJECTED` / `_DETAIL_LIMIT` / `_MAX_CHECK_TOKENS` | draft 完美匹配追踪 | model_runner.py:196-204,1956-1960；spec_engine.py:139-141 |
 | `NANOVLLM_ACCEPTANCE_TRACE_PROBS` | 接受概率真值追踪（诊断，禁止用于吞吐结论） | acceptance.py:147 |
 | `NANOVLLM_DRAFT_GRAPH_FUSED_ASYNC_SIDE_COMPUTE` | draft graph fused 异步 CPU sidecar | qwen3_moe.py:585-588 |
