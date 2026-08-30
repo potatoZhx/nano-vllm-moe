@@ -68,6 +68,7 @@ REFACTOR_BASELINE_OUT_ROOT=results/opt/<实验名> \
 | B7 | `41008d4` | recent-verify phase1 | last-segment recent selector | fallback | 27.455956 ms，+2.07% |
 | B7a | `1602a85` | recent phase1 budget2 | recent selector + 每轮上限 2 | retained | 26.892673 / 27.026729 ms，-1.53% / -1.04% vs 最近 B4 control |
 | B7b | `7c5e139` | recent phase1 budget1 | budget2 → 1 | fallback | 26.916151 / 26.791930 ms；相对配对 budget2 +0.09% / -0.87%，方向不一致 |
+| B7c | `1bb2588` | ghost8 on B7a | budget2 依赖复测 | fallback | 27.277941 / 27.480887 ms；相对配对 B7a +1.43% / +1.68% |
 | B8 | `296cf59` + `cd2cb06` | legacy mask fast paths | 仅 llamafile；AVX2 路径无行为变化 | skipped / fallback | single-weight 扩展前置不成立 |
 | S1 | — | 去掉外层 taskset | 仍显式固定 CPUInfer NUMA node1 | fallback | pooled 28.008684 ms，+1.89% |
 | S2 | — | 收敛本机推荐 preset | k12 + B2 + B4 + B7a + taskset 64-96 | retained | B7a 两轮 pooled 26.959701 ms |
@@ -550,6 +551,49 @@ submit 再减半，但两个完整 TPOT 对照方向相反，首轮高分位也�
 或开关需要保留，实验环境覆盖已移除。`predictive_phase1_budget` 字段属于 B7a 的显式 fallback
 能力，不能误记为 B7b 残留。
 
+### B7c：在 B7a 上复测 ghost8
+
+来源：`1bb2588 perf(cache): protect short-term expert reloads`。B6 已在 B2+B4 上回退该项；
+B7a 把 phase1 submit 减半，可能改变 ghost8 曾引入的 publication/cache 竞争，所以将其作为
+依赖项重新实现并跑两次配对实验，而不是直接沿用 B6 结论。
+
+临时实现与 B6 相同：记录 expert eviction step，在 8-step 窗口内优先保护刚被驱逐又加载的
+expert，并暴露 hit、victim avoided、safety-valve profile；其余保持最终 B7a setting。
+
+| 指标 | B7a 首轮 | ghost8 首轮 | B7a 复验 | ghost8 复验 |
+|:---|---:|---:|---:|---:|
+| ok / samples | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| TPOT mean | 26.892673 | **27.277941（+1.43%）** | 27.026729 | **27.480887（+1.68%）** |
+| TPOT p50 | 26.820262 | 27.696576 | 26.818988 | 27.670541 |
+| TPOT p90 | 28.745765 | 29.231569 | 29.311641 | 30.196435 |
+| TPOT p99 | 29.261423 | 30.038858 | 30.376467 | 30.721353 |
+| decode tok/s | 37.270475 | 36.8172 | 37.131072 | 36.5553 |
+| decode steps | 82.3333 | 83.2500 | 82.6250 | 83.5417 |
+| mean step wall | 167.0295 ms | 167.6360 ms | 167.4374 ms | 168.4071 ms |
+| acceptance | 0.783078 | 0.777120 | 0.776673 | 0.773840 |
+| phase1 submit/request | 164.33 | 166.17 | 164.92 | 167.00 |
+| ghost hit/request | 0 | 1192.79 | 0 | 1288.21 |
+| victim avoided/request | 0 | 958.13 | 0 | 1029.75 |
+| safety valve/request | 0 | 0 | 0 | 0 |
+| publication/request | 7467.42 | 7587.67 | 7548.50 | 7586.13 |
+| prefetch wait/request | 52.86 ms | 56.21 ms | 53.23 ms | 56.38 ms |
+| verify forward | 10.9126 ms | 11.5497 ms | 11.1599 ms | 11.8179 ms |
+| CPU routes/request | 24853.67 | 24849.33 | 24479.92 | 24500.79 |
+
+ghost 机制在两轮都稳定命中且没有 safety-valve 干扰，但逐请求候选更快数只有 10/24、8/24，
+paired median delta 为 +0.08594、+0.73722 ms/token。两轮 B7a 合并为 26.959701，ghost8
+合并为 27.379414 ms/token，整体回退 1.56%；prefetch wait、verify forward、step wall 也都
+同方向恶化。B7a 减少 phase1 churn 后，短期驻留保护仍没有转化为端到端收益。
+
+结果目录：
+
+- `results/opt/swport_b7_budget2_ghost8_20260827/`；
+- `results/opt/swport_b7_budget2_ghost8_repeat_20260827/`。
+
+决定：**fallback**。临时 Config、runtime、CLI/script、profile 和测试修改已全部撤销；仓库
+生产与测试路径没有 ghost/short-term protection 符号。撤销后的保留组合定向回归为
+`61 passed, 3 subtests passed`，脚本语法检查通过。
+
 ### B8：legacy llamafile mask fast paths
 
 来源：
@@ -636,7 +680,7 @@ configuration：
 - B2 production-off consumption diagnostics 自动跳过；
 - B4 `fused_cache_lut_updates=true`；
 - B7a `predictive_phase1_recent_verify=true`、`predictive_phase1_budget=2`；
-- B1/B3/B5/B6、B7 budget4 和 B7b budget1 均未进入最终 preset，B8 不适用；
+- B1/B3/B5/B6、B7 budget4、B7b budget1 和 B7c ghost8 均未进入最终 preset，B8 不适用；
 - standard sampling、single-weight、active v3 verify model 和 verify buckets
   `5,7,8,9,10,11,12,13` 不变。
 
