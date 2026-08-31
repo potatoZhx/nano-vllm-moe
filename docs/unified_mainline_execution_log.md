@@ -1,0 +1,91 @@
+# Unified mainline execution log
+
+This is the single chronological ledger for the implementation of
+[`unified_mainline_plan.md`](unified_mainline_plan.md).  Feature documents remain
+the authoritative detailed records for commands, raw-result locations, and
+technical boundaries; this file connects them into one auditable process.
+
+## Repository and history contract
+
+- Worktree: `/home/linke/nano-vllm-moe-unified`
+- Branch: `integration/unified-mainline`
+- Base: `3979ea5`
+- History rule: linear feature commits only; no merge commits and no separate
+  follow-up fix commits. A defect found before a feature commit is corrected in
+  that feature. A later defect must be amended/fixed up into its owning feature
+  before final delivery.
+- Raw results, CSV, plots, and profiles stay in ignored `results/`; Git contains
+  code and documentary evidence only.
+- Erroneous, superseded, or otherwise invalid result source files are deleted
+  after correction. Their cause and disposition remain in the relevant feature
+  document and in the cleanup ledger below.
+
+## Experiment resource policy
+
+Single-GPU work may run in parallel when every process has one clean physical
+GPU, a sufficient disjoint CPU set, and no resource overlap or interference.
+The GPU index is not fixed. Long-running experiments use a disconnect-safe
+background service or equivalent, with log, PID/service identity, exit status,
+and artifact path recorded. Short unit/CUDA lifecycle suites may run in the
+foreground. The completed integrations below used clean RTX 4090 resources.
+
+## Pre-implementation mainline audit protocol
+
+Before every plan item, inspect the current branch's implementation, consumers,
+configuration, tests, and file history. Classify the feature as complete,
+partial, or absent. Never reimplement a complete capability or mechanically
+overwrite a newer mainline equivalent with source-branch code; for a partial
+feature, add only the missing end-to-end behavior and regress the retained
+path. The per-item classification is recorded here before its commit.
+
+Commit-10 audit classification: **partial**. The mainline already contains
+segmented verify CUDA-graph capture/replay, `_enqueue_verify_segment_metadata`,
+async host-buffer acquisition/growth, and `complete_verify_round` on the
+segmented path. It does not yet provide an independent graph segment override,
+logical metadata boundaries for a full-model graph, metadata-sized host pools,
+or full-graph round completion. Implementation therefore targets only those
+gaps and reuses the existing mechanisms.
+
+## Chronological implementation ledger
+
+| # | Commit | Feature and source | Actual acceptance | Detailed record |
+|---:|---|---|---|---|
+| 1 | `201eae3` | File-driven, model-aware configuration; integration implementation based on `3979ea5` interfaces | 27 config tests passed; Qwen one-round control/candidate both `26.959701 ms/token` with identical tokens | [`features/file_driven_config.md`](features/file_driven_config.md) |
+| 2 | `6fefd94` | Complete DeepSeek-V2-Lite; original `5b13ac3` + `d16cece` combined | 93 affected tests passed; official greedy prefix and single-GPU heter/spec/graph/prefetch accepted; unified TPOT `23.576991 ms/token`. The final `22.119 ms/token +2%` gate remains a commit-17 obligation, not a claim of this feature commit | [`deepseek_v2_lite_adaptation.md`](deepseek_v2_lite_adaptation.md) |
+| 3 | `8c05ade` | Explicit physical-layer slot allocation; `dynanmick@d1c6da6`, retained at `618b306` | 57 targeted and 77 affected tests passed | [`features/explicit_per_layer_slots.md`](features/explicit_per_layer_slots.md) |
+| 4 | `a2f0174` | Complete dynanmick profiling toolchain; `d1c6da6` through retained `618b306` functionality | 132 tests + 3 subtests passed; nsys, torch trace, and metric smokes succeeded | [`features/dynanmick_profiling.md`](features/dynanmick_profiling.md) |
+| 5 | `8b48869` | Verify graph bucket completion from `K` to `K+1`; unified integration implementation | 146 tests passed; graph fallback `11→0`, identical 32 tokens, TPOT `341.055030→64.099527 ms/token` in the deliberate under-covered A/B | [`features/verify_cuda_graph_bucket_completion.md`](features/verify_cuda_graph_bucket_completion.md) |
+| 6 | `6c07047` | Persistent device scalar-copy publication; `d1c6da6`, retained at `618b306` | 51 tests passed, including CUDA nondefault-stream lifecycle and CPU/device state equivalence | [`features/device_lut_scalar_copy.md`](features/device_lut_scalar_copy.md) |
+| 7 | `ffd90b3` | Batched deferred publication; `d1c6da6`, retained at `618b306` | 84 tests + 3 subtests passed; repeated eviction/remap and CPU/CUDA equivalence covered | [`features/batched_deferred_publication.md`](features/batched_deferred_publication.md) |
+| 8 | `7db5eb9` | Compact fixed-shape GPU routes; `d1c6da6`, retained at `618b306` | 117 tests passed; deterministic order, inactive-tail zeroing, exact numeric comparison, and CUDA Graph replay covered | [`features/compact_gpu_routes.md`](features/compact_gpu_routes.md) |
+| 9 | `a0ddaae` | Qwen all-CPU expert verification; `d1c6da6`, retained at `618b306` | 100 tests passed; kt_direct all-route submission, metadata/counters, and CUDA Graph replay covered | [`features/all_cpu_verify.md`](features/all_cpu_verify.md) |
+| 10 | current feature commit | Graph/metadata verify segment decoupling; partial-mainline gap from `d1c6da6`, retained at `618b306` | 115 tests passed; full-graph logical boundaries, metadata-sized host pools, round lifecycle, and retained segmented path covered | [`features/verify_segment_size_decoupling.md`](features/verify_segment_size_decoupling.md) |
+
+All experimental features in commits 3, 4, and 6--9 remain disabled in every
+production/model profile and do not participate in production default
+selection.
+
+## Invalid-result cleanup ledger
+
+No known invalid raw result remains for completed commits 1--9. The detailed
+feature documents record the exact deleted paths or artifact classes. The main
+causes encountered were:
+
+- new-test import/fixture/assertion errors (commits 3, 4, 6, 8, and 9);
+- combined torch+nsys CUPTI subscribers, obsolete CLI spelling, a wrong reroute
+  artifact type, incomplete profile snapshots, and an externally occupied GPU
+  (commit 4);
+- historical broad-suite collection debt and a rejected 64-token A/B whose
+  final limit token differed (commit 5); and
+- broad-run outputs that intentionally reproduced baseline failures and were
+  therefore unsuitable as clean acceptance sources (commit 5).
+
+After each correction, the invalid JUnit/result directories were removed and a
+clean result was regenerated at the path cited by the feature document.
+
+## Current continuation point
+
+Commits 1--10 are complete through the graph/metadata segment-size feature. The next
+plan item is commit 11, post-replay verify submission scheduling. Later
+items remain governed by the sequence and acceptance rules in the plan; their
+results will be appended here only after they actually complete.

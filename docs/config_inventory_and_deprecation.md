@@ -173,6 +173,7 @@
 | `verify_cuda_graph_bucket_steps`([4,8,12,16]) | verify graph 桶 | config.py:116 | capture:4848-4913；选桶:5223-5227 | CLI+preset | 保留 |
 | `verify_compact_gpu_routes`(False) | Qwen kt_direct verify 保持固定 route shape，将 active GPU route 稳定分组并清零 inactive tail | config/__init__.py | expert/placement.py、models/qwen3_moe.py | schema CLI `--verify-compact-gpu-routes` | 保留（实验，默认关闭，Qwen only） |
 | `verify_all_cpu_experts`(False) | Qwen verify 将 cached/miss top-k 全部交给 kt_direct CPU，metadata 与 graph route counter 同步为 all-CPU | config/__init__.py | models/qwen3_moe.py、kt_direct_backend.py | schema CLI `--verify-all-cpu-experts` | 保留（实验，默认关闭，Qwen only） |
+| `verify_graph_segment_size_override`(0) / `verify_metadata_segment_size`(0) | 可选解耦物理 verify graph 层范围与 full-graph replay 后的逻辑 metadata 发布范围；两项成对启用 | config/__init__.py | prefetch_wiring.py、cudagraph/verify.py、runtime_meta.py | schema CLI | 保留（实验，默认关闭） |
 | `verify_cuda_graph_kt_hybrid`(False) | kt_direct+cpu miss 下的混合 graph | config.py:117 | model_runner verify 路径 | 派生 config.py:296-301 | 收编（自动推导） |
 | `verify_prefetch_segment_size`(12) | verify 段大小 | config.py:118 | model_runner | case segment_size | 保留 |
 | `verify_prefetch_visible_budget_ms`(12.0) | verify 段边界可见预算 | config.py:119 | prefetcher.py | CLI | 保留 |

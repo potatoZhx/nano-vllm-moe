@@ -166,6 +166,17 @@ def validate_prefetch(cfg) -> None:
     assert cfg.draft_prefetch_visible_budget_ms >= 0.0
     assert cfg.draft_prefetch_min_per_boundary >= 0
     assert cfg.draft_prefetch_max_per_boundary >= cfg.draft_prefetch_min_per_boundary
+    if cfg.verify_graph_segment_size_override < 0:
+        raise ValueError("verify_graph_segment_size_override must be >= 0")
+    if cfg.verify_metadata_segment_size < 0:
+        raise ValueError("verify_metadata_segment_size must be >= 0")
+    if bool(cfg.verify_graph_segment_size_override) != bool(
+        cfg.verify_metadata_segment_size
+    ):
+        raise ValueError(
+            "verify_graph_segment_size_override and verify_metadata_segment_size "
+            "must be enabled together"
+        )
 
 
 def validate_cpu_expert(cfg) -> None:

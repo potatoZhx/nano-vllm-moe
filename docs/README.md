@@ -7,6 +7,7 @@
 | `architecture.md` | Layered architecture, request flow, MoE forward path, prefetch runtimes, config map |
 | `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
 | `features/file_driven_config.md` | Unified TOML schema, model/experiment profiles, CLI/Python precedence, and measured compatibility |
+| `unified_mainline_execution_log.md` | Chronological commits, real validation results, resource use, decisions, and invalid-result cleanup for the unified-mainline integration |
 | `features/explicit_per_layer_slots.md` | Opt-in physical-layer expert-cache capacities and validation constraints |
 | `features/dynanmick_profiling.md` | Opt-in NVTX, torch/nsys capture, verify-length buckets, and fine prefetch metrics |
 | `features/verify_cuda_graph_bucket_completion.md` | Automatic fixed/dynamic draft-limit coverage for verify CUDA-graph buckets and graph-hit reporting |
@@ -14,6 +15,7 @@
 | `features/batched_deferred_publication.md` | Ticket-ordered host commits with per-layer batched device cache publication |
 | `features/compact_gpu_routes.md` | Fixed-shape Qwen verify routing with active GPU routes grouped before a zeroed inactive tail |
 | `features/all_cpu_verify.md` | Qwen kt_direct verify mode that executes every routed expert on CPU |
+| `features/verify_segment_size_decoupling.md` | Independent full-graph replay and logical verify metadata segment sizes |
 | `config_inventory_and_deprecation.md` | Full inventory of every config field / env var / preset with keep/deprecate grading (P0/P1/P2) |
 | `formal_problem_definition.md` | Formal problem statement of the offloading + speculative TPOT optimization |
 | `system_design_report.md` | Overall system design |

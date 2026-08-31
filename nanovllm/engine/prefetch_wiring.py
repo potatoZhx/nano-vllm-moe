@@ -172,6 +172,11 @@ class PrefetchWiringMixin:
         return [(start, min(start + segment_size, num_layers)) for start in range(0, num_layers, segment_size)]
 
     def _verify_segment_size(self) -> int:
+        override = int(
+            getattr(self.config, "verify_graph_segment_size_override", 0)
+        )
+        if override > 0:
+            return override
         return max(1, int(getattr(self.config, "verify_prefetch_segment_size", 12)))
 
     def _verify_segment_boundaries(self) -> list[tuple[int, int]]:
@@ -180,6 +185,40 @@ class PrefetchWiringMixin:
             return []
         segment_size = self._verify_segment_size()
         return [(s, min(s + segment_size, num_layers)) for s in range(0, num_layers, segment_size)]
+
+    def _verify_metadata_segment_boundaries(self) -> list[tuple[int, int]]:
+        num_layers = int(
+            getattr(getattr(self.config, "hf_config", None), "num_hidden_layers", 0)
+        )
+        if num_layers <= 0:
+            return []
+        configured = int(getattr(self.config, "verify_metadata_segment_size", 0))
+        if configured <= 0:
+            return self._verify_segment_boundaries()
+        return [
+            (start, min(start + configured, num_layers))
+            for start in range(0, num_layers, configured)
+        ]
+
+    def _decoupled_verify_segments_enabled(self) -> bool:
+        return (
+            int(getattr(self.config, "verify_graph_segment_size_override", 0)) > 0
+            and int(getattr(self.config, "verify_metadata_segment_size", 0)) > 0
+        )
+
+    def _complete_full_graph_verify_round(
+        self,
+        *,
+        metadata_enqueued: bool,
+        step_id: int,
+    ) -> None:
+        if not metadata_enqueued or not self._dual_queue_prefetch_enabled():
+            return
+        prefetch_runtime = getattr(self, "prefetch_runtime", None)
+        if prefetch_runtime is None:
+            return
+        with self._prefetch_runtime_lock:
+            prefetch_runtime.complete_verify_round(step_id=int(step_id))
 
     def _verify_segment_graph_enabled(self) -> bool:
         if not getattr(self.config, "verify_cuda_graph_kt_hybrid", False):

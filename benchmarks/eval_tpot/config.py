@@ -372,6 +372,8 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "batch_deferred_publish": "--batch-deferred-publish",
         "verify_compact_gpu_routes": "--verify-compact-gpu-routes",
         "verify_all_cpu_experts": "--verify-all-cpu-experts",
+        "verify_graph_segment_size_override": "--verify-graph-segment-size-override",
+        "verify_metadata_segment_size": "--verify-metadata-segment-size",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
         "temperature": "--temperature",
@@ -429,6 +431,15 @@ def resolve_acceptance_predictor(args: argparse.Namespace) -> dict[str, Any]:
 
 def validate_runtime_config(args: argparse.Namespace) -> None:
     mode = str(args.inference_mode)
+    graph_segment_override = int(args.verify_graph_segment_size_override)
+    metadata_segment_size = int(args.verify_metadata_segment_size)
+    if graph_segment_override < 0 or metadata_segment_size < 0:
+        raise ValueError("verify graph/metadata segment sizes must be >= 0")
+    if bool(graph_segment_override) != bool(metadata_segment_size):
+        raise ValueError(
+            "--verify-graph-segment-size-override and "
+            "--verify-metadata-segment-size must be enabled together"
+        )
     if bool(args.verify_all_cpu_experts):
         if bool(args.verify_compact_gpu_routes):
             raise ValueError(
@@ -966,6 +977,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=str2bool,
         default=False,
         help="Route every Qwen verify expert through kt_direct CPU execution.",
+    )
+    parser.add_argument(
+        "--verify-graph-segment-size-override",
+        type=int,
+        default=0,
+        help="Override physical-layer verify graph segments; 0 keeps the existing size.",
+    )
+    parser.add_argument(
+        "--verify-metadata-segment-size",
+        type=int,
+        default=0,
+        help="Logical verify metadata segment size; enable with the graph override.",
     )
     parser.add_argument("--dual-queue-ground-truth-decay", type=float, default=0.9)
     parser.add_argument("--dual-queue-ground-truth-ttl-rounds", type=int, default=64)

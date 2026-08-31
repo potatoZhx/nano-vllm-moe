@@ -217,6 +217,11 @@ class Config:
     verify_compact_gpu_routes: bool = False
     # Route every Qwen verify expert through kt_direct CPU execution.
     verify_all_cpu_experts: bool = False
+    # Optional physical-layer graph segment size; 0 preserves the existing
+    # verify_prefetch_segment_size coupling.
+    verify_graph_segment_size_override: int = 0
+    # Logical metadata publication segment size; 0 follows graph boundaries.
+    verify_metadata_segment_size: int = 0
     verify_cuda_graph_kt_hybrid: bool = False  # FIXED: derived from backend + miss policy
     verify_prefetch_segment_size: int = 12
     verify_prefetch_visible_budget_ms: float = 12.0

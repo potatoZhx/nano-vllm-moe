@@ -429,6 +429,8 @@ def test_llm_kwargs_match_config_schema_and_preserve_topology(tmp_path):
     assert kwargs["batch_deferred_publish"] is False
     assert kwargs["verify_compact_gpu_routes"] is False
     assert kwargs["verify_all_cpu_experts"] is False
+    assert kwargs["verify_graph_segment_size_override"] == 0
+    assert kwargs["verify_metadata_segment_size"] == 0
     assert kwargs["predictive_phase1_recent_verify"] is False
 
 

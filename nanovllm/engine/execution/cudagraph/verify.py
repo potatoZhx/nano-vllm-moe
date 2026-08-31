@@ -704,6 +704,14 @@ class VerifyGraphMixin:
 
         graph = self.verify_kt_hybrid_graphs[bucket]
         graph.replay()
+        segment_metadata_enqueued = self._enqueue_full_graph_verify_segment_metadata(
+            step_id=int(step_id),
+            token_capacity=max_bucket,
+        )
+        self._complete_full_graph_verify_round(
+            metadata_enqueued=segment_metadata_enqueued,
+            step_id=int(step_id),
+        )
         legacy_op_event_profile = os.getenv(
             "NANOVLLM_VERIFY_OP_EVENT_TIMING", ""
         ).strip().lower() in {
@@ -856,6 +864,43 @@ class VerifyGraphMixin:
                 )
         if not getattr(self, "_prefetch_async_enabled", False):
             self._flush_pending_prefetch_metadata(block=False)
+
+    def _enqueue_full_graph_verify_segment_metadata(
+        self,
+        *,
+        step_id: int,
+        token_capacity: int,
+    ) -> bool:
+        """Publish logical metadata segments after one full-model replay."""
+        if not self._decoupled_verify_segments_enabled():
+            return False
+        if self._skip_verify_metadata_offload():
+            return False
+        if getattr(self, "prefetch_runtime", None) is None:
+            return False
+        if getattr(self, "runtime_meta_recorder", None) is None:
+            return False
+        if len(self._verify_segment_boundaries()) > 1:
+            return False
+        boundaries = self._verify_metadata_segment_boundaries()
+        if len(boundaries) <= 1:
+            return False
+        for segment_idx, (layer_start, layer_end) in enumerate(boundaries):
+            self._enqueue_verify_segment_metadata(
+                step_id=int(step_id),
+                token_capacity=int(token_capacity),
+                layer_start_idx=int(layer_start),
+                layer_end_idx=int(layer_end),
+                is_last_segment=(segment_idx == len(boundaries) - 1),
+            )
+        self._verify_segment_metadata_enqueued_step_id = int(step_id)
+        if self.profile_enabled and self.rank == 0:
+            with self._prefetch_profile_lock:
+                self._profile["verify_full_graph_segment_metadata_count"] += 1.0
+                self._profile["verify_full_graph_segment_metadata_segments"] += float(
+                    len(boundaries)
+                )
+        return True
 
     @nvtx_range("nano:verify_segment_graph_total")
     def _run_verify_with_kt_hybrid_segment_graph(

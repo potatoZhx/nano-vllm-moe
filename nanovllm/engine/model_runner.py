@@ -172,6 +172,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         self._transfer_aware_profile_routes: list[object] = []
         self._active_draft_prefetch_step_id = -1
         self._draft_segment_metadata_enqueued_step_id = -1
+        self._verify_segment_metadata_enqueued_step_id = -1
         self._draft_perfect_trace_enabled = os.getenv(
             "NANOVLLM_DRAFT_PERFECT_MATCH_TRACE", "0"
         ).strip().lower() in {"1", "true", "yes", "y", "on"}
