@@ -176,6 +176,9 @@ class HeterogeneousModelLoader:
                 fused_lut_updates=bool(
                     getattr(self.config, "fused_cache_lut_updates", False)
                 ),
+                device_lut_scalar_copy=bool(
+                    getattr(self.config, "device_lut_scalar_copy", False)
+                ),
             )
         return layer_caches
 

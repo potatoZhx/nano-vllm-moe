@@ -69,12 +69,18 @@ class LayerExpertCache:
         staging_slots_per_layer: int = 0,
         enable_prefetch: bool = False,
         fused_lut_updates: bool = False,
+        device_lut_scalar_copy: bool = False,
     ) -> None:
         self.num_experts = num_experts
         self.num_slots = max(1, min(slots_per_layer, self.num_experts))
         self.cpu_expert_pool = cpu_expert_pool or {}
         self.enable_prefetch = bool(enable_prefetch)
         self.fused_lut_updates = bool(fused_lut_updates)
+        self.device_lut_scalar_copy = bool(device_lut_scalar_copy)
+        if self.fused_lut_updates and self.device_lut_scalar_copy:
+            raise ValueError(
+                "device_lut_scalar_copy and fused_lut_updates are mutually exclusive"
+            )
         self.num_staging_slots = int(staging_slots_per_layer) if self.enable_prefetch else 0
 
         # Buffers are always contiguous and fixed-size for fused MoE kernels.
@@ -102,6 +108,28 @@ class LayerExpertCache:
             device=device,
         )
         self.cached_expert_mask_host = np.zeros(self.num_experts, dtype=bool)
+        if self.device_lut_scalar_copy:
+            self._expert_id_values_device = torch.arange(
+                self.num_experts, dtype=torch.int64, device=device
+            )
+            self._slot_id_values_device = torch.arange(
+                self.num_slots, dtype=torch.int64, device=device
+            )
+            self._neg_one_i64_device = torch.full(
+                (1,), -1, dtype=torch.int64, device=device
+            )
+            self._bool_true_device = torch.ones(
+                (1,), dtype=torch.bool, device=device
+            )
+            self._bool_false_device = torch.zeros(
+                (1,), dtype=torch.bool, device=device
+            )
+        else:
+            self._expert_id_values_device = None
+            self._slot_id_values_device = None
+            self._neg_one_i64_device = None
+            self._bool_true_device = None
+            self._bool_false_device = None
 
         self.last_access_step = [-1] * self.num_experts
         self.access_count = [0] * self.num_experts
@@ -136,6 +164,41 @@ class LayerExpertCache:
         self.staging_slot_to_expert = [-1] * self.num_staging_slots
         self.staging_slot_generation = [0] * self.num_staging_slots
         self.active_slot_pending_expert = [-1] * self.num_slots
+
+    def _set_slot_to_expert_lut(self, slot_idx: int, expert_idx: int) -> None:
+        if not self.device_lut_scalar_copy:
+            self.slot_to_expert_lut[slot_idx] = expert_idx
+            return
+        source = (
+            self._expert_id_values_device.narrow(0, int(expert_idx), 1)
+            if expert_idx >= 0
+            else self._neg_one_i64_device
+        )
+        self.slot_to_expert_lut.narrow(0, int(slot_idx), 1).copy_(
+            source, non_blocking=True
+        )
+
+    def _set_expert_to_slot_lut(self, expert_idx: int, slot_idx: int) -> None:
+        if not self.device_lut_scalar_copy:
+            self.expert_to_slot_lut[expert_idx] = slot_idx
+            return
+        source = (
+            self._slot_id_values_device.narrow(0, int(slot_idx), 1)
+            if slot_idx >= 0
+            else self._neg_one_i64_device
+        )
+        self.expert_to_slot_lut.narrow(0, int(expert_idx), 1).copy_(
+            source, non_blocking=True
+        )
+
+    def _set_cached_expert_mask(self, expert_idx: int, value: bool) -> None:
+        if not self.device_lut_scalar_copy:
+            self.cached_expert_mask[expert_idx] = bool(value)
+            return
+        source = self._bool_true_device if value else self._bool_false_device
+        self.cached_expert_mask.narrow(0, int(expert_idx), 1).copy_(
+            source, non_blocking=True
+        )
 
     def _unmap_device_slot(self, *, previous_expert: int, slot_idx: int) -> None:
         from nanovllm.expert.cache_lut import unmap_cache_slot
@@ -535,14 +598,21 @@ class LayerExpertCache:
         mapped_previous = prev_expert >= 0 and prev_expert in self.expert_to_slot
         if mapped_previous:
             del self.expert_to_slot[prev_expert]
-            if not (self.fused_lut_updates and self.expert_to_slot_lut.is_cuda):
+            if self.device_lut_scalar_copy:
+                self._set_expert_to_slot_lut(prev_expert, -1)
+                self._set_cached_expert_mask(prev_expert, False)
+            elif not (self.fused_lut_updates and self.expert_to_slot_lut.is_cuda):
                 self.expert_to_slot_lut[prev_expert] = -1
                 self.cached_expert_mask[prev_expert] = False
             self.cached_expert_mask_host[prev_expert] = False
 
         self.slot_to_expert[slot_idx] = expert_idx
         self.expert_to_slot[expert_idx] = slot_idx
-        if self.fused_lut_updates and self.expert_to_slot_lut.is_cuda:
+        if self.device_lut_scalar_copy:
+            self._set_slot_to_expert_lut(slot_idx, expert_idx)
+            self._set_expert_to_slot_lut(expert_idx, slot_idx)
+            self._set_cached_expert_mask(expert_idx, True)
+        elif self.fused_lut_updates and self.expert_to_slot_lut.is_cuda:
             self._publish_device_slot(
                 previous_expert=int(prev_expert) if mapped_previous else -1,
                 expert_idx=int(expert_idx),

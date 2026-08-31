@@ -88,6 +88,7 @@ def resolved_runtime_config(args: argparse.Namespace) -> dict[str, Any]:
         ),
         "draft_reroute_policy": str(args.draft_reroute_policy),
         "cache_strategy": str(args.cache_strategy),
+        "device_lut_scalar_copy": bool(args.device_lut_scalar_copy),
         "heterogeneous_slots_per_layer_list": (
             parse_csv(args.heterogeneous_slots_per_layer_list, int)
             if args.heterogeneous_slots_per_layer_list
@@ -216,6 +217,7 @@ def build_llm_kwargs(
             args.predictive_phase1_recent_verify
         ),
         "fused_cache_lut_updates": bool(args.fused_cache_lut_updates),
+        "device_lut_scalar_copy": bool(args.device_lut_scalar_copy),
         "prefetch_staging_slots_per_layer": int(args.prefetch_staging_slots_per_layer),
         "prefetch_max_inflight": int(args.prefetch_max_inflight),
         "prefetch_transfer_stream_count": int(args.prefetch_transfer_stream_count),

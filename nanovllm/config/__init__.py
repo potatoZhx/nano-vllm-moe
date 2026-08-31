@@ -143,6 +143,9 @@ class Config:
     # Fuse each CUDA cache mapping commit into one prewarmed tiny kernel.
     # Opt-in so existing deployments retain their mapping update path.
     fused_cache_lut_updates: bool = False
+    # Publish deferred cache mappings from persistent device scalar tensors.
+    # Experimental and mutually exclusive with fused_cache_lut_updates.
+    device_lut_scalar_copy: bool = False
     # Dual-queue segment prefetcher. A single segment size drives both draft and
     # verify graphs so queue segment ids have identical layer ranges.
     # The whole dual_queue block is DEPRECATED(P2-L): full implementation with

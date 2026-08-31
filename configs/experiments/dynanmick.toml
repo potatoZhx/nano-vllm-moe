@@ -14,3 +14,4 @@ profile_nvtx_ranges = false
 draft_torch_profile_dir = ""
 verify_torch_profile_dir = ""
 heterogeneous_slots_per_layer_list = []
+device_lut_scalar_copy = false

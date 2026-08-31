@@ -425,6 +425,7 @@ def test_llm_kwargs_match_config_schema_and_preserve_topology(tmp_path):
     assert kwargs["kt_numa_nodes"] == [0, 1]
     assert kwargs["max_num_seqs"] == 3
     assert kwargs["fused_cache_lut_updates"] is True
+    assert kwargs["device_lut_scalar_copy"] is False
     assert kwargs["predictive_phase1_recent_verify"] is False
 
 

@@ -368,6 +368,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "predictive_phase1_budget": "--predictive-phase1-budget",
         "predictive_phase1_recent_verify": "--predictive-phase1-recent-verify",
         "fused_cache_lut_updates": "--fused-cache-lut-updates",
+        "device_lut_scalar_copy": "--device-lut-scalar-copy",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
         "temperature": "--temperature",
@@ -425,6 +426,10 @@ def resolve_acceptance_predictor(args: argparse.Namespace) -> dict[str, Any]:
 
 def validate_runtime_config(args: argparse.Namespace) -> None:
     mode = str(args.inference_mode)
+    if bool(args.device_lut_scalar_copy) and bool(args.fused_cache_lut_updates):
+        raise ValueError(
+            "--device-lut-scalar-copy and --fused-cache-lut-updates are mutually exclusive"
+        )
     if args.heterogeneous_slots_per_layer_list:
         _parse_csv(args.heterogeneous_slots_per_layer_list, int)
         allocation_modes = _parse_allocation_modes(args.allocation_modes)
@@ -909,6 +914,15 @@ def build_parser() -> argparse.ArgumentParser:
         type=str2bool,
         default=False,
         help="Fuse each CUDA cache mapping commit instead of launching scalar updates.",
+    )
+    parser.add_argument(
+        "--device-lut-scalar-copy",
+        type=str2bool,
+        default=False,
+        help=(
+            "Publish deferred cache mappings from persistent device scalar "
+            "tensors; experimental and mutually exclusive with fused LUT updates."
+        ),
     )
     parser.add_argument("--dual-queue-ground-truth-decay", type=float, default=0.9)
     parser.add_argument("--dual-queue-ground-truth-ttl-rounds", type=int, default=64)
