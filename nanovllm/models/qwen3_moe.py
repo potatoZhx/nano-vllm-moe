@@ -349,6 +349,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         self.spec_verify_miss_policy = "cpu"
         self.cache_strategy = "lru"
         self.verify_compact_gpu_routes = False
+        self.verify_all_cpu_experts = False
         self._parallel_stream: torch.cuda.Stream | None = None
         self.graph_kt_cpu_all_routes_batch_sizes: frozenset[int] = frozenset()
         self._last_profile: dict[str, float] = {}
@@ -402,6 +403,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         draft_reroute_cond_sim: torch.Tensor | None = None,
         draft_reroute_skip_err: torch.Tensor | None = None,
         verify_compact_gpu_routes: bool = False,
+        verify_all_cpu_experts: bool = False,
     ) -> None:
         self.expert_cache = expert_cache
         self.cpu_expert_pool = cpu_expert_pool
@@ -479,6 +481,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         self.spec_verify_miss_policy = str(spec_verify_miss_policy)
         self.cache_strategy = str(cache_strategy)
         self.verify_compact_gpu_routes = bool(verify_compact_gpu_routes)
+        self.verify_all_cpu_experts = bool(verify_all_cpu_experts)
         self._parallel_stream = None
         if draft_reroute_policy == ROUND_ROBIN:
             self.draft_reroute_policy = None
@@ -800,18 +803,33 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
             )
 
         with verify_op_event("moe.plan", layer_idx):
-            plan = build_verify_graph_safe_plan_gpu(
-                layer_idx=self.layer_idx,
-                selected_experts=selected_experts,
-                routing_weights=routing_weights,
-                expert_cache=self.expert_cache,
-                num_experts=self.num_experts,
-                compact_gpu_routes=self.verify_compact_gpu_routes,
-            )
-            self._graph_kt_cpu_route_count.copy_(
-                plan.cpu_route_mask.sum(dtype=torch.int64)
-            )
-            self._graph_kt_active_route_count.fill_(selected_experts.numel())
+            if self.verify_all_cpu_experts:
+                cpu_route_mask = torch.ones(
+                    selected_experts.numel(),
+                    dtype=torch.bool,
+                    device=selected_experts.device,
+                )
+                self._graph_kt_cpu_route_count.copy_(
+                    cpu_route_mask.sum(dtype=torch.int64)
+                )
+                self._graph_kt_active_route_count.fill_(selected_experts.numel())
+            else:
+                cpu_route_mask = None
+            plan = None
+            if not self.verify_all_cpu_experts:
+                plan = build_verify_graph_safe_plan_gpu(
+                    layer_idx=self.layer_idx,
+                    selected_experts=selected_experts,
+                    routing_weights=routing_weights,
+                    expert_cache=self.expert_cache,
+                    num_experts=self.num_experts,
+                    compact_gpu_routes=self.verify_compact_gpu_routes,
+                )
+            if plan is not None:
+                self._graph_kt_cpu_route_count.copy_(
+                    plan.cpu_route_mask.sum(dtype=torch.int64)
+                )
+                self._graph_kt_active_route_count.fill_(selected_experts.numel())
 
         if self.runtime_meta_recorder is not None:
             with verify_op_event("moe.runtime_metadata_record", layer_idx):
@@ -819,8 +837,23 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                     layer_idx=self.layer_idx,
                     selected_experts=selected_experts,
                     routing_weights=routing_weights,
-                    uncached_route_mask=plan.cpu_route_mask,
+                    uncached_route_mask=(
+                        cpu_route_mask if plan is None else plan.cpu_route_mask
+                    ),
                 )
+
+        if plan is None:
+            with verify_op_event("moe.cpu_submit", layer_idx):
+                self.cpu_backend.begin_forward_graph_verify(
+                    hidden_states,
+                    selected_experts,
+                    routing_weights,
+                    include_gpu_cached_routes=True,
+                )
+            with verify_op_event("moe.cpu_sync_copy", layer_idx):
+                return self.cpu_backend.finish_forward_graph_verify(
+                    hidden_states
+                ).to(dtype=hidden_states.dtype, device=hidden_states.device)
 
         with verify_op_event("moe.cpu_submit", layer_idx):
             self.cpu_backend.begin_forward_graph_verify(
@@ -1347,6 +1380,7 @@ class Qwen3MoeForCausalLM(nn.Module):
         draft_reroute_policy: str = ROUND_ROBIN,
         draft_reroute_profile: DraftRerouteProfile | None = None,
         verify_compact_gpu_routes: bool = False,
+        verify_all_cpu_experts: bool = False,
     ):
         reroute_layer_idx = 0
         for layer_idx, layer in enumerate(self.model.layers):
@@ -1392,6 +1426,7 @@ class Qwen3MoeForCausalLM(nn.Module):
                     draft_reroute_cond_sim=cond_sim,
                     draft_reroute_skip_err=skip_err,
                     verify_compact_gpu_routes=verify_compact_gpu_routes,
+                    verify_all_cpu_experts=verify_all_cpu_experts,
                 )
                 reroute_layer_idx += 1
         if (

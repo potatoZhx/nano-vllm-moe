@@ -371,6 +371,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "device_lut_scalar_copy": "--device-lut-scalar-copy",
         "batch_deferred_publish": "--batch-deferred-publish",
         "verify_compact_gpu_routes": "--verify-compact-gpu-routes",
+        "verify_all_cpu_experts": "--verify-all-cpu-experts",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
         "temperature": "--temperature",
@@ -428,6 +429,16 @@ def resolve_acceptance_predictor(args: argparse.Namespace) -> dict[str, Any]:
 
 def validate_runtime_config(args: argparse.Namespace) -> None:
     mode = str(args.inference_mode)
+    if bool(args.verify_all_cpu_experts):
+        if bool(args.verify_compact_gpu_routes):
+            raise ValueError(
+                "--verify-all-cpu-experts and --verify-compact-gpu-routes "
+                "are mutually exclusive"
+            )
+        if mode != "spec":
+            raise ValueError("--verify-all-cpu-experts requires --inference-mode=spec")
+        if not bool(args.verify_cuda_graph):
+            raise ValueError("--verify-all-cpu-experts requires --verify-cuda-graph=true")
     publication_modes = (
         args.device_lut_scalar_copy,
         args.fused_cache_lut_updates,
@@ -949,6 +960,12 @@ def build_parser() -> argparse.ArgumentParser:
             "Group active Qwen verify GPU routes ahead of a zeroed fixed-shape "
             "inactive tail; experimental."
         ),
+    )
+    parser.add_argument(
+        "--verify-all-cpu-experts",
+        type=str2bool,
+        default=False,
+        help="Route every Qwen verify expert through kt_direct CPU execution.",
     )
     parser.add_argument("--dual-queue-ground-truth-decay", type=float, default=0.9)
     parser.add_argument("--dual-queue-ground-truth-ttl-rounds", type=int, default=64)

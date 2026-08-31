@@ -17,3 +17,4 @@ heterogeneous_slots_per_layer_list = []
 device_lut_scalar_copy = false
 batch_deferred_publish = false
 verify_compact_gpu_routes = false
+verify_all_cpu_experts = false

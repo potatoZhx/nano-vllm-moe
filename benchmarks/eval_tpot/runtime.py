@@ -91,6 +91,7 @@ def resolved_runtime_config(args: argparse.Namespace) -> dict[str, Any]:
         "device_lut_scalar_copy": bool(args.device_lut_scalar_copy),
         "batch_deferred_publish": bool(args.batch_deferred_publish),
         "verify_compact_gpu_routes": bool(args.verify_compact_gpu_routes),
+        "verify_all_cpu_experts": bool(args.verify_all_cpu_experts),
         "heterogeneous_slots_per_layer_list": (
             parse_csv(args.heterogeneous_slots_per_layer_list, int)
             if args.heterogeneous_slots_per_layer_list
@@ -222,6 +223,7 @@ def build_llm_kwargs(
         "device_lut_scalar_copy": bool(args.device_lut_scalar_copy),
         "batch_deferred_publish": bool(args.batch_deferred_publish),
         "verify_compact_gpu_routes": bool(args.verify_compact_gpu_routes),
+        "verify_all_cpu_experts": bool(args.verify_all_cpu_experts),
         "prefetch_staging_slots_per_layer": int(args.prefetch_staging_slots_per_layer),
         "prefetch_max_inflight": int(args.prefetch_max_inflight),
         "prefetch_transfer_stream_count": int(args.prefetch_transfer_stream_count),

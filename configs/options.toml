@@ -123,6 +123,7 @@ verify_cuda_graph = { type = "bool", default = false, models = ["*"], cli = "--v
 verify_cuda_graph_auto_complete = { type = "bool", default = true, models = ["*"], cli = "--verify-cuda-graph-auto-complete" }
 verify_cuda_graph_bucket_steps = { type = "list[int]", default = [4, 8, 12, 16], models = ["*"], cli = "--verify-cuda-graph-bucket-steps" }
 verify_compact_gpu_routes = { type = "bool", default = false, models = ["qwen3_moe"], cli = "--verify-compact-gpu-routes" }
+verify_all_cpu_experts = { type = "bool", default = false, models = ["qwen3_moe"], cli = "--verify-all-cpu-experts" }
 verify_prefetch_segment_size = { type = "int", default = 12, min = 1, models = ["*"], cli = "--verify-prefetch-segment-size" }
 verify_prefetch_visible_budget_ms = { type = "float", default = 12.0, min = 0.0, models = ["*"], cli = "--verify-prefetch-visible-budget-ms" }
 verify_prefetch_min_per_boundary = { type = "int", default = 0, min = 0, models = ["*"], cli = "--verify-prefetch-min-per-boundary" }

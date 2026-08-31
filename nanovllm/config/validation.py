@@ -147,6 +147,19 @@ def validate_prefetch(cfg) -> None:
             "device_lut_scalar_copy, fused_cache_lut_updates, and "
             "batch_deferred_publish are mutually exclusive"
         )
+    if cfg.verify_all_cpu_experts:
+        if cfg.verify_compact_gpu_routes:
+            raise ValueError(
+                "verify_all_cpu_experts and verify_compact_gpu_routes are mutually exclusive"
+            )
+        if cfg.inference_mode != "spec":
+            raise ValueError("verify_all_cpu_experts requires inference_mode='spec'")
+        if cfg.cpu_expert_backend != "kt_direct":
+            raise ValueError("verify_all_cpu_experts requires cpu_expert_backend='kt_direct'")
+        if cfg.spec_verify_miss_policy != "cpu":
+            raise ValueError("verify_all_cpu_experts requires spec_verify_miss_policy='cpu'")
+        if not cfg.verify_cuda_graph:
+            raise ValueError("verify_all_cpu_experts requires verify_cuda_graph=true")
     assert cfg.draft_prefetch_frontier_granularity in {"iteration", "segment", "layer"}
     assert cfg.draft_prefetch_segment_size >= 1
     assert cfg.draft_prefetch_segment_host_buffer_pool_size >= 0

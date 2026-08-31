@@ -274,6 +274,11 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     "verify_compact_gpu_routes",
                     False,
                 ),
+                verify_all_cpu_experts=getattr(
+                    config,
+                    "verify_all_cpu_experts",
+                    False,
+                ),
             )
             exact_f16_q2_cpu_all_routes = (
                 str(getattr(config, "inference_mode", "")) == "heter"
