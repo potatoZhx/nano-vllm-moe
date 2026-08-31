@@ -131,6 +131,15 @@ class PrefetchWiringMixin:
     def _dual_queue_prefetch_enabled(self) -> bool:
         return str(getattr(getattr(self, "config", None), "prefetch_runtime_kind", "legacy")) == "dual_queue"
 
+    def _dual_queue_verify_submit_after_replay_enabled(self) -> bool:
+        return self._dual_queue_prefetch_enabled() and bool(
+            getattr(
+                getattr(self, "config", None),
+                "dual_queue_verify_submit_after_replay",
+                False,
+            )
+        )
+
     def _verify_boundary_prefetch_async_enabled(self) -> bool:
         raw = os.getenv("NANOVLLM_VERIFY_BOUNDARY_PREFETCH_ASYNC", "0").strip().lower()
         return raw not in {"0", "false", "no", "n", "off"}

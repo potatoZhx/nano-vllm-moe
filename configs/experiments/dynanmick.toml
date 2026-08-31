@@ -20,3 +20,5 @@ verify_compact_gpu_routes = false
 verify_all_cpu_experts = false
 verify_graph_segment_size_override = 0
 verify_metadata_segment_size = 0
+dual_queue_verify_submit_after_replay = false
+dual_queue_timing_block = false

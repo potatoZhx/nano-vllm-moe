@@ -46,6 +46,15 @@ logical metadata boundaries for a full-model graph, metadata-sized host pools,
 or full-graph round completion. Implementation therefore targets only those
 gaps and reuses the existing mechanisms.
 
+Commit-11 audit classification: **partial**. The mainline already contains the
+dual-queue segment-start publication and pre-replay submission path, the
+`_prefetch_runtime_lock`, CUDA-event segment timing and polling lifecycle, and a
+separate non-dual-queue boundary worker. It does not expose post-replay
+dual-queue submission or blocking timing collection as engine configuration.
+Implementation therefore adds only those two opt-in scheduling controls. The
+withdrawn dual-queue async-submit design is not restored, and the existing
+non-dual-queue worker remains unchanged.
+
 ## Chronological implementation ledger
 
 | # | Commit | Feature and source | Actual acceptance | Detailed record |
@@ -59,15 +68,16 @@ gaps and reuses the existing mechanisms.
 | 7 | `ffd90b3` | Batched deferred publication; `d1c6da6`, retained at `618b306` | 84 tests + 3 subtests passed; repeated eviction/remap and CPU/CUDA equivalence covered | [`features/batched_deferred_publication.md`](features/batched_deferred_publication.md) |
 | 8 | `7db5eb9` | Compact fixed-shape GPU routes; `d1c6da6`, retained at `618b306` | 117 tests passed; deterministic order, inactive-tail zeroing, exact numeric comparison, and CUDA Graph replay covered | [`features/compact_gpu_routes.md`](features/compact_gpu_routes.md) |
 | 9 | `a0ddaae` | Qwen all-CPU expert verification; `d1c6da6`, retained at `618b306` | 100 tests passed; kt_direct all-route submission, metadata/counters, and CUDA Graph replay covered | [`features/all_cpu_verify.md`](features/all_cpu_verify.md) |
-| 10 | current feature commit | Graph/metadata verify segment decoupling; partial-mainline gap from `d1c6da6`, retained at `618b306` | 115 tests passed; full-graph logical boundaries, metadata-sized host pools, round lifecycle, and retained segmented path covered | [`features/verify_segment_size_decoupling.md`](features/verify_segment_size_decoupling.md) |
+| 10 | `5febb43` | Graph/metadata verify segment decoupling; partial-mainline gap from `d1c6da6`, retained at `618b306` | 115 tests passed; full-graph logical boundaries, metadata-sized host pools, round lifecycle, and retained segmented path covered | [`features/verify_segment_size_decoupling.md`](features/verify_segment_size_decoupling.md) |
+| 11 | current feature commit | Post-replay verify submission scheduling; partial-mainline gap retained at `dynanmick@618b306` | 129 tests passed; retained pre-replay path, exact post-replay order, lock/round lifecycle, independent timing block, and real CUDA event drain covered | [`features/post_replay_verify_submission.md`](features/post_replay_verify_submission.md) |
 
-All experimental features in commits 3, 4, and 6--9 remain disabled in every
+All experimental features in commits 3, 4, and 6--11 remain disabled in every
 production/model profile and do not participate in production default
 selection.
 
 ## Invalid-result cleanup ledger
 
-No known invalid raw result remains for completed commits 1--9. The detailed
+No known invalid raw result remains for completed commits 1--11. The detailed
 feature documents record the exact deleted paths or artifact classes. The main
 causes encountered were:
 
@@ -78,14 +88,16 @@ causes encountered were:
 - historical broad-suite collection debt and a rejected 64-token A/B whose
   final limit token differed (commit 5); and
 - broad-run outputs that intentionally reproduced baseline failures and were
-  therefore unsuitable as clean acceptance sources (commit 5).
+  therefore unsuitable as clean acceptance sources (commit 5); and
+- hidden-GPU auto-profile mismatch, archived benchmark-path debt, and a
+  busy-resource `wait=False` timing observation (commit 11).
 
 After each correction, the invalid JUnit/result directories were removed and a
 clean result was regenerated at the path cited by the feature document.
 
 ## Current continuation point
 
-Commits 1--10 are complete through the graph/metadata segment-size feature. The next
-plan item is commit 11, post-replay verify submission scheduling. Later
+Commits 1--11 are complete through post-replay verify submission scheduling.
+The next plan item is commit 12, restoration of the CACHED E1/E5 workflow. Later
 items remain governed by the sequence and acceptance rules in the plan; their
 results will be appended here only after they actually complete.

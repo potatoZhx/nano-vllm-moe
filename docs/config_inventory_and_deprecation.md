@@ -130,6 +130,7 @@
 | `dual_queue_segment_size`(12) | dual_queue 段大小（统一 draft/verify） | config.py:71 | config.py:251-260 | case segment_size | 随 dual_queue 整体决定（§7.2） |
 | `dual_queue_ground_truth_decay/ttl_rounds/count_weight`(0.9/64/0.1) | dual_queue 真值频率统计 | config.py:72-74 | prefetcher.py:598-702 | CLI | 同上 |
 | `dual_queue_budget_safety_ratio`(0.8) / `_segment_time_ema_alpha`(0.2) / `_secondary_index_weight`(0.5) | dual_queue 预算标定 | config.py:75-77 | prefetcher.py:3302-3352 | CLI | 同上 |
+| `dual_queue_verify_submit_after_replay`(False) / `dual_queue_timing_block`(False) | 可选把下一 verify 段提交移到当前 graph replay 之后；可选在 profile 收集时阻塞排空 segment timing event，metadata 排空保持独立 | config/__init__.py | cudagraph/verify.py、profiling.py | schema CLI | 保留（实验，默认关闭，仅 dual_queue） |
 | `draft_prefetch_frontier_granularity`("segment") | draft 预取前沿粒度 iteration/segment/layer | config.py:78 | model_runner draft gates | 默认；dual_queue 强制 segment config.py:255 | 收编（固定 segment；其余选项 **P1**） |
 | `draft_prefetch_segment_size`(12) | draft 段大小 | config.py:79 | model_runner segment graph | case segment_size | 保留 |
 | `draft_prefetch_segment_host_buffer_pool_size`(0) | draft 段 host 缓冲池 | config.py:80 | model_runner | CLI | 保留 |

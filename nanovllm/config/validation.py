@@ -122,6 +122,14 @@ def validate_prefetch(cfg) -> None:
     assert 0.0 < cfg.dual_queue_budget_safety_ratio <= 1.0
     assert 0.0 < cfg.dual_queue_segment_time_ema_alpha <= 1.0
     assert 0.0 <= cfg.dual_queue_secondary_index_weight <= 1.0
+    if (
+        cfg.dual_queue_verify_submit_after_replay
+        or cfg.dual_queue_timing_block
+    ) and cfg.prefetch_runtime_kind != "dual_queue":
+        raise ValueError(
+            "dual_queue_verify_submit_after_replay and dual_queue_timing_block "
+            "require prefetch_runtime_kind='dual_queue'"
+        )
     if cfg.prefetch_runtime_kind in {"predictive", "dual_queue"}:
         # The predictive prefetcher reuses the segment-indexed integration
         # gates in model_runner; force the mode so those gates fire.

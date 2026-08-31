@@ -73,6 +73,20 @@ def _cpu_model_name() -> str:
 
 
 class ProfilingMixin:
+    def _dual_queue_timing_flush_block(self, *, reset: bool) -> bool:
+        """Whether profile collection must wait for segment timing events."""
+        return (
+            bool(reset)
+            or not self._dual_queue_prefetch_enabled()
+            or bool(
+                getattr(
+                    getattr(self, "config", None),
+                    "dual_queue_timing_block",
+                    False,
+                )
+            )
+        )
+
     def _nvtx_push(self, name: str) -> None:
         if (
             bool(getattr(self, "_nvtx_ranges_enabled", False))
@@ -131,7 +145,9 @@ class ProfilingMixin:
         self._collect_latency_verify_op_timings(block=bool(reset))
         dual_queue = self._dual_queue_prefetch_enabled()
         profile_flush_block = bool(reset) or not dual_queue
-        self._poll_dual_queue_segment_timings(block=profile_flush_block)
+        self._poll_dual_queue_segment_timings(
+            block=self._dual_queue_timing_flush_block(reset=bool(reset))
+        )
         self._flush_pending_prefetch_metadata(block=profile_flush_block)
         self._wait_for_verify_boundary_prefetch_drain()
         with self._prefetch_profile_lock:

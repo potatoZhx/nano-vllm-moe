@@ -160,6 +160,13 @@ class Config:
     dual_queue_budget_safety_ratio: float = 0.8
     dual_queue_segment_time_ema_alpha: float = 0.2
     dual_queue_secondary_index_weight: float = 0.5
+    # Submit the next verify segment only after the current CUDA graph replay
+    # has been enqueued. Experimental; the established pre-replay path remains
+    # the default.
+    dual_queue_verify_submit_after_replay: bool = False
+    # Make profile collection wait for outstanding dual-queue segment timing
+    # events. Metadata publication keeps its existing independent lifecycle.
+    dual_queue_timing_block: bool = False
     draft_prefetch_frontier_granularity: str = "segment"  # FIXED: segment; P1: iteration / layer options
     draft_prefetch_segment_size: int = 12
     draft_prefetch_segment_host_buffer_pool_size: int = 0

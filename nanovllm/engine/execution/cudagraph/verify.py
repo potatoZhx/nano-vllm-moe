@@ -992,6 +992,10 @@ class VerifyGraphMixin:
             and self._verify_boundary_prefetch_async_enabled()
             and getattr(self, "_verify_boundary_worker_queue", None) is not None
         )
+        dual_queue_submit_after_replay = (
+            prefetch_runtime is not None
+            and self._dual_queue_verify_submit_after_replay_enabled()
+        )
         for seg_idx, (graph, (layer_start, layer_end)) in enumerate(
             zip(graphs, boundaries, strict=True)
         ):
@@ -1011,12 +1015,13 @@ class VerifyGraphMixin:
                             )
                             next_seg = (seg_idx + 1) % num_segments
                             next_start, next_end = boundaries[next_seg]
-                            prefetch_runtime.submit_verify_segment_prefetch(
-                                step_id=step_id,
-                                target_layer_start=int(next_start),
-                                target_layer_end=int(next_end),
-                                target_segment_id=next_seg,
-                            )
+                            if not dual_queue_submit_after_replay:
+                                prefetch_runtime.submit_verify_segment_prefetch(
+                                    step_id=step_id,
+                                    target_layer_start=int(next_start),
+                                    target_layer_end=int(next_end),
+                                    target_segment_id=next_seg,
+                                )
                         else:
                             on_verify_layer_start = getattr(prefetch_runtime, "on_verify_layer_start", None)
                             if on_verify_layer_start is not None:
@@ -1079,6 +1084,31 @@ class VerifyGraphMixin:
                         )
                         self._profile[f"verify_segment_{seg_idx}_graph_replay_sync_ms"] += sync_ms
             self._end_dual_queue_segment_timing("verify", seg_idx, timing_start)
+
+            if dual_queue_submit_after_replay:
+                next_seg = (seg_idx + 1) % num_segments
+                next_start, next_end = boundaries[next_seg]
+                self._nvtx_push(
+                    "nano:verify_segment_prefetch_submit_after_replay:"
+                    f"{seg_idx}:{next_start}-{next_end}"
+                )
+                try:
+                    with self._prefetch_runtime_lock:
+                        submit_t0 = perf_counter()
+                        prefetch_runtime.submit_verify_segment_prefetch(
+                            step_id=step_id,
+                            target_layer_start=int(next_start),
+                            target_layer_end=int(next_end),
+                            target_segment_id=next_seg,
+                        )
+                        submit_ms = (perf_counter() - submit_t0) * 1000.0
+                    if self.profile_enabled and self.rank == 0:
+                        with self._prefetch_profile_lock:
+                            self._profile[
+                                "verify_segment_prefetch_submit_after_replay_ms"
+                            ] += submit_ms
+                finally:
+                    self._nvtx_pop()
 
             is_last = seg_idx == num_segments - 1
             if record_verify_metadata and not defer_segment_metadata:
