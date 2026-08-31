@@ -144,8 +144,11 @@ class Config:
     # Opt-in so existing deployments retain their mapping update path.
     fused_cache_lut_updates: bool = False
     # Publish deferred cache mappings from persistent device scalar tensors.
-    # Experimental and mutually exclusive with fused_cache_lut_updates.
+    # Experimental and mutually exclusive with other publication modes.
     device_lut_scalar_copy: bool = False
+    # Commit deferred host mappings in ticket order, then batch device LUT
+    # publication by layer. Experimental and disabled by default.
+    batch_deferred_publish: bool = False
     # Dual-queue segment prefetcher. A single segment size drives both draft and
     # verify graphs so queue segment ids have identical layer ranges.
     # The whole dual_queue block is DEPRECATED(P2-L): full implementation with

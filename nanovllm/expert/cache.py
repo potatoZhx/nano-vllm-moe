@@ -633,6 +633,95 @@ class LayerExpertCache:
             generation=reservation.generation,
         )
 
+    def commit_deferred_active_prefetch_host_only(
+        self,
+        reservation: ActiveReservation,
+    ) -> PublishedExpert | None:
+        """Commit deferred host mappings without per-ticket device writes."""
+        slot_idx = reservation.active_slot_idx
+        expert_idx = reservation.expert_idx
+        if not (0 <= slot_idx < self.num_slots):
+            return None
+        if self.slot_generation[slot_idx] != reservation.generation:
+            return None
+        if self.active_slot_pending_expert[slot_idx] != expert_idx:
+            return None
+        prev_expert = int(getattr(reservation, "prev_expert", -1))
+        if prev_expert >= 0 and self.slot_to_expert[slot_idx] != prev_expert:
+            self.active_slot_pending_expert[slot_idx] = -1
+            return None
+
+        if prev_expert >= 0 and prev_expert in self.expert_to_slot:
+            del self.expert_to_slot[prev_expert]
+            self.cached_expert_mask_host[prev_expert] = False
+
+        self.slot_to_expert[slot_idx] = expert_idx
+        self.expert_to_slot[expert_idx] = slot_idx
+        self.cached_expert_mask_host[expert_idx] = True
+        self.active_slot_pending_expert[slot_idx] = -1
+        return PublishedExpert(
+            layer_idx=reservation.layer_idx,
+            expert_idx=expert_idx,
+            active_slot_idx=slot_idx,
+            staging_slot_idx=-1,
+            generation=reservation.generation,
+        )
+
+    def apply_deferred_active_prefetch_device_updates(
+        self,
+        updates: list[tuple[int, int, int]],
+    ) -> None:
+        """Publish final LUT/mask state for a sequence of host-only commits.
+
+        Each update is ``(active_slot_idx, expert_idx, prev_expert_idx)``.
+        Values are gathered from the final host mappings so repeated eviction
+        and remapping within one batch have ticket-order-equivalent results.
+        """
+        if not updates:
+            return
+        device = self.expert_to_slot_lut.device
+        slot_ids_host = sorted({int(update[0]) for update in updates})
+        expert_ids_host = sorted(
+            {int(update[1]) for update in updates}
+            | {
+                int(update[2])
+                for update in updates
+                if int(update[2]) >= 0
+            }
+        )
+        slot_ids = torch.tensor(slot_ids_host, dtype=torch.int64, device=device)
+        slot_values = torch.tensor(
+            [int(self.slot_to_expert[slot_idx]) for slot_idx in slot_ids_host],
+            dtype=torch.int64,
+            device=device,
+        )
+        self.slot_to_expert_lut[slot_ids] = slot_values
+
+        if expert_ids_host:
+            expert_ids = torch.tensor(
+                expert_ids_host,
+                dtype=torch.int64,
+                device=device,
+            )
+            expert_slot_values = torch.tensor(
+                [
+                    int(self.expert_to_slot.get(expert_idx, -1))
+                    for expert_idx in expert_ids_host
+                ],
+                dtype=torch.int64,
+                device=device,
+            )
+            expert_mask_values = torch.tensor(
+                [
+                    expert_idx in self.expert_to_slot
+                    for expert_idx in expert_ids_host
+                ],
+                dtype=torch.bool,
+                device=device,
+            )
+            self.expert_to_slot_lut[expert_ids] = expert_slot_values
+            self.cached_expert_mask[expert_ids] = expert_mask_values
+
     def cancel_deferred_active_prefetch(self, reservation: ActiveReservation) -> None:
         slot_idx = reservation.active_slot_idx
         if not (0 <= slot_idx < self.num_slots):

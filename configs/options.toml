@@ -72,6 +72,7 @@ predictive_phase1_budget = { type = "int", default = 4, min = 0, models = ["*"],
 predictive_phase1_recent_verify = { type = "bool", default = false, models = ["*"], cli = "--predictive-phase1-recent-verify" }
 fused_cache_lut_updates = { type = "bool", default = false, models = ["*"], cli = "--fused-cache-lut-updates" }
 device_lut_scalar_copy = { type = "bool", default = false, models = ["*"], cli = "--device-lut-scalar-copy" }
+batch_deferred_publish = { type = "bool", default = false, models = ["*"], cli = "--batch-deferred-publish" }
 dual_queue_segment_size = { type = "int", default = 12, min = 1, models = ["*"], cli = "--dual-queue-segment-size" }
 dual_queue_ground_truth_decay = { type = "float", default = 0.9, min = 0.0, max = 1.0, models = ["*"], cli = "--dual-queue-ground-truth-decay" }
 dual_queue_ground_truth_ttl_rounds = { type = "int", default = 64, min = 1, models = ["*"], cli = "--dual-queue-ground-truth-ttl-rounds" }

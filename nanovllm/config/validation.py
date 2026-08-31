@@ -137,9 +137,15 @@ def validate_prefetch(cfg) -> None:
         cfg.verify_cuda_graph = True
         cfg.verify_cuda_graph_kt_hybrid = True
     assert cfg.prefetch_runtime_mode in {"baseline_staging", "draft_direct_active", "draft_segment_indexed"}
-    if cfg.device_lut_scalar_copy and cfg.fused_cache_lut_updates:
+    publication_modes = (
+        cfg.device_lut_scalar_copy,
+        cfg.fused_cache_lut_updates,
+        cfg.batch_deferred_publish,
+    )
+    if sum(bool(mode) for mode in publication_modes) > 1:
         raise ValueError(
-            "device_lut_scalar_copy and fused_cache_lut_updates are mutually exclusive"
+            "device_lut_scalar_copy, fused_cache_lut_updates, and "
+            "batch_deferred_publish are mutually exclusive"
         )
     assert cfg.draft_prefetch_frontier_granularity in {"iteration", "segment", "layer"}
     assert cfg.draft_prefetch_segment_size >= 1

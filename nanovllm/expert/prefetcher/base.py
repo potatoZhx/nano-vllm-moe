@@ -1485,8 +1485,17 @@ class PrefetchRuntime:
         fine_profile = bool(getattr(self, "_fine_profile_enabled", False))
         query_ms = 0.0
         commit_ms = 0.0
+        device_update_ms = 0.0
+        device_update_count = 0
         if fine_profile:
             self._profile["direct_active_prefetch_publish_call_count"] += 1
+        batch_deferred_publish = bool(
+            getattr(self.config, "batch_deferred_publish", False)
+        )
+        deferred_device_updates: dict[
+            int,
+            list[tuple[int, int, int]],
+        ] = defaultdict(list)
         for key, ticket in list(self.inflight.items()):
             if not ticket.direct_active:
                 continue
@@ -1529,6 +1538,10 @@ class PrefetchRuntime:
             commit_t0 = time.perf_counter() if fine_profile else 0.0
             if _non_deferred:
                 published_item = cache.commit_active_prefetch(reservation)
+            elif batch_deferred_publish:
+                published_item = cache.commit_deferred_active_prefetch_host_only(
+                    reservation
+                )
             else:
                 published_item = cache.commit_deferred_active_prefetch(reservation)
             if fine_profile:
@@ -1540,6 +1553,14 @@ class PrefetchRuntime:
                 self._profile["prefetch_late_count"] += 1
                 self._record_prefetch_late(ticket)
                 continue
+            if batch_deferred_publish and not _non_deferred:
+                deferred_device_updates[int(ticket.layer_idx)].append(
+                    (
+                        int(ticket.active_slot_idx),
+                        int(ticket.expert_idx),
+                        int(ticket.active_slot_prev_expert),
+                    )
+                )
             self._record_prefetch_residency_published(ticket, step_id=step_id)
             published += 1
             self._profile["publish_count"] += 1
@@ -1553,12 +1574,29 @@ class PrefetchRuntime:
                     self._draft_segment_indexed_success_by_segment[int(ticket.segment_id)] += 1
             elif ticket.source == "verify_layer_predict":
                 self._profile["verify_layer_prefetch_publish_count"] += 1
+        if batch_deferred_publish:
+            for deferred_layer_idx, updates in deferred_device_updates.items():
+                cache = self.layer_caches.get(int(deferred_layer_idx))
+                if cache is None:
+                    continue
+                update_t0 = time.perf_counter() if fine_profile else 0.0
+                cache.apply_deferred_active_prefetch_device_updates(updates)
+                if fine_profile:
+                    device_update_ms += (time.perf_counter() - update_t0) * 1000.0
+                    device_update_count += len(updates)
         publish_ms = (time.perf_counter() - t0) * 1000.0
         self._profile["publish_ms"] += publish_ms
         self._profile["direct_active_prefetch_publish_ms"] += publish_ms
         if fine_profile:
             self._profile["direct_active_prefetch_ready_query_ms"] += query_ms
             self._profile["direct_active_prefetch_commit_ms"] += commit_ms
+            if batch_deferred_publish:
+                self._profile[
+                    "direct_active_prefetch_device_update_ms"
+                ] += device_update_ms
+                self._profile[
+                    "direct_active_prefetch_device_update_count"
+                ] += device_update_count
         return published
 
     def drain_direct_active_ready(self, step_id: int, *, source: str | None = None) -> int:

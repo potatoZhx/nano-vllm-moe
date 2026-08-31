@@ -96,7 +96,8 @@
 | `heterogeneous_slot_allocation`("uniform") | 槽位分配：uniform / profile_weighted | config.py:88 | expert/slot_allocation.py | case `--allocation-modes` | 保留 |
 | `heterogeneous_slot_buckets`(4) / `_max_bucket_ratio`(2.0) / `_profile_csv`("") | profile_weighted 分桶参数 | config.py:89-91 | expert/slot_allocation.py | CLI `--slot-*` | 保留 |
 | `fused_cache_lut_updates`(False) | 使用融合 CUDA kernel 发布一次 cache slot 的 LUT 与 mask 更新 | config/__init__.py | expert/cache.py、cache_lut.py | schema CLI `--fused-cache-lut-updates` | 保留（opt-in） |
-| `device_lut_scalar_copy`(False) | deferred publish 从持久 device scalar 做异步 D2D LUT/mask 更新；与 fused 模式互斥 | config/__init__.py | expert/cache.py | schema CLI `--device-lut-scalar-copy` | 保留（实验，默认关闭） |
+| `device_lut_scalar_copy`(False) | deferred publish 从持久 device scalar 做异步 D2D LUT/mask 更新；与其他发布模式互斥 | config/__init__.py | expert/cache.py | schema CLI `--device-lut-scalar-copy` | 保留（实验，默认关闭） |
+| `batch_deferred_publish`(False) | 按 ticket 顺序提交 host mapping，再按层批量发布最终 device LUT/mask；与其他发布模式互斥 | config/__init__.py | expert/cache.py、prefetcher/base.py | schema CLI `--batch-deferred-publish` | 保留（实验，默认关闭） |
 
 ### 3.3 Prefetch：通用与 legacy
 

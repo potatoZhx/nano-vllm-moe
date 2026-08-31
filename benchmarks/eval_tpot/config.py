@@ -369,6 +369,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "predictive_phase1_recent_verify": "--predictive-phase1-recent-verify",
         "fused_cache_lut_updates": "--fused-cache-lut-updates",
         "device_lut_scalar_copy": "--device-lut-scalar-copy",
+        "batch_deferred_publish": "--batch-deferred-publish",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
         "temperature": "--temperature",
@@ -426,9 +427,15 @@ def resolve_acceptance_predictor(args: argparse.Namespace) -> dict[str, Any]:
 
 def validate_runtime_config(args: argparse.Namespace) -> None:
     mode = str(args.inference_mode)
-    if bool(args.device_lut_scalar_copy) and bool(args.fused_cache_lut_updates):
+    publication_modes = (
+        args.device_lut_scalar_copy,
+        args.fused_cache_lut_updates,
+        args.batch_deferred_publish,
+    )
+    if sum(bool(mode_value) for mode_value in publication_modes) > 1:
         raise ValueError(
-            "--device-lut-scalar-copy and --fused-cache-lut-updates are mutually exclusive"
+            "--device-lut-scalar-copy, --fused-cache-lut-updates, and "
+            "--batch-deferred-publish are mutually exclusive"
         )
     if args.heterogeneous_slots_per_layer_list:
         _parse_csv(args.heterogeneous_slots_per_layer_list, int)
@@ -922,6 +929,15 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Publish deferred cache mappings from persistent device scalar "
             "tensors; experimental and mutually exclusive with fused LUT updates."
+        ),
+    )
+    parser.add_argument(
+        "--batch-deferred-publish",
+        type=str2bool,
+        default=False,
+        help=(
+            "Commit ready deferred mappings in ticket order and batch their "
+            "device LUT/mask publication by layer; experimental."
         ),
     )
     parser.add_argument("--dual-queue-ground-truth-decay", type=float, default=0.9)
