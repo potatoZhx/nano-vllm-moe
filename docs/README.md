@@ -12,6 +12,7 @@
 | `features/verify_cuda_graph_bucket_completion.md` | Automatic fixed/dynamic draft-limit coverage for verify CUDA-graph buckets and graph-hit reporting |
 | `features/device_lut_scalar_copy.md` | Opt-in persistent device-scalar publication for deferred expert-cache mapping updates |
 | `features/batched_deferred_publication.md` | Ticket-ordered host commits with per-layer batched device cache publication |
+| `features/compact_gpu_routes.md` | Fixed-shape Qwen verify routing with active GPU routes grouped before a zeroed inactive tail |
 | `config_inventory_and_deprecation.md` | Full inventory of every config field / env var / preset with keep/deprecate grading (P0/P1/P2) |
 | `formal_problem_definition.md` | Formal problem statement of the offloading + speculative TPOT optimization |
 | `system_design_report.md` | Overall system design |

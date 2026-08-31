@@ -269,6 +269,11 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 kt_capture_bs=getattr(config, "kt_capture_bs", None),
                 draft_reroute_policy=getattr(config, "draft_reroute_policy", "round_robin"),
                 draft_reroute_profile=draft_reroute_profile,
+                verify_compact_gpu_routes=getattr(
+                    config,
+                    "verify_compact_gpu_routes",
+                    False,
+                ),
             )
             exact_f16_q2_cpu_all_routes = (
                 str(getattr(config, "inference_mode", "")) == "heter"

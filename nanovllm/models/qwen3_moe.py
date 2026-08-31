@@ -348,6 +348,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         self.cpu_gpu_parallel_min_cpu_route_ratio = 0.0
         self.spec_verify_miss_policy = "cpu"
         self.cache_strategy = "lru"
+        self.verify_compact_gpu_routes = False
         self._parallel_stream: torch.cuda.Stream | None = None
         self.graph_kt_cpu_all_routes_batch_sizes: frozenset[int] = frozenset()
         self._last_profile: dict[str, float] = {}
@@ -400,6 +401,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         draft_reroute_policy: str = ROUND_ROBIN,
         draft_reroute_cond_sim: torch.Tensor | None = None,
         draft_reroute_skip_err: torch.Tensor | None = None,
+        verify_compact_gpu_routes: bool = False,
     ) -> None:
         self.expert_cache = expert_cache
         self.cpu_expert_pool = cpu_expert_pool
@@ -476,6 +478,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         self.cpu_gpu_parallel_min_cpu_route_ratio = float(cpu_gpu_parallel_min_cpu_route_ratio)
         self.spec_verify_miss_policy = str(spec_verify_miss_policy)
         self.cache_strategy = str(cache_strategy)
+        self.verify_compact_gpu_routes = bool(verify_compact_gpu_routes)
         self._parallel_stream = None
         if draft_reroute_policy == ROUND_ROBIN:
             self.draft_reroute_policy = None
@@ -803,6 +806,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                 routing_weights=routing_weights,
                 expert_cache=self.expert_cache,
                 num_experts=self.num_experts,
+                compact_gpu_routes=self.verify_compact_gpu_routes,
             )
             self._graph_kt_cpu_route_count.copy_(
                 plan.cpu_route_mask.sum(dtype=torch.int64)
@@ -829,12 +833,35 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
             gpu_token_indices = torch.div(gpu_route_indices, top_k, rounding_mode="floor")
             gpu_hidden = hidden_states[gpu_token_indices]
             gpu_weights = plan.gpu_route_weights.index_select(0, gpu_route_indices)
+            gpu_active_mask = (
+                (~plan.cpu_route_mask)
+                .index_select(0, gpu_route_indices)
+                .unsqueeze(-1)
+                if self.verify_compact_gpu_routes
+                else None
+            )
 
         gate_up_buffer, down_buffer = self.expert_cache.get_layer_buffers()
         with verify_op_event("moe.gpu_gate_up", layer_idx):
             gate_up = fused_moe_linear(gpu_hidden, gate_up_buffer, plan.gpu_m_sizes)
+            if gpu_active_mask is not None:
+                gate_up = torch.where(
+                    gpu_active_mask,
+                    gate_up,
+                    torch.zeros((), dtype=gate_up.dtype, device=gate_up.device),
+                )
         with verify_op_event("moe.gpu_down", layer_idx):
             gpu_expert_out = fused_moe_linear(self.act_fn(gate_up), down_buffer, plan.gpu_m_sizes)
+            if gpu_active_mask is not None:
+                gpu_expert_out = torch.where(
+                    gpu_active_mask,
+                    gpu_expert_out,
+                    torch.zeros(
+                        (),
+                        dtype=gpu_expert_out.dtype,
+                        device=gpu_expert_out.device,
+                    ),
+                )
         with verify_op_event("moe.gpu_weight_mul", layer_idx):
             gpu_expert_out.mul_(gpu_weights.unsqueeze(-1))
 
@@ -1319,6 +1346,7 @@ class Qwen3MoeForCausalLM(nn.Module):
         kt_capture_bs: list[int] | None = None,
         draft_reroute_policy: str = ROUND_ROBIN,
         draft_reroute_profile: DraftRerouteProfile | None = None,
+        verify_compact_gpu_routes: bool = False,
     ):
         reroute_layer_idx = 0
         for layer_idx, layer in enumerate(self.model.layers):
@@ -1363,6 +1391,7 @@ class Qwen3MoeForCausalLM(nn.Module):
                     draft_reroute_policy=draft_reroute_policy,
                     draft_reroute_cond_sim=cond_sim,
                     draft_reroute_skip_err=skip_err,
+                    verify_compact_gpu_routes=verify_compact_gpu_routes,
                 )
                 reroute_layer_idx += 1
         if (

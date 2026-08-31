@@ -370,6 +370,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "fused_cache_lut_updates": "--fused-cache-lut-updates",
         "device_lut_scalar_copy": "--device-lut-scalar-copy",
         "batch_deferred_publish": "--batch-deferred-publish",
+        "verify_compact_gpu_routes": "--verify-compact-gpu-routes",
         "gpu_memory_utilization": "--gpu-memory-utilization",
         "warmup_model_tokens": "--warmup-model-tokens",
         "temperature": "--temperature",
@@ -938,6 +939,15 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Commit ready deferred mappings in ticket order and batch their "
             "device LUT/mask publication by layer; experimental."
+        ),
+    )
+    parser.add_argument(
+        "--verify-compact-gpu-routes",
+        type=str2bool,
+        default=False,
+        help=(
+            "Group active Qwen verify GPU routes ahead of a zeroed fixed-shape "
+            "inactive tail; experimental."
         ),
     )
     parser.add_argument("--dual-queue-ground-truth-decay", type=float, default=0.9)

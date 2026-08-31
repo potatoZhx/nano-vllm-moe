@@ -83,6 +83,37 @@ def _build_grouped_layout(
     return m_sizes, sorted_gpu_route_indices
 
 
+def _build_grouped_layout_masked(
+    gpu_slots: torch.Tensor,
+    gpu_route_indices: torch.Tensor,
+    route_mask: torch.Tensor,
+    num_slots: int,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Group active routes first and retain inactive routes as a fixed tail."""
+    inactive_slot = torch.full_like(gpu_slots, int(num_slots))
+    sort_slots = torch.where(route_mask, gpu_slots, inactive_slot)
+    route_order = torch.argsort(gpu_route_indices, stable=True)
+    slots_by_route = sort_slots.index_select(0, route_order)
+    slot_order = torch.argsort(slots_by_route, stable=True)
+    final_order = route_order.index_select(0, slot_order)
+    sorted_slots = sort_slots.index_select(0, final_order)
+    sorted_gpu_route_indices = gpu_route_indices.index_select(0, final_order)
+
+    active_counts = route_mask.index_select(0, final_order).to(torch.int32)
+    scatter_slots = torch.where(
+        sorted_slots < int(num_slots),
+        sorted_slots,
+        torch.zeros_like(sorted_slots),
+    )
+    m_sizes = torch.zeros(
+        num_slots,
+        dtype=torch.int32,
+        device=sorted_slots.device,
+    )
+    m_sizes.scatter_add_(0, scatter_slots.to(torch.int64), active_counts)
+    return m_sizes, sorted_gpu_route_indices
+
+
 def _build_grouped_layout_for_contiguous_routes(
     gpu_slots: torch.Tensor,
     num_slots: int,
@@ -660,6 +691,7 @@ def build_verify_graph_safe_plan_gpu(
     routing_weights: torch.Tensor,
     expert_cache: LayerExpertCache,
     num_experts: int,
+    compact_gpu_routes: bool = False,
 ) -> MoEExecutionPlan:
     """Graph-safe verify plan: all tensor ops, no torch.nonzero or .item().
 
@@ -682,13 +714,22 @@ def build_verify_graph_safe_plan_gpu(
     )
     flat_effective = substitution_lut.index_select(0, flat_selected)
 
+    uncached_route_mask = ~cached_expert_mask.index_select(0, flat_selected)
     gpu_slots = expert_cache.expert_to_slot_lut.index_select(0, flat_effective)
     gpu_route_indices = torch.arange(flat_selected.numel(), dtype=torch.int64, device=device)
-    m_sizes, gpu_route_indices = _build_grouped_layout(
-        gpu_slots, gpu_route_indices, expert_cache.num_slots,
-    )
-
-    uncached_route_mask = ~cached_expert_mask.index_select(0, flat_selected)
+    if compact_gpu_routes:
+        m_sizes, gpu_route_indices = _build_grouped_layout_masked(
+            gpu_slots,
+            gpu_route_indices,
+            ~uncached_route_mask,
+            expert_cache.num_slots,
+        )
+    else:
+        m_sizes, gpu_route_indices = _build_grouped_layout(
+            gpu_slots,
+            gpu_route_indices,
+            expert_cache.num_slots,
+        )
     gpu_route_weights = torch.where(
         uncached_route_mask,
         torch.zeros_like(flat_weights),

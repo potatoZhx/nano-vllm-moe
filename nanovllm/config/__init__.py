@@ -212,6 +212,9 @@ class Config:
     verify_cuda_graph: bool = False
     verify_cuda_graph_auto_complete: bool = True
     verify_cuda_graph_bucket_steps: list[int] = field(default_factory=lambda: [4, 8, 12, 16])
+    # Group cached verify routes first while retaining a fixed route tensor.
+    # Qwen-only experiment, disabled by default.
+    verify_compact_gpu_routes: bool = False
     verify_cuda_graph_kt_hybrid: bool = False  # FIXED: derived from backend + miss policy
     verify_prefetch_segment_size: int = 12
     verify_prefetch_visible_budget_ms: float = 12.0
