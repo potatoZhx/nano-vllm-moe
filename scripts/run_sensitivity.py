@@ -10,6 +10,7 @@ therefore be collected even when an earlier point is unsupported by the GPU.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import shlex
@@ -245,6 +246,55 @@ def write_manifest(path: Path, payload: dict[str, Any]) -> None:
     write_status(path, payload)
 
 
+def load_resume_manifest(
+    path: Path,
+    args: argparse.Namespace,
+    root: Path,
+    points: list[SensitivityPoint],
+) -> dict[str, Any]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError(f"invalid E6 resume manifest schema: {path}")
+    if payload.get("axis") != str(args.axis) or payload.get("dataset") != str(
+        args.dataset
+    ):
+        raise ValueError("E6 resume axis/dataset does not match the existing manifest")
+    if Path(str(payload.get("output_root", ""))).resolve() != root:
+        raise ValueError("E6 resume output root does not match the existing manifest")
+    records = payload.get("points")
+    expected = [asdict(point) for point in points]
+    if not isinstance(records, list) or [
+        {key: record.get(key) for key in ("label", "kind", "value")}
+        for record in records
+        if isinstance(record, dict)
+    ] != expected:
+        raise ValueError("E6 resume point plan does not match the existing manifest")
+    payload["resumed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    return payload
+
+
+def completed_point(record: dict[str, Any], dataset: str) -> bool:
+    if record.get("status") != "completed":
+        return False
+    from collect_eval_runs import find_dataset_dir, read_tpot
+
+    run_dir = Path(str(record.get("output_dir", "")))
+    dataset_dir = find_dataset_dir(run_dir, dataset)
+    if dataset_dir is None:
+        return False
+    try:
+        summary_row = read_tpot(dataset_dir, dataset)
+    except (FileNotFoundError, ValueError, OSError, csv.Error):
+        return False
+    if str(summary_row.get("dataset", "")).strip() != dataset:
+        return False
+    return any(
+        path.stat().st_size > 0
+        for profile_dir in dataset_dir.glob("*_profiles")
+        for path in profile_dir.glob("sample*.json")
+    )
+
+
 def launch_detached(args: argparse.Namespace, root: Path) -> int:
     root.mkdir(parents=True, exist_ok=True)
     log_path = root / "runner.log"
@@ -328,6 +378,7 @@ def collect_results(root: Path, *, allow_incomplete: bool) -> Path:
 def run(args: argparse.Namespace) -> int:
     points = point_plan(args)
     root = output_root(args)
+    manifest_path = root / "sensitivity.manifest.json"
     missing = validate_inputs(args, points)
     for item in missing:
         print(f"[sens] dry-run missing input: {item}")
@@ -336,6 +387,10 @@ def run(args: argparse.Namespace) -> int:
     should_detach = bool(args.detach) or (
         not args.dry_run and not args.smoke and not args.foreground
     )
+    if args.resume and not args.dry_run and not manifest_path.is_file():
+        raise ValueError(
+            f"--resume requires an existing sensitivity manifest: {manifest_path}"
+        )
     if should_detach and not detached_child:
         return launch_detached(args, root)
 
@@ -355,8 +410,10 @@ def run(args: argparse.Namespace) -> int:
     root.mkdir(parents=True, exist_ok=True)
     (root / "logs").mkdir(exist_ok=True)
     status_path = root / "runner.status.json"
-    manifest_path = root / "sensitivity.manifest.json"
-    manifest = initial_manifest(args, root, points)
+    if args.resume:
+        manifest = load_resume_manifest(manifest_path, args, root, points)
+    else:
+        manifest = initial_manifest(args, root, points)
     write_manifest(manifest_path, manifest)
     write_status(
         status_path,
@@ -369,8 +426,21 @@ def run(args: argparse.Namespace) -> int:
         },
     )
 
-    selected_sweep_gpu: int | None = None
     try:
+        completed_gpus = {
+            int(record["gpu"])
+            for record in manifest["points"]
+            if completed_point(record, str(args.dataset))
+            and record.get("gpu") is not None
+        }
+        if len(completed_gpus) > 1 and str(args.gpu).lower() == "auto":
+            raise ValueError(
+                "E6 resume manifest has completed points from multiple GPUs; "
+                "select --gpu explicitly"
+            )
+        selected_sweep_gpu: int | None = (
+            next(iter(completed_gpus)) if completed_gpus else None
+        )
         if args.dataset == "mmlu_pro":
             args._resolved_mmlu_pro_path = prepare_mmlu_input(args, root)
 
@@ -385,6 +455,12 @@ def run(args: argparse.Namespace) -> int:
                 port=int(args.dist_port_base) + index,
             )
             print(f"[sens] {point.label}: {shlex.join(command)}", flush=True)
+            if args.resume and completed_point(record, str(args.dataset)):
+                print(
+                    f"[sens] {point.label}: resume keeps completed result",
+                    flush=True,
+                )
+                continue
             requested_gpu = args.gpu
             if selected_sweep_gpu is not None and str(requested_gpu).lower() == "auto":
                 args.gpu = str(selected_sweep_gpu)
@@ -404,6 +480,7 @@ def run(args: argparse.Namespace) -> int:
                     ),
                 }
             )
+            record.pop("error_tail", None)
             write_manifest(manifest_path, manifest)
 
             environment = dict(os.environ)
@@ -514,6 +591,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--smoke-samples", type=int, default=1)
     parser.add_argument("--smoke-output-tokens", type=int, default=8)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Keep validated completed points and retry all other manifest points.",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--detach", action="store_true")
     mode.add_argument("--foreground", action="store_true")

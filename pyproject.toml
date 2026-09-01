@@ -19,6 +19,12 @@ dependencies = [
     "xxhash",
 ]
 
+[project.optional-dependencies]
+experiments = [
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+]
+
 [project.urls]
 Homepage = "https://github.com/potatoZhx/nano-vllm-moe"
 Upstream = "https://github.com/GeeeekExplorer/nano-vllm"

@@ -21,6 +21,7 @@
 | `features/cached_e6_sensitivity.md` | Two-axis CACHED sensitivity runs with same-GPU dynamic reference and explicit OOM/failure rows |
 | `features/cached_e2_e4_analysis.md` | Strict acceptance/K, cache behavior, and non-additive latency aggregation with missing-field coverage |
 | `features/cached_e7_overhead.md` | Actual online-overhead aggregation plus strict verify-boundary summary import and failure reporting |
+| `features/cached_driver_plotter.md` | Disconnect-safe phase driver, validated resume, and repository-local E1--E7 PNG/PDF rendering |
 | `config_inventory_and_deprecation.md` | Full inventory of every config field / env var / preset with keep/deprecate grading (P0/P1/P2) |
 | `formal_problem_definition.md` | Formal problem statement of the offloading + speculative TPOT optimization |
 | `system_design_report.md` | Overall system design |

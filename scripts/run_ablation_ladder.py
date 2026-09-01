@@ -8,6 +8,7 @@ Smoke runs stay in the foreground unless ``--detach`` is explicit.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import shlex
@@ -312,6 +313,25 @@ def write_status(path: Path, payload: dict[str, Any]) -> None:
     temporary.replace(path)
 
 
+def completed_case(result_dir: Path, dataset: str) -> bool:
+    """Return true only for a parseable summary and nonempty saved profile."""
+    summary = result_dir / "summary.csv"
+    if not summary.is_file() or summary.stat().st_size <= 0:
+        return False
+    try:
+        with summary.open(newline="", encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+    except (OSError, csv.Error):
+        return False
+    if not any(str(row.get("dataset", "")).strip() == dataset for row in rows):
+        return False
+    return any(
+        path.stat().st_size > 0
+        for profile_dir in result_dir.glob("*_profiles")
+        for path in profile_dir.glob("sample*.json")
+    )
+
+
 def launch_detached(args: argparse.Namespace, root: Path) -> int:
     root.mkdir(parents=True, exist_ok=True)
     log_path = root / "runner.log"
@@ -379,6 +399,7 @@ def run(args: argparse.Namespace) -> int:
         )
 
     port = int(args.dist_port_base)
+    skipped_cases: list[str] = []
     try:
         if "mmlu_pro" in datasets and not args.dry_run:
             args._resolved_mmlu_pro_path = prepare_mmlu_input(args, root)
@@ -395,6 +416,14 @@ def run(args: argparse.Namespace) -> int:
                 )
                 print(f"[ladder] {rung}/{dataset}: {shlex.join(command)}", flush=True)
                 if args.dry_run:
+                    port += 1
+                    continue
+                if args.resume and completed_case(result_dir, dataset):
+                    skipped_cases.append(f"{rung}/{dataset}")
+                    print(
+                        f"[ladder] {rung}/{dataset}: resume keeps completed result",
+                        flush=True,
+                    )
                     port += 1
                     continue
                 gpu = wait_for_resources(args)
@@ -439,6 +468,7 @@ def run(args: argparse.Namespace) -> int:
                 "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "rungs": rungs,
                 "datasets": datasets,
+                "resume_skipped_cases": skipped_cases,
                 "output_root": str(root),
             },
         )
@@ -454,6 +484,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--smoke-samples", type=int, default=1)
     parser.add_argument("--smoke-output-tokens", type=int, default=8)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Keep cases whose summary.csv already contains the requested dataset.",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--detach", action="store_true")
     mode.add_argument("--foreground", action="store_true")

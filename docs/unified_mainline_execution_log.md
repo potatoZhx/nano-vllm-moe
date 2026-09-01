@@ -106,6 +106,19 @@ estimator execution overhead, turns missing counters into zeros, uses the old
 single-profile-directory discovery, and is not connected to the boundary
 benchmark. Integration will address only those aggregation and wiring gaps.
 
+Commit-16 audit classification: **partial**. The mainline already contains the
+resource guard, disconnect-safe E1/E5 and E6 runners, collectors, E2--E4/E7
+analyzers, and verify-boundary benchmark delivered or retained by commits
+12--15. It has no repository-local end-to-end driver or plotter. The source
+`run_cached_eval_driver.sh` at `exp/cached-eval-v2@c4790f5` is a hard-coded,
+foreground-only four-command sequence without phase selection, manifests,
+resume validation, analysis, boundary import, or plotting. Plotting exists
+only in the external `cached-eval-v2-pack`; it assumes the old directory and
+CSV schemas and writes beside the script. Integration will orchestrate the
+existing stage tools rather than duplicate them, add validated phase/point
+resume, and adapt the external plotting semantics to explicit local inputs and
+ignored PNG/PDF outputs. Historical generated figures will not be copied.
+
 ## Chronological implementation ledger
 
 | # | Commit | Feature and source | Actual acceptance | Detailed record |
@@ -124,15 +137,16 @@ benchmark. Integration will address only those aggregation and wiring gaps.
 | 12 | `ca43e56` | CACHED E1/E5 workflow; missing infrastructure from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 54 tests passed; six-rung and three-workload dry-runs passed; detached clean-resource A0 smoke completed and collector emitted the expected row | [`features/cached_e1_e5_workflow.md`](features/cached_e1_e5_workflow.md) |
 | 13 | `449f43b` | CACHED E6 sensitivity; missing workflow from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 62 tests passed; both full matrices passed dry-run; isolated parallel cache, fixed-K, and same-GPU dynamic smokes completed and collected | [`features/cached_e6_sensitivity.md`](features/cached_e6_sensitivity.md) |
 | 14 | `aad7418` | CACHED E2--E4 mechanism analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 38 tests passed; fixture and real A5 smoke profile produced all six strict CSVs with explicit missing-field semantics | [`features/cached_e2_e4_analysis.md`](features/cached_e2_e4_analysis.md) |
-| 15 | current feature commit | CACHED E7 overhead analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 45 tests passed; actual online timers, missing coverage, current boundary comparison schema, failures, and a real profile smoke were validated | [`features/cached_e7_overhead.md`](features/cached_e7_overhead.md) |
+| 15 | `856899a` | CACHED E7 overhead analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 45 tests passed; actual online timers, missing coverage, current boundary comparison schema, failures, and a real profile smoke were validated | [`features/cached_e7_overhead.md`](features/cached_e7_overhead.md) |
+| 16 | current feature commit | Complete CACHED driver and plotter; partial-mainline gap from `exp/cached-eval-v2@45d0eae`/`c4790f5` plus external archived plotters | 57 tests passed; full seven-phase dry-run, detached A0+A5-to-analysis/plot smoke, validated resume, and all eight PNG/PDF render paths passed | [`features/cached_driver_plotter.md`](features/cached_driver_plotter.md) |
 
-All experimental features in commits 3, 4, and 6--15 remain disabled in every
+All experimental features in commits 3, 4, and 6--16 remain disabled in every
 production/model profile and do not participate in production default
 selection.
 
 ## Invalid-result cleanup ledger
 
-No known invalid raw result remains for completed commits 1--15. The detailed
+No known invalid raw result remains for completed commits 1--16. The detailed
 feature documents record the exact deleted paths or artifact classes. The main
 causes encountered were:
 
@@ -153,15 +167,20 @@ causes encountered were:
 - a passing but superseded pre-regression-expansion JUnit (commit 14); and
 - an unrelated baseline test selection that referenced an absent historical
   dual-queue benchmark script; its failed JUnit was deleted before the correct
-  E7/boundary acceptance run (commit 15).
+  E7/boundary acceptance run (commit 15); and
+- a new-test fixture directory error, superseded passing JUnits, and generated
+  figures replaced after layout, single-dataset offset, dynamic-K coordinate,
+  missing-cache legend, and missing-value corrections; a plotting invocation
+  with the dependency-free engine environment failed before producing files
+  and was rerun in the documented plotting environment (commit 16).
 
 After each correction, the invalid JUnit/result directories were removed and a
 clean result was regenerated at the path cited by the feature document.
 
 ## Current continuation point
 
-Commits 1--15 are complete through restoration of CACHED E7 overhead analysis.
-The next plan item is commit 16, the complete in-repository CACHED driver and
-plotter. Later items remain governed by the sequence and acceptance rules in
-the plan; their results will be appended here only after they actually
-complete.
+Commits 1--16 are complete through the complete in-repository CACHED driver and
+plotter. The next plan item is commit 17, measured selection of the fastest
+validated model defaults. Later items remain governed by the sequence and
+acceptance rules in the plan; their results will be appended here only after
+they actually complete.
