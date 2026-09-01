@@ -80,6 +80,19 @@ the dynamic point from dry-run, and has no machine-readable failure record.
 The integration will reuse the current primitives and implement only the
 missing E6 workflow, while retaining the source experiment definitions.
 
+Commit-14 audit classification: **partial**. The mainline already contains
+per-request speculative traces, cache/prefetch/profile counters, commit 12's
+basic speculative-metric collector, and a separate production TPOT latency
+breakdown implementation. It does not contain the CACHED E2 acceptance-by-
+position/K-distribution aggregation, E3 cache-behavior table, or E4 per-round
+mechanism busy-time table. The source analyzer at
+`exp/cached-eval-v2@c4790f5` exists, but discovers only one profile directory
+per dataset, silently skips empty files, treats absent graph-path cache-miss
+counters as a 100% hit rate, averages CPU route ratios without reporting the
+scope, and converts missing latency fields to zero. The integration will reuse
+the current profile schema and helpers while restoring these three tables with
+strict discovery and explicit missing-field semantics.
+
 ## Chronological implementation ledger
 
 | # | Commit | Feature and source | Actual acceptance | Detailed record |
@@ -96,15 +109,16 @@ missing E6 workflow, while retaining the source experiment definitions.
 | 10 | `5febb43` | Graph/metadata verify segment decoupling; partial-mainline gap from `d1c6da6`, retained at `618b306` | 115 tests passed; full-graph logical boundaries, metadata-sized host pools, round lifecycle, and retained segmented path covered | [`features/verify_segment_size_decoupling.md`](features/verify_segment_size_decoupling.md) |
 | 11 | `9331994` | Post-replay verify submission scheduling; partial-mainline gap retained at `dynanmick@618b306` | 129 tests passed; retained pre-replay path, exact post-replay order, lock/round lifecycle, independent timing block, and real CUDA event drain covered | [`features/post_replay_verify_submission.md`](features/post_replay_verify_submission.md) |
 | 12 | `ca43e56` | CACHED E1/E5 workflow; missing infrastructure from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 54 tests passed; six-rung and three-workload dry-runs passed; detached clean-resource A0 smoke completed and collector emitted the expected row | [`features/cached_e1_e5_workflow.md`](features/cached_e1_e5_workflow.md) |
-| 13 | current feature commit | CACHED E6 sensitivity; missing workflow from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 62 tests passed; both full matrices passed dry-run; isolated parallel cache, fixed-K, and same-GPU dynamic smokes completed and collected | [`features/cached_e6_sensitivity.md`](features/cached_e6_sensitivity.md) |
+| 13 | `449f43b` | CACHED E6 sensitivity; missing workflow from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 62 tests passed; both full matrices passed dry-run; isolated parallel cache, fixed-K, and same-GPU dynamic smokes completed and collected | [`features/cached_e6_sensitivity.md`](features/cached_e6_sensitivity.md) |
+| 14 | current feature commit | CACHED E2--E4 mechanism analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 38 tests passed; fixture and real A5 smoke profile produced all six strict CSVs with explicit missing-field semantics | [`features/cached_e2_e4_analysis.md`](features/cached_e2_e4_analysis.md) |
 
-All experimental features in commits 3, 4, and 6--13 remain disabled in every
+All experimental features in commits 3, 4, and 6--14 remain disabled in every
 production/model profile and do not participate in production default
 selection.
 
 ## Invalid-result cleanup ledger
 
-No known invalid raw result remains for completed commits 1--13. The detailed
+No known invalid raw result remains for completed commits 1--14. The detailed
 feature documents record the exact deleted paths or artifact classes. The main
 causes encountered were:
 
@@ -121,14 +135,15 @@ causes encountered were:
 - direct parquet input in an environment without parquet support, plus a
   superseded pre-regression-test JUnit (commit 12); and
 - a parallel distributed-port collision, a same-GPU variable initialization
-  error, and superseded JUnits/smoke batches (commit 13).
+  error, and superseded JUnits/smoke batches (commit 13); and
+- a passing but superseded pre-regression-expansion JUnit (commit 14).
 
 After each correction, the invalid JUnit/result directories were removed and a
 clean result was regenerated at the path cited by the feature document.
 
 ## Current continuation point
 
-Commits 1--13 are complete through restoration of CACHED E6 sensitivity. The
-next plan item is commit 14, restoration of CACHED E2--E4 analysis. Later items
-remain governed by the sequence and acceptance rules in the plan; their results
-will be appended here only after they actually complete.
+Commits 1--14 are complete through restoration of CACHED E2--E4 analysis. The
+next plan item is commit 15, restoration of CACHED E7 overhead analysis. Later
+items remain governed by the sequence and acceptance rules in the plan; their
+results will be appended here only after they actually complete.
