@@ -17,6 +17,7 @@
 | `features/all_cpu_verify.md` | Qwen kt_direct verify mode that executes every routed expert on CPU |
 | `features/verify_segment_size_decoupling.md` | Independent full-graph replay and logical verify metadata segment sizes |
 | `features/post_replay_verify_submission.md` | Opt-in dual-queue verify submission after graph replay and blocking timing collection |
+| `features/cached_e1_e5_workflow.md` | Clean-resource, disconnect-safe CACHED E1/A5 and E5 ablation execution plus stable collection |
 | `config_inventory_and_deprecation.md` | Full inventory of every config field / env var / preset with keep/deprecate grading (P0/P1/P2) |
 | `formal_problem_definition.md` | Formal problem statement of the offloading + speculative TPOT optimization |
 | `system_design_report.md` | Overall system design |

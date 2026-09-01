@@ -660,6 +660,14 @@ def build_parser() -> argparse.ArgumentParser:
         description="Batch-size-1 TPOT benchmark for evaluation_plan.md workloads."
     )
     parser.add_argument("--model-path", default=MODEL_PATH)
+    parser.add_argument(
+        "--engine-config",
+        default="auto",
+        help=(
+            "File-driven engine profile passed to LLM(config=...). CACHED "
+            "workflows use 'cached'; direct benchmark runs default to auto."
+        ),
+    )
     parser.add_argument("--profile-artifact", default=DEFAULT_PROFILE)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument(

@@ -55,8 +55,21 @@ DEFAULT_QWEN_MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
 DEFAULT_DEEPSEEK_MODEL_PATH = "/data1/models/DeepSeek-V2-Lite"
 DEFAULT_DATASETS = ("mmlu_pro", "mt_bench", "humaneval")
 SUPPORTED_DATASETS = frozenset(DEFAULT_DATASETS)
+NANO_MOE_REFACTOR_PYTHON = Path(
+    "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python"
+)
 NANO_MOE_PYTHON = Path("/home/linke/miniconda3/envs/nano_moe/bin/python")
-DEFAULT_PYTHON = NANO_MOE_PYTHON if NANO_MOE_PYTHON.is_file() else Path(sys.executable)
+DEFAULT_PYTHON = next(
+    (
+        candidate
+        for candidate in (NANO_MOE_REFACTOR_PYTHON, NANO_MOE_PYTHON)
+        if candidate.is_file()
+    ),
+    Path(sys.executable),
+)
+DEFAULT_VERIFY_COST_ARTIFACT = (
+    REPO_ROOT / "results" / "transfer_v3_artifact_20260719" / "verify_cost_v3.json"
+)
 DEFAULT_MMLU_PRO_SPLIT = "validation"
 MMLU_PRO_PARQUET_BY_SPLIT = {
     split: Path(f"/data1/datasets/mmlu_pro/{split}-00000-of-00001.parquet")
@@ -184,6 +197,8 @@ def benchmark_command(
         str(BENCHMARK_SCRIPT),
         "--model-path",
         model_path_for_args(args),
+        "--engine-config",
+        str(args.engine_config),
         "--dataset",
         dataset,
         "--request-mode",
@@ -397,7 +412,7 @@ def benchmark_command(
                 "--draft-tpot-verify-model-mode",
                 "active",
                 "--draft-tpot-verify-model-path",
-                "results/transfer_v3_artifact_20260719/verify_cost_v3.json",
+                str(Path(args.verify_cost_artifact).expanduser()),
                 "--draft-tpot-uncertainty-scale",
                 "0.0",
                 "--acceptance-predictor-enabled",
@@ -984,6 +999,16 @@ def build_parser() -> argparse.ArgumentParser:
             "Model directory override. Defaults to Qwen3-30B-A3B for existing "
             "suites and DeepSeek-V2-Lite for the DeepSeek suite."
         ),
+    )
+    parser.add_argument(
+        "--engine-config",
+        default="auto",
+        help="File-driven engine profile forwarded to every dataset benchmark.",
+    )
+    parser.add_argument(
+        "--verify-cost-artifact",
+        default=str(DEFAULT_VERIFY_COST_ARTIFACT),
+        help="Transfer-aware verify-cost v3 artifact used by the K12 suite.",
     )
     parser.add_argument(
         "--mmlu-pro-path",

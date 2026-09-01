@@ -61,6 +61,7 @@ def resolved_runtime_config(args: argparse.Namespace) -> dict[str, Any]:
             "dual_queue": "DualQueuePrefetchRuntime",
         }[str(args.prefetch_runtime_kind)]
     return {
+        "engine_config": str(getattr(args, "engine_config", "auto")),
         "inference_mode": mode,
         "enable_heterogeneous": mode in {"heter", "spec"},
         "enable_speculative": mode == "spec",
@@ -298,7 +299,11 @@ def create_llm(args: argparse.Namespace, case: dict[str, Any], case_index: int) 
         case_index,
         num_experts=int(getattr(hf_config, "num_experts")),
     )
-    return LLM(args.model_path, **kwargs)
+    return LLM(
+        args.model_path,
+        config=str(getattr(args, "engine_config", "auto")),
+        **kwargs,
+    )
 
 
 def warmup_llm(

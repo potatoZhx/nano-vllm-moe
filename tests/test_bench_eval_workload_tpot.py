@@ -149,6 +149,7 @@ def test_cpu_expert_memory_and_dual_numa_options_reach_llm(tmp_path, monkeypatch
 
     create_llm(args, build_cases(args)[0], 0)
 
+    assert captured["config"] == "auto"
     assert captured["cpu_expert_pin_memory"] is False
     assert captured["kt_num_threads"] == 16
     assert captured["kt_threadpool_count"] == 2

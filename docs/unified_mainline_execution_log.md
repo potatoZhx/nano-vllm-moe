@@ -55,6 +55,19 @@ Implementation therefore adds only those two opt-in scheduling controls. The
 withdrawn dual-queue async-submit design is not restored, and the existing
 non-dual-queue worker remains unchanged.
 
+Commit-12 audit classification: **partial**. The mainline already contains the
+`cached` experiment profile, the modular evaluation TPOT benchmark, the
+`k12_transfer_step` A5 preset, the failure-isolated three-dataset suite, tracked
+acceptance-predictor and slot-profile artifacts, and the valid ignored reroute
+profile. It does not contain an active resource guard, cumulative A0--A5
+orchestrator, explicit CACHED A5/E1 entry, or evaluation collector. The source
+scripts at `exp/cached-eval-v2@c4790f5` also hard-code the old repository,
+Python environment, GPU/CPU pair and artifact locations; contain a guard option
+name bug; and document a collector label map that is not implemented. The
+integration therefore reuses the evolved mainline benchmark/suite and restores
+only the missing workflow with corrected, configurable resource and artifact
+handling.
+
 ## Chronological implementation ledger
 
 | # | Commit | Feature and source | Actual acceptance | Detailed record |
@@ -69,15 +82,16 @@ non-dual-queue worker remains unchanged.
 | 8 | `7db5eb9` | Compact fixed-shape GPU routes; `d1c6da6`, retained at `618b306` | 117 tests passed; deterministic order, inactive-tail zeroing, exact numeric comparison, and CUDA Graph replay covered | [`features/compact_gpu_routes.md`](features/compact_gpu_routes.md) |
 | 9 | `a0ddaae` | Qwen all-CPU expert verification; `d1c6da6`, retained at `618b306` | 100 tests passed; kt_direct all-route submission, metadata/counters, and CUDA Graph replay covered | [`features/all_cpu_verify.md`](features/all_cpu_verify.md) |
 | 10 | `5febb43` | Graph/metadata verify segment decoupling; partial-mainline gap from `d1c6da6`, retained at `618b306` | 115 tests passed; full-graph logical boundaries, metadata-sized host pools, round lifecycle, and retained segmented path covered | [`features/verify_segment_size_decoupling.md`](features/verify_segment_size_decoupling.md) |
-| 11 | current feature commit | Post-replay verify submission scheduling; partial-mainline gap retained at `dynanmick@618b306` | 129 tests passed; retained pre-replay path, exact post-replay order, lock/round lifecycle, independent timing block, and real CUDA event drain covered | [`features/post_replay_verify_submission.md`](features/post_replay_verify_submission.md) |
+| 11 | `9331994` | Post-replay verify submission scheduling; partial-mainline gap retained at `dynanmick@618b306` | 129 tests passed; retained pre-replay path, exact post-replay order, lock/round lifecycle, independent timing block, and real CUDA event drain covered | [`features/post_replay_verify_submission.md`](features/post_replay_verify_submission.md) |
+| 12 | current feature commit | CACHED E1/E5 workflow; missing infrastructure from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 54 tests passed; six-rung and three-workload dry-runs passed; detached clean-resource A0 smoke completed and collector emitted the expected row | [`features/cached_e1_e5_workflow.md`](features/cached_e1_e5_workflow.md) |
 
-All experimental features in commits 3, 4, and 6--11 remain disabled in every
+All experimental features in commits 3, 4, and 6--12 remain disabled in every
 production/model profile and do not participate in production default
 selection.
 
 ## Invalid-result cleanup ledger
 
-No known invalid raw result remains for completed commits 1--11. The detailed
+No known invalid raw result remains for completed commits 1--12. The detailed
 feature documents record the exact deleted paths or artifact classes. The main
 causes encountered were:
 
@@ -90,14 +104,16 @@ causes encountered were:
 - broad-run outputs that intentionally reproduced baseline failures and were
   therefore unsuitable as clean acceptance sources (commit 5); and
 - hidden-GPU auto-profile mismatch, archived benchmark-path debt, and a
-  busy-resource `wait=False` timing observation (commit 11).
+  busy-resource `wait=False` timing observation (commit 11); and
+- direct parquet input in an environment without parquet support, plus a
+  superseded pre-regression-test JUnit (commit 12).
 
 After each correction, the invalid JUnit/result directories were removed and a
 clean result was regenerated at the path cited by the feature document.
 
 ## Current continuation point
 
-Commits 1--11 are complete through post-replay verify submission scheduling.
-The next plan item is commit 12, restoration of the CACHED E1/E5 workflow. Later
+Commits 1--12 are complete through restoration of the CACHED E1/E5 workflow.
+The next plan item is commit 13, restoration of CACHED E6 sensitivity. Later
 items remain governed by the sequence and acceptance rules in the plan; their
 results will be appended here only after they actually complete.
