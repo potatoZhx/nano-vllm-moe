@@ -1,78 +1,340 @@
 # nano-vllm-moe
 
-A research inference engine for **MoE expert offloading + self-speculative decoding**, forked from [nano-vllm](https://github.com/GeeeekExplorer/nano-vllm). Primary targets are Qwen3-30B-A3B and DeepSeek-V2-Lite on a single consumer GPU with CPU expert execution (KTransformers CPUInfer direct binding).
+`nano-vllm-moe` is a research inference engine for running large sparse
+mixture-of-experts models on one consumer GPU by combining a GPU expert cache,
+CPU expert execution, self-speculative decoding, and predictive expert
+prefetch. It is derived from
+[nano-vllm](https://github.com/GeeeekExplorer/nano-vllm) and preserves its
+continuous batching, paged KV cache, prefix caching, tensor parallelism, and
+CUDA graph foundations.
 
-The upstream nano-vllm serving core (continuous batching, paged KV cache with prefix caching, tensor parallelism, CUDA graphs) is preserved; this fork adds:
+The validated unified mainline targets:
 
-* **Heterogeneous MoE execution** — all experts live in CPU memory; per-layer GPU slot caches hold the hot subset (`nanovllm/expert/`), misses execute on CPU via the `kt_direct` backend and merge deterministically with the GPU grouped-GEMM path (`nanovllm/layers/fuse_moe/`).
-* **Self-speculative decoding** — the target model drafts its own tokens with expert-reroute policies; a TPOT-driven dynamic stop policy (`transfer_aware_step`) decides when to verify; acceptance uses `standard_sampling` (`nanovllm/engine/speculative/`).
-* **Predictive expert prefetching** — runtime routing metadata feeds per-segment candidate indexes that prefetch experts across PCIe ahead of draft/verify segment boundaries (`nanovllm/expert/prefetcher.py`).
+- Qwen3-30B-A3B (`qwen3_moe`); and
+- DeepSeek-V2-Lite (`deepseek_v2`), including MLA/YaRN, its dense first layer,
+  routed and shared experts, and model-specific tokenizer/BOS semantics.
 
-See `docs/architecture.md` for the full architecture walkthrough and `docs/config_inventory_and_deprecation.md` for the status of every configuration knob (kept / deprecated-experimental).
+The unified branch described here is `integration/unified-mainline`. Its full
+18-item integration plan and chronological implementation record are in
+[`docs/unified_mainline_plan.md`](docs/unified_mainline_plan.md) and
+[`docs/unified_mainline_execution_log.md`](docs/unified_mainline_execution_log.md).
 
-## Installation
+## What is implemented
+
+| Capability | Qwen3-30B-A3B | DeepSeek-V2-Lite |
+|---|---|---|
+| Native model and weight loading | Yes | Yes |
+| Standard, heterogeneous, and speculative execution | Yes | Yes |
+| GPU expert slots with CPU miss execution | Yes | Yes |
+| `kt_direct` AVX2 BF16 CPUInfer backend | Yes | Yes |
+| Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
+| Predictive expert prefetch | Yes | Yes |
+| Fixed draft length | Default K=6 | Default K=4 |
+| Predictor/verify-cost dynamic draft length | Available as an explicit alternative | Not enabled; no model-specific predictor |
+| Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
+| Explicit per-layer slot counts | Opt-in | Opt-in |
+| Dynanmick profiling toolchain | Engine-wide; Qwen-specific layer probes where noted | Engine-wide without Qwen-only probes |
+| Complete CACHED E1--E7 experiment semantics | Yes | No; generic collection/plotting components only |
+
+The main execution path keeps all expert weights in CPU memory, caches the hot
+subset of each MoE layer on GPU, executes cache misses through KTransformers
+CPUInfer, and deterministically combines CPU and GPU contributions. In
+speculative mode the target model drafts with substituted cached experts and
+then verifies with the full routed expert set. Runtime route metadata drives
+bounded expert transfers ahead of draft and verify segment boundaries.
+
+See [`docs/architecture.md`](docs/architecture.md) for the call flow and
+[`docs/README.md`](docs/README.md) for the complete documentation index.
+
+## Fastest validated defaults
+
+`LLM(model, config="auto")` selects a model profile only when the Hugging Face
+`model_type` and visible hardware match. The current profiles require one
+RTX 4090 with at least 23 GiB. A hardware mismatch fails explicitly; select
+`generic` and provide overrides rather than silently using a machine-specific
+profile.
+
+| Model | Selected production path | Final validation | Gate |
+|---|---|---:|---:|
+| Qwen3-30B-A3B | fixed K=6, profile-weighted 40-slot average, B4 fused LUT, B7a recent-verify phase-1 budget 2 | 26.602455 ms/token, 24/24 MMLU-Pro requests, 512 tokens | <= 27.498895 |
+| DeepSeek-V2-Lite | fixed K=4, uniform 42/64 slots, B4 fused LUT, predictive prefetch | 21.544278 ms/token, 1/1 request, 64 tokens | <= 22.561380 |
+
+These are single-round results on clean, noninterfering RTX 4090 resources, not
+general hardware claims. Qwen used physical GPU 2 and logical CPUs 64--96;
+DeepSeek used physical GPU 0 and CPUInfer's own unrestricted 16-thread NUMA
+binding. Qwen's greedy candidate/control token IDs matched exactly. Two
+independent DeepSeek default runs reproduced the documented official greedy
+prefix and the same 64-token digest.
+
+The complete matrices, commands, semantic checks, compact reroute-artifact
+provenance, and raw-result paths are in
+[`docs/features/model_default_selection.md`](docs/features/model_default_selection.md).
+Profiling and CACHED experiment switches remain disabled in production
+profiles and did not participate in default selection.
+
+## Requirements and installation
+
+Runtime requirements declared by the package are:
+
+- Linux and Python 3.10--3.12;
+- a CUDA-capable NVIDIA GPU with a compatible PyTorch installation;
+- PyTorch >= 2.4, Triton >= 3.0, Transformers >= 4.51, FlashAttention, and
+  xxHash; and
+- KTransformers `kt-kernel`/`kt_kernel_ext` for the selected `kt_direct`
+  production profiles.
+
+Install the engine in editable mode:
 
 ```bash
-pip install -e .          # runtime package: nanovllm
+python -m pip install -e .
 ```
 
-CPU expert execution with the `kt_direct` backend additionally requires KTransformers' `kt_kernel` / `cpuinfer_ext` (see `patches/` for the single-weight patch used by the `kt_single_weight` mode).
+Install analysis and plotting dependencies when running the CACHED toolchain:
 
-## Quick Start
+```bash
+python -m pip install -e '.[experiments]'
+```
 
-Mirrors vLLM's offline API (see `example.py`):
+The selected production profiles use `kt_kernel_ext` with
+`kt_direct_backend="avx2_bf16"`. Legacy llamafile backends instead use
+`cpuinfer_ext` and accept its built extension through
+`--kt-llamafile-extension-path`; their optional single-weight mode requires
+applying
+[`patches/ktransformers-single-weight.patch`](patches/ktransformers-single-weight.patch)
+to the matching KTransformers source tree and rebuilding that extension.
+
+Models and evaluation datasets are not distributed with this repository. The
+recorded local paths under `/data1/` are reproducibility examples and can be
+overridden.
+
+## Configuration
+
+All user-facing engine options are defined once in
+[`configs/options.toml`](configs/options.toml). Machine-validated model profiles
+live in [`configs/models/`](configs/models/), while opt-in experiment profiles
+live in [`configs/experiments/`](configs/experiments/).
+
+Configuration resolution order is:
+
+```text
+CLI flags / Python kwargs
+  > explicitly selected profile
+  > automatically selected model profile
+  > schema base defaults
+```
+
+Accepted selectors are `auto`, `generic`, a profile name such as `cached` or
+`dynanmick`, and a TOML path. The compatibility spelling `--optimized-config`
+is accepted by the generic configuration CLI but conflicts with `--config` if
+both are supplied.
+
+After installation, inspect the complete typed schema and resolve an effective
+configuration without loading model weights:
+
+```bash
+nanovllm-config --print-config-options
+
+nanovllm-config \
+  --model /data1/models/Qwen3-30B-A3B \
+  --config auto \
+  --dump-effective-config
+
+nanovllm-config \
+  --model /data1/models/DeepSeek-V2-Lite \
+  --config auto \
+  --max-model-len 4096 \
+  --dump-effective-config results/effective-deepseek.toml
+```
+
+The same entry point is available as `python -m nanovllm.config`. Derived
+values such as the loaded HF config, EOS ID, mode flags, and KV block count are
+reported where relevant but are not independent user options.
+
+### Python API
+
+The offline API follows nano-vllm's `LLM`/`SamplingParams` interface:
 
 ```python
 from nanovllm import LLM, SamplingParams
-llm = LLM("/PATH/TO/Qwen3-30B-A3B", enforce_eager=True, tensor_parallel_size=1)
-sampling_params = SamplingParams(temperature=0.6, max_tokens=256)
-outputs = llm.generate(["Introduce MoE inference."], sampling_params)
+
+model = "/data1/models/Qwen3-30B-A3B"
+llm = LLM(model, config="auto")
+params = SamplingParams(temperature=0.6, max_tokens=256)
+outputs = llm.generate(["Explain expert offloading in one paragraph."], params)
 print(outputs[0]["text"])
 ```
 
-`inference_mode` selects the execution path: `standard` (dense GPU), `heter` (offloaded MoE), `spec` (offloaded MoE + self-speculative decoding; the benchmarked mainline). DeepSeek-V2-Lite support includes MLA/YaRN attention, its dense first layer, routed and shared experts, static expert profiles and rerouting, eager and CUDA-graph execution, KT CPU offload, predictive expert prefetch, fixed draft lengths, and greedy or standard-sampling acceptance. Predictor-driven dynamic draft length is intentionally excluded until a DeepSeek-specific acceptance predictor is trained and validated.
+Keyword arguments override profile values:
 
-The complete DeepSeek-V2-Lite implementation record, code walkthrough, troubleshooting notes, feature matrix, single-GPU acceptance evidence, and beginner guide are in [`docs/deepseek_v2_lite_adaptation.md`](docs/deepseek_v2_lite_adaptation.md).
+```python
+llm = LLM(
+    "/data1/models/DeepSeek-V2-Lite",
+    config="auto",
+    max_model_len=4096,
+    engine_profile=False,
+)
+```
 
-## TPOT Benchmarks
+On hardware outside the validated automatic-profile contract, start from
+`config="generic"` and explicitly choose the execution, cache, and CPU backend
+settings appropriate for that machine.
 
-Three reference configurations drive evaluation (`scripts/run_eval_workload_tpot_suite.py`):
+### Execution modes
 
-| Path | Preset | Meaning |
-|---|---|---|
-| `k6_vpb4` | `k6_decode` | fixed K=6 draft, no stop policy — baseline |
-| `k12_transfer_step` | `k12_transfer_step` | K=12 + transfer-aware dynamic stop + v3 verify cost model + acceptance predictor — target strategy |
-| `deepseek_v2_lite_fixed_k4` | `deepseek_v2_lite_fixed_k4` | DeepSeek-V2-Lite, fixed K=4, 42/64 GPU expert slots, predictive prefetch enabled |
+- `standard`: the upstream-style full model path;
+- `heter`: heterogeneous GPU-cache/CPU-expert execution without speculation;
+- `spec`: heterogeneous self-speculative decoding, selected by both validated
+  model profiles.
+
+## Correctness and performance reproduction
+
+Run a fast configuration and workload-interface regression with:
 
 ```bash
-# small-scale run (single dataset, N samples), as used by the refactor smoke gate
-bash scripts/refactor_baseline.sh both
+python -m pytest -q \
+  tests/test_file_config.py \
+  tests/test_eval_tpot_config.py \
+  tests/test_bench_eval_workload_tpot.py \
+  tests/test_run_eval_workload_tpot_suite.py
+```
 
-# full dataset suite (mmlu_pro / mt_bench / humaneval)
+The final maintained-suite selection passed with 648 tests, 7 skips, 8
+explicitly deselected historical nodes, 3 passing subtests, and no failures or
+errors. A raw collection of every file under `tests/` still reaches historical
+nodes that refer to archived scripts, obsolete constructor signatures, or old
+CUDA mocks. Their unchanged baseline fingerprint and the exact maintained
+selection are recorded in
+[`docs/unified_mainline_execution_log.md`](docs/unified_mainline_execution_log.md);
+they are not presented as clean acceptance results.
+
+For the validated 24-request Qwen gate, provide the MMLU-Pro validation JSONL
+and choose any clean GPU/CPU allocation equivalent to the recorded resources:
+
+```bash
+REFACTOR_GPU=2 \
+REFACTOR_CPU_LIST=64-96 \
+REFACTOR_MMLU_JSONL=/path/to/mmlu_pro_validation.jsonl \
+REFACTOR_BASELINE_OUT_ROOT=results/qwen_default_recheck \
+bash scripts/refactor_baseline.sh k6
+```
+
+The direct DeepSeek fixed-K=4 acceptance entry is:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/bench_eval_workload_tpot.py \
+  --model-path /data1/models/DeepSeek-V2-Lite \
+  --engine-config auto \
+  --optimized-config deepseek_v2_lite_fixed_k4 \
+  --request-mode per_layer_slots --num-samples 1 \
+  --output-lens 64 --max-num-batched-tokens 512 --max-model-len 512 \
+  --collect-profile true --save-profile-json true \
+  --save-token-ids true --save-text true \
+  --fail-fast true --fail-on-output-validation-error true \
+  --output-dir results/deepseek_default_recheck
+```
+
+The failure-isolated workload suite supports the selected Qwen default, the
+retained dynamic-K Qwen alternative, and DeepSeek fixed K=4:
+
+```bash
+python scripts/run_eval_workload_tpot_suite.py --suite-config k6_vpb4
 python scripts/run_eval_workload_tpot_suite.py --suite-config k12_transfer_step
-
-# DeepSeek-V2-Lite single-GPU fixed-draft acceptance suite
-CUDA_VISIBLE_DEVICES=0 python scripts/run_eval_workload_tpot_suite.py \
-  --suite-config deepseek_v2_lite_fixed_k4
+python scripts/run_eval_workload_tpot_suite.py \
+  --suite-config deepseek_v2_lite_fixed_k4 \
+  --cuda-visible-devices 0
 ```
 
-The per-request TPOT harness itself lives in `benchmarks/eval_tpot/`; micro-benchmarks and profile analyzers live in `benchmarks/micro/`.
+The local `k6_vpb4` suite intentionally fixes GPU 2 and CPUs 64--96 to preserve
+its historical comparison contract. Use the direct benchmark for a different
+clean resource allocation. DeepSeek rejects a multi-GPU visible-device list
+for its single-GPU acceptance suite.
 
-## Repository Layout
+## Profiling and CACHED experiments
 
+The `dynanmick` and `cached` profiles are opt-in and default their instrumentation
+switches to off. Enabling an experiment never changes automatic production
+selection.
+
+Dynanmick provides NVTX ranges, CUDA profiler ranges, separate torch/nsys
+capture paths, verify-length buckets, and fine-grained publication/submission/
+segment counters. Usage and real trace validation are documented in
+[`docs/features/dynanmick_profiling.md`](docs/features/dynanmick_profiling.md).
+
+CACHED provides the E1/E5 ablation workflow, E6 cache/K sensitivity, E2--E4
+mechanism analysis, E7 overhead/boundary analysis, strict collectors, and local
+PNG/PDF plotting. Full experimental semantics are promised only for Qwen.
+
+Validate every generated CACHED command without claiming resources:
+
+```bash
+python scripts/run_cached_eval_driver.py \
+  --dry-run --phases all \
+  --output-root results/cached/driver_dry_run
 ```
-nanovllm/     runtime package (engine, scheduler, speculative, expert offload, layers)
-benchmarks/   eval_tpot TPOT harness + micro/ benchmarks
-scripts/      suite drivers, offline profiling, cost-model fit/validate/analyze chain
-tests/        pytest suite
-docs/         engineering docs, decision records (see docs/README.md)
-artifacts/    tracked artifacts consumed by benchmark defaults (slot profiles, predictor runs)
-archive/      frozen experiment scaffolding (pre-exps, one-off debug scripts, dated reports)
-patches/      KTransformers patches used by CPU backends
+
+Run a disconnect-safe small sample chain:
+
+```bash
+python scripts/run_cached_eval_driver.py \
+  --smoke --detach --phases e1_e5,analyze,plot \
+  --gpu auto --cpus 64-96 --analysis-cpus 0-31 \
+  --output-root results/cached/driver_smoke
 ```
 
-`archive/` is kept for reproducibility of past experiments and is not part of any runtime or benchmark path.
+Full runs detach by default, guard the requested single GPU and CPU set before
+each GPU phase, write atomic status/manifests, support `--resume`, and isolate
+analysis CPUs. Independent experiments may run in parallel only when each has
+a clean physical GPU, a sufficient disjoint CPU set, and no interference. See
+[`docs/features/cached_driver_plotter.md`](docs/features/cached_driver_plotter.md)
+for all phases, resume validation, result schemas, and plotting inputs.
+
+## Results and artifact policy
+
+Generated raw results, profiles, CSV files, logs, and PNG/PDF figures belong
+under ignored `results/`; they are not committed. Feature documents record the
+commands, locations, and verified headline values. Tracked runtime inputs live
+under `artifacts/`.
+
+After an experiment issue is corrected, erroneous, superseded, or otherwise
+invalid raw source files are removed. The feature document and
+[`docs/unified_mainline_execution_log.md`](docs/unified_mainline_execution_log.md)
+retain the diagnosis and cleanup record.
+
+## Repository layout
+
+```text
+nanovllm/      engine, scheduler, models, MoE layers, expert cache/prefetch
+configs/       typed option schema plus model and experiment TOML profiles
+benchmarks/    eval_tpot harness and focused microbenchmarks
+scripts/       benchmark suites, profilers, CACHED drivers and analyzers
+tests/         configuration, CPU, CUDA lifecycle, workflow, and regression tests
+artifacts/     tracked slot, reroute, and predictor inputs
+docs/          architecture, feature records, decisions, and process ledger
+patches/       KTransformers extension patches required by selected CPU paths
+archive/       frozen historical reports and obsolete experiment scaffolding
+results/       ignored generated evidence and plots
+```
+
+`archive/` is retained for historical reproducibility and is not a runtime or
+benchmark dependency.
+
+## Known limits
+
+- The fastest automatic profiles are validated only for a single 24 GiB
+  RTX 4090. Other hardware requires an explicit `generic` or custom profile.
+- DeepSeek-V2-Lite stays at fixed K=4. A Qwen-trained acceptance predictor must
+  not be reused for its 26 MoE layers and different routing distribution.
+- Complete CACHED experiment semantics are Qwen-only; DeepSeek can use only
+  the explicitly model-agnostic collectors and plotting components.
+- The production offload path requires a compatible KTransformers extension
+  and substantial host memory for expert weights.
+- Tensor-parallel infrastructure is inherited, but the performance gates and
+  DeepSeek acceptance described here are single-GPU results.
+- This repository is a research engine and does not provide the full serving,
+  model, or hardware coverage of upstream vLLM.
 
 ## Relationship to upstream
 
-Upstream nano-vllm remains the dense serving baseline (`inference_mode=standard`, `bench.py`). This fork tracks it loosely; the MoE offload and speculative subsystems are fork-specific.
+Upstream nano-vllm remains the dense serving baseline. MoE expert offload,
+self-speculation, predictive expert prefetch, model-aware profiles, dynanmick
+instrumentation, and the CACHED workflows are fork-specific.

@@ -38,6 +38,79 @@ overwrite a newer mainline equivalent with source-branch code; for a partial
 feature, add only the missing end-to-end behavior and regress the retained
 path. The per-item classification is recorded here before its commit.
 
+Commit-1 audit classification: **partial**. The `3979ea5` baseline already has
+the flat runtime `Config`, ordered domain validators, compatibility environment
+registry, and benchmark-local Qwen presets. It has no engine-owned TOML schema,
+model/experiment profiles, generic configuration CLI, automatic model/hardware
+selection, effective-config dump, or `LLM(..., config=...)` resolver. The
+integration therefore preserves the flat runtime contract and existing values
+while moving public option ownership and resolution into the missing
+engine-level layer.
+
+Commit-2 audit classification: **absent at model-runtime level**. After commit
+1, the profile/schema framework can name DeepSeek-V2-Lite, but the current
+mainline still has no DeepSeek model class, MLA/YaRN attention handling,
+dense-first-layer/shared-expert composition, continuous MoE-layer mapping,
+weight/KV loading, or model-specific heter/spec/graph/prefetch execution. The
+two source commits split the core model and a required predictive-prefetch
+correction. They are integrated as one complete feature so the branch never
+contains the known incomplete intermediate state.
+
+Commit-3 audit classification: **partial**. The mainline already supports a
+single scalar capacity, profile-weighted allocation, physical-layer lookup,
+and capacity-bucket compilation; the source revision additionally supplies a
+per-layer Config field and loader lookup. It does not provide the unified
+schema/CLI surface, DeepSeek dense-layer indexing contract, all capacity and
+mutual-exclusion checks, benchmark wiring, or tests. Only those missing public
+and validation pieces are added around the retained allocation machinery.
+
+Commit-4 audit classification: **partial**. The current runtime already has a
+split `ProfilingMixin`, CUDA-graph execution, prefetch runtimes, and several
+coarse counters. The dynanmick source contains the missing NVTX/CUDA-profiler
+ranges, separate torch/nsys paths, verify-length buckets, fine publication and
+segment metrics, plus a terminal-segment statistics bug. The integration adapts
+those retained capabilities to the newer split runtime, keeps existing counters,
+and includes the `is_last_segment=is_last` correction in the same feature.
+
+Commit-5 audit classification: **partial**. `3979ea5` already documents and
+enforces in one benchmark guard that a verify request for draft limit K can
+contain K+1 tokens. Engine graph capture, host-buffer sizing, config dumps, and
+profiles still consume the uncompleted explicit bucket list, allowing eager
+fallback. This feature promotes the known constraint into one normalized
+engine contract and reuses the existing graph/counter paths rather than adding
+a second capture implementation.
+
+Commit-6 audit classification: **absent as a selectable publication mode, with
+the deferred cache path present**. The mainline already owns persistent cache
+LUTs, generation-checked deferred tickets, and the B4 fused-update alternative.
+It lacks dynanmick's persistent device-scalar source tensors, device-to-device
+publication path, lifecycle guarantee, and public mutual-exclusion rules. The
+integration adds only that opt-in mode to the existing cache state machine.
+
+Commit-7 audit classification: **absent as a batched mode, with sequential
+deferred publication present**. Ready tickets are already committed one at a
+time with correct generation and host-state handling, and commit 6 provides a
+second scalar publication strategy. What is missing is final-state-derived,
+per-layer vector publication that remains equivalent under repeated evictions
+and remaps. The implementation keeps ticket order and non-deferred behavior,
+then batches only the device publication step.
+
+Commit-8 audit classification: **absent as a compact-route mode, with the full
+route-major verify path present**. Qwen kt_direct hybrid verification already
+separates CPU misses and cached GPU routes and can capture the fixed full route
+shape. It lacks deterministic active-prefix compaction, inactive-tail clearing,
+active-only group sizes, and a public Qwen-only switch. The feature augments
+that retained path without changing graph tensor shapes or CPU metadata.
+
+Commit-9 audit classification: **absent as an end-to-end verification mode,
+with reusable backend support present**. The kt_direct backend can submit all
+routes through `include_gpu_cached_routes`, and Qwen hybrid verify already owns
+the required metadata and graph lifecycle. No Config/CLI path forces every
+expert route to CPU, skips GPU GEMMs, reports all-CPU graph metadata, or enforces
+the Qwen/backend/mode constraints. The integration wires those existing
+primitives into one opt-in path and does not extend it to DeepSeek's different
+shared-expert composition.
+
 Commit-10 audit classification: **partial**. The mainline already contains
 segmented verify CUDA-graph capture/replay, `_enqueue_verify_segment_metadata`,
 async host-buffer acquisition/growth, and `complete_verify_round` on the
@@ -136,6 +209,26 @@ profiles.
 The default-off dynanmick/CACHED controls and all opt-in features from commits
 3--4 and 6--16 are excluded from the matrix.
 
+Commit-18 audit classification: **documentation partial and stale; runtime
+complete**. The root README already introduces heterogeneous MoE execution,
+self-speculation, predictive prefetch, a basic Python example, and the old
+benchmark presets. It predates the unified file-driven configuration surface,
+the complete DeepSeek/Qwen feature boundary, CACHED E1--E7 driver/plotter, and
+commit 17's measured defaults; it also still labels dynamic K<=12 as the target
+and fixed K=6 as a baseline. No runtime, configuration, benchmark, or experiment
+entry point is missing. This item therefore updates only the root README,
+documentation index, architecture wording, and chronological record to match
+the already implemented and verified mainline.
+
+Final broad regression found two stale assertions missed by earlier targeted
+suites: the graph-bucket feature's old `kt_capture_bs` test did not include the
+automatically unioned verify buckets, and a CACHED test relied on the former
+implicit K12 suite default. Both implementation paths were already correct.
+The assertions now state the current contracts; the first change was
+autosquashed into commit 5 and the second was amended into commit 17. Commits
+5--17 were consequently rewritten, their ledger hashes below were refreshed,
+and the complete maintained suite was rerun after the rewrite.
+
 ## Chronological implementation ledger
 
 | # | Commit | Feature and source | Actual acceptance | Detailed record |
@@ -144,19 +237,20 @@ The default-off dynanmick/CACHED controls and all opt-in features from commits
 | 2 | `6fefd94` | Complete DeepSeek-V2-Lite; original `5b13ac3` + `d16cece` combined | 93 affected tests passed; official greedy prefix and single-GPU heter/spec/graph/prefetch accepted; unified TPOT `23.576991 ms/token`. The final `22.119 ms/token +2%` gate remains a commit-17 obligation, not a claim of this feature commit | [`deepseek_v2_lite_adaptation.md`](deepseek_v2_lite_adaptation.md) |
 | 3 | `8c05ade` | Explicit physical-layer slot allocation; `dynanmick@d1c6da6`, retained at `618b306` | 57 targeted and 77 affected tests passed | [`features/explicit_per_layer_slots.md`](features/explicit_per_layer_slots.md) |
 | 4 | `a2f0174` | Complete dynanmick profiling toolchain; `d1c6da6` through retained `618b306` functionality | 132 tests + 3 subtests passed; nsys, torch trace, and metric smokes succeeded | [`features/dynanmick_profiling.md`](features/dynanmick_profiling.md) |
-| 5 | `8b48869` | Verify graph bucket completion from `K` to `K+1`; unified integration implementation | 146 tests passed; graph fallback `11→0`, identical 32 tokens, TPOT `341.055030→64.099527 ms/token` in the deliberate under-covered A/B | [`features/verify_cuda_graph_bucket_completion.md`](features/verify_cuda_graph_bucket_completion.md) |
-| 6 | `6c07047` | Persistent device scalar-copy publication; `d1c6da6`, retained at `618b306` | 51 tests passed, including CUDA nondefault-stream lifecycle and CPU/device state equivalence | [`features/device_lut_scalar_copy.md`](features/device_lut_scalar_copy.md) |
-| 7 | `ffd90b3` | Batched deferred publication; `d1c6da6`, retained at `618b306` | 84 tests + 3 subtests passed; repeated eviction/remap and CPU/CUDA equivalence covered | [`features/batched_deferred_publication.md`](features/batched_deferred_publication.md) |
-| 8 | `7db5eb9` | Compact fixed-shape GPU routes; `d1c6da6`, retained at `618b306` | 117 tests passed; deterministic order, inactive-tail zeroing, exact numeric comparison, and CUDA Graph replay covered | [`features/compact_gpu_routes.md`](features/compact_gpu_routes.md) |
-| 9 | `a0ddaae` | Qwen all-CPU expert verification; `d1c6da6`, retained at `618b306` | 100 tests passed; kt_direct all-route submission, metadata/counters, and CUDA Graph replay covered | [`features/all_cpu_verify.md`](features/all_cpu_verify.md) |
-| 10 | `5febb43` | Graph/metadata verify segment decoupling; partial-mainline gap from `d1c6da6`, retained at `618b306` | 115 tests passed; full-graph logical boundaries, metadata-sized host pools, round lifecycle, and retained segmented path covered | [`features/verify_segment_size_decoupling.md`](features/verify_segment_size_decoupling.md) |
-| 11 | `9331994` | Post-replay verify submission scheduling; partial-mainline gap retained at `dynanmick@618b306` | 129 tests passed; retained pre-replay path, exact post-replay order, lock/round lifecycle, independent timing block, and real CUDA event drain covered | [`features/post_replay_verify_submission.md`](features/post_replay_verify_submission.md) |
-| 12 | `ca43e56` | CACHED E1/E5 workflow; missing infrastructure from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 54 tests passed; six-rung and three-workload dry-runs passed; detached clean-resource A0 smoke completed and collector emitted the expected row | [`features/cached_e1_e5_workflow.md`](features/cached_e1_e5_workflow.md) |
-| 13 | `449f43b` | CACHED E6 sensitivity; missing workflow from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 62 tests passed; both full matrices passed dry-run; isolated parallel cache, fixed-K, and same-GPU dynamic smokes completed and collected | [`features/cached_e6_sensitivity.md`](features/cached_e6_sensitivity.md) |
-| 14 | `aad7418` | CACHED E2--E4 mechanism analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 38 tests passed; fixture and real A5 smoke profile produced all six strict CSVs with explicit missing-field semantics | [`features/cached_e2_e4_analysis.md`](features/cached_e2_e4_analysis.md) |
-| 15 | `856899a` | CACHED E7 overhead analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 45 tests passed; actual online timers, missing coverage, current boundary comparison schema, failures, and a real profile smoke were validated | [`features/cached_e7_overhead.md`](features/cached_e7_overhead.md) |
-| 16 | `3f26d19` | Complete CACHED driver and plotter; partial-mainline gap from `exp/cached-eval-v2@45d0eae`/`c4790f5` plus external archived plotters | 57 tests passed; full seven-phase dry-run, detached A0+A5-to-analysis/plot smoke, validated resume, and all eight PNG/PDF render paths passed | [`features/cached_driver_plotter.md`](features/cached_driver_plotter.md) |
-| 17 | current feature commit | Fastest validated model defaults; existing B2/B4/B7a and fixed-K paths audited in place | 68 targeted tests passed; Qwen 24/24 at `26.602455 ms/token` with exact greedy control tokens; DeepSeek 1/1 at `21.544278 ms/token` with stable official greedy prefix | [`features/model_default_selection.md`](features/model_default_selection.md) |
+| 5 | `26fa6b7` | Verify graph bucket completion from `K` to `K+1`; unified integration implementation | 146 tests passed; graph fallback `11→0`, identical 32 tokens, TPOT `341.055030→64.099527 ms/token` in the deliberate under-covered A/B | [`features/verify_cuda_graph_bucket_completion.md`](features/verify_cuda_graph_bucket_completion.md) |
+| 6 | `8b40dc5` | Persistent device scalar-copy publication; `d1c6da6`, retained at `618b306` | 51 tests passed, including CUDA nondefault-stream lifecycle and CPU/device state equivalence | [`features/device_lut_scalar_copy.md`](features/device_lut_scalar_copy.md) |
+| 7 | `76b610a` | Batched deferred publication; `d1c6da6`, retained at `618b306` | 84 tests + 3 subtests passed; repeated eviction/remap and CPU/CUDA equivalence covered | [`features/batched_deferred_publication.md`](features/batched_deferred_publication.md) |
+| 8 | `3b260ed` | Compact fixed-shape GPU routes; `d1c6da6`, retained at `618b306` | 117 tests passed; deterministic order, inactive-tail zeroing, exact numeric comparison, and CUDA Graph replay covered | [`features/compact_gpu_routes.md`](features/compact_gpu_routes.md) |
+| 9 | `b7e259e` | Qwen all-CPU expert verification; `d1c6da6`, retained at `618b306` | 100 tests passed; kt_direct all-route submission, metadata/counters, and CUDA Graph replay covered | [`features/all_cpu_verify.md`](features/all_cpu_verify.md) |
+| 10 | `835fc82` | Graph/metadata verify segment decoupling; partial-mainline gap from `d1c6da6`, retained at `618b306` | 115 tests passed; full-graph logical boundaries, metadata-sized host pools, round lifecycle, and retained segmented path covered | [`features/verify_segment_size_decoupling.md`](features/verify_segment_size_decoupling.md) |
+| 11 | `7c0c1c9` | Post-replay verify submission scheduling; partial-mainline gap retained at `dynanmick@618b306` | 129 tests passed; retained pre-replay path, exact post-replay order, lock/round lifecycle, independent timing block, and real CUDA event drain covered | [`features/post_replay_verify_submission.md`](features/post_replay_verify_submission.md) |
+| 12 | `cf21e08` | CACHED E1/E5 workflow; missing infrastructure from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 54 tests passed; six-rung and three-workload dry-runs passed; detached clean-resource A0 smoke completed and collector emitted the expected row | [`features/cached_e1_e5_workflow.md`](features/cached_e1_e5_workflow.md) |
+| 13 | `c1ef804` | CACHED E6 sensitivity; missing workflow from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 62 tests passed; both full matrices passed dry-run; isolated parallel cache, fixed-K, and same-GPU dynamic smokes completed and collected | [`features/cached_e6_sensitivity.md`](features/cached_e6_sensitivity.md) |
+| 14 | `f0fdf20` | CACHED E2--E4 mechanism analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 38 tests passed; fixture and real A5 smoke profile produced all six strict CSVs with explicit missing-field semantics | [`features/cached_e2_e4_analysis.md`](features/cached_e2_e4_analysis.md) |
+| 15 | `aa49545` | CACHED E7 overhead analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 45 tests passed; actual online timers, missing coverage, current boundary comparison schema, failures, and a real profile smoke were validated | [`features/cached_e7_overhead.md`](features/cached_e7_overhead.md) |
+| 16 | `36b88e4` | Complete CACHED driver and plotter; partial-mainline gap from `exp/cached-eval-v2@45d0eae`/`c4790f5` plus external archived plotters | 57 tests passed; full seven-phase dry-run, detached A0+A5-to-analysis/plot smoke, validated resume, and all eight PNG/PDF render paths passed | [`features/cached_driver_plotter.md`](features/cached_driver_plotter.md) |
+| 17 | `4ce92da` | Fastest validated model defaults; existing B2/B4/B7a and fixed-K paths audited in place | 68 targeted tests passed; Qwen 24/24 at `26.602455 ms/token` with exact greedy control tokens; DeepSeek 1/1 at `21.544278 ms/token` with stable official greedy prefix | [`features/model_default_selection.md`](features/model_default_selection.md) |
+| 18 | current feature commit | Unified-mainline README and documentation-index rewrite | 11 root and all index local paths passed; documented quick regression `56 passed`; both auto-profile CLI dumps and seven-phase CACHED dry-run passed; maintained suite `648 passed, 7 skipped, 8 deselected, 3 subtests passed` | [`../README.md`](../README.md) |
 
 All experimental features in commits 3, 4, and 6--16 remain disabled in every
 production/model profile and do not participate in production default
@@ -164,7 +258,7 @@ selection.
 
 ## Invalid-result cleanup ledger
 
-No known invalid raw result remains for completed commits 1--17. The detailed
+No known invalid raw result remains for completed commits 1--18. The detailed
 feature documents record the exact deleted paths or artifact classes. The main
 causes encountered were:
 
@@ -196,13 +290,25 @@ causes encountered were:
   a zero-test JUnit caused by a misspelled filename, and a nondeterministic
   DeepSeek scalar-repeat semantic source. The zero-test JUnit, scalar-repeat
   directory, and mixed repeat log were moved to recoverable trash; the other
-  invalid sources had already been deleted before valid reruns (commit 17).
+  invalid sources had already been deleted before valid reruns (commit 17); and
+- a shell-quoted inline JSON validation command that stopped without producing
+  an artifact, two broad/collection JUnits used only to identify the historical
+  failure fingerprint, and one background attempt that ended before writing a
+  JUnit or status. A final link check also found an old `_review.md` shorthand
+  in the documentation index instead of the real
+  `migration_design_review.md` path; it produced no result source and was
+  corrected in place. The failed JUnits and zero-byte log/PID were moved to
+  recoverable trash before the disconnect-safe final suite (commit 18).
 
 After each correction, the invalid JUnit/result directories were removed and a
 clean result was regenerated at the path cited by the feature document.
 
 ## Current continuation point
 
-Commits 1--17 are complete through measured selection of both production model
-defaults. The next plan item is commit 18, the unified-mainline README rewrite.
-Its results will be appended here only after it actually completes.
+All 18 planned commits are complete. The branch remains
+`integration/unified-mainline`; `main` was not updated or pushed. Final
+evidence is under `results/unified_mainline_final_20260905/`: the maintained
+suite has 648 passes, 7 skips, 8 explicitly deselected historical nodes, 3
+passing subtests, and zero failures/errors. A clean-GPU broad comparison kept
+the `3979ea5` count of 31 known errors and reduced known failures from 10 to 8;
+no new failure fingerprint remains.

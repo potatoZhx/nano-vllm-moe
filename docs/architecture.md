@@ -1,6 +1,8 @@
 # nano-vllm-moe Architecture
 
-Updated 2026-08-16 after the structural refactor (branch `refactor/structure`). This document describes the *current* code layout; `docs/config_inventory_and_deprecation.md` and `docs/deprecation_status.md` cover configuration grading.
+Updated 2026-09-05 for the unified mainline. This document describes the
+current code layout; `docs/config_inventory_and_deprecation.md` and
+`docs/deprecation_status.md` cover configuration grading.
 
 ## 1. Bird's-eye view
 
@@ -34,7 +36,7 @@ Three execution modes (`Config.inference_mode`): `standard` (dense GPU, upstream
    - **prefill** → `ModelRunner.run(seqs, is_prefill=True)`;
    - **standard decode** → `ModelRunner.run(seqs, is_prefill=False)` (bucketed decode CUDA graph or eager);
    - **spec decode** → `SpeculativeEngine.speculative_step` (`engine/speculative/spec_engine.py`), internally organized in five phases (see the banners in the method):
-     - *Phase A — draft loop*: `run_draft` per step; records per-step acceptance α (MLP predictor on GPU) and verify-cost predictions; the configured stop rule (`transfer_aware_step` on the mainline, v3 cost model) decides whether to keep drafting;
+     - *Phase A — draft loop*: `run_draft` per step; the selected Qwen and DeepSeek defaults use fixed K=6/K=4, while the explicit Qwen `k12_transfer_step` alternative records per-step acceptance and verify-cost predictions to decide when to stop;
      - *Phase B — rollback*: free draft KV, rewind tokens;
      - *Phase C — verify inputs*: re-append draft tokens so verify runs as a prefix-cached prefill; optional prefetch wait;
      - *Phase D — verify forward*: one `run_verify` call (per-layer prefix CUDA graphs, kt_hybrid variant when CPU experts participate);
@@ -45,7 +47,8 @@ TP ranks > 0 are separate processes driven by shared-memory RPC (`write_shm`/`re
 
 ## 3. Heterogeneous MoE execution path
 
-For every MoE layer (`Qwen3MoeHeterogeneousSparseMoeBlock`, `models/qwen3_moe.py`):
+For every MoE layer (`Qwen3MoeHeterogeneousSparseMoeBlock` or
+`DeepseekV2HeterogeneousSparseMoeBlock` in `models/`):
 
 1. **Router** — `moe_router_topk()` (fp32 softmax → topk → optional renorm), shared by all block variants.
 2. **Plan** — `MoEExecutionPlan` built by `expert/placement.py` per phase:
@@ -82,14 +85,20 @@ All extractions are verbatim method moves into mixins composed by `ModelRunner` 
 
 ## 6. Configuration
 
-`nanovllm/config/` is a package: flat `Config` dataclass (139 fields, domain banners, inline `DEPRECATED(P0|P1|P2)` / `FIXED` markers) + `validation.py` (per-domain validators invoked in the exact original order) + `env.py` (registry of all 34 `NANOVLLM_*` variables). Grading evidence: `docs/config_inventory_and_deprecation.md`.
+`nanovllm/config/` provides the flat runtime `Config`, file-driven resolution,
+domain validators, and the compatibility environment registry. The public
+typed schema is `configs/options.toml`; model and opt-in experiment profiles
+are in `configs/models/` and `configs/experiments/`. Grading evidence:
+`docs/config_inventory_and_deprecation.md`.
 
 ## 7. Benchmarks
 
-- `benchmarks/eval_tpot/` — the per-request TPOT harness (CLI, cases, datasets, metrics, reporting, runner). Two reference paths: `k6_vpb4` (baseline) and `k12_transfer_step` (target strategy).
+- `benchmarks/eval_tpot/` — the per-request TPOT harness (CLI, cases, datasets, metrics, reporting, runner). `k6_vpb4` is the selected Qwen default, `k12_transfer_step` is the retained dynamic-K alternative, and `deepseek_v2_lite_fixed_k4` is the DeepSeek path.
 - `benchmarks/micro/` — micro-benchmarks and profile analyzers.
 - `scripts/` — suite drivers, offline profile artifact chain (`offline_profile.py` + `offline_profile_lib.py`), cost-model fit/collect/validate/analyze chain, `refactor_baseline.sh` + `refactor_smoke_check.py` (refactor gates).
-- `artifacts/` — tracked artifacts referenced by benchmark defaults (slot profile CSV, acceptance-predictor run).
+- `artifacts/` — tracked artifacts referenced by benchmark defaults (slot
+  profile CSV, compact reroute activation frequencies, and the retained
+  acceptance-predictor run).
 
 ## 8. Known follow-ups
 

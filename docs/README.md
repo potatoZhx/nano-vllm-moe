@@ -1,5 +1,10 @@
 # Documentation Index
 
+Start with the repository [`README`](../README.md) for supported models,
+validated defaults, installation, configuration, benchmark reproduction, and
+experiment entry points. The plan and execution log below provide the complete
+linear-integration audit trail.
+
 ## Living engineering docs
 
 | Doc | Content |
@@ -7,6 +12,7 @@
 | `architecture.md` | Layered architecture, request flow, MoE forward path, prefetch runtimes, config map |
 | `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
 | `features/file_driven_config.md` | Unified TOML schema, model/experiment profiles, CLI/Python precedence, and measured compatibility |
+| `features/model_default_selection.md` | Final Qwen/DeepSeek automatic defaults, production A/B matrices, semantic checks, compact artifact provenance, and performance gates |
 | `unified_mainline_execution_log.md` | Chronological commits, real validation results, resource use, decisions, and invalid-result cleanup for the unified-mainline integration |
 | `features/explicit_per_layer_slots.md` | Opt-in physical-layer expert-cache capacities and validation constraints |
 | `features/dynanmick_profiling.md` | Opt-in NVTX, torch/nsys capture, verify-length buckets, and fine prefetch metrics |
@@ -22,11 +28,10 @@
 | `features/cached_e2_e4_analysis.md` | Strict acceptance/K, cache behavior, and non-additive latency aggregation with missing-field coverage |
 | `features/cached_e7_overhead.md` | Actual online-overhead aggregation plus strict verify-boundary summary import and failure reporting |
 | `features/cached_driver_plotter.md` | Disconnect-safe phase driver, validated resume, and repository-local E1--E7 PNG/PDF rendering |
-| `features/model_default_selection.md` | Measured Qwen/DeepSeek production-default selection, semantic gates, compact reroute artifact, and final TPOT gates |
 | `config_inventory_and_deprecation.md` | Full inventory of every config field / env var / preset with keep/deprecate grading (P0/P1/P2) |
 | `formal_problem_definition.md` | Formal problem statement of the offloading + speculative TPOT optimization |
 | `system_design_report.md` | Overall system design |
-| `migration_design.md` (+ `_review.md`) | Migration design from the early prototype |
+| `migration_design.md`, `migration_design_review.md` | Migration design from the early prototype |
 | `phase2_design.md`, `phase2_post.md`, `phase2_post_spec_cpu_parallel_gpu_schedule_design.md` | CPU-expert phase 2 design (CPU∥GPU scheduling) |
 | `phase3_design.md`, `phase3_implementation_report.md` | Speculative phase 3 design |
 | `cpu_expert_imlementation_design.md` | CPU expert execution design |
