@@ -50,6 +50,7 @@ def write_success_results(result_dir, dataset, count):
 
 def test_command_enforces_requested_gpu_cpu_and_threads(tmp_path):
     args = suite.build_parser().parse_args([])
+    assert args.suite_config == "k6_vpb4"
     assert args.mmlu_split == "validation"
     command = suite.benchmark_command(
         args,
@@ -275,6 +276,8 @@ def test_k6_result_validation_requires_count_and_512_tokens(tmp_path):
 def test_failed_dataset_does_not_stop_the_next_dataset(tmp_path, monkeypatch):
     args = suite.build_parser().parse_args(
         [
+            "--suite-config",
+            "k12_transfer_step",
             "--datasets",
             "mt_bench,humaneval",
             "--output-dir",

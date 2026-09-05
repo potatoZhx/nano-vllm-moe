@@ -7,13 +7,13 @@ record   Run nothing; parse the existing baseline benchmark output produced by
          ``scripts/refactor_baseline.sh both`` into
          ``results/refactor_baseline/baseline.json`` (together with the pytest
          subset state).
-check    (default) Run the pytest CPU subset plus a short k12_transfer_step
+check    (default) Run the pytest CPU subset plus a short k6_vpb4
          benchmark and compare against ``baseline.json``.
 
 Gates
 -----
 1. pytest: no NEW failing tests vs the recorded ``known_failures``.
-2. benchmark (k12_transfer_step — the current best policy, full machinery):
+2. benchmark (k6_vpb4 — the fastest validated local policy):
    - ``tpot_ms_mean`` not SLOWER than baseline by more than ``--tolerance``
      (one-sided: faster always passes; the engine is not bit-deterministic
      across runs under temperature sampling, so small deltas are noise);
@@ -117,14 +117,14 @@ def run_benchmark(out_root: Path) -> Path:
     env["REFACTOR_BASELINE_OUT_ROOT"] = str(out_root)
     with BENCH_LOG.open("w", encoding="utf-8") as log:
         proc = subprocess.run(
-            ["bash", "scripts/refactor_baseline.sh", "k12"],
+            ["bash", "scripts/refactor_baseline.sh", "k6"],
             cwd=REPO_ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
         )
     if proc.returncode != 0:
         raise RuntimeError(
             f"benchmark failed with exit code {proc.returncode}; see {BENCH_LOG}"
         )
-    case_dir = out_root / "k12_transfer_step_mmlu24"
+    case_dir = out_root / "k6_vpb4_mmlu24"
     if not (case_dir / "summary.csv").is_file():
         raise RuntimeError(f"missing {case_dir}/summary.csv; see {BENCH_LOG}")
     return case_dir
@@ -201,13 +201,13 @@ def check(tolerance: float, skip_tests: bool, skip_bench: bool, reuse_smoke: boo
 
     if not skip_bench:
         if reuse_smoke:
-            case_dir = SMOKE_OUT_ROOT / "k12_transfer_step_mmlu24"
+            case_dir = SMOKE_OUT_ROOT / "k6_vpb4_mmlu24"
             if not (case_dir / "summary.csv").is_file():
                 raise SystemExit(f"no previous smoke output at {case_dir}; run without --reuse-smoke")
         else:
             case_dir = run_benchmark(SMOKE_OUT_ROOT)
         current = parse_case(case_dir)
-        ref = baseline["k12_transfer_step"]
+        ref = baseline["k6_vpb4"]
         ref_tpot = float(ref["summary"]["tpot_ms_mean"])
         cur_tpot = float(current["summary"]["tpot_ms_mean"])
         delta = (cur_tpot - ref_tpot) / ref_tpot

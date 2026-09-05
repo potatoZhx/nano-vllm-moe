@@ -58,27 +58,21 @@ def test_parse_args_accepts_ktransformers_sampling_filters(tmp_path):
     assert args.top_p == 0.95
 
 
-def test_default_optimized_config_is_k12_transfer_step(tmp_path):
+def test_default_optimized_config_is_validated_k6_decode(tmp_path):
     args = parse_args(["--output-dir", str(tmp_path)])
 
-    assert args.optimized_config == "k12_transfer_step"
-    assert args.max_draft_tokens_values == "12"
+    assert args.optimized_config == "k6_decode"
+    assert args.max_draft_tokens_values == "6"
     assert args.cache_ratios == "0.3125"
-    assert args.draft_stop_policy == "tpot"
-    assert args.draft_tpot_stop_rule == "transfer_aware_step"
-    assert args.draft_tpot_min_steps == 6
-    assert args.draft_tpot_continue_min_improve_ms == 0.5
-    assert args.draft_tpot_verify_model_mode == "active"
-    assert args.draft_tpot_verify_model_path == TRANSFER_AWARE_V3_ARTIFACT
-    assert args.draft_tpot_uncertainty_scale == 0.0
-    assert args.acceptance_predictor_enabled is True
+    assert args.draft_stop_policy == "none"
+    assert args.acceptance_predictor_enabled is False
     assert args.kt_num_threads == 16
     assert args.kt_direct_backend == "avx2_bf16"
     assert args.decode_driver == "generate"
     assert args.fused_cache_lut_updates is True
     assert args.predictive_phase1_budget == 2
     assert args.predictive_phase1_recent_verify is True
-    assert args._acceptance_predictor_resolution["effective"] is True
+    assert args._acceptance_predictor_resolution["effective"] is False
     env = configure_optimized_env(args)
     assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
 
@@ -150,12 +144,12 @@ def test_deepseek_fixed_k4_preset_enables_prefetch_without_predictor(tmp_path):
     assert args.verify_cuda_graph_bucket_steps == "5"
     assert args.temperature == 0.8
     assert args.acceptance_strategy == "standard_sampling"
-    assert args.fused_cache_lut_updates is False
+    assert args.fused_cache_lut_updates is True
     assert (
         args._optimized_config_applied["applied"][
             "fused_cache_lut_updates"
         ]
-        is False
+        is True
     )
 
 
@@ -431,7 +425,7 @@ def test_llm_kwargs_match_config_schema_and_preserve_topology(tmp_path):
     assert kwargs["verify_all_cpu_experts"] is False
     assert kwargs["verify_graph_segment_size_override"] == 0
     assert kwargs["verify_metadata_segment_size"] == 0
-    assert kwargs["predictive_phase1_recent_verify"] is False
+    assert kwargs["predictive_phase1_recent_verify"] is True
 
 
 def test_llm_kwargs_accept_explicit_per_layer_slots(tmp_path):

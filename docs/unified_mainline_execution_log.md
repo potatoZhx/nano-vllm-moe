@@ -119,6 +119,23 @@ existing stage tools rather than duplicate them, add validated phase/point
 resume, and adapt the external plotting semantics to explicit local inputs and
 ignored PNG/PDF outputs. Historical generated figures will not be copied.
 
+Commit-17 audit classification: **configuration gap; no missing runtime
+feature**. The mainline already contains every eligible production mechanism:
+the Qwen B2 production-diagnostic gate, B4 fused cache-LUT publication, B7a
+recent-verify phase-1 with budget two, predictive prefetch, fixed/dynamic draft
+policies, and completed verify graph buckets; DeepSeek already has its complete
+fixed-K=4 production path. Before this selection the Qwen automatic model
+profile was intentionally empty, while the DeepSeek profile recorded the
+commit-2 baseline. The benchmark presets already carried the established Qwen
+B2+B4+B7a settings and the DeepSeek control. Therefore this commit did not
+reimplement any runtime path. The measured matrix compared the existing Qwen
+combination against one-at-a-time removals and acceptance-predictor-free fixed
+K=6, compared the existing B4/B7a controls singly and jointly on DeepSeek, and
+promoted only the fastest semantically valid combinations into the two model
+profiles.
+The default-off dynanmick/CACHED controls and all opt-in features from commits
+3--4 and 6--16 are excluded from the matrix.
+
 ## Chronological implementation ledger
 
 | # | Commit | Feature and source | Actual acceptance | Detailed record |
@@ -138,7 +155,8 @@ ignored PNG/PDF outputs. Historical generated figures will not be copied.
 | 13 | `449f43b` | CACHED E6 sensitivity; missing workflow from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 62 tests passed; both full matrices passed dry-run; isolated parallel cache, fixed-K, and same-GPU dynamic smokes completed and collected | [`features/cached_e6_sensitivity.md`](features/cached_e6_sensitivity.md) |
 | 14 | `aad7418` | CACHED E2--E4 mechanism analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 38 tests passed; fixture and real A5 smoke profile produced all six strict CSVs with explicit missing-field semantics | [`features/cached_e2_e4_analysis.md`](features/cached_e2_e4_analysis.md) |
 | 15 | `856899a` | CACHED E7 overhead analysis; partial-mainline gap from `exp/cached-eval-v2@45d0eae`, retained at `c4790f5` | 45 tests passed; actual online timers, missing coverage, current boundary comparison schema, failures, and a real profile smoke were validated | [`features/cached_e7_overhead.md`](features/cached_e7_overhead.md) |
-| 16 | current feature commit | Complete CACHED driver and plotter; partial-mainline gap from `exp/cached-eval-v2@45d0eae`/`c4790f5` plus external archived plotters | 57 tests passed; full seven-phase dry-run, detached A0+A5-to-analysis/plot smoke, validated resume, and all eight PNG/PDF render paths passed | [`features/cached_driver_plotter.md`](features/cached_driver_plotter.md) |
+| 16 | `3f26d19` | Complete CACHED driver and plotter; partial-mainline gap from `exp/cached-eval-v2@45d0eae`/`c4790f5` plus external archived plotters | 57 tests passed; full seven-phase dry-run, detached A0+A5-to-analysis/plot smoke, validated resume, and all eight PNG/PDF render paths passed | [`features/cached_driver_plotter.md`](features/cached_driver_plotter.md) |
+| 17 | current feature commit | Fastest validated model defaults; existing B2/B4/B7a and fixed-K paths audited in place | 68 targeted tests passed; Qwen 24/24 at `26.602455 ms/token` with exact greedy control tokens; DeepSeek 1/1 at `21.544278 ms/token` with stable official greedy prefix | [`features/model_default_selection.md`](features/model_default_selection.md) |
 
 All experimental features in commits 3, 4, and 6--16 remain disabled in every
 production/model profile and do not participate in production default
@@ -146,7 +164,7 @@ selection.
 
 ## Invalid-result cleanup ledger
 
-No known invalid raw result remains for completed commits 1--16. The detailed
+No known invalid raw result remains for completed commits 1--17. The detailed
 feature documents record the exact deleted paths or artifact classes. The main
 causes encountered were:
 
@@ -172,15 +190,19 @@ causes encountered were:
   figures replaced after layout, single-dataset offset, dynamic-K coordinate,
   missing-cache legend, and missing-value corrections; a plotting invocation
   with the dependency-free engine environment failed before producing files
-  and was rerun in the documented plotting environment (commit 16).
+  and was rerun in the documented plotting environment (commit 16); and
+- a restricted-affinity DeepSeek launch, a missing-input zero-request Qwen
+  launch, a pre-measurement CPU-overlap launch, two stale unit-test assumptions,
+  a zero-test JUnit caused by a misspelled filename, and a nondeterministic
+  DeepSeek scalar-repeat semantic source. The zero-test JUnit, scalar-repeat
+  directory, and mixed repeat log were moved to recoverable trash; the other
+  invalid sources had already been deleted before valid reruns (commit 17).
 
 After each correction, the invalid JUnit/result directories were removed and a
 clean result was regenerated at the path cited by the feature document.
 
 ## Current continuation point
 
-Commits 1--16 are complete through the complete in-repository CACHED driver and
-plotter. The next plan item is commit 17, measured selection of the fastest
-validated model defaults. Later items remain governed by the sequence and
-acceptance rules in the plan; their results will be appended here only after
-they actually complete.
+Commits 1--17 are complete through measured selection of both production model
+defaults. The next plan item is commit 18, the unified-mainline README rewrite.
+Its results will be appended here only after it actually completes.

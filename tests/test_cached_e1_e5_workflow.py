@@ -304,6 +304,7 @@ def test_a5_suite_forwards_engine_profile_and_artifact(tmp_path: Path) -> None:
     artifact = tmp_path / "verify-cost.json"
     args = suite.build_parser().parse_args(
         [
+            "--suite-config", "k12_transfer_step",
             "--output-dir", str(tmp_path / "out"),
             "--datasets", "mmlu_pro",
             "--engine-config", "cached",

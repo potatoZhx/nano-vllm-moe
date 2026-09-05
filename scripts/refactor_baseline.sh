@@ -10,10 +10,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PY="${NANO_MOE_REFACTOR_PYTHON:-/home/linke/miniconda3/envs/nano_moe_refactor/bin/python}"
-export CUDA_VISIBLE_DEVICES=2
-CPU_LIST=64-96
+export CUDA_VISIBLE_DEVICES="${REFACTOR_GPU:-2}"
+CPU_LIST="${REFACTOR_CPU_LIST:-64-96}"
 MODEL=/data1/models/Qwen3-30B-A3B
-MMLU_JSONL=results/k6_vpb4_eval_workloads_seed20260719_20260720/inputs/mmlu_pro_validation.jsonl
+MMLU_JSONL="${REFACTOR_MMLU_JSONL:-results/k6_vpb4_eval_workloads_seed20260719_20260720/inputs/mmlu_pro_validation.jsonl}"
 SEED=20260719
 DIST_PORT_BASE="${REFACTOR_DIST_PORT_BASE:-37970}"
 NUM_SAMPLES="${REFACTOR_BASELINE_SAMPLES:-24}"

@@ -9,12 +9,12 @@ refreshed after every dataset:
 * ``tpot_rows.csv``: all available per-request TPOT rows
 * ``suite_status.json``: commands, return codes, timings, and output locations
 
-The fixed K6/vpb4 configuration forces CUDA device 2, logical CPUs 64-96, and
-the 70-row MMLU-Pro validation split.  The existing K12 transfer-aware
-configuration remains available.  If the benchmark environment cannot read
-MMLU-Pro parquet, the suite converts it once to JSONL with an available local
-pyarrow installation.  A subprocess, preparation, or result-validation failure
-is recorded but does not stop the remaining datasets.
+The default fixed K6/vpb4 configuration forces CUDA device 2, logical CPUs
+64-96, and the 70-row MMLU-Pro validation split.  The existing K12
+transfer-aware configuration remains available.  If the benchmark environment
+cannot read MMLU-Pro parquet, the suite converts it once to JSONL with an
+available local pyarrow installation.  A subprocess, preparation, or
+result-validation failure is recorded but does not stop the remaining datasets.
 """
 from __future__ import annotations
 
@@ -39,16 +39,16 @@ K6_VPB4_OUTPUT_DIR = (
 DEEPSEEK_V2_LITE_OUTPUT_DIR = (
     REPO_ROOT / "results" / "deepseek_v2_lite_fixed_k4_eval_workloads"
 )
-DEFAULT_SUITE_CONFIG = "k12_transfer_step"
+DEFAULT_SUITE_CONFIG = "k6_vpb4"
 DEEPSEEK_SUITE_CONFIG = "deepseek_v2_lite_fixed_k4"
 SUITE_CONFIG_CHOICES = (
-    DEFAULT_SUITE_CONFIG,
     "k6_vpb4",
+    "k12_transfer_step",
     DEEPSEEK_SUITE_CONFIG,
 )
 OUTPUT_DIR_BY_CONFIG = {
-    DEFAULT_SUITE_CONFIG: K12_OUTPUT_DIR,
     "k6_vpb4": K6_VPB4_OUTPUT_DIR,
+    "k12_transfer_step": K12_OUTPUT_DIR,
     DEEPSEEK_SUITE_CONFIG: DEEPSEEK_V2_LITE_OUTPUT_DIR,
 }
 DEFAULT_QWEN_MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
@@ -967,8 +967,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=SUITE_CONFIG_CHOICES,
         default=DEFAULT_SUITE_CONFIG,
         help=(
-            "Benchmark command preset. k12_transfer_step preserves the existing "
-            "active-stop suite; k6_vpb4 selects the fixed K=6/vpb=4 suite; "
+            "Benchmark command preset. k6_vpb4 is the fastest validated local "
+            "default; k12_transfer_step preserves the dynamic active-stop suite; "
             "deepseek_v2_lite_fixed_k4 selects the single-GPU DeepSeek fixed-K "
             "suite with predictive expert prefetch enabled."
         ),

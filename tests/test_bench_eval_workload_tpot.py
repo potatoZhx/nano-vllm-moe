@@ -104,6 +104,9 @@ def test_k6_decode_preset_uses_fast_path_controls(tmp_path):
     assert args.verify_prefetch_max_per_boundary == 4
     assert args.draft_stop_policy == "none"
     assert args.kt_direct_backend == "avx2_bf16"
+    assert args.fused_cache_lut_updates is True
+    assert args.predictive_phase1_budget == 2
+    assert args.predictive_phase1_recent_verify is True
     assert args.decode_driver == "generate"
     assert args.reset_seed_after_warmup is True
     assert resolution["effective"] is False

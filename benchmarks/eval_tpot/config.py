@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
 
-DEFAULT_PROFILE = "results/reroute_impl_20260531/offline_profile_20260531_203257.safetensors"
+DEFAULT_PROFILE = "artifacts/reroute/qwen3-30b-a3b-act-frequency.safetensors"
 
 DEFAULT_PREDICTOR_PATH = "artifacts/acceptance_predictor/run_20260614_133025"
 
@@ -171,8 +171,8 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
-    # Fixed-K=6 ablation on the local 4090 / 0.3125 path.  Final evaluation
-    # uses k12_transfer_step (dynamic transfer_aware_step) instead.
+    # Fastest validated local 4090 / 0.3125 production path: fixed K=6 with
+    # fused cache-LUT publication and recent-verify phase-1 budget two.
     "k6_decode": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -183,6 +183,9 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "acceptance_predictor_enabled": False,
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
+        "predictive_phase1_budget": 2,
+        "predictive_phase1_recent_verify": True,
+        "fused_cache_lut_updates": True,
         "verify_cuda_graph_bucket_steps": "3,5,7,10,13",
         "verify_prefetch_rank_multiplier": 1,
         "decode_driver": "generate",
@@ -218,11 +221,10 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
-    # Local 4090 evaluation default: dynamic transfer_aware_step on the
+    # Retained dynamic K<=12 production alternative: transfer_aware_step on the
     # k6_decode runtime (0.3125 cache, 16 threads, avx2_bf16) plus the
     # suite-complete v3 verify-cost path, recent-verify phase-1 with budget two,
-    # and the retained fused cache-LUT update.  k6_decode remains the fixed-K
-    # ablation; this preset is the final scoring configuration.
+    # and the retained fused cache-LUT update.
     "k12_transfer_step": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -271,7 +273,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
         "verify_cuda_graph_bucket_steps": "5",
-        "fused_cache_lut_updates": False,
+        "fused_cache_lut_updates": True,
         "gpu_memory_utilization": 0.99,
         "warmup_model_tokens": 128,
         "temperature": 0.8,
@@ -604,7 +606,7 @@ def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
             "k2_dynamic_f16_3080",
             "k2_dynamic_f16_3080_active14",
             # Local 4090 / cache 0.3125: fixed-K k6_decode and the dynamic
-            # k12_transfer_step evaluation default both use decode-aware GEMM.
+            # k12_transfer_step alternative both use decode-aware GEMM.
             "k6_decode",
             "k12_transfer_step",
             "deepseek_v2_lite_fixed_k4",
@@ -673,12 +675,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--optimized-config",
         choices=OPTIMIZED_CONFIG_CHOICES,
-        default="k12_transfer_step",
+        default="k6_decode",
         help=(
-            "Apply an optimized inference preset. Default k12_transfer_step is "
-            "the local evaluation policy: dynamic transfer_aware_step on Kmax=12 "
-            "with the v3 verify-cost model, predictor, 0.3125 cache, and decode-"
-            "aware grouped GEMM. k6_decode is the fixed-K=6 ablation. "
+            "Apply an optimized inference preset. Default k6_decode is the "
+            "fastest validated local evaluation policy: fixed K=6, 0.3125 "
+            "cache, fused cache-LUT publication, recent-verify phase-1 budget "
+            "two, and decode-aware grouped GEMM. k12_transfer_step retains the "
+            "dynamic Kmax=12 predictor/verify-cost alternative. "
             "deepseek_v2_lite_fixed_k4 is the single-4090 fixed-K=4 "
             "DeepSeek-V2-Lite preset with predictive expert prefetch enabled "
             "and predictor-driven draft length disabled. "

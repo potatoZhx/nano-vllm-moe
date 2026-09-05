@@ -1,5 +1,7 @@
 from dataclasses import MISSING, fields
+from pathlib import Path
 import tomllib
+
 import pytest
 
 from nanovllm.config import Config
@@ -13,9 +15,24 @@ from nanovllm.config.file_config import (
     build_config,
     dump_effective_config,
 )
+from nanovllm.scheduling.draft_reroute_profile import load_draft_reroute_profile
 
 
 QWEN = "/data1/models/Qwen3-30B-A3B"
+DEEPSEEK = "/data1/models/DeepSeek-V2-Lite"
+RTX_4090 = HardwareInfo(("NVIDIA GeForce RTX 4090",), (23.5,))
+
+EXPERIMENT_ONLY_FIELDS = (
+    "engine_profile",
+    "spec_profile",
+    "profile_nvtx_ranges",
+    "device_lut_scalar_copy",
+    "batch_deferred_publish",
+    "verify_compact_gpu_routes",
+    "verify_all_cpu_experts",
+    "dual_queue_verify_submit_after_replay",
+    "dual_queue_timing_block",
+)
 
 
 def test_schema_config_and_cli_user_fields_are_identical():
@@ -43,12 +60,97 @@ def test_schema_base_defaults_are_exact_dataclass_defaults():
         assert specs[field.name].default == default, field.name
 
 
-def test_qwen_auto_profile_reproduces_3979ea5_defaults():
-    hardware = HardwareInfo(("NVIDIA GeForce RTX 4090",), (23.5,))
-    values, resolution, _ = resolve_config(QWEN, "auto", hardware=hardware)
+def test_qwen_auto_profile_selects_validated_fixed_k6_defaults():
+    values, resolution, _ = resolve_config(QWEN, "auto", hardware=RTX_4090)
     assert resolution.profiles == ("qwen3-30b-a3b",)
-    assert all(source == "base" for source in resolution.sources.values())
-    assert values == {name: spec.default for name, spec in load_option_specs().items()}
+    expected = {
+        "inference_mode": "spec",
+        "gpu_memory_utilization": 0.99,
+        "heterogeneous_slots_per_layer": 40,
+        "heterogeneous_slot_allocation": "profile_weighted",
+        "heterogeneous_slot_profile_csv": (
+            "artifacts/slot_profiles/unique_count_plot_summary_n1024.csv"
+        ),
+        "max_draft_tokens": 6,
+        "draft_reroute_policy": "entropy_cache_bias",
+        "draft_reroute_artifact": (
+            "artifacts/reroute/qwen3-30b-a3b-act-frequency.safetensors"
+        ),
+        "draft_stop_policy": "none",
+        "acceptance_predictor_enabled": False,
+        "spec_verify_miss_policy": "cpu",
+        "spec_enable_prefetch": True,
+        "prefetch_runtime_kind": "predictive",
+        "prefetch_runtime_mode": "draft_segment_indexed",
+        "predictive_phase1_budget": 2,
+        "predictive_phase1_recent_verify": True,
+        "fused_cache_lut_updates": True,
+        "verify_cuda_graph": True,
+        "verify_cuda_graph_bucket_steps": [3, 5, 7, 10, 13],
+        "cpu_expert_backend": "kt_direct",
+        "kt_num_threads": 16,
+        "kt_direct_backend": "avx2_bf16",
+        "kt_single_weight": True,
+    }
+    assert {name: values[name] for name in expected} == expected
+    assert all(
+        resolution.sources[name] == "profile:qwen3-30b-a3b"
+        for name in expected
+    )
+    assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
+
+    artifact_path = Path(values["draft_reroute_artifact"])
+    assert artifact_path.is_file()
+    profile = load_draft_reroute_profile(
+        str(artifact_path), num_experts=128, expected_layers=48, expected_top_k=8
+    )
+    assert profile.act_freq is not None
+    assert tuple(profile.act_freq.shape) == (48, 128)
+    assert profile.cond_sim is None
+    assert profile.skip_err is None
+    assert (
+        profile.metadata["source_sha256"]
+        == "7affd4b6d6aa6ab122b9311fe17c42a7ea072db3812929dfbd0ecbdae193e72e"
+    )
+
+
+def test_deepseek_auto_profile_selects_validated_fixed_k4_defaults():
+    values, resolution, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
+    assert resolution.profiles == ("deepseek-v2-lite",)
+    assert values["max_draft_tokens"] == 4
+    assert values["draft_stop_policy"] == "none"
+    assert values["acceptance_predictor_enabled"] is False
+    assert values["fused_cache_lut_updates"] is True
+    assert values["predictive_phase1_recent_verify"] is False
+    assert values["predictive_phase1_budget"] == 4
+    assert values["verify_cuda_graph_bucket_steps"] == [5]
+    assert values["cpu_expert_backend"] == "kt_direct"
+    assert values["kt_single_weight"] is True
+    assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
+
+
+@pytest.mark.parametrize(
+    ("model", "max_draft_tokens", "required_verify_bucket"),
+    ((QWEN, 6, 7), (DEEPSEEK, 4, 5)),
+)
+def test_validated_auto_profiles_build_flat_runtime_config(
+    model, max_draft_tokens, required_verify_bucket, monkeypatch
+):
+    monkeypatch.setattr(
+        "nanovllm.config.file_config.detect_hardware", lambda: RTX_4090
+    )
+    config, resolution = build_config(model, config="auto")
+
+    assert config.inference_mode == "spec"
+    assert config.enable_heterogeneous is True
+    assert config.enable_speculative is True
+    assert config.max_draft_tokens == max_draft_tokens
+    assert required_verify_bucket in config.verify_cuda_graph_bucket_steps
+    assert required_verify_bucket in config.kt_capture_bs
+    assert resolution.sources["verify_cuda_graph_bucket_steps"].startswith(
+        "profile:"
+    )
+    assert all(getattr(config, name) is False for name in EXPERIMENT_ONLY_FIELDS)
 
 
 def test_precedence_override_explicit_profile_auto_and_base(tmp_path):
@@ -105,7 +207,11 @@ def test_model_applicability_rejects_qwen_predictor_on_deepseek():
     assert values["acceptance_predictor_enabled"] is False
 
 
-def test_cli_alias_conflict_and_override(capsys):
+def test_cli_alias_conflict_and_override(capsys, monkeypatch):
+    monkeypatch.setattr(
+        "nanovllm.config.file_config.detect_hardware",
+        lambda: HardwareInfo(("NVIDIA GeForce RTX 4090",), (23.5,)),
+    )
     with pytest.raises(SystemExit):
         parse_and_resolve(
             ["--model", QWEN, "--config", "auto", "--optimized-config", "generic"]

@@ -17,32 +17,33 @@ It intentionally does not install layer probes and does not enable
 path: it sets the maximum output tokens and ignores EOS. TPOT is measured with
 wall-clock decode time by excluding the initial prefill step and dividing by
 ``generated_output_tokens - 1`` inter-token intervals. The default
-``--optimized-config k12_transfer_step`` enables dynamic
-``transfer_aware_step`` draft length (Kmax=12, min_steps=6, v3 verify cost,
-predictor) plus decode-aware grouped GEMM. Use ``--optimized-config k6_decode``
-for the fixed-K=6 ablation. The default ``--decode-driver generate`` matches
+``--optimized-config k6_decode`` is the measured local fixed-K=6 production
+path with fused cache-LUT publication and recent-verify phase-1 budget two.
+Use ``--optimized-config k12_transfer_step`` for the retained dynamic
+``transfer_aware_step`` alternative (Kmax=12, predictor and v3 verify cost).
+The default ``--decode-driver generate`` matches
 ``bench_per_layer_slots.py``; ``--decode-driver step`` times the explicit
 ``LLM.step()`` loop.
 
 Example:
 
-Default evaluation configuration (dynamic transfer_aware_step, 0.3125 cache):
+Default evaluation configuration (fixed K=6, 0.3125 cache):
 
     CUDA_VISIBLE_DEVICES=2 python scripts/bench_eval_workload_tpot.py \
         --request-mode per_layer_slots \
         --output-lens 512 \
-        --output-dir results/eval_workload_tpot_k12_transfer_step \
+        --output-dir results/eval_workload_tpot_k6_vpb4 \
         --save-token-ids true \
         --save-text true \
         --skip-existing false
 
-Fixed-K=6 ablation:
+Dynamic K<=12 alternative:
 
     CUDA_VISIBLE_DEVICES=2 python scripts/bench_eval_workload_tpot.py \
         --request-mode per_layer_slots \
-        --optimized-config k6_decode \
+        --optimized-config k12_transfer_step \
         --output-lens 512 \
-        --output-dir results/eval_workload_tpot_k6_vpb4 \
+        --output-dir results/eval_workload_tpot_k12_transfer_step \
         --save-token-ids true \
         --save-text true \
         --skip-existing false
