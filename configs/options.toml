@@ -32,8 +32,15 @@ spec_verify_eager = { type = "bool", default = true, models = ["*"], cli = "--sp
 spec_verify_miss_policy = { type = "str", default = "cache_fill", choices = ["cpu", "cache_fill", "cache_fill_no_cpu"], models = ["*"], cli = "--spec-verify-miss-policy" }
 spec_enable_prefetch = { type = "bool", default = false, models = ["*"], cli = "--spec-enable-prefetch" }
 acceptance_predictor_enabled = { type = "bool", default = false, models = ["qwen3_moe"], cli = "--acceptance-predictor-enabled" }
+acceptance_predictor_kind = { type = "str", default = "trained", choices = ["trained", "model_free"], models = ["qwen3_moe"], cli = "--acceptance-predictor-kind" }
 acceptance_predictor_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--acceptance-predictor-path" }
 acceptance_predictor_step_horizon = { type = "int", default = 32, min = 1, models = ["qwen3_moe"], cli = "--acceptance-predictor-step-horizon" }
+acceptance_model_free_source = { type = "str", default = "analytic", choices = ["analytic", "online_history"], models = ["qwen3_moe"], cli = "--acceptance-model-free-source" }
+acceptance_model_free_entropy_gamma = { type = "float", default = 0.2, min = 0.0, models = ["qwen3_moe"], cli = "--acceptance-model-free-entropy-gamma" }
+acceptance_model_free_route_discount = { type = "bool", default = true, models = ["qwen3_moe"], cli = "--acceptance-model-free-route-discount" }
+acceptance_model_free_route_floor = { type = "float", default = 0.5, min = 0.0, max = 1.0, models = ["qwen3_moe"], cli = "--acceptance-model-free-route-floor" }
+acceptance_model_free_online_prior_alpha = { type = "float", default = 0.9, min = 0.0, max = 1.0, models = ["qwen3_moe"], cli = "--acceptance-model-free-online-prior-alpha" }
+acceptance_model_free_online_prior_weight = { type = "float", default = 8.0, min = 0.0, models = ["qwen3_moe"], cli = "--acceptance-model-free-online-prior-weight" }
 transfer_aware_profile = { type = "bool", default = false, models = ["qwen3_moe"], cli = "--transfer-aware-profile" }
 draft_alpha_stop_threshold = { type = "float", default = 0.85, min = 0.0, max = 1.0, models = ["*"], cli = "--draft-alpha-stop-threshold" }
 draft_stop_policy = { type = "str", default = "tpot", choices = ["none", "alpha_threshold", "tpot"], models = ["*"], cli = "--draft-stop-policy" }
@@ -136,6 +143,7 @@ draft_tpot_td_ms = { type = "float", default = 19.0, min = 0.0, models = ["*"], 
 draft_tpot_tv_ms = { type = "float", default = 80.0, min = 0.0, models = ["*"], cli = "--draft-tpot-tv-ms" }
 draft_tpot_cost_model = { type = "str", default = "static", choices = ["static", "history"], models = ["*"], cli = "--draft-tpot-cost-model" }
 draft_tpot_history_alpha = { type = "float", default = 0.2, min = 0.0, max = 1.0, models = ["*"], cli = "--draft-tpot-history-alpha" }
+draft_tpot_model_free_forecast_window = { type = "int", default = 3, min = 1, models = ["*"], cli = "--draft-tpot-model-free-forecast-window" }
 draft_tpot_min_steps = { type = "int", default = 0, min = 0, models = ["*"], cli = "--draft-tpot-min-steps" }
 draft_tpot_stop_margin = { type = "float", default = 0.0, min = 0.0, models = ["*"], cli = "--draft-tpot-stop-margin" }
 draft_tpot_continue_min_improve_ms = { type = "float", default = 0.0, min = 0.0, models = ["qwen3_moe"], cli = "--draft-tpot-continue-min-improve-ms" }
@@ -146,7 +154,7 @@ draft_tpot_verify_cost_floor_ms = { type = "float", default = 0.0, min = 0.0, mo
 draft_tpot_alpha_error_p90 = { type = "float", default = 0.05, min = 0.0, max = 1.0, models = ["qwen3_moe"], cli = "--draft-tpot-alpha-error-p90" }
 draft_tpot_draft_error_p90_ms = { type = "float", default = 1.0, min = 0.0, models = ["qwen3_moe"], cli = "--draft-tpot-draft-error-p90-ms" }
 draft_tpot_uncertainty_scale = { type = "float", default = 1.0, min = 0.0, models = ["qwen3_moe"], cli = "--draft-tpot-uncertainty-scale" }
-draft_tpot_stop_rule = { type = "str", default = "first_increase", choices = ["first_increase", "best_margin", "lookahead", "lookahead_hysteresis", "bucket_lookahead", "transfer_aware_step"], models = ["*"], cli = "--draft-tpot-stop-rule" }
+draft_tpot_stop_rule = { type = "str", default = "first_increase", choices = ["first_increase", "best_margin", "lookahead", "lookahead_hysteresis", "bucket_lookahead", "model_free_boundary", "transfer_aware_step"], models = ["*"], cli = "--draft-tpot-stop-rule" }
 draft_tpot_verify_model_mode = { type = "str", default = "off", choices = ["off", "shadow", "active"], models = ["qwen3_moe"], cli = "--draft-tpot-verify-model-mode" }
 draft_tpot_verify_model_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--draft-tpot-verify-model-path" }
 draft_tpot_alpha_calibration_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--draft-tpot-alpha-calibration-path" }

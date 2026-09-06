@@ -1,0 +1,29 @@
+[profile]
+name = "model_free_dynamic_k"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe"]
+
+# Opt-in training-free K=6/9 policy.  It inherits the validated Qwen runtime
+# topology from auto, loads no predictor/verify-cost checkpoint, and only
+# stops at exact verify CUDA Graph boundaries.
+[values]
+max_draft_tokens = 9
+draft_stop_policy = "tpot"
+draft_tpot_cost_model = "history"
+draft_tpot_stop_rule = "model_free_boundary"
+draft_tpot_min_steps = 6
+draft_tpot_stop_margin = 0.0
+draft_tpot_continue_min_improve_ms = 0.5
+draft_tpot_model_free_forecast_window = 3
+draft_tpot_verify_model_mode = "off"
+draft_tpot_verify_model_path = ""
+draft_tpot_alpha_calibration_path = ""
+acceptance_predictor_enabled = true
+acceptance_predictor_kind = "model_free"
+acceptance_predictor_path = ""
+acceptance_model_free_source = "analytic"
+acceptance_model_free_entropy_gamma = 0.2
+acceptance_model_free_route_discount = true
+acceptance_model_free_route_floor = 0.5
+verify_cuda_graph_bucket_steps = [3, 5, 7, 10, 13]

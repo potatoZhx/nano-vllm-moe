@@ -43,6 +43,7 @@ OPTIMIZED_CONFIG_CHOICES = (
     "k2_dynamic_f16_3080_active14",
     "k3_3080",
     "k6_decode",
+    "k9_model_free_boundary",
     "k12_decode",
     "k12_bucket_stop",
     "k12_transfer_step",
@@ -181,6 +182,40 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "verify_prefetch_max_per_boundary": 4,
         "draft_stop_policy": "none",
         "acceptance_predictor_enabled": False,
+        "kt_num_threads": 16,
+        "kt_direct_backend": "avx2_bf16",
+        "predictive_phase1_budget": 2,
+        "predictive_phase1_recent_verify": True,
+        "fused_cache_lut_updates": True,
+        "verify_cuda_graph_bucket_steps": "3,5,7,10,13",
+        "verify_prefetch_rank_multiplier": 1,
+        "decode_driver": "generate",
+        "reset_seed_after_warmup": True,
+    },
+    # Training-free dynamic K on the validated 4090 K=6 runtime. Decisions
+    # are restricted to exact verify-graph boundaries K=6 and K=9; no learned
+    # acceptance or verify-cost checkpoint is loaded.
+    "k9_model_free_boundary": {
+        "allocation_modes": "profile_weighted",
+        "cache_ratios": "0.3125",
+        "max_draft_tokens_values": "9",
+        "segment_sizes": "12",
+        "verify_prefetch_max_per_boundary": 4,
+        "draft_stop_policy": "tpot",
+        "draft_tpot_cost_model": "history",
+        "draft_tpot_stop_rule": "model_free_boundary",
+        "draft_tpot_min_steps": 6,
+        "draft_tpot_stop_margin": 0.0,
+        "draft_tpot_continue_min_improve_ms": 0.5,
+        "draft_tpot_model_free_forecast_window": 3,
+        "draft_tpot_verify_model_mode": "off",
+        "acceptance_predictor_enabled": True,
+        "acceptance_predictor_kind": "model_free",
+        "acceptance_predictor_path": "",
+        "acceptance_model_free_source": "analytic",
+        "acceptance_model_free_entropy_gamma": 0.2,
+        "acceptance_model_free_route_discount": True,
+        "acceptance_model_free_route_floor": 0.5,
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
         "predictive_phase1_budget": 2,
@@ -349,6 +384,9 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "draft_tpot_min_steps": "--draft-tpot-min-steps",
         "draft_tpot_stop_margin": "--draft-tpot-stop-margin",
         "draft_tpot_continue_min_improve_ms": "--draft-tpot-continue-min-improve-ms",
+        "draft_tpot_model_free_forecast_window": (
+            "--draft-tpot-model-free-forecast-window"
+        ),
         "draft_tpot_cost_model": "--draft-tpot-cost-model",
         "draft_tpot_lookahead_cache_credit_ms_per_step": (
             "--draft-tpot-lookahead-cache-credit-ms-per-step"
@@ -357,6 +395,24 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "draft_tpot_verify_model_path": "--draft-tpot-verify-model-path",
         "draft_tpot_uncertainty_scale": "--draft-tpot-uncertainty-scale",
         "acceptance_predictor_enabled": "--acceptance-predictor-enabled",
+        "acceptance_predictor_kind": "--acceptance-predictor-kind",
+        "acceptance_predictor_path": "--acceptance-predictor-path",
+        "acceptance_model_free_source": "--acceptance-model-free-source",
+        "acceptance_model_free_entropy_gamma": (
+            "--acceptance-model-free-entropy-gamma"
+        ),
+        "acceptance_model_free_route_discount": (
+            "--acceptance-model-free-route-discount"
+        ),
+        "acceptance_model_free_route_floor": (
+            "--acceptance-model-free-route-floor"
+        ),
+        "acceptance_model_free_online_prior_alpha": (
+            "--acceptance-model-free-online-prior-alpha"
+        ),
+        "acceptance_model_free_online_prior_weight": (
+            "--acceptance-model-free-online-prior-weight"
+        ),
         "cpu_expert_pin_memory": "--cpu-expert-pin-memory",
         "kt_num_threads": "--kt-num-threads",
         "kt_threadpool_count": "--kt-threadpool-count",
@@ -563,6 +619,56 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
                 + "; ".join(errors)
             )
 
+    if str(args.draft_tpot_stop_rule) == "model_free_boundary":
+        errors: list[str] = []
+        max_draft_values = _parse_csv(args.max_draft_tokens_values, int)
+        verify_buckets = set(
+            _parse_csv(args.verify_cuda_graph_bucket_steps, int)
+        )
+        if mode != "spec":
+            errors.append("inference_mode must be spec")
+        if int(args.batch_size) != 1:
+            errors.append("batch_size must be 1")
+        if str(args.draft_stop_policy) != "tpot":
+            errors.append("draft_stop_policy must be tpot")
+        if str(args.draft_tpot_cost_model) != "history":
+            errors.append("draft_tpot_cost_model must be history")
+        if str(args.draft_tpot_verify_model_mode) != "off":
+            errors.append("draft_tpot_verify_model_mode must be off")
+        if not bool(args.acceptance_predictor_enabled):
+            errors.append("acceptance predictor must be enabled")
+        if str(args.acceptance_predictor_kind) != "model_free":
+            errors.append("acceptance_predictor_kind must be model_free")
+        if str(args.acceptance_model_free_source) not in {
+            "analytic",
+            "online_history",
+        }:
+            errors.append("acceptance model-free source is invalid")
+        if not 0.0 <= float(
+            args.acceptance_model_free_online_prior_alpha
+        ) <= 1.0:
+            errors.append("online prior alpha must be in [0, 1]")
+        if float(args.acceptance_model_free_online_prior_weight) < 0.0:
+            errors.append("online prior weight must be non-negative")
+        if len(max_draft_values) != 1:
+            errors.append("max_draft_tokens_values must contain one value")
+        elif (
+            int(args.draft_tpot_min_steps) + 1 not in verify_buckets
+            or max_draft_values[0] + 1 not in verify_buckets
+        ):
+            errors.append("minimum and maximum K must fill exact verify buckets")
+        if not bool(args.verify_cuda_graph):
+            errors.append("verify_cuda_graph must be true")
+        if int(args.draft_tpot_model_free_forecast_window) < 1:
+            errors.append("forecast window must be positive")
+        if not 0.0 <= float(args.acceptance_model_free_route_floor) <= 1.0:
+            errors.append("route floor must be in [0, 1]")
+        if errors:
+            raise ValueError(
+                "invalid model_free_boundary configuration: "
+                + "; ".join(errors)
+            )
+
 def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
     optimized_config = str(getattr(args, "optimized_config", "none") or "none")
     rank_multiplier = getattr(args, "verify_prefetch_rank_multiplier", None)
@@ -605,9 +711,9 @@ def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
             "k1_f16_3080",
             "k2_dynamic_f16_3080",
             "k2_dynamic_f16_3080_active14",
-            # Local 4090 / cache 0.3125: fixed-K k6_decode and the dynamic
-            # k12_transfer_step alternative both use decode-aware GEMM.
+            # Local 4090 / cache 0.3125 presets use decode-aware GEMM.
             "k6_decode",
+            "k9_model_free_boundary",
             "k12_transfer_step",
             "deepseek_v2_lite_fixed_k4",
         }:
@@ -680,11 +786,11 @@ def build_parser() -> argparse.ArgumentParser:
             "Apply an optimized inference preset. Default k6_decode is the "
             "fastest validated local evaluation policy: fixed K=6, 0.3125 "
             "cache, fused cache-LUT publication, recent-verify phase-1 budget "
-            "two, and decode-aware grouped GEMM. k12_transfer_step retains the "
+            "two, and decode-aware grouped GEMM. k9_model_free_boundary is "
+            "the checkpoint-free K=6/9 dynamic policy. k12_transfer_step retains the "
             "dynamic Kmax=12 predictor/verify-cost alternative. "
             "deepseek_v2_lite_fixed_k4 is the single-4090 fixed-K=4 "
-            "DeepSeek-V2-Lite preset with predictive expert prefetch enabled "
-            "and predictor-driven draft length disabled. "
+            "DeepSeek-V2-Lite preset. "
             "k2_dynamic_f16_3080 / k2_dynamic_f16_3080_active14 / k1_f16_3080 / "
             "k3_3080 are RTX 3080 presets and must be selected explicitly. "
             "Pass none to use raw CLI defaults. Explicit CLI options override "
@@ -853,8 +959,37 @@ def build_parser() -> argparse.ArgumentParser:
             "needs it; fixed-K stop_policy=none runs keep it off."
         ),
     )
+    parser.add_argument(
+        "--acceptance-predictor-kind",
+        choices=["trained", "model_free"],
+        default="trained",
+        help=(
+            "Acceptance signal source: the retained trained MLP or the "
+            "training-free entropy/route-overlap estimator."
+        ),
+    )
     parser.add_argument("--acceptance-predictor-path", default=DEFAULT_PREDICTOR_PATH)
     parser.add_argument("--acceptance-predictor-step-horizon", type=int, default=32)
+    parser.add_argument(
+        "--acceptance-model-free-source",
+        choices=["analytic", "online_history"],
+        default="analytic",
+    )
+    parser.add_argument(
+        "--acceptance-model-free-entropy-gamma", type=float, default=0.2
+    )
+    parser.add_argument(
+        "--acceptance-model-free-route-discount", type=str2bool, default=True
+    )
+    parser.add_argument(
+        "--acceptance-model-free-route-floor", type=float, default=0.5
+    )
+    parser.add_argument(
+        "--acceptance-model-free-online-prior-alpha", type=float, default=0.9
+    )
+    parser.add_argument(
+        "--acceptance-model-free-online-prior-weight", type=float, default=8.0
+    )
     parser.add_argument("--draft-alpha-stop-threshold", type=float, default=0.89)
     parser.add_argument(
         "--draft-stop-policy",
@@ -869,6 +1004,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="static",
     )
     parser.add_argument("--draft-tpot-history-alpha", type=float, default=0.2)
+    parser.add_argument(
+        "--draft-tpot-model-free-forecast-window", type=int, default=3
+    )
     parser.add_argument("--draft-tpot-min-steps", type=int, default=0)
     parser.add_argument("--draft-tpot-stop-margin", type=float, default=0.0)
     parser.add_argument(
@@ -897,6 +1035,7 @@ def build_parser() -> argparse.ArgumentParser:
             "lookahead",
             "lookahead_hysteresis",
             "bucket_lookahead",
+            "model_free_boundary",
             "transfer_aware_step",
         ],
         default="first_increase",

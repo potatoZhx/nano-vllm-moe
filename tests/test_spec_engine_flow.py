@@ -109,6 +109,7 @@ class _TpotModelRunner(_DummyModelRunner):
         self.verify_cost_controls = []
         self.verify_cost_lookahead_tokens = []
         self.start_verify_cost_controls = []
+        self.acceptance_controls = []
 
     def call(self, name, *args):
         if name == "start_verify_cost_round":
@@ -127,10 +128,13 @@ class _TpotModelRunner(_DummyModelRunner):
             self.verify_cost_lookahead_tokens.append(
                 args[4] if len(args) > 4 else None
             )
+            collect_acceptance = bool(args[6]) if len(args) > 6 else True
+            self.acceptance_controls.append(collect_acceptance)
             state = {
                 "prefetch_step_id": self.draft_calls,
-                "acceptance_alpha": [self.alpha for _ in seqs],
             }
+            if collect_acceptance:
+                state["acceptance_alpha"] = [self.alpha for _ in seqs]
             if predict_verify_cost:
                 state["verify_cost_prediction_ms"] = 80.0
             if self.include_lookahead and predict_verify_cost:
@@ -495,6 +499,138 @@ class TestSpecEngineFlow(unittest.TestCase):
         self.assertEqual(boundary_cost["lookahead_verify_raw_ms"], 200.0)
         self.assertEqual(boundary_cost["lookahead_cache_credit_ms"], 25.5)
         self.assertEqual(boundary_cost["lookahead_verify_ms"], 174.5)
+
+    def test_model_free_boundary_selects_only_exact_graph_k(self):
+        for alpha, expected_k in [(0.3, 6), (0.99, 9)]:
+            with self.subTest(alpha=alpha):
+                seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+                scheduler = _DummyScheduler()
+                scheduler.running = [seq]
+                model_runner = _TpotModelRunner(
+                    alpha=alpha, include_lookahead=False
+                )
+                config = SimpleNamespace(
+                    max_draft_tokens=9,
+                    acceptance_strategy="greedy",
+                    acceptance_threshold=0.7,
+                    acceptance_predictor_enabled=True,
+                    acceptance_predictor_kind="model_free",
+                    draft_stop_policy="tpot",
+                    draft_tpot_stop_rule="model_free_boundary",
+                    draft_tpot_verify_model_mode="off",
+                    draft_tpot_cost_model="history",
+                    draft_tpot_history_alpha=1e-6,
+                    draft_tpot_min_steps=6,
+                    draft_tpot_model_free_forecast_window=3,
+                    verify_cuda_graph_bucket_steps=[1, 2, 3, 4, 5, 7, 10],
+                )
+
+                engine = SpeculativeEngine(model_runner, scheduler, config)
+                engine._tpot_draft_ms_ema = 19.0
+                engine.speculative_step([seq])
+
+                assert model_runner.draft_calls == expected_k
+                trace = engine.get_profile()["step_traces"][0]
+                assert trace["draft_steps_actual"] == expected_k
+                decision = trace["draft_tpot_costs"][5]
+                assert decision["lookahead_draft_len"] == 9.0
+                assert decision["lookahead_horizon"] == 3.0
+                assert decision["forecast_window"] == 3.0
+                assert decision["stop_decision"] == float(expected_k == 6)
+                assert model_runner.acceptance_controls == (
+                    [True] * 6
+                    + ([False] * 3 if expected_k == 9 else [])
+                )
+
+    def test_model_free_boundary_requires_configured_material_gain(self):
+        for margin_ms, expected_k in [(0.0, 9), (0.5, 6)]:
+            with self.subTest(margin_ms=margin_ms):
+                seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+                scheduler = _DummyScheduler()
+                scheduler.running = [seq]
+                model_runner = _TpotModelRunner(
+                    alpha=0.94, include_lookahead=False
+                )
+                config = SimpleNamespace(
+                    max_draft_tokens=9,
+                    acceptance_strategy="greedy",
+                    acceptance_threshold=0.7,
+                    acceptance_predictor_enabled=True,
+                    acceptance_predictor_kind="model_free",
+                    draft_stop_policy="tpot",
+                    draft_tpot_stop_rule="model_free_boundary",
+                    draft_tpot_verify_model_mode="off",
+                    draft_tpot_cost_model="history",
+                    draft_tpot_history_alpha=1e-6,
+                    draft_tpot_min_steps=6,
+                    draft_tpot_model_free_forecast_window=3,
+                    draft_tpot_continue_min_improve_ms=margin_ms,
+                    verify_cuda_graph_bucket_steps=[1, 2, 3, 4, 5, 7, 10],
+                )
+
+                engine = SpeculativeEngine(model_runner, scheduler, config)
+                engine._tpot_draft_ms_ema = 19.0
+                engine.speculative_step([seq])
+
+                assert model_runner.draft_calls == expected_k
+                decision = engine.get_profile()["step_traces"][0][
+                    "draft_tpot_costs"
+                ][5]
+                assert decision["continue_min_improve_ms"] == margin_ms
+                assert decision["stop_decision"] == float(expected_k == 6)
+
+    def test_model_free_online_history_uses_only_censored_verify_feedback(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(alpha=0.01, include_lookahead=False)
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="online_history",
+            acceptance_model_free_online_prior_alpha=0.9,
+            acceptance_model_free_online_prior_weight=8.0,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=1e-6,
+            draft_tpot_min_steps=4,
+            draft_tpot_model_free_forecast_window=3,
+            draft_tpot_continue_min_improve_ms=0.5,
+            verify_cuda_graph_bucket_steps=[5, 7],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine._tpot_draft_ms_ema = 19.0
+        engine.speculative_step([seq])
+
+        assert model_runner.draft_calls == 6
+        assert model_runner.acceptance_controls == [False] * 6
+        profile = engine.get_profile()
+        trace = profile["step_traces"][0]
+        assert trace["sequences"][0]["predicted_alpha"] == [0.9] * 6
+        assert profile["model_free_online_observations_by_depth"] == {
+            1: 1.0,
+            2: 1.0,
+            3: 1.0,
+            4: 0.0,
+            5: 0.0,
+            6: 0.0,
+        }
+        assert profile["model_free_online_alpha_by_depth"][1] == pytest.approx(
+            8.2 / 9.0
+        )
+        assert profile["model_free_online_alpha_by_depth"][2] == pytest.approx(
+            8.2 / 9.0
+        )
+        assert profile["model_free_online_alpha_by_depth"][3] == pytest.approx(
+            7.2 / 9.0
+        )
+        assert profile["model_free_online_alpha_by_depth"][4] == 0.9
 
     def test_lookahead_hysteresis_requires_consecutive_stop_signals(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)

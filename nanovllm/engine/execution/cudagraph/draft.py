@@ -208,6 +208,8 @@ class DraftGraphMixin:
         final_hidden = graph_vars["outputs"][:bs]
         tail_timing = self._start_latency_cuda_timing()
         extractor = getattr(self, "_acceptance_extractor", None)
+        if not bool(getattr(self, "_draft_acceptance_for_call", True)):
+            extractor = None
         if extractor is not None:
             tail_graph = getattr(self, "draft_tail_graphs", {}).get(bucket)
             if tail_graph is not None:
@@ -218,6 +220,15 @@ class DraftGraphMixin:
                     logits = self.model.compute_logits(final_hidden)
                 finally:
                     self._nvtx_pop()
+                if bool(getattr(extractor, "consume_sampler_entropy", False)):
+                    # The model-free estimator reuses the distribution that the
+                    # sampler must compute anyway.  ModelRunner replays this
+                    # tail after launching sampling and before its existing D2H
+                    # token sync.
+                    self._finish_latency_cuda_timing(
+                        "draft_tail", tail_timing
+                    )
+                    return logits
                 extractor.set_token_features_from_logits(logits)
                 self._nvtx_push("nano:draft_acceptance_tail_graph")
                 try:
@@ -236,6 +247,30 @@ class DraftGraphMixin:
             self._nvtx_pop()
         self._finish_latency_cuda_timing("draft_tail", tail_timing)
         return logits
+
+    def _complete_deferred_draft_acceptance(
+        self,
+        token_count: int,
+        entropy: torch.Tensor,
+    ) -> bool:
+        """Replay a model-free tail using entropy produced by ``Sampler``."""
+        extractor = getattr(self, "_acceptance_extractor", None)
+        if not bool(getattr(extractor, "consume_sampler_entropy", False)):
+            return False
+        if not self._can_use_draft_segment_graph(int(token_count)):
+            return False
+        bucket = next(x for x in self.draft_graph_bs if x >= int(token_count))
+        tail_graph = getattr(self, "draft_tail_graphs", {}).get(bucket)
+        if tail_graph is None:
+            return False
+        extractor.set_entropy_from_sampler(entropy)
+        self._nvtx_push("nano:draft_acceptance_tail_graph")
+        try:
+            tail_graph.replay()
+        finally:
+            self._nvtx_pop()
+        self._pending_acceptance = True
+        return True
 
     def _can_use_draft_cudagraph(self, bs: int) -> bool:
         if not getattr(self.config, "draft_cuda_graph_enabled", True):

@@ -604,10 +604,29 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "acceptance_predictor_enabled": bool(
                 args.acceptance_predictor_enabled
             ),
+            "acceptance_predictor_kind": str(args.acceptance_predictor_kind),
             "acceptance_predictor_resolution": getattr(
                 args, "_acceptance_predictor_resolution", {}
             ),
             "acceptance_predictor_path": str(args.acceptance_predictor_path),
+            "acceptance_model_free_source": str(
+                args.acceptance_model_free_source
+            ),
+            "acceptance_model_free_entropy_gamma": float(
+                args.acceptance_model_free_entropy_gamma
+            ),
+            "acceptance_model_free_route_discount": bool(
+                args.acceptance_model_free_route_discount
+            ),
+            "acceptance_model_free_route_floor": float(
+                args.acceptance_model_free_route_floor
+            ),
+            "acceptance_model_free_online_prior_alpha": float(
+                args.acceptance_model_free_online_prior_alpha
+            ),
+            "acceptance_model_free_online_prior_weight": float(
+                args.acceptance_model_free_online_prior_weight
+            ),
             "acceptance_trace_probs": bool(
                 os.getenv("NANOVLLM_ACCEPTANCE_TRACE_PROBS", "").strip()
             ),
@@ -616,6 +635,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "draft_tpot_tv_ms": float(args.draft_tpot_tv_ms),
             "draft_tpot_cost_model": str(args.draft_tpot_cost_model),
             "draft_tpot_history_alpha": float(args.draft_tpot_history_alpha),
+            "draft_tpot_model_free_forecast_window": int(
+                args.draft_tpot_model_free_forecast_window
+            ),
             "draft_tpot_min_steps": int(args.draft_tpot_min_steps),
             "draft_tpot_stop_margin": float(args.draft_tpot_stop_margin),
             "draft_tpot_continue_min_improve_ms": float(

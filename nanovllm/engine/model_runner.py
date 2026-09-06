@@ -336,13 +336,20 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         # sampling/acceptance happen on rank 0). Off unless explicitly enabled.
         self._acceptance_extractor = None
         self._pending_acceptance = False
-        if getattr(config, "acceptance_predictor_enabled", False) and self.rank == 0:
-            from nanovllm.engine.speculative.acceptance_predictor import (
-                DraftAcceptanceFeatureExtractor,
-                load_acceptance_predictor,
+        acceptance_is_online = bool(
+            str(getattr(config, "acceptance_predictor_kind", "trained"))
+            == "model_free"
+            and str(
+                getattr(config, "acceptance_model_free_source", "analytic")
             )
+            == "online_history"
+        )
+        if (
+            getattr(config, "acceptance_predictor_enabled", False)
+            and self.rank == 0
+            and not acceptance_is_online
+        ):
             device = torch.device("cuda")
-            predictor, pmeta = load_acceptance_predictor(config.acceptance_predictor_path, device)
             expected_moe_layers = int(
                 getattr(
                     hf_config,
@@ -350,30 +357,64 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     hf_config.num_hidden_layers,
                 )
             )
-            if pmeta.num_layers != expected_moe_layers:
-                raise ValueError(
-                    f"acceptance predictor num_layers={pmeta.num_layers} != model "
-                    f"num_moe_layers={expected_moe_layers}"
-                )
-            if pmeta.top_k != int(getattr(hf_config, "num_experts_per_tok", -1)):
-                raise ValueError(
-                    f"acceptance predictor top_k={pmeta.top_k} != model "
-                    f"num_experts_per_tok={getattr(hf_config, 'num_experts_per_tok', None)}"
-                )
-            if pmeta.hidden_dim != int(hf_config.hidden_size):
-                raise ValueError(
-                    f"acceptance predictor hidden_dim={pmeta.hidden_dim} != model "
-                    f"hidden_size={hf_config.hidden_size}"
-                )
             pred_max_bs = min(config.max_num_seqs, getattr(config, "draft_cuda_graph_max_bs", 512))
-            self._acceptance_extractor = DraftAcceptanceFeatureExtractor(
-                predictor,
-                pmeta,
-                max_bs=pred_max_bs,
-                hidden_size=int(hf_config.hidden_size),
-                device=device,
-                step_horizon=int(getattr(config, "acceptance_predictor_step_horizon", 32)),
-            )
+            predictor_kind = str(
+                getattr(config, "acceptance_predictor_kind", "trained")
+            ).strip().lower()
+            if predictor_kind == "model_free":
+                from nanovllm.engine.speculative.model_free_acceptance import (
+                    DraftModelFreeAcceptanceEstimator,
+                )
+
+                self._acceptance_extractor = DraftModelFreeAcceptanceEstimator(
+                    num_layers=expected_moe_layers,
+                    top_k=int(hf_config.num_experts_per_tok),
+                    max_bs=pred_max_bs,
+                    device=device,
+                    entropy_gamma=float(
+                        getattr(config, "acceptance_model_free_entropy_gamma", 0.2)
+                    ),
+                    route_discount=bool(
+                        getattr(config, "acceptance_model_free_route_discount", True)
+                    ),
+                    route_floor=float(
+                        getattr(config, "acceptance_model_free_route_floor", 0.5)
+                    ),
+                )
+            else:
+                from nanovllm.engine.speculative.acceptance_predictor import (
+                    DraftAcceptanceFeatureExtractor,
+                    load_acceptance_predictor,
+                )
+
+                predictor, pmeta = load_acceptance_predictor(
+                    config.acceptance_predictor_path, device
+                )
+                if pmeta.num_layers != expected_moe_layers:
+                    raise ValueError(
+                        f"acceptance predictor num_layers={pmeta.num_layers} != model "
+                        f"num_moe_layers={expected_moe_layers}"
+                    )
+                if pmeta.top_k != int(getattr(hf_config, "num_experts_per_tok", -1)):
+                    raise ValueError(
+                        f"acceptance predictor top_k={pmeta.top_k} != model "
+                        f"num_experts_per_tok={getattr(hf_config, 'num_experts_per_tok', None)}"
+                    )
+                if pmeta.hidden_dim != int(hf_config.hidden_size):
+                    raise ValueError(
+                        f"acceptance predictor hidden_dim={pmeta.hidden_dim} != model "
+                        f"hidden_size={hf_config.hidden_size}"
+                    )
+                self._acceptance_extractor = DraftAcceptanceFeatureExtractor(
+                    predictor,
+                    pmeta,
+                    max_bs=pred_max_bs,
+                    hidden_size=int(hf_config.hidden_size),
+                    device=device,
+                    step_horizon=int(
+                        getattr(config, "acceptance_predictor_step_horizon", 32)
+                    ),
+                )
             self._acceptance_extractor.attach(self.model)
 
         self._configure_verify_cost_proxy()
@@ -714,7 +755,39 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             )
             else None
         )
-        sampled = self.sampler(logits, *sample_params) if self.rank == 0 else None
+        acceptance_extractor = getattr(self, "_acceptance_extractor", None)
+        reuse_sampler_entropy = bool(
+            self.rank == 0
+            and not is_prefill
+            and str(getattr(self, "_decode_graph_policy", "standard")) == "draft"
+            and bool(
+                getattr(
+                    acceptance_extractor,
+                    "consume_sampler_entropy",
+                    False,
+                )
+            )
+            and bool(
+                getattr(self, "_draft_acceptance_for_call", True)
+            )
+            and self._can_use_draft_segment_graph(len(seqs))
+        )
+        sample_result = (
+            self.sampler(
+                logits,
+                *sample_params,
+                return_entropy=reuse_sampler_entropy,
+            )
+            if self.rank == 0
+            else None
+        )
+        if reuse_sampler_entropy:
+            sampled, sampler_entropy = sample_result
+            self._complete_deferred_draft_acceptance(
+                len(seqs), sampler_entropy
+            )
+        else:
+            sampled = sample_result
         self._finish_latency_cuda_timing("draft_sample", sample_timing)
         token_ids = sampled.tolist() if sampled is not None else None
         self._poll_latency_cuda_timings(block=False)
@@ -776,6 +849,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         predict_verify_cost: bool = True,
         verify_cost_lookahead_tokens: int | None = None,
         verify_cost_next_draft_ms: float | None = None,
+        collect_acceptance: bool = True,
     ) -> tuple:
         """Draft decode path with explicit draft plan execution inside MoE blocks."""
         self._ensure_prefetch_internal_state()
@@ -844,7 +918,21 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                         tid="main",
                     )
 
-            acceptance_extractor = getattr(self, "_acceptance_extractor", None)
+            self._draft_acceptance_for_call = bool(collect_acceptance)
+            acceptance_extractor = (
+                getattr(self, "_acceptance_extractor", None)
+                if collect_acceptance
+                else None
+            )
+            if (
+                not collect_acceptance
+                and getattr(self, "_acceptance_extractor", None) is not None
+                and self.profile_enabled
+                and self.rank == 0
+            ):
+                self._profile[
+                    "draft_model_free_acceptance_skipped_count"
+                ] += 1.0
             if acceptance_extractor is not None:
                 # Stage per-sequence history state into the static input buffer
                 # before the draft forward; the tail graph consumes it on-GPU.
@@ -891,6 +979,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 draft_logits = None
 
             acceptance_alpha = None
+            acceptance_diagnostics = None
             verify_cost_prediction = None
             if acceptance_extractor is not None and getattr(self, "_pending_acceptance", False):
                 # Reads alpha + updated history state (one D2H, after the sampler
@@ -964,6 +1053,11 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                         )
                 else:
                     acceptance_alpha = acceptance_outputs
+                get_diagnostics = getattr(
+                    acceptance_extractor, "get_last_diagnostics", None
+                )
+                if get_diagnostics is not None:
+                    acceptance_diagnostics = get_diagnostics()
                 self._pending_acceptance = False
             core_run_ms = (perf_counter() - core_run_t0) * 1000.0
             if self.profile_enabled and self.rank == 0:
@@ -1007,12 +1101,15 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             prefetch_state = {"prefetch_step_id": step_id}
             if acceptance_alpha is not None:
                 prefetch_state["acceptance_alpha"] = acceptance_alpha
+            if acceptance_diagnostics:
+                prefetch_state.update(acceptance_diagnostics)
             if verify_cost_prediction is not None:
                 prefetch_state.update(verify_cost_prediction)
             if return_logits and self.rank == 0:
                 return token_ids, prefetch_state, draft_logits
             return token_ids, prefetch_state
         finally:
+            self._draft_acceptance_for_call = True
             self._decode_graph_policy = "standard"
             self._active_draft_prefetch_step_id = -1
             self._draft_segment_metadata_enqueued_step_id = -1

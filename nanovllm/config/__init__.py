@@ -82,13 +82,19 @@ class Config:
     spec_verify_eager: bool = True  # DEPRECATED(P0): no reader
     spec_verify_miss_policy: str = "cache_fill"  # mainline: "cpu"; P2: cache_fill / cache_fill_no_cpu
     spec_enable_prefetch: bool = False
-    # On-GPU theoretical-acceptance predictor for the draft path. When enabled, a
-    # lightweight MLP (trained by the archived random_cache predictor toolchain)
-    # predicts per-step acceptance alpha inside the draft segment-graph tail. Off
-    # by default.
+    # On-GPU acceptance signal for the draft path. ``trained`` retains the
+    # archived MLP checkpoint; ``model_free`` uses full-vocabulary draft entropy
+    # and original/rerouted MoE gate overlap without an offline artifact.
     acceptance_predictor_enabled: bool = False
+    acceptance_predictor_kind: str = "trained"
     acceptance_predictor_path: str = ""
     acceptance_predictor_step_horizon: int = 32
+    acceptance_model_free_source: str = "analytic"
+    acceptance_model_free_entropy_gamma: float = 0.2
+    acceptance_model_free_route_discount: bool = True
+    acceptance_model_free_route_floor: float = 0.5
+    acceptance_model_free_online_prior_alpha: float = 0.9
+    acceptance_model_free_online_prior_weight: float = 8.0
     # Profile-only truth collection for the v3 route/cache/transfer pipeline.
     # This does not enable an active policy or require a fitted v3 artifact.
     transfer_aware_profile: bool = False
@@ -240,6 +246,7 @@ class Config:
     draft_tpot_tv_ms: float = 80.0         # DEPRECATED(P2-A): fixed per-verify time (v1 static model)
     draft_tpot_cost_model: str = "static"  # "static" (P2) | "history" (mainline)
     draft_tpot_history_alpha: float = 0.2
+    draft_tpot_model_free_forecast_window: int = 3
     draft_tpot_min_steps: int = 0
     draft_tpot_stop_margin: float = 0.0
     # Stop unless optimistic T(K+1) beats conservative T(K) by this many ms.
@@ -255,7 +262,7 @@ class Config:
     draft_tpot_alpha_error_p90: float = 0.05
     draft_tpot_draft_error_p90_ms: float = 1.0
     draft_tpot_uncertainty_scale: float = 1.0
-    draft_tpot_stop_rule: str = "first_increase"  # mainline: transfer_aware_step; P2-B: first_increase / best_margin / lookahead / lookahead_hysteresis / bucket_lookahead
+    draft_tpot_stop_rule: str = "first_increase"  # includes model_free_boundary and retained legacy rules
     draft_tpot_verify_model_mode: str = "off"  # "off" | "shadow" | "active"
     draft_tpot_verify_model_path: str = ""
     draft_tpot_alpha_calibration_path: str = ""

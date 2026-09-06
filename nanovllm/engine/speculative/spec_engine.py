@@ -40,6 +40,19 @@ class SpeculativeEngine(TpotTrackerMixin):
         self.draft_tpot_tv_ms = float(getattr(config, "draft_tpot_tv_ms", 80.0))
         self.draft_tpot_cost_model = str(getattr(config, "draft_tpot_cost_model", "static")).strip().lower()
         self.draft_tpot_history_alpha = float(getattr(config, "draft_tpot_history_alpha", 0.2))
+        self.draft_tpot_model_free_forecast_window = max(
+            1,
+            int(getattr(config, "draft_tpot_model_free_forecast_window", 3)),
+        )
+        self.acceptance_model_free_source = str(
+            getattr(config, "acceptance_model_free_source", "analytic")
+        ).strip().lower()
+        self.acceptance_model_free_online_prior_alpha = float(
+            getattr(config, "acceptance_model_free_online_prior_alpha", 0.9)
+        )
+        self.acceptance_model_free_online_prior_weight = float(
+            getattr(config, "acceptance_model_free_online_prior_weight", 8.0)
+        )
         self.draft_tpot_min_steps = int(getattr(config, "draft_tpot_min_steps", 0))
         self.draft_tpot_stop_margin = float(getattr(config, "draft_tpot_stop_margin", 0.0))
         self.draft_tpot_continue_min_improve_ms = float(
@@ -104,9 +117,53 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._tpot_draft_ms_ema: float | None = None
         self._tpot_verify_ms_ema: float | None = None
         self._tpot_verify_ms_by_len: dict[int, float] = {}
+        self._reset_model_free_online_history()
         self.perfect_match_trace_enabled = os.getenv(
             "NANOVLLM_DRAFT_PERFECT_MATCH_TRACE", "0"
         ).strip().lower() in {"1", "true", "yes", "y", "on"}
+
+    def _reset_model_free_online_history(self) -> None:
+        size = max(1, int(self.max_draft_tokens)) + 1
+        prior_weight = max(
+            0.0, float(self.acceptance_model_free_online_prior_weight)
+        )
+        prior_success = (
+            min(
+                1.0,
+                max(0.0, self.acceptance_model_free_online_prior_alpha),
+            )
+            * prior_weight
+        )
+        self._model_free_online_success = [prior_success] * size
+        self._model_free_online_trials = [prior_weight] * size
+
+    def _model_free_online_alpha(self, depth: int) -> float:
+        index = min(
+            max(1, int(depth)), len(self._model_free_online_trials) - 1
+        )
+        trials = float(self._model_free_online_trials[index])
+        if trials <= 0.0:
+            return min(
+                1.0,
+                max(0.0, self.acceptance_model_free_online_prior_alpha),
+            )
+        return min(
+            1.0,
+            max(0.0, self._model_free_online_success[index] / trials),
+        )
+
+    def _record_model_free_online_acceptance(
+        self, drafted: int, accepted: int
+    ) -> None:
+        drafted = min(max(0, int(drafted)), self.max_draft_tokens)
+        accepted = min(max(0, int(accepted)), drafted)
+        for depth in range(1, accepted + 1):
+            self._model_free_online_success[depth] += 1.0
+            self._model_free_online_trials[depth] += 1.0
+        if accepted < drafted:
+            # Later depths were not observed after the first rejection and are
+            # therefore censored rather than incorrectly counted as failures.
+            self._model_free_online_trials[accepted + 1] += 1.0
 
     def get_profile(self, reset: bool = False) -> dict:
         out = {k: (int(v) if k.endswith("_count") else float(v)) for k, v in self._profile.items()}
@@ -127,6 +184,17 @@ class SpeculativeEngine(TpotTrackerMixin):
             out["draft_tpot_draft_ms_ema"] = float(self._tpot_draft_ms_ema)
         if self._tpot_verify_ms_ema is not None:
             out["draft_tpot_verify_ms_ema"] = float(self._tpot_verify_ms_ema)
+        out["model_free_online_alpha_by_depth"] = {
+            depth: self._model_free_online_alpha(depth)
+            for depth in range(1, len(self._model_free_online_trials))
+        }
+        out["model_free_online_observations_by_depth"] = {
+            depth: float(
+                self._model_free_online_trials[depth]
+                - self.acceptance_model_free_online_prior_weight
+            )
+            for depth in range(1, len(self._model_free_online_trials))
+        }
         out["draft_tpot_verify_ms_by_len"] = dict(self._tpot_verify_ms_by_len)
         out["draft_steps_per_step"] = list(self._draft_steps_per_step)
         out["step_traces"] = deepcopy(self._step_traces)
@@ -137,14 +205,18 @@ class SpeculativeEngine(TpotTrackerMixin):
             self._tpot_draft_ms_ema = None
             self._tpot_verify_ms_ema = None
             self._tpot_verify_ms_by_len.clear()
+            self._reset_model_free_online_history()
         return out
 
     def speculative_step(self, seqs):
         if not seqs:
             return []
-        if self.draft_tpot_stop_rule == "transfer_aware_step" and len(seqs) != 1:
+        if self.draft_tpot_stop_rule in {
+            "model_free_boundary",
+            "transfer_aware_step",
+        } and len(seqs) != 1:
             raise ValueError(
-                "transfer_aware_step is validated only for batch size 1"
+                f"{self.draft_tpot_stop_rule} is validated only for batch size 1"
             )
 
         has_sampling = any(getattr(seq, "temperature", 1.0) > 1e-10 for seq in seqs)
@@ -178,6 +250,10 @@ class SpeculativeEngine(TpotTrackerMixin):
         if has_sampling and not use_sampling_accept:
             return self.model_runner.call("run", seqs, False)
         return_logits = bool(has_sampling and use_sampling_accept)
+        use_online_acceptance = bool(
+            self.draft_tpot_stop_rule == "model_free_boundary"
+            and self.acceptance_model_free_source == "online_history"
+        )
 
         step_t0 = perf_counter()
         self._profile["spec_step_count"] += 1
@@ -228,6 +304,9 @@ class SpeculativeEngine(TpotTrackerMixin):
         draft_logits_map = {seq.seq_id: [] for seq in seqs}
         draft_alpha_map = {seq.seq_id: [] for seq in seqs}
         draft_calibrated_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_entropy_lower_bound_map = {seq.seq_id: [] for seq in seqs}
+        draft_route_overlap_map = {seq.seq_id: [] for seq in seqs}
+        draft_route_factor_map = {seq.seq_id: [] for seq in seqs}
         draft_prefetch_state = None
         draft_steps_actual = 0
 
@@ -240,7 +319,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                 num_seqs=len(seqs),
                 draft_steps=draft_steps,
             )
-            if self.draft_tpot_stop_rule == "bucket_lookahead"
+            if self.draft_tpot_stop_rule in {
+                "bucket_lookahead",
+                "model_free_boundary",
+            }
             else []
         )
         track_verify_cost = (
@@ -295,7 +377,10 @@ class SpeculativeEngine(TpotTrackerMixin):
             candidate_len = step_idx + 1
             lookahead_candidate_len = None
             if (
-                self.draft_tpot_stop_rule == "bucket_lookahead"
+                self.draft_tpot_stop_rule in {
+                    "bucket_lookahead",
+                    "model_free_boundary",
+                }
                 and candidate_len >= max(0, self.draft_tpot_min_steps)
                 and candidate_len in tpot_bucket_boundaries
             ):
@@ -307,7 +392,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                     ),
                     None,
                 )
-            boundary_prediction_needed = lookahead_candidate_len is not None
+            boundary_prediction_needed = bool(
+                self.draft_tpot_stop_rule == "bucket_lookahead"
+                and lookahead_candidate_len is not None
+            )
             transfer_step_prediction_needed = bool(
                 self.draft_tpot_stop_rule == "transfer_aware_step"
                 and self._transfer_aware_may_decide(candidate_len, draft_steps)
@@ -339,6 +427,16 @@ class SpeculativeEngine(TpotTrackerMixin):
                 if boundary_prediction_needed
                 else None
             )
+            collect_acceptance = True
+            if self.draft_tpot_stop_rule == "model_free_boundary":
+                # Online-history mode consumes only previous verify outcomes.
+                # Analytic mode collects through the last decision boundary,
+                # then skips entropy/route work for the remaining tokens.
+                collect_acceptance = bool(
+                    not use_online_acceptance
+                    and len(tpot_bucket_boundaries) >= 2
+                    and candidate_len <= tpot_bucket_boundaries[-2]
+                )
             draft_result = self.model_runner.call(
                 "run_draft",
                 seqs,
@@ -347,6 +445,7 @@ class SpeculativeEngine(TpotTrackerMixin):
                 predict_verify_cost,
                 lookahead_verify_tokens,
                 self._tpot_draft_cost_ms(),
+                collect_acceptance,
             )
             draft_call_ms = (perf_counter() - infer_t0) * 1000.0
             draft_call_ms_series.append(float(draft_call_ms))
@@ -355,6 +454,9 @@ class SpeculativeEngine(TpotTrackerMixin):
             draft_logits = None
             step_alpha = None
             calibrated_step_alpha = None
+            entropy_lower_bound = None
+            route_overlap = None
+            route_factor = None
             verify_cost_prediction_ms = None
             if isinstance(draft_result, tuple):
                 token_ids = draft_result[0]
@@ -365,6 +467,15 @@ class SpeculativeEngine(TpotTrackerMixin):
                         calibrated_step_alpha = [
                             self._calibrate_tpot_alpha(value) for value in step_alpha
                         ]
+                    entropy_lower_bound = draft_prefetch_state.get(
+                        "acceptance_model_free_entropy_lower_bound"
+                    )
+                    route_overlap = draft_prefetch_state.get(
+                        "acceptance_model_free_route_overlap"
+                    )
+                    route_factor = draft_prefetch_state.get(
+                        "acceptance_model_free_route_factor"
+                    )
                     raw_prediction = draft_prefetch_state.get(
                         "verify_cost_prediction_ms"
                     )
@@ -384,6 +495,11 @@ class SpeculativeEngine(TpotTrackerMixin):
             else:
                 token_ids = draft_result
 
+            if use_online_acceptance:
+                online_alpha = self._model_free_online_alpha(candidate_len)
+                step_alpha = [online_alpha for _ in seqs]
+                calibrated_step_alpha = list(step_alpha)
+
             for row_idx, (seq, token_id) in enumerate(zip(seqs, token_ids)):
                 seq.append_draft_token(token_id)
                 draft_tokens_map[seq.seq_id].append(token_id)
@@ -397,6 +513,21 @@ class SpeculativeEngine(TpotTrackerMixin):
                 ):
                     draft_calibrated_alpha_map[seq.seq_id].append(
                         float(calibrated_step_alpha[row_idx])
+                    )
+                if (
+                    entropy_lower_bound is not None
+                    and row_idx < len(entropy_lower_bound)
+                ):
+                    draft_entropy_lower_bound_map[seq.seq_id].append(
+                        float(entropy_lower_bound[row_idx])
+                    )
+                if route_overlap is not None and row_idx < len(route_overlap):
+                    draft_route_overlap_map[seq.seq_id].append(
+                        float(route_overlap[row_idx])
+                    )
+                if route_factor is not None and row_idx < len(route_factor):
+                    draft_route_factor_map[seq.seq_id].append(
+                        float(route_factor[row_idx])
                     )
             draft_steps_actual = step_idx + 1
 
@@ -637,6 +768,109 @@ class SpeculativeEngine(TpotTrackerMixin):
                         # was evaluated above.  Do not fall through to a legacy
                         # static/history rule.
                         pass
+                    elif self.draft_tpot_stop_rule == "model_free_boundary":
+                        boundary_can_stop = bool(
+                            can_stop
+                            and candidate_len in tpot_bucket_boundaries
+                            and lookahead_candidate_len is not None
+                        )
+                        should_stop = False
+                        if boundary_can_stop:
+                            horizon = int(lookahead_candidate_len) - candidate_len
+                            window = tpot_alpha_history[
+                                -self.draft_tpot_model_free_forecast_window :
+                            ]
+                            if use_online_acceptance:
+                                future_alpha = [
+                                    [
+                                        self._model_free_online_alpha(depth)
+                                        for _ in seqs
+                                    ]
+                                    for depth in range(
+                                        candidate_len + 1,
+                                        int(lookahead_candidate_len) + 1,
+                                    )
+                                ]
+                                forecast_values = [
+                                    float(value)
+                                    for row in future_alpha
+                                    for value in row
+                                ]
+                                forecast_window = 0
+                            else:
+                                forecast = [
+                                    min(float(row[seq_idx]) for row in window)
+                                    for seq_idx in range(len(seqs))
+                                ]
+                                future_alpha = [
+                                    list(forecast) for _ in range(horizon)
+                                ]
+                                forecast_values = list(forecast)
+                                forecast_window = len(window)
+                            projected_alpha = tpot_alpha_history + future_alpha
+                            per_step_draft_ms = self._tpot_draft_cost_ms()
+                            cumulative_draft_ms = (
+                                float(candidate_len) * per_step_draft_ms
+                            )
+                            current_verify_ms = self._tpot_verify_cost_ms(
+                                candidate_len
+                            )
+                            lookahead_verify_ms = self._tpot_verify_cost_ms(
+                                int(lookahead_candidate_len)
+                            )
+                            tpot_now = (
+                                cumulative_draft_ms + current_verify_ms
+                            ) / max(
+                                1e-8,
+                                expected_output_tokens(
+                                    tpot_alpha_history, len(seqs)
+                                ),
+                            )
+                            tpot_next = (
+                                cumulative_draft_ms
+                                + float(horizon) * per_step_draft_ms
+                                + lookahead_verify_ms
+                            ) / max(
+                                1e-8,
+                                expected_output_tokens(
+                                    projected_alpha, len(seqs)
+                                ),
+                            )
+                            threshold = tpot_now * (
+                                1.0 + self.draft_tpot_stop_margin
+                            )
+                            should_stop = bool(
+                                tpot_next
+                                + self.draft_tpot_continue_min_improve_ms
+                                > threshold
+                            )
+                            tpot_series[-1] = float(tpot_now)
+                            tpot_cost_series[-1].update(
+                                {
+                                    "draft_ms": cumulative_draft_ms,
+                                    "verify_ms": float(current_verify_ms),
+                                    "lookahead_tpot_ms": float(tpot_next),
+                                    "lookahead_verify_ms": float(
+                                        lookahead_verify_ms
+                                    ),
+                                    "lookahead_draft_len": float(
+                                        lookahead_candidate_len
+                                    ),
+                                    "lookahead_horizon": float(horizon),
+                                    "forecast_alpha_min": float(
+                                        min(forecast_values)
+                                    ),
+                                    "forecast_alpha_mean": float(
+                                        sum(forecast_values)
+                                        / len(forecast_values)
+                                    ),
+                                    "forecast_window": float(forecast_window),
+                                    "continue_min_improve_ms": float(
+                                        self.draft_tpot_continue_min_improve_ms
+                                    ),
+                                }
+                            )
+                        can_stop = boundary_can_stop
                     elif self.draft_tpot_stop_rule == "bucket_lookahead":
                         lookahead_verify_ms = (
                             draft_prefetch_state.get(
@@ -912,6 +1146,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                 getattr(seq, "top_p", 1.0),
             )
             num_accepted = int(accept_result["num_accepted"])
+            if use_online_acceptance:
+                self._record_model_free_online_acceptance(
+                    len(draft_tokens), num_accepted
+                )
 
             # Keep accepted draft prefix in KV, then append one verify token in token list.
             keep_after_start = num_accepted
@@ -952,6 +1190,19 @@ class SpeculativeEngine(TpotTrackerMixin):
                     calibrated_alpha = draft_calibrated_alpha_map.get(seq.seq_id)
                     if calibrated_alpha:
                         seq_trace["calibrated_alpha"] = list(calibrated_alpha)
+                    entropy_lower_bound = draft_entropy_lower_bound_map.get(
+                        seq.seq_id
+                    )
+                    if entropy_lower_bound:
+                        seq_trace["model_free_entropy_lower_bound"] = list(
+                            entropy_lower_bound
+                        )
+                    route_overlap = draft_route_overlap_map.get(seq.seq_id)
+                    if route_overlap:
+                        seq_trace["model_free_route_overlap"] = list(route_overlap)
+                    route_factor = draft_route_factor_map.get(seq.seq_id)
+                    if route_factor:
+                        seq_trace["model_free_route_factor"] = list(route_factor)
                     accept_probs = accept_result.get("accept_probs")
                     if accept_probs is not None:
                         seq_trace["accept_probs"] = [float(x) for x in accept_probs]

@@ -77,6 +77,52 @@ def test_default_optimized_config_is_validated_k6_decode(tmp_path):
     assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
 
 
+def test_model_free_boundary_preset_needs_no_checkpoint(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "k9_model_free_boundary",
+        ]
+    )
+
+    assert args.max_draft_tokens_values == "9"
+    assert args.draft_tpot_min_steps == 6
+    assert args.draft_tpot_stop_rule == "model_free_boundary"
+    assert args.draft_tpot_cost_model == "history"
+    assert args.draft_tpot_model_free_forecast_window == 3
+    assert args.acceptance_predictor_enabled is True
+    assert args.acceptance_predictor_kind == "model_free"
+    assert args.acceptance_predictor_path == ""
+    assert args.acceptance_model_free_source == "analytic"
+    assert args.acceptance_model_free_entropy_gamma == 0.2
+    assert args.acceptance_model_free_route_discount is True
+    assert args.draft_tpot_continue_min_improve_ms == 0.5
+    assert args.acceptance_model_free_route_floor == 0.5
+    assert args.draft_tpot_verify_model_mode == "off"
+    env = configure_optimized_env(args)
+    assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
+    kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=128)
+    assert kwargs["acceptance_model_free_route_floor"] == 0.5
+    assert kwargs["draft_tpot_model_free_forecast_window"] == 3
+    assert not set(kwargs) - {field.name for field in fields(Config)}
+
+
+def test_model_free_boundary_rejects_non_boundary_min_k(tmp_path):
+    with pytest.raises(ValueError, match="fill exact verify buckets"):
+        parse_args(
+            [
+                "--output-dir",
+                str(tmp_path),
+                "--optimized-config",
+                "k9_model_free_boundary",
+                "--draft-tpot-min-steps",
+                "7",
+            ]
+        )
+
+
 def test_k12_transfer_step_allows_fused_cache_lut_fallback(tmp_path):
     args = parse_args(
         [

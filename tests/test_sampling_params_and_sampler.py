@@ -46,6 +46,37 @@ class TestDeterministicSampling(unittest.TestCase):
         out = sampler(logits, temps, [1, 1], [1.0, 1.0])
         self.assertEqual(out.tolist(), [1, 1])
 
+    def test_sampler_can_return_entropy_without_changing_sample(self):
+        sampler = Sampler()
+        logits = torch.tensor([[0.1, 2.0, 1.0], [5.0, 1.0, 1.0]])
+        temps = torch.tensor([0.8, 0.0])
+
+        torch.manual_seed(1234)
+        expected_tokens = sampler(logits, temps)
+        torch.manual_seed(1234)
+        tokens, entropy = sampler(logits, temps, return_entropy=True)
+
+        safe_temps = torch.tensor([0.8, 1.0]).unsqueeze(1)
+        probs = torch.softmax(logits / safe_temps, dim=-1)
+        expected_entropy = -(probs * probs.log()).sum(dim=-1)
+        self.assertEqual(tokens.tolist(), expected_tokens.tolist())
+        torch.testing.assert_close(entropy, expected_entropy)
+
+    def test_filtered_sampler_entropy_uses_filtered_distribution(self):
+        sampler = Sampler()
+        logits = torch.tensor([[4.0, 3.0, 2.0, 1.0]])
+        temps = torch.tensor([0.8])
+        _, entropy = sampler(
+            logits,
+            temps,
+            [2],
+            [0.9],
+            return_entropy=True,
+        )
+        probs = filtered_sampling_probs(logits[0], 0.8, top_k=2, top_p=0.9)
+        expected = -(probs * torch.log(probs.clamp_min(1e-20))).sum()
+        torch.testing.assert_close(entropy, expected.unsqueeze(0))
+
 
 if __name__ == "__main__":
     unittest.main()

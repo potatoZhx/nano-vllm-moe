@@ -30,7 +30,8 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Predictor/verify-cost dynamic draft length | Available as an explicit alternative | Not enabled; no model-specific predictor |
+| Training-free dynamic draft length | Opt-in K=6/9 entropy + route policy | Not enabled yet |
+| Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
 | Dynanmick profiling toolchain | Engine-wide; Qwen-specific layer probes where noted | Engine-wide without Qwen-only probes |
@@ -248,6 +249,24 @@ The local `k6_vpb4` suite intentionally fixes GPU 2 and CPUs 64--96 to preserve
 its historical comparison contract. Use the direct benchmark for a different
 clean resource allocation. DeepSeek rejects a multi-GPU visible-device list
 for its single-GPU acceptance suite.
+
+Training-free dynamic K is available for Qwen without an acceptance or
+verify-cost checkpoint. The preset chooses K=6/9 from sampler entropy plus an
+MoE-route anomaly guard:
+
+```bash
+python scripts/run_model_free_dynamic_k_optimization.py \
+  --model-family qwen --phase gate \
+  --output-root results/model_free_qwen_gate
+```
+
+The final 24-request gate measured 26.295574 ms/token and passed the historical
+2% gate. It remains opt-in because the same-workload fixed K6 rerun was still
+0.785% faster. See
+[`docs/features/model_free_dynamic_k.md`](docs/features/model_free_dynamic_k.md)
+for the mechanism and
+[`docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md`](docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md)
+for this node's commands, ablations, raw paths, and cleanup history.
 
 ## Profiling and CACHED experiments
 

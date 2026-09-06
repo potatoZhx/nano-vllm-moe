@@ -288,7 +288,7 @@ def resolve_config(
         _validate_value(specs[name], value)
         applies = specs[name].models
         active = True
-        if name.startswith("acceptance_predictor_"):
+        if name.startswith(("acceptance_predictor_", "acceptance_model_free_")):
             active = bool(values["acceptance_predictor_enabled"])
         elif name.startswith("draft_tpot_"):
             active = str(values["draft_stop_policy"]) == "tpot"

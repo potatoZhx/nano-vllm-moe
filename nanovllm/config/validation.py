@@ -82,14 +82,39 @@ def validate_speculative(cfg) -> None:
     assert cfg.acceptance_strategy in {"greedy", "standard", "standard_sampling", "sampling", "spec_sampling"}
     assert cfg.spec_verify_miss_policy in {"cpu", "cache_fill", "cache_fill_no_cpu"}
 
+    assert cfg.acceptance_predictor_kind in {"trained", "model_free"}
     assert cfg.acceptance_predictor_step_horizon >= 1
+    model_free_source = str(
+        getattr(cfg, "acceptance_model_free_source", "analytic")
+    )
+    assert model_free_source in {"analytic", "online_history"}
+    assert cfg.acceptance_model_free_entropy_gamma >= 0.0
+    assert 0.0 <= cfg.acceptance_model_free_route_floor <= 1.0
+    assert 0.0 <= float(
+        getattr(cfg, "acceptance_model_free_online_prior_alpha", 0.9)
+    ) <= 1.0
+    assert float(
+        getattr(cfg, "acceptance_model_free_online_prior_weight", 8.0)
+    ) >= 0.0
     if cfg.acceptance_predictor_enabled:
         assert cfg.inference_mode == "spec", "acceptance predictor requires spec mode"
-        assert cfg.acceptance_predictor_path, "acceptance_predictor_enabled requires acceptance_predictor_path"
+        if cfg.acceptance_predictor_kind == "trained":
+            assert cfg.acceptance_predictor_path, (
+                "trained acceptance predictor requires acceptance_predictor_path"
+            )
+        else:
+            assert not (
+                model_free_source == "online_history"
+                and cfg.draft_stop_policy != "tpot"
+            ), "online-history acceptance requires draft_stop_policy='tpot'"
     if cfg.transfer_aware_profile:
         assert cfg.acceptance_predictor_enabled, (
             "transfer-aware profile requires acceptance_predictor_enabled=True"
         )
+        if cfg.acceptance_predictor_kind == "model_free":
+            assert cfg.acceptance_model_free_route_discount, (
+                "model-free transfer-aware profiling requires route recording"
+            )
 
 
 def validate_prefetch(cfg) -> None:
@@ -327,6 +352,7 @@ def validate_tpot_stop(cfg) -> None:
     """TPOT stop-policy family checks incl. transfer_aware_step (original lines 352-424)."""
     assert cfg.draft_tpot_cost_model in {"static", "history"}
     assert 0.0 < cfg.draft_tpot_history_alpha <= 1.0
+    assert cfg.draft_tpot_model_free_forecast_window >= 1
     assert cfg.draft_tpot_min_steps >= 0
     assert cfg.draft_tpot_stop_margin >= 0.0
     assert cfg.draft_tpot_continue_min_improve_ms >= 0.0
@@ -343,12 +369,16 @@ def validate_tpot_stop(cfg) -> None:
         "lookahead",
         "lookahead_hysteresis",
         "bucket_lookahead",
+        "model_free_boundary",
         "transfer_aware_step",
     }
     assert cfg.draft_tpot_verify_model_mode in {"off", "shadow", "active"}
     if cfg.draft_tpot_alpha_calibration_path:
         assert cfg.acceptance_predictor_enabled, (
             "alpha calibration requires acceptance_predictor_enabled=True"
+        )
+        assert cfg.acceptance_predictor_kind == "trained", (
+            "offline alpha calibration applies only to the trained predictor"
         )
         assert os.path.isfile(cfg.draft_tpot_alpha_calibration_path), (
             "draft_tpot_alpha_calibration_path must be a calibration artifact"
@@ -360,6 +390,10 @@ def validate_tpot_stop(cfg) -> None:
         assert cfg.acceptance_predictor_enabled, (
             "verify cost route proxy requires acceptance_predictor_enabled=True"
         )
+        if cfg.acceptance_predictor_kind == "model_free":
+            assert cfg.acceptance_model_free_route_discount, (
+                "model-free verify cost proxy requires route recording"
+            )
     if cfg.draft_tpot_verify_model_mode == "active":
         assert cfg.draft_stop_policy == "tpot", (
             "active verify cost model requires draft_stop_policy='tpot'"
@@ -367,6 +401,40 @@ def validate_tpot_stop(cfg) -> None:
     if cfg.draft_tpot_stop_rule == "bucket_lookahead":
         assert cfg.draft_tpot_verify_model_mode == "active", (
             "bucket_lookahead requires draft_tpot_verify_model_mode='active'"
+        )
+    if cfg.draft_tpot_stop_rule == "model_free_boundary":
+        verify_buckets = {
+            int(value) for value in cfg.verify_cuda_graph_bucket_steps
+        }
+        assert cfg.draft_stop_policy == "tpot", (
+            "model_free_boundary requires draft_stop_policy='tpot'"
+        )
+        assert cfg.acceptance_predictor_enabled, (
+            "model_free_boundary requires acceptance_predictor_enabled=True"
+        )
+        assert cfg.acceptance_predictor_kind == "model_free", (
+            "model_free_boundary requires acceptance_predictor_kind='model_free'"
+        )
+        assert cfg.draft_tpot_verify_model_mode == "off", (
+            "model_free_boundary does not use a trained verify-cost model"
+        )
+        assert cfg.draft_tpot_cost_model == "history", (
+            "model_free_boundary requires the online history cost model"
+        )
+        assert cfg.verify_cuda_graph, (
+            "model_free_boundary requires verify CUDA graphs"
+        )
+        assert cfg.draft_tpot_min_steps >= 1, (
+            "model_free_boundary requires draft_tpot_min_steps >= 1"
+        )
+        assert cfg.max_draft_tokens > cfg.draft_tpot_min_steps, (
+            "model_free_boundary requires a non-empty dynamic K range"
+        )
+        assert cfg.draft_tpot_min_steps + 1 in verify_buckets, (
+            "model_free_boundary minimum K must fill an exact verify graph bucket"
+        )
+        assert cfg.max_draft_tokens + 1 in verify_buckets, (
+            "model_free_boundary maximum K must fill an exact verify graph bucket"
         )
     if cfg.draft_tpot_stop_rule == "transfer_aware_step":
         dense_buckets = {5, 7, 8, 9, 10, 11, 12, 13}

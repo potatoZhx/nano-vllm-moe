@@ -114,6 +114,30 @@ def test_qwen_auto_profile_selects_validated_fixed_k6_defaults():
     )
 
 
+def test_model_free_dynamic_k_experiment_profile_is_opt_in():
+    values, resolution, _ = resolve_config(
+        QWEN, "model_free_dynamic_k", hardware=RTX_4090
+    )
+
+    assert resolution.profiles == (
+        "qwen3-30b-a3b",
+        "model_free_dynamic_k",
+    )
+    assert values["max_draft_tokens"] == 9
+    assert values["draft_tpot_min_steps"] == 6
+    assert values["draft_tpot_stop_rule"] == "model_free_boundary"
+    assert values["draft_tpot_cost_model"] == "history"
+    assert values["acceptance_predictor_enabled"] is True
+    assert values["acceptance_predictor_kind"] == "model_free"
+    assert values["acceptance_predictor_path"] == ""
+    assert values["acceptance_model_free_source"] == "analytic"
+    assert values["acceptance_model_free_entropy_gamma"] == 0.2
+    assert values["acceptance_model_free_route_discount"] is True
+    assert values["draft_tpot_continue_min_improve_ms"] == 0.5
+    assert values["draft_tpot_verify_model_mode"] == "off"
+    assert values["verify_cuda_graph_bucket_steps"] == [3, 5, 7, 10, 13]
+
+
 def test_deepseek_auto_profile_selects_validated_fixed_k4_defaults():
     values, resolution, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
     assert resolution.profiles == ("deepseek-v2-lite",)
@@ -127,6 +151,30 @@ def test_deepseek_auto_profile_selects_validated_fixed_k4_defaults():
     assert values["cpu_expert_backend"] == "kt_direct"
     assert values["kt_single_weight"] is True
     assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
+
+
+@pytest.mark.parametrize(
+    ("model", "profile", "source", "min_k", "max_k"),
+    ((QWEN, "model_free_dynamic_k", "analytic", 6, 9),),
+)
+def test_model_free_experiment_profiles_build_valid_runtime_config(
+    model, profile, source, min_k, max_k, monkeypatch
+):
+    monkeypatch.setattr(
+        "nanovllm.config.file_config.detect_hardware", lambda: RTX_4090
+    )
+
+    config, resolution = build_config(model, config=profile)
+
+    assert resolution.profiles[-1] == profile
+    assert config.acceptance_predictor_enabled is True
+    assert config.acceptance_predictor_kind == "model_free"
+    assert config.acceptance_model_free_source == source
+    assert config.draft_tpot_stop_rule == "model_free_boundary"
+    assert config.draft_tpot_min_steps == min_k
+    assert config.max_draft_tokens == max_k
+    assert min_k + 1 in config.verify_cuda_graph_bucket_steps
+    assert max_k + 1 in config.verify_cuda_graph_bucket_steps
 
 
 @pytest.mark.parametrize(
@@ -205,7 +253,6 @@ def test_model_applicability_rejects_qwen_predictor_on_deepseek():
         hardware=HardwareInfo(("NVIDIA GeForce RTX 4090",), (23.5,)),
     )
     assert values["acceptance_predictor_enabled"] is False
-
 
 def test_cli_alias_conflict_and_override(capsys, monkeypatch):
     monkeypatch.setattr(
