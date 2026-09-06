@@ -300,6 +300,16 @@ def resolve_config(
         ):
             raise ValueError(f"{name} does not apply to model_type={model_type!r}")
 
+    if (
+        model_type == "deepseek_v2"
+        and bool(values["acceptance_predictor_enabled"])
+        and str(values["acceptance_predictor_kind"]) == "trained"
+    ):
+        raise ValueError(
+            "the trained Qwen acceptance predictor does not apply to "
+            "model_type='deepseek_v2'; select acceptance_predictor_kind='model_free'"
+        )
+
     resolution = Resolution(
         requested=requested,
         model_type=model_type,

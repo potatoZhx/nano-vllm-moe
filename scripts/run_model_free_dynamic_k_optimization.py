@@ -2,8 +2,9 @@
 """Run reproducible fixed-K vs training-free dynamic-K experiments.
 
 Qwen uses the 24x512 MMLU-Pro gate from ``docs/unified_mainline_plan.md``.
-Screen phases enable engine traces so K decisions and analytic signals can be
-inspected.
+DeepSeek uses its one-request, 64-token per-layer gate without outer taskset,
+because CPUInfer owns the NUMA affinity.  Screen phases enable engine traces
+so K decisions and analytic signals can be inspected.
 """
 
 from __future__ import annotations
@@ -42,6 +43,19 @@ MODEL_SPECS = {
         "gate_dataset": "mmlu_pro",
         "gate_samples": 24,
         "gate_tokens": 512,
+    },
+    "deepseek": {
+        "model": Path("/data1/models/DeepSeek-V2-Lite"),
+        "gpu": "0",
+        "cpus": f"0-{max(0, (os.cpu_count() or 1) - 1)}",
+        "cases": {
+            "fixed_k4": "deepseek_v2_lite_fixed_k4",
+            "model_free": "deepseek_v2_lite_model_free_k6",
+        },
+        "historical_tpot_ms": 22.119,
+        "gate_dataset": "per_layer_slots",
+        "gate_samples": 1,
+        "gate_tokens": 64,
     },
 }
 

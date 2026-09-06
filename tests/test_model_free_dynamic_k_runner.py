@@ -91,3 +91,50 @@ def test_comparison_rejects_mismatched_workload_contract(tmp_path):
         "max_output_tokens",
     ]
     assert "delta_vs_fixed_ms" not in result["rows"][0]
+
+
+def test_deepseek_command_uses_unrestricted_cpuinfer_affinity(tmp_path):
+    args = SimpleNamespace(
+        model_family="deepseek",
+        phase="screen",
+        cpus="0-255",
+        python="/env/python",
+        model_path="/models/deepseek",
+        seed=20260719,
+        dist_port_base=42800,
+    )
+    command = _benchmark_command(
+        args,
+        case="model_free",
+        output_dir=tmp_path / "deepseek",
+        case_index=0,
+    )
+    joined = " ".join(command)
+    assert command[0] == "/env/python"
+    assert "taskset" not in command
+    assert "--optimized-config deepseek_v2_lite_model_free_k6" in joined
+    assert "--request-mode per_layer_slots" in joined
+    assert "--num-samples 1" in joined
+    assert "--output-lens 64" in joined
+    assert "--max-num-batched-tokens 512" in joined
+    assert "--engine-profile true" in joined
+
+
+def test_deepseek_comparison_uses_its_64_token_gate(tmp_path):
+    candidate = {
+        "dataset": "per_layer_slots",
+        "sample_count": 1,
+        "max_output_tokens": 64,
+        "batch_size": 1,
+        "ok_count": 1,
+        "tpot_ms_mean": 22.0,
+    }
+    result = _comparison(
+        {"model_free": (tmp_path / "candidate.json", candidate)},
+        None,
+        model_family="deepseek",
+    )
+
+    assert result["historical_mainline_tpot_ms"] == 22.119
+    assert result["rows"][0]["historical_gate_comparable"] is True
+    assert result["rows"][0]["passes_historical_2pct_gate"] is True

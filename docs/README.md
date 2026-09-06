@@ -13,7 +13,7 @@ linear-integration audit trail.
 | `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
 | `features/file_driven_config.md` | Unified TOML schema, model/experiment profiles, CLI/Python precedence, and measured compatibility |
 | `features/model_default_selection.md` | Final Qwen/DeepSeek automatic defaults, production A/B matrices, semantic checks, compact artifact provenance, and performance gates |
-| `features/model_free_dynamic_k.md` | Validated Qwen entropy/route training-free dynamic-K policy, profile, limits, and final gate |
+| `features/model_free_dynamic_k.md` | Validated Qwen entropy/route and DeepSeek online-history training-free dynamic-K policies, profiles, limits, and final gates |
 | `unified_mainline_execution_log.md` | Chronological commits, real validation results, resource use, decisions, and invalid-result cleanup for the unified-mainline integration |
 | `features/explicit_per_layer_slots.md` | Opt-in physical-layer expert-cache capacities and validation constraints |
 | `features/dynanmick_profiling.md` | Opt-in NVTX, torch/nsys capture, verify-length buckets, and fine prefetch metrics |
@@ -44,10 +44,13 @@ linear-integration audit trail.
 
 ## Decision records
 
-`optimize_ops/` — TPOT stop-policy analysis and verify cost model decision
-records, including `model_free_dynamic_k_optimization_20260906.md` as the
-training-free progress ledger and `model_free_dynamic_k_qwen_20260906.md` as
-the first validated optimization node.
+`optimize_ops/` — TPOT stop-policy analysis and verify cost model decision records
+(referenced by the config deprecation inventory), including
+`model_free_dynamic_k_optimization_20260906.md` for the complete two-model
+training-free implementation, experiment, cleanup, and validation ledger, plus
+the per-commit Qwen and DeepSeek node records
+`model_free_dynamic_k_qwen_20260906.md` and
+`model_free_dynamic_k_deepseek_20260906.md`.
 
 ## Archive
 

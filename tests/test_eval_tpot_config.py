@@ -199,6 +199,39 @@ def test_deepseek_fixed_k4_preset_enables_prefetch_without_predictor(tmp_path):
     )
 
 
+def test_deepseek_model_free_k6_preset_uses_exact_k4_k6_boundaries(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "deepseek_v2_lite_model_free_k6",
+        ]
+    )
+
+    assert args.cache_ratios == "0.65625"
+    assert args.max_draft_tokens_values == "6"
+    assert args.draft_tpot_min_steps == 4
+    assert args.draft_tpot_stop_rule == "model_free_boundary"
+    assert args.draft_tpot_cost_model == "history"
+    assert args.acceptance_predictor_enabled is True
+    assert args.acceptance_predictor_kind == "model_free"
+    assert args.acceptance_predictor_path == ""
+    assert args.acceptance_model_free_source == "online_history"
+    assert args.acceptance_model_free_entropy_gamma == 0.2
+    assert args.acceptance_model_free_route_discount is False
+    assert args.acceptance_model_free_online_prior_alpha == 0.9
+    assert args.acceptance_model_free_online_prior_weight == 8.0
+    assert args.draft_tpot_continue_min_improve_ms == 0.5
+    assert args.verify_cuda_graph_bucket_steps == "5,7"
+    kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=64)
+    assert kwargs["max_draft_tokens"] == 6
+    assert kwargs["acceptance_predictor_kind"] == "model_free"
+    assert kwargs["acceptance_model_free_source"] == "online_history"
+    assert kwargs["verify_cuda_graph_bucket_steps"] == [5, 7]
+    assert not set(kwargs) - {field.name for field in fields(Config)}
+
+
 def test_qwen_transfer_aware_draft_accepts_existing_explicit_artifact(tmp_path):
     model_dir = tmp_path / "qwen"
     model_dir.mkdir()

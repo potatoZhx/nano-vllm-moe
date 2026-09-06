@@ -153,9 +153,43 @@ def test_deepseek_auto_profile_selects_validated_fixed_k4_defaults():
     assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
 
 
+def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
+    values, resolution, _ = resolve_config(
+        DEEPSEEK, "deepseek_model_free_dynamic_k", hardware=RTX_4090
+    )
+
+    assert resolution.profiles == (
+        "deepseek-v2-lite",
+        "deepseek_model_free_dynamic_k",
+    )
+    assert values["max_draft_tokens"] == 6
+    assert values["draft_tpot_min_steps"] == 4
+    assert values["draft_tpot_stop_rule"] == "model_free_boundary"
+    assert values["draft_tpot_cost_model"] == "history"
+    assert values["acceptance_predictor_enabled"] is True
+    assert values["acceptance_predictor_kind"] == "model_free"
+    assert values["acceptance_model_free_source"] == "online_history"
+    assert values["acceptance_model_free_entropy_gamma"] == 0.2
+    assert values["acceptance_model_free_route_discount"] is False
+    assert values["acceptance_model_free_online_prior_alpha"] == 0.9
+    assert values["acceptance_model_free_online_prior_weight"] == 8.0
+    assert values["draft_tpot_continue_min_improve_ms"] == 0.5
+    assert values["draft_tpot_verify_model_mode"] == "off"
+    assert values["verify_cuda_graph_bucket_steps"] == [5, 7]
+
+
 @pytest.mark.parametrize(
     ("model", "profile", "source", "min_k", "max_k"),
-    ((QWEN, "model_free_dynamic_k", "analytic", 6, 9),),
+    (
+        (QWEN, "model_free_dynamic_k", "analytic", 6, 9),
+        (
+            DEEPSEEK,
+            "deepseek_model_free_dynamic_k",
+            "online_history",
+            4,
+            6,
+        ),
+    ),
 )
 def test_model_free_experiment_profiles_build_valid_runtime_config(
     model, profile, source, min_k, max_k, monkeypatch
@@ -253,6 +287,19 @@ def test_model_applicability_rejects_qwen_predictor_on_deepseek():
         hardware=HardwareInfo(("NVIDIA GeForce RTX 4090",), (23.5,)),
     )
     assert values["acceptance_predictor_enabled"] is False
+
+    values, _, _ = resolve_config(
+        "/data1/models/DeepSeek-V2-Lite",
+        "generic",
+        {
+            "acceptance_predictor_enabled": True,
+            "acceptance_predictor_kind": "model_free",
+        },
+        hardware=HardwareInfo(("NVIDIA GeForce RTX 4090",), (23.5,)),
+    )
+    assert values["acceptance_predictor_enabled"] is True
+    assert values["acceptance_predictor_kind"] == "model_free"
+
 
 def test_cli_alias_conflict_and_override(capsys, monkeypatch):
     monkeypatch.setattr(

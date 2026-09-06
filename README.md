@@ -30,7 +30,7 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in K=6/9 entropy + route policy | Not enabled yet |
+| Training-free dynamic draft length | Opt-in K=6/9 entropy + route policy | Opt-in K=4/6 online-history policy |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -250,23 +250,33 @@ its historical comparison contract. Use the direct benchmark for a different
 clean resource allocation. DeepSeek rejects a multi-GPU visible-device list
 for its single-GPU acceptance suite.
 
-Training-free dynamic K is available for Qwen without an acceptance or
-verify-cost checkpoint. The preset chooses K=6/9 from sampler entropy plus an
-MoE-route anomaly guard:
+Training-free dynamic K is available for both maintained models without an
+acceptance or verify-cost checkpoint. The Qwen preset chooses K=6/9 from
+sampler entropy plus an MoE-route anomaly guard; the DeepSeek preset chooses
+K=4/6 from depth-conditioned online verify outcomes:
 
 ```bash
 python scripts/run_model_free_dynamic_k_optimization.py \
   --model-family qwen --phase gate \
   --output-root results/model_free_qwen_gate
+
+python scripts/run_model_free_dynamic_k_optimization.py \
+  --model-family deepseek --phase gate \
+  --output-root results/model_free_deepseek_gate
 ```
 
-The final 24-request gate measured 26.295574 ms/token and passed the historical
-2% gate. It remains opt-in because the same-workload fixed K6 rerun was still
-0.785% faster. See
+The final Qwen 24-request gate measured 26.295574 ms/token; the DeepSeek
+one-request gate measured 20.867212 ms/token. Both passed the historical 2%
+gates, but remain opt-in because Qwen's same-workload fixed K6 rerun was still
+0.785% faster and DeepSeek's one-request result has substantial run variance.
+See
 [`docs/features/model_free_dynamic_k.md`](docs/features/model_free_dynamic_k.md)
 for the mechanism and
+[`docs/optimize_ops/model_free_dynamic_k_optimization_20260906.md`](docs/optimize_ops/model_free_dynamic_k_optimization_20260906.md)
+for the live progress ledger; the Qwen and DeepSeek commit-local records are
 [`docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md`](docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md)
-for this node's commands, ablations, raw paths, and cleanup history.
+and
+[`docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md).
 
 ## Profiling and CACHED experiments
 
@@ -341,8 +351,9 @@ benchmark dependency.
 
 - The fastest automatic profiles are validated only for a single 24 GiB
   RTX 4090. Other hardware requires an explicit `generic` or custom profile.
-- DeepSeek-V2-Lite stays at fixed K=4. A Qwen-trained acceptance predictor must
-  not be reused for its 26 MoE layers and different routing distribution.
+- DeepSeek-V2-Lite's production default stays at fixed K=4. Its opt-in dynamic
+  profile is training-free; a Qwen-trained acceptance predictor must not be
+  reused for its 26 MoE layers and different routing distribution.
 - Complete CACHED experiment semantics are Qwen-only; DeepSeek can use only
   the explicitly model-agnostic collectors and plotting components.
 - The production offload path requires a compatible KTransformers extension
