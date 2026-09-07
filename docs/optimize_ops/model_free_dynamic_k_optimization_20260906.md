@@ -34,6 +34,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | active route cost 低容量复验 | 双模型 aggregate 5% oracle gate 通过 | Qwen/DeepSeek r0.10 vs fixed-K1 **+2.323%/+1.859%** | `model_free_dynamic_k_low_capacity_active_20260907.md` | 同一 profile/参数自动收缩；生产 auto 不变 |
 | acceptance route 双专家门控 + 自动容量矩阵 | Qwen/DeepSeek r0.10/r0.20 aggregate 均通过 | Qwen r0.10/r0.20 **-1.082%/-0.083%**；DeepSeek **+4.943%/+0.955%** | `model_free_dynamic_k_acceptance_route_gate_20260907.md` | route 按在线准确性进入 acceptance/cost；auto 不变 |
 | 10%--30% 完整容量矩阵 | 六个模型/容量 cell aggregate 均通过 | Qwen r0.30 **+2.776%**；DeepSeek **+4.612%**；六 cell 几何 **+1.995%** | `model_free_dynamic_k_capacity_matrix_20260907.md` | 同一算法/参数；auto 不变 |
+| 未调参请求切片泛化 | 双模型、四个单轮 pair 全部通过 | Qwen/DeepSeek r0.20 **+3.793%/+0.256%**；两 cell 几何 **+2.009%** | `model_free_dynamic_k_workload_generalization_20260907.md` | 同一算法/参数；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -714,3 +715,10 @@ paired delta `+2.340%/+3.214%`，几何 `+2.776%`；DeepSeek 每轮 oracle 均�
 `+2.270%/+7.007%`，几何 `+4.612%`。结合 10%/20%，六个 cell aggregate 全部通过，六 cell
 等权几何回退 `+1.995%`，12 个单轮 pair 中 9 个通过。下一步转向更多请求 slice、repeat 与跨
 服务器/GPU 验证，不为单个环境调参数。
+
+干净提交 `1f80708` 上的 E134/E136 又使用不重叠 MMLU-Pro 切片复验约 20% cache。Qwen 两轮
+oracle K3/K2，dynamic delta `+4.034%/+3.552%`，几何 `+3.793%`；DeepSeek 两轮 oracle 均为
+K1，delta `+1.634%/-1.102%`，几何 `+0.256%`。四个单轮 pair 全部通过 5%，Qwen/DeepSeek
+实际 action 分别覆盖 K1..9/K1..6；route-conditioned verify-cost MAE 改善 11.55%/9.31%。
+E135 因无效端口 67000 在模型加载前失败，不作性能证据；只改为合法端口的 E136 完成有效
+复跑。本节点仍未做 controller 调优，下一步转向输出长度/请求规模及跨服务器验证。

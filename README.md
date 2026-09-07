@@ -355,6 +355,14 @@ or previously established integer fixed-K oracle are Qwen
 Nine of twelve individual pairs pass 5%, so this is an aggregate result rather
 than a claim that every noisy repeat passes.
 
+With that policy frozen, a disjoint-request validation changed Qwen to
+MMLU-Pro offset 16--23 and DeepSeek to offset 32--47, then repeated each
+model's complete integer fixed-K sweep at approximately 20% cache. Qwen's two
+paired deltas were `+4.034%/+3.552%` (geomean `+3.793%`); DeepSeek's were
+`+1.634%/-1.102%` (geomean `+0.256%`). All four individual pairs passed 5%,
+and the dynamic actions covered every integer K=1..9 on Qwen and K=1..6 on
+DeepSeek without workload-specific tuning.
+
 The experiment runner can now execute order-balanced paired repeats. It first
 computes each dynamic/fixed ratio within a repeat, then gates their geometric
 mean, so absolute server drift is not mistaken for an algorithm change. A
@@ -412,6 +420,9 @@ are in
 The completed 10%--30% six-cell capacity result, full 30% fixed curves,
 continuous action histograms, and component accuracy are in
 [`docs/optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](docs/optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md).
+The frozen-policy disjoint-request validation, complete fixed curves, continuous
+K coverage, component accuracy, and invalid-port startup audit are in
+[`docs/optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](docs/optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

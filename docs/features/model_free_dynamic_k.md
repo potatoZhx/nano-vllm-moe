@@ -45,6 +45,12 @@ paired aggregate 都满足相对同设置 fixed oracle 的 5% fallback，所有�
 DeepSeek 10%/30% 各有一个单轮超过 5%，所以结论仅针对约定的 paired aggregate。仍只有一台
 服务器和一种 GPU class，不足以替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
 
+在上述结果完全冻结后，未调参的 disjoint workload 节点又把 Qwen 请求换为 offset 16--23、
+DeepSeek 换为 offset 32--47，并重新扫描完整整数 oracle。Qwen 两轮相对 oracle 为
+`+4.034%/+3.552%`（几何 `+3.793%`），DeepSeek 为 `+1.634%/-1.102%`（几何
+`+0.256%`）；四个单轮 pair 全部通过。两模型的实际 action 分别覆盖完整 K1..9/K1..6，进一步
+排除收益来自手工 length 候选框定。
+
 完整命令、逐轮消融、清理和结果路径见
 [`../optimize_ops/model_free_dynamic_k_optimization_20260906.md`](../optimize_ops/model_free_dynamic_k_optimization_20260906.md)。
 各有效提交节点的独立记录为：
@@ -63,6 +69,7 @@ DeepSeek 10%/30% 各有一个单轮超过 5%，所以结论仅针对约定的 pa
 - [`../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md`](../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -387,6 +394,7 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 `-1.082%/-0.083%/+2.776%`，DeepSeek 为 `+4.943%/+0.955%/+4.612%`，六个 cell 均相对同
 容量 fixed oracle 通过 5% aggregate 合同；六 cell 等权几何回退为 `+1.995%`。接受率 route
 expert 不准时自动回到 online+logits base，但 step-aligned route 仍改善 verify-cost MAE。保留
-统一 continuous-MPC training-free profile；下一步增加不同请求 slice、服务器与 GPU 架构，不加
-环境专属参数，详见
-[`../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md)。
+统一 continuous-MPC training-free profile。未调参 disjoint slice 又得到 Qwen/DeepSeek
+`+3.793%/+0.256%`，四个单轮 pair 全部通过，route-conditioned verify-cost MAE 改善
+11.55%/9.31%。下一步增加输出长度/请求规模、服务器与 GPU 架构，不加环境专属参数，详见
+[`../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md)。
