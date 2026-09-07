@@ -11,6 +11,7 @@ from scripts.run_model_free_dynamic_k_optimization import (
     _execution_schedule,
     _format_cpu_set,
     _paired_comparison,
+    _validate_dist_port_range,
     main,
 )
 
@@ -29,6 +30,8 @@ def _args(tmp_path, phase: str):
         deepseek_dataset_offset=0,
         qwen_dataset_samples=0,
         qwen_dataset_offset=0,
+        qwen_output_tokens=0,
+        deepseek_output_tokens=0,
         cache_ratio=0.0,
         paired_repeats=1,
         seed=20260719,
@@ -81,6 +84,19 @@ def test_qwen_dataset_override_expands_capacity_screen(tmp_path):
     assert "--num-samples 8" in joined
     assert "--sample-offset 16" in joined
     assert "--output-lens 128" in joined
+
+
+def test_qwen_output_override_is_shared_by_screen_cases(tmp_path):
+    args = _args(tmp_path, "screen")
+    args.qwen_output_tokens = 64
+    command = _benchmark_command(
+        args,
+        case="model_free",
+        output_dir=tmp_path / "short_output",
+        case_index=0,
+    )
+
+    assert "--output-lens 64" in " ".join(command)
 
 
 def test_runner_can_opt_in_to_real_verify_bucket_warmup(tmp_path):
@@ -139,6 +155,11 @@ def test_paired_schedule_reverses_case_order_on_odd_repeats():
         (2, "fixed_k4"),
         (2, "model_free"),
     ]
+
+
+def test_runner_rejects_case_port_range_above_tcp_limit():
+    with pytest.raises(ValueError, match="last=65600"):
+        _validate_dist_port_range(65500, 11)
 
 
 def test_paired_comparison_gates_on_geomean_of_within_repeat_ratios(
@@ -355,6 +376,24 @@ def test_deepseek_dataset_command_uses_paired_multi_request_contract(tmp_path):
     assert "--output-lens 64" in joined
     assert "--max-input-tokens 448" in joined
     assert "--cache-ratios 0.5" in joined
+
+
+def test_deepseek_output_override_expands_context_budget(tmp_path):
+    args = _args(tmp_path, "screen")
+    args.model_family = "deepseek"
+    args.deepseek_workload = "mmlu_pro"
+    args.deepseek_output_tokens = 128
+    command = _benchmark_command(
+        args,
+        case="model_free",
+        output_dir=tmp_path / "long_output",
+        case_index=0,
+    )
+    joined = " ".join(command)
+
+    assert "--output-lens 128" in joined
+    assert "--max-num-batched-tokens 576" in joined
+    assert "--max-model-len 576" in joined
 
 
 def test_deepseek_comparison_uses_its_64_token_gate(tmp_path):

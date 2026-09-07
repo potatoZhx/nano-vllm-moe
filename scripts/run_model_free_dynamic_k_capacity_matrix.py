@@ -29,6 +29,7 @@ from scripts.run_model_free_dynamic_k_optimization import (  # noqa: E402
     DEFAULT_MMLU_PRO,
     DEFAULT_PYTHON,
     MODEL_SPECS,
+    MAX_DIST_PORT,
     PERFORMANCE_FALLBACK_PCT,
     _atomic_json,
     _command_output,
@@ -98,6 +99,37 @@ def _validate_unique_capacities(
             )
 
 
+def _validate_dist_port_range(
+    *,
+    base: int,
+    model_families: list[str],
+    ratios: list[float],
+    paired_repeats: int,
+) -> None:
+    """Validate every deterministic cell/case port before launching work."""
+    if base <= 0:
+        raise ValueError("--dist-port-base must be positive")
+    last = base
+    cell_index = 0
+    for model_family in model_families:
+        execution_count = (
+            len(_fixed_cases(model_family)) + 1
+        ) * paired_repeats
+        for _ratio in ratios:
+            last = max(
+                last,
+                base
+                + cell_index * 1000
+                + max(0, execution_count - 1) * 10,
+            )
+            cell_index += 1
+    if last > MAX_DIST_PORT:
+        raise ValueError(
+            "matrix dist-port range exceeds 65535: "
+            f"base={base}, cells={cell_index}, last={last}"
+        )
+
+
 def _model_value(args: argparse.Namespace, model_family: str, field: str) -> str:
     value = str(getattr(args, f"{model_family}_{field}"))
     if value:
@@ -152,6 +184,10 @@ def _cell_command(
                 str(args.qwen_dataset_offset),
             ]
         )
+        if args.qwen_output_tokens > 0:
+            command.extend(
+                ["--qwen-output-tokens", str(args.qwen_output_tokens)]
+            )
     else:
         command.extend(
             [
@@ -163,6 +199,13 @@ def _cell_command(
                 str(args.deepseek_dataset_offset),
             ]
         )
+        if args.deepseek_output_tokens > 0:
+            command.extend(
+                [
+                    "--deepseek-output-tokens",
+                    str(args.deepseek_output_tokens),
+                ]
+            )
     if args.warmup_verify_buckets:
         command.append("--warmup-verify-buckets")
     if args.skip_resource_guard:
@@ -442,6 +485,10 @@ def _matrix_manifest(args: argparse.Namespace) -> dict[str, Any]:
         "paired_repeats": args.paired_repeats,
         "performance_fallback_pct": PERFORMANCE_FALLBACK_PCT,
         "warmup_verify_buckets": args.warmup_verify_buckets,
+        "workload_output_tokens": {
+            "qwen": args.qwen_output_tokens or 128,
+            "deepseek": args.deepseek_output_tokens or 64,
+        },
         "fixed_oracle_search": "complete_continuous_integer_space",
     }
 
@@ -454,8 +501,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--paired-repeats", type=int, default=2)
     parser.add_argument("--qwen-dataset-samples", type=int, default=8)
     parser.add_argument("--qwen-dataset-offset", type=int, default=0)
+    parser.add_argument("--qwen-output-tokens", type=int, default=0)
     parser.add_argument("--deepseek-dataset-samples", type=int, default=16)
     parser.add_argument("--deepseek-dataset-offset", type=int, default=0)
+    parser.add_argument("--deepseek-output-tokens", type=int, default=0)
     parser.add_argument("--python", default=str(DEFAULT_PYTHON))
     parser.add_argument("--mmlu-pro-path", default=str(DEFAULT_MMLU_PRO))
     parser.add_argument("--qwen-model-path", default="")
@@ -494,7 +543,15 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("dataset sample counts must be positive")
     if args.qwen_dataset_offset < 0 or args.deepseek_dataset_offset < 0:
         raise ValueError("dataset offsets must be non-negative")
+    if args.qwen_output_tokens < 0 or args.deepseek_output_tokens < 0:
+        raise ValueError("output token overrides must be non-negative")
     _validate_unique_capacities(args.model_families, args.cache_ratios)
+    _validate_dist_port_range(
+        base=args.dist_port_base,
+        model_families=args.model_families,
+        ratios=args.cache_ratios,
+        paired_repeats=args.paired_repeats,
+    )
 
     required = [Path(args.python), Path(args.mmlu_pro_path)]
     for model_family in args.model_families:

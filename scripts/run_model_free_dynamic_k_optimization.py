@@ -143,6 +143,7 @@ MODEL_SPECS = {
     },
 }
 PERFORMANCE_FALLBACK_PCT = 5.0
+MAX_DIST_PORT = 65535
 COMPARABLE_SUMMARY_FIELDS = (
     "dataset",
     "sample_count",
@@ -185,6 +186,29 @@ def _execution_schedule(
         ordered_cases = cases if repeat_index % 2 == 0 else list(reversed(cases))
         schedule.extend((repeat_index, case) for case in ordered_cases)
     return schedule
+
+
+def _validate_dist_port_range(base: int, execution_count: int) -> None:
+    """Reject an experiment whose deterministic per-case ports exceed TCP."""
+    if base <= 0:
+        raise ValueError("--dist-port-base must be positive")
+    last = base + max(0, execution_count - 1) * 10
+    if last > MAX_DIST_PORT:
+        raise ValueError(
+            "experiment dist-port range exceeds 65535: "
+            f"base={base}, executions={execution_count}, last={last}"
+        )
+
+
+def _output_tokens(
+    args: argparse.Namespace, model_family: str, *, screen: bool
+) -> int:
+    override = int(getattr(args, f"{model_family}_output_tokens", 0))
+    if override > 0:
+        return override
+    if model_family == "qwen":
+        return 128 if screen else 512
+    return 64
 
 
 def _command_output(command: list[str]) -> tuple[str, str | None]:
@@ -296,6 +320,12 @@ def _environment_manifest(args: argparse.Namespace) -> dict[str, Any]:
             "qwen_dataset_offset": int(
                 getattr(args, "qwen_dataset_offset", 0)
             ),
+            "qwen_output_tokens_override": int(
+                getattr(args, "qwen_output_tokens", 0)
+            ),
+            "deepseek_output_tokens_override": int(
+                getattr(args, "deepseek_output_tokens", 0)
+            ),
             "warmup_verify_buckets": bool(
                 getattr(args, "warmup_verify_buckets", False)
             ),
@@ -385,6 +415,7 @@ def _benchmark_command(
             ]
         )
     if model_family == "qwen":
+        output_tokens = _output_tokens(args, model_family, screen=screen)
         qwen_samples = int(getattr(args, "qwen_dataset_samples", 0))
         if qwen_samples <= 0:
             qwen_samples = 4 if screen else 24
@@ -399,13 +430,15 @@ def _benchmark_command(
                 "--num-samples",
                 str(qwen_samples),
                 "--output-lens",
-                "128" if screen else "512",
+                str(output_tokens),
             ]
         )
         qwen_offset = int(getattr(args, "qwen_dataset_offset", 0))
         if qwen_offset > 0:
             command.extend(["--sample-offset", str(qwen_offset)])
     elif str(getattr(args, "deepseek_workload", "per_layer_slots")) == "mmlu_pro":
+        output_tokens = _output_tokens(args, model_family, screen=screen)
+        token_budget = max(512, 448 + output_tokens)
         command.extend(
             [
                 "--dataset",
@@ -419,16 +452,18 @@ def _benchmark_command(
                 "--sample-offset",
                 str(int(getattr(args, "deepseek_dataset_offset", 0))),
                 "--output-lens",
-                "64",
+                str(output_tokens),
                 "--max-input-tokens",
                 "448",
                 "--max-num-batched-tokens",
-                "512",
+                str(token_budget),
                 "--max-model-len",
-                "512",
+                str(token_budget),
             ]
         )
     else:
+        output_tokens = _output_tokens(args, model_family, screen=screen)
+        token_budget = max(512, 448 + output_tokens)
         command.extend(
             [
                 "--request-mode",
@@ -436,11 +471,11 @@ def _benchmark_command(
                 "--num-samples",
                 "1",
                 "--output-lens",
-                "64",
+                str(output_tokens),
                 "--max-num-batched-tokens",
-                "512",
+                str(token_budget),
                 "--max-model-len",
-                "512",
+                str(token_budget),
             ]
         )
     command.extend([
@@ -814,6 +849,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="First MMLU-Pro request used by an overridden Qwen workload.",
     )
     parser.add_argument(
+        "--qwen-output-tokens",
+        type=int,
+        default=0,
+        help=(
+            "Optional Qwen output-length override shared by every paired "
+            "case; 0 keeps 128-token screen or 512-token gate behavior."
+        ),
+    )
+    parser.add_argument(
         "--deepseek-workload",
         choices=("per_layer_slots", "mmlu_pro"),
         default="per_layer_slots",
@@ -834,6 +878,15 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=0,
         help="First MMLU-Pro request used by the DeepSeek robustness gate.",
+    )
+    parser.add_argument(
+        "--deepseek-output-tokens",
+        type=int,
+        default=0,
+        help=(
+            "Optional DeepSeek output-length override shared by every "
+            "paired case; 0 keeps the 64-token contract."
+        ),
     )
     parser.add_argument(
         "--cache-ratio",
@@ -900,6 +953,10 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("--qwen-dataset-samples must be non-negative")
     if args.qwen_dataset_offset < 0:
         raise ValueError("--qwen-dataset-offset must be non-negative")
+    if args.qwen_output_tokens < 0:
+        raise ValueError("--qwen-output-tokens must be non-negative")
+    if args.deepseek_output_tokens < 0:
+        raise ValueError("--deepseek-output-tokens must be non-negative")
     if args.cache_ratio != 0.0 and not (0.0 < args.cache_ratio <= 1.0):
         raise ValueError("--cache-ratio must be 0 or in (0, 1]")
     if args.paired_repeats <= 0:
@@ -917,13 +974,14 @@ def main(argv: list[str] | None = None) -> int:
     if missing:
         raise FileNotFoundError("missing experiment inputs: " + ", ".join(missing))
 
+    execution_schedule = _execution_schedule(cases, args.paired_repeats)
+    _validate_dist_port_range(args.dist_port_base, len(execution_schedule))
     if (
         args.detach
         and os.getenv("NANOVLLM_MODEL_FREE_RUNNER_CHILD") != "1"
     ):
         return _launch_detached(args, root)
 
-    execution_schedule = _execution_schedule(cases, args.paired_repeats)
     status_path = root / "runner.status.json"
     root.mkdir(parents=True, exist_ok=True)
     environment_path = root / "environment.json"

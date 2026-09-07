@@ -19,8 +19,10 @@ def _args(tmp_path):
         deepseek_cpus="0-255",
         qwen_dataset_samples=8,
         qwen_dataset_offset=3,
+        qwen_output_tokens=96,
         deepseek_dataset_samples=16,
         deepseek_dataset_offset=5,
+        deepseek_output_tokens=128,
         seed=7,
         dist_port_base=44000,
         warmup_verify_buckets=True,
@@ -62,10 +64,22 @@ def test_cell_command_uses_same_model_free_case_and_full_oracle(
         assert "--qwen-dataset-samples" in command
         assert "--qwen-dataset-offset" in command
         assert "--deepseek-workload" not in command
+        assert command[command.index("--qwen-output-tokens") + 1] == "96"
     else:
         assert command[command.index("--deepseek-workload") + 1] == "mmlu_pro"
         assert "--deepseek-dataset-samples" in command
         assert "--deepseek-dataset-offset" in command
+        assert command[command.index("--deepseek-output-tokens") + 1] == "128"
+
+
+def test_matrix_rejects_port_range_before_any_cell_launch():
+    with pytest.raises(ValueError, match="last=67190"):
+        matrix._validate_dist_port_range(
+            base=67000,
+            model_families=["qwen"],
+            ratios=[0.2],
+            paired_repeats=2,
+        )
 
 
 def test_duplicate_ratios_that_round_to_same_capacity_are_rejected():

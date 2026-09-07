@@ -70,6 +70,7 @@ DeepSeek 换为 offset 32--47，并重新扫描完整整数 oracle。Qwen 两轮
 - [`../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -351,6 +352,9 @@ python scripts/run_model_free_dynamic_k_capacity_matrix.py \
 
 该入口对每个 cell 扫描 Qwen K1..9 或 DeepSeek K1..6 的全部整数 fixed K，自动选择每轮 oracle、
 聚合组件准确性，并以一个 5% matrix gate 退出；它评估同一算法，不按 cell 搜 controller 参数。
+可用 `--qwen-output-tokens` / `--deepseek-output-tokens` 给每个模型的全部 paired case 设置同一
+输出长度；DeepSeek 的 context/batched-token budget 会自动扩展。整张矩阵的确定性端口范围也会
+在任何 cell 启动前验证。
 
 ## 7. 实现与测试范围
 

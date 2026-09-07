@@ -286,11 +286,20 @@ python scripts/run_model_free_dynamic_k_capacity_matrix.py \
   --model-families qwen,deepseek --cache-ratios 0.10,0.20,0.30 \
   --paired-repeats 2 --warmup-verify-buckets \
   --output-root results/model_free_dynamic_k_capacity_matrix
+
+# The same complete oracle matrix with a new output-length workload axis.
+python scripts/run_model_free_dynamic_k_capacity_matrix.py \
+  --model-families qwen,deepseek --cache-ratios 0.20 \
+  --qwen-output-tokens 64 --deepseek-output-tokens 128 \
+  --paired-repeats 2 --warmup-verify-buckets \
+  --output-root results/model_free_dynamic_k_output_matrix
 ```
 
 The matrix command changes only the workload/cache capacity and evaluates the
 ordinary shared `model_free` case; it does not tune controller parameters per
-cell.
+cell. DeepSeek's context and batched-token budgets expand automatically for a
+longer output, and the full deterministic port range is validated before any
+cell launches.
 
 Semantic and ordinary online-cost state is request-scoped: acceptance
 posterior, relative entropy/route references, and request draft/verify
@@ -423,6 +432,9 @@ continuous action histograms, and component accuracy are in
 The frozen-policy disjoint-request validation, complete fixed curves, continuous
 K coverage, component accuracy, and invalid-port startup audit are in
 [`docs/optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](docs/optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md).
+The automatic output-length axis, DeepSeek token-budget derivation, port-range
+fail-fast, and dry-run verification are in
+[`docs/optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md`](docs/optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

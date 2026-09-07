@@ -35,6 +35,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | acceptance route 双专家门控 + 自动容量矩阵 | Qwen/DeepSeek r0.10/r0.20 aggregate 均通过 | Qwen r0.10/r0.20 **-1.082%/-0.083%**；DeepSeek **+4.943%/+0.955%** | `model_free_dynamic_k_acceptance_route_gate_20260907.md` | route 按在线准确性进入 acceptance/cost；auto 不变 |
 | 10%--30% 完整容量矩阵 | 六个模型/容量 cell aggregate 均通过 | Qwen r0.30 **+2.776%**；DeepSeek **+4.612%**；六 cell 几何 **+1.995%** | `model_free_dynamic_k_capacity_matrix_20260907.md` | 同一算法/参数；auto 不变 |
 | 未调参请求切片泛化 | 双模型、四个单轮 pair 全部通过 | Qwen/DeepSeek r0.20 **+3.793%/+0.256%**；两 cell 几何 **+2.009%** | `model_free_dynamic_k_workload_generalization_20260907.md` | 同一算法/参数；auto 不变 |
+| 自动输出长度矩阵入口 | runner 定向验证通过；runtime 不变 | `42 passed`；Q64/DS128 双层 dry-run | `model_free_dynamic_k_workload_axis_runner_20260907.md` | 下一节点跑 custom-output oracle；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -722,3 +723,9 @@ K1，delta `+1.634%/-1.102%`，几何 `+0.256%`。四个单轮 pair 全部通过
 实际 action 分别覆盖 K1..9/K1..6；route-conditioned verify-cost MAE 改善 11.55%/9.31%。
 E135 因无效端口 67000 在模型加载前失败，不作性能证据；只改为合法端口的 E136 完成有效
 复跑。本节点仍未做 controller 调优，下一步转向输出长度/请求规模及跨服务器验证。
+
+随后给 optimization/capacity 两层 runner 增加共享的 Qwen/DeepSeek output-token override，并
+让 DeepSeek 从 `448 + output` 自动扩展 context/batched-token budget。matrix 与 direct runner
+也会在启动前验证全部确定性端口不超过 65535，避免重现 E135 的晚失败。定向测试 `42 passed`；
+E137/E138 dry-run 已生成 Qwen 64-token K1..9 与 DeepSeek 128-token K1..6 的完整 paired 计划。
+该节点不改 runtime，下一节点从干净提交执行真实 custom-output fixed-oracle 矩阵。
