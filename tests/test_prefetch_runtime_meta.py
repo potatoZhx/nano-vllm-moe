@@ -7,7 +7,10 @@ import numpy as np
 import torch
 
 from nanovllm.expert.runtime_meta import ModelRuntimeMetaRecorder, _aggregate_layer_runtime_meta_cpu
-from nanovllm.engine.prefetch_wiring import runtime_cached_route_overlap
+from nanovllm.engine.prefetch_wiring import (
+    runtime_cached_route_features,
+    runtime_cached_route_overlap,
+)
 
 
 class TestPrefetchRuntimeMeta(unittest.TestCase):
@@ -66,6 +69,33 @@ class TestPrefetchRuntimeMeta(unittest.TestCase):
         )
 
         self.assertAlmostEqual(overlap, 2.0 / 3.0)
+
+    def test_runtime_cached_route_features_separate_mass_routes_and_experts(self):
+        class Cache:
+            def __init__(self, cached):
+                self.cached_mask = np.zeros(8, dtype=bool)
+                self.cached_mask[list(cached)] = True
+
+            def get_cached_expert_mask_host(self):
+                return self.cached_mask
+
+        features = runtime_cached_route_features(
+            {
+                0: SimpleNamespace(
+                    aggregated_expert_ids=torch.tensor([1, 2, 3]),
+                    aggregated_score_sum=torch.tensor([0.6, 0.3, 0.1]),
+                    aggregated_activation_count=torch.tensor([1, 3, 2]),
+                )
+            },
+            {0: Cache({1, 3})},
+        )
+
+        self.assertAlmostEqual(features["cached_mass"], 0.7)
+        self.assertAlmostEqual(features["total_mass"], 1.0)
+        self.assertEqual(features["cached_routes"], 3.0)
+        self.assertEqual(features["total_routes"], 6.0)
+        self.assertEqual(features["cached_unique"], 2.0)
+        self.assertEqual(features["total_unique"], 3.0)
 
     def test_runtime_cached_route_overlap_falls_back_for_invalid_host_ids(self):
         class Cache:

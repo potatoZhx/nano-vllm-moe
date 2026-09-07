@@ -1155,6 +1155,27 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 runtime_meta_recorder.reset()
                 self._flush_pending_prefetch_metadata(block=False)
             prefetch_state = {"prefetch_step_id": step_id}
+            if (
+                str(
+                    getattr(
+                        self.config,
+                        "acceptance_predictor_kind",
+                        "trained",
+                    )
+                )
+                == "model_free"
+                and str(
+                    getattr(
+                        self.config,
+                        "acceptance_model_free_route_source",
+                        "overlap",
+                    )
+                )
+                == "runtime_cache"
+            ):
+                prefetch_state.update(
+                    self._get_model_free_runtime_route_features()
+                )
             if acceptance_alpha is not None:
                 prefetch_state["acceptance_alpha"] = acceptance_alpha
             if acceptance_diagnostics:

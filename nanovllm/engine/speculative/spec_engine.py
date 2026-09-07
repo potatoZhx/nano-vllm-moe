@@ -147,6 +147,99 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._tpot_verify_prediction_bias_by_len: dict[int, float] = {}
         self._tpot_verify_underprediction_error_by_len: dict[int, float] = {}
         self._tpot_verify_observation_count_by_len: dict[int, int] = {}
+        self._model_free_route_cost_count = 0
+        self._model_free_route_cost_proxy_mean = 0.0
+        self._model_free_route_cost_residual_mean = 0.0
+        self._model_free_route_cost_proxy_m2 = 0.0
+        self._model_free_route_cost_residual_m2 = 0.0
+        self._model_free_route_cost_covariance = 0.0
+
+    def _model_free_route_cost_slope(self) -> float:
+        """Return a request-local, prior-shrunk monotone route-cost slope."""
+        count = int(self._model_free_route_cost_count)
+        if count < 2 or self._model_free_route_cost_proxy_m2 <= 1e-12:
+            return 0.0
+        raw_slope = max(
+            0.0,
+            self._model_free_route_cost_covariance
+            / self._model_free_route_cost_proxy_m2,
+        )
+        prior_weight = max(
+            0.0, float(self.acceptance_model_free_online_prior_weight)
+        )
+        return raw_slope * count / max(1.0, count + prior_weight)
+
+    def _model_free_route_cost_shadow(
+        self, proxy: float, base_prediction_ms: float
+    ) -> dict[str, float | int]:
+        """Build a prequential route-conditioned cost prediction.
+
+        This is shadow-only until it demonstrates lower error on both model
+        families.  It is fitted online within the current request and uses the
+        same prior weight as acceptance, so there is no model, cache-ratio, or
+        server-specific coefficient.
+        """
+        proxy = min(1.0, max(0.0, float(proxy)))
+        slope = self._model_free_route_cost_slope()
+        route_correction = slope * (
+            proxy - self._model_free_route_cost_proxy_mean
+        )
+        count = int(self._model_free_route_cost_count)
+        prior_weight = max(
+            0.0, float(self.acceptance_model_free_online_prior_weight)
+        )
+        intercept_correction = (
+            self._model_free_route_cost_residual_mean
+            * count
+            / max(1.0, count + prior_weight)
+        )
+        correction = intercept_correction + route_correction
+        if count >= 2:
+            residual_std = (
+                max(0.0, self._model_free_route_cost_residual_m2)
+                / float(count - 1)
+            ) ** 0.5
+            correction = min(
+                residual_std, max(-residual_std, correction)
+            )
+        return {
+            "proxy": proxy,
+            "base_prediction_ms": float(base_prediction_ms),
+            "correction_ms": float(correction),
+            "intercept_correction_ms": float(intercept_correction),
+            "route_correction_ms": float(route_correction),
+            "prediction_ms": max(
+                0.0, float(base_prediction_ms) + correction
+            ),
+            "slope_ms_per_ratio": float(slope),
+            "observation_count": count,
+        }
+
+    def _record_model_free_route_cost(
+        self, proxy: float, residual_ms: float
+    ) -> None:
+        proxy = min(1.0, max(0.0, float(proxy)))
+        residual_ms = float(residual_ms)
+        old_count = int(self._model_free_route_cost_count)
+        new_count = old_count + 1
+        proxy_delta = proxy - self._model_free_route_cost_proxy_mean
+        residual_delta = (
+            residual_ms - self._model_free_route_cost_residual_mean
+        )
+        self._model_free_route_cost_proxy_mean += proxy_delta / new_count
+        self._model_free_route_cost_residual_mean += (
+            residual_delta / new_count
+        )
+        self._model_free_route_cost_proxy_m2 += proxy_delta * (
+            proxy - self._model_free_route_cost_proxy_mean
+        )
+        self._model_free_route_cost_residual_m2 += residual_delta * (
+            residual_ms - self._model_free_route_cost_residual_mean
+        )
+        self._model_free_route_cost_covariance += proxy_delta * (
+            residual_ms - self._model_free_route_cost_residual_mean
+        )
+        self._model_free_route_cost_count = new_count
 
     def _reset_tpot_system_cost_history(self) -> None:
         """Reset explicit untimed per-bucket verify calibration."""
@@ -414,6 +507,18 @@ class SpeculativeEngine(TpotTrackerMixin):
         out["draft_tpot_verify_underprediction_error_ema"] = float(
             self._tpot_verify_underprediction_error_ema or 0.0
         )
+        out["model_free_route_cost_observation_count"] = int(
+            self._model_free_route_cost_count
+        )
+        out["model_free_route_cost_proxy_mean"] = float(
+            self._model_free_route_cost_proxy_mean
+        )
+        out["model_free_route_cost_residual_mean_ms"] = float(
+            self._model_free_route_cost_residual_mean
+        )
+        out["model_free_route_cost_slope_ms_per_ratio"] = float(
+            self._model_free_route_cost_slope()
+        )
         out["model_free_online_alpha_by_depth"] = {
             depth: self._model_free_online_alpha(depth)
             for depth in range(1, len(self._model_free_online_trials))
@@ -601,6 +706,22 @@ class SpeculativeEngine(TpotTrackerMixin):
         draft_entropy_factor_map = {seq.seq_id: [] for seq in seqs}
         draft_route_overlap_map = {seq.seq_id: [] for seq in seqs}
         draft_route_factor_map = {seq.seq_id: [] for seq in seqs}
+        draft_runtime_route_weighted_cpu_ratio_map = {
+            seq.seq_id: [] for seq in seqs
+        }
+        draft_runtime_route_cpu_ratio_map = {seq.seq_id: [] for seq in seqs}
+        draft_runtime_route_unique_miss_ratio_map = {
+            seq.seq_id: [] for seq in seqs
+        }
+        draft_runtime_route_unique_miss_count_map = {
+            seq.seq_id: [] for seq in seqs
+        }
+        draft_runtime_route_signal_step_map = {
+            seq.seq_id: [] for seq in seqs
+        }
+        draft_runtime_route_observation_step_map = {
+            seq.seq_id: [] for seq in seqs
+        }
         draft_online_alpha_map = {seq.seq_id: [] for seq in seqs}
         draft_prefetch_state = None
         draft_steps_actual = 0
@@ -796,6 +917,12 @@ class SpeculativeEngine(TpotTrackerMixin):
             entropy_factor = None
             route_overlap = None
             route_factor = None
+            runtime_route_weighted_cpu_ratio = None
+            runtime_route_cpu_ratio = None
+            runtime_route_unique_miss_ratio = None
+            runtime_route_unique_miss_count = None
+            runtime_route_signal_step = None
+            runtime_route_observation_step = None
             online_alpha_values = None
             verify_cost_prediction_ms = None
             if isinstance(draft_result, tuple):
@@ -815,6 +942,29 @@ class SpeculativeEngine(TpotTrackerMixin):
                     )
                     route_factor = draft_prefetch_state.get(
                         "acceptance_model_free_route_factor"
+                    )
+                    runtime_route_overlap = draft_prefetch_state.get(
+                        "model_free_runtime_route_overlap"
+                    )
+                    if runtime_route_overlap is not None:
+                        runtime_route_weighted_cpu_ratio = min(
+                            1.0,
+                            max(0.0, 1.0 - float(runtime_route_overlap)),
+                        )
+                    runtime_route_cpu_ratio = draft_prefetch_state.get(
+                        "model_free_runtime_route_cpu_ratio"
+                    )
+                    runtime_route_unique_miss_ratio = draft_prefetch_state.get(
+                        "model_free_runtime_route_unique_miss_ratio"
+                    )
+                    runtime_route_unique_miss_count = draft_prefetch_state.get(
+                        "model_free_runtime_route_unique_miss_count"
+                    )
+                    runtime_route_signal_step = draft_prefetch_state.get(
+                        "model_free_runtime_route_signal_step"
+                    )
+                    runtime_route_observation_step = draft_prefetch_state.get(
+                        "prefetch_step_id"
                     )
                     raw_prediction = draft_prefetch_state.get(
                         "verify_cost_prediction_ms"
@@ -930,6 +1080,35 @@ class SpeculativeEngine(TpotTrackerMixin):
                 if route_factor is not None and row_idx < len(route_factor):
                     draft_route_factor_map[seq.seq_id].append(
                         float(route_factor[row_idx])
+                    )
+                if runtime_route_cpu_ratio is not None:
+                    draft_runtime_route_weighted_cpu_ratio_map[
+                        seq.seq_id
+                    ].append(float(runtime_route_weighted_cpu_ratio or 0.0))
+                    draft_runtime_route_cpu_ratio_map[seq.seq_id].append(
+                        float(runtime_route_cpu_ratio)
+                    )
+                    draft_runtime_route_unique_miss_ratio_map[
+                        seq.seq_id
+                    ].append(float(runtime_route_unique_miss_ratio or 0.0))
+                    draft_runtime_route_unique_miss_count_map[
+                        seq.seq_id
+                    ].append(float(runtime_route_unique_miss_count or 0.0))
+                    draft_runtime_route_signal_step_map[seq.seq_id].append(
+                        int(
+                            runtime_route_signal_step
+                            if runtime_route_signal_step is not None
+                            else -1
+                        )
+                    )
+                    draft_runtime_route_observation_step_map[
+                        seq.seq_id
+                    ].append(
+                        int(
+                            runtime_route_observation_step
+                            if runtime_route_observation_step is not None
+                            else -1
+                        )
                     )
                 if (
                     online_alpha_values is not None
@@ -1857,6 +2036,44 @@ class SpeculativeEngine(TpotTrackerMixin):
                     route_factor = draft_route_factor_map.get(seq.seq_id)
                     if route_factor:
                         seq_trace["model_free_route_factor"] = list(route_factor)
+                    runtime_route_cpu_ratio = (
+                        draft_runtime_route_cpu_ratio_map.get(seq.seq_id)
+                    )
+                    if runtime_route_cpu_ratio:
+                        seq_trace[
+                            "model_free_runtime_route_weighted_cpu_ratio"
+                        ] = list(
+                            draft_runtime_route_weighted_cpu_ratio_map[
+                                seq.seq_id
+                            ]
+                        )
+                        seq_trace["model_free_runtime_route_cpu_ratio"] = list(
+                            runtime_route_cpu_ratio
+                        )
+                        seq_trace[
+                            "model_free_runtime_route_unique_miss_ratio"
+                        ] = list(
+                            draft_runtime_route_unique_miss_ratio_map[
+                                seq.seq_id
+                            ]
+                        )
+                        seq_trace[
+                            "model_free_runtime_route_unique_miss_count"
+                        ] = list(
+                            draft_runtime_route_unique_miss_count_map[
+                                seq.seq_id
+                            ]
+                        )
+                        seq_trace[
+                            "model_free_runtime_route_signal_step"
+                        ] = list(
+                            draft_runtime_route_signal_step_map[seq.seq_id]
+                        )
+                        seq_trace[
+                            "model_free_runtime_route_observation_step"
+                        ] = list(
+                            draft_runtime_route_observation_step_map[seq.seq_id]
+                        )
                     online_alpha = draft_online_alpha_map.get(seq.seq_id)
                     if online_alpha:
                         seq_trace["model_free_online_alpha"] = list(
@@ -1901,6 +2118,36 @@ class SpeculativeEngine(TpotTrackerMixin):
                 0,
             )
         )
+        route_cost_proxy = None
+        if seqs:
+            seq_id = seqs[0].seq_id
+            observation_steps = set(
+                draft_runtime_route_observation_step_map.get(seq_id, [])
+            )
+            aligned_route_by_step = {
+                int(signal_step): float(proxy)
+                for proxy, signal_step in zip(
+                    draft_runtime_route_cpu_ratio_map.get(seq_id, []),
+                    draft_runtime_route_signal_step_map.get(seq_id, []),
+                    strict=True,
+                )
+                if int(signal_step) >= 0
+                and int(signal_step) in observation_steps
+            }
+            if aligned_route_by_step:
+                route_cost_proxy = sum(aligned_route_by_step.values()) / len(
+                    aligned_route_by_step
+                )
+        route_cost_shadow = None
+        if route_cost_proxy is not None:
+            route_cost_shadow = self._model_free_route_cost_shadow(
+                route_cost_proxy,
+                verify_history_cost_prediction_ms,
+            )
+            self._record_model_free_route_cost(
+                route_cost_proxy,
+                verify_accept_ready_ms - verify_history_cost_prediction_ms,
+            )
         self._record_tpot_verify_cost(sum(verify_lengths), verify_accept_ready_ms)
         self._profile["accept_ms"] += accept_ms
         self._profile["verify_accept_ready_ms"] += verify_accept_ready_ms
@@ -1952,6 +2199,31 @@ class SpeculativeEngine(TpotTrackerMixin):
         step_trace["verify_history_cost_observation_count"] = int(
             verify_history_cost_observation_count
         )
+        if route_cost_shadow is not None:
+            step_trace["model_free_route_cost_proxy"] = float(
+                route_cost_shadow["proxy"]
+            )
+            step_trace["model_free_route_cost_base_prediction_ms"] = float(
+                route_cost_shadow["base_prediction_ms"]
+            )
+            step_trace["model_free_route_cost_shadow_correction_ms"] = float(
+                route_cost_shadow["correction_ms"]
+            )
+            step_trace[
+                "model_free_route_cost_shadow_intercept_ms"
+            ] = float(route_cost_shadow["intercept_correction_ms"])
+            step_trace["model_free_route_cost_shadow_route_ms"] = float(
+                route_cost_shadow["route_correction_ms"]
+            )
+            step_trace["model_free_route_cost_shadow_prediction_ms"] = float(
+                route_cost_shadow["prediction_ms"]
+            )
+            step_trace["model_free_route_cost_slope_ms_per_ratio"] = float(
+                route_cost_shadow["slope_ms_per_ratio"]
+            )
+            step_trace["model_free_route_cost_observation_count"] = int(
+                route_cost_shadow["observation_count"]
+            )
         if verify_cost_prediction_series:
             step_trace["verify_cost_predictions"] = deepcopy(
                 verify_cost_prediction_series

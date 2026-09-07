@@ -47,6 +47,7 @@ checkpoint。
 - [`../optimize_ops/model_free_dynamic_k_device_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_device_generalization_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_request_isolation_20260907.md`](../optimize_ops/model_free_dynamic_k_request_isolation_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md`](../optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -162,10 +163,15 @@ profile trace 会输出：
 
 `scripts/analyze_model_free_dynamic_k.py` 聚合可观测 acceptance bias/MAE/Brier/ECE/by-depth、
 draft/verify cost bias/MAE/RMSE/MAPE/by-bucket、route CPU execution ratio 误差/相关性、chosen-K
-与 MPC target histogram。它不会把首次拒绝后的 prediction 错配为 outcome。实际 CPU ratio 与
-verify cost 的 bucket-centered correlation 很高，但当前异步 route proxy 对实际 ratio 的相关性
-仍不足以安全启用线性 verify-cost correction；route 暂时保留在 acceptance guard 和 shadow
-准确性评估中。
+与 MPC target histogram。它不会把首次拒绝后的 prediction 错配为 outcome，也不会把上一轮的
+异步 route signal 错配给当前 verify。runtime metadata 还同时产生 activation-count CPU ratio
+和 unique-expert miss；Qwen/DeepSeek 的 step-aligned route-count 对实际 CPU ratio correlation
+分别为 0.862/0.679，对 verify cost 的 bucket-centered correlation 为 0.761/0.614。
+
+请求内的 monotone Welford regression 用相同 `online_prior_weight` 校准 base verify-cost residual，
+作为严格 prequential shadow；它把两模型对齐样本的 MAE 分别降低 12.5%/13.5%。持续每-step
+route 聚合因 DeepSeek 后台 CPU 竞争被拒绝，最终仍用每四个 boundary 的原稀疏采样。shadow 尚不
+进入 MPC action。
 
 ## 4. 连续整数 K 的全局 Graph-bucket MPC
 
@@ -299,7 +305,7 @@ runner 还会在每个 output root 写入 `environment.json`，记录 GPU UUID/�
   forecast-error/signed-bias EWMA；
 - `benchmarks/eval_tpot/runtime.py`：真实 verify graph bucket warmup；
 - `nanovllm/engine/model_runner.py`：按 source 控制 estimator/metadata 接线；
-- `nanovllm/engine/prefetch_wiring.py`：异步 runtime route cached-mass 聚合；
+- `nanovllm/engine/prefetch_wiring.py`：异步 runtime route weighted/count/unique 聚合；
 - `nanovllm/engine/execution/cudagraph/draft.py`：segment metadata 的边界采样标记；
 - `configs/experiments/model_free_dynamic_k.toml` 与
   `deepseek_model_free_dynamic_k.toml`：统一 opt-in profile；
@@ -308,8 +314,9 @@ runner 还会在每个 output root 写入 `environment.json`，记录 GPU UUID/�
 
 测试覆盖 sampler distribution/RNG stream、route id/weight 向量化聚合、分层 censored
 posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、三信号乘法、四边界
-采样复用、连续 graph bucket、真实 warmup、全局跨峰 MPC、driver fixed oracle/5% gate 与组件
-analyzer。准确命令与最终计数见 continuous-MPC 节点文档和总进度文档。
+采样复用、连续 graph bucket、真实 warmup、全局跨峰 MPC、route step 对齐、online cost shadow、
+driver fixed oracle/5% gate 与组件 analyzer。准确命令与最终计数见 continuous-MPC、
+route-cost-shadow 节点文档和总进度文档。
 
 ## 8. 当前边界与下一步
 
@@ -317,10 +324,11 @@ analyzer。准确命令与最终计数见 continuous-MPC 节点文档和总进�
   DeepSeek 也已扩展为真实数据集多请求 paired gate，但跨 GPU 架构/服务器仍需实测。
 - standard sampling 下不同 K 会改变随机数消费与 accepted path，输出只验证各自合法性，不把
   不同策略的 token digest 当语义等价证明。
-- `runtime_cache` 是异步、滞后一采样点的风险 guard；它刻意避免同步精确 route readback。
-  当前 shadow correlation 不足以进入 active verify-cost 公式。
+- `runtime_cache` 是异步、稀疏采样的风险 guard；它刻意避免同步精确 route readback。显式
+  temporal alignment 已证明 route-count 有效，但只有约 30%--38% verify round 有同轮信号，
+  route-conditioned cost 仍保持 shadow。
 - 晋级 `auto` 前应在多台服务器/不同 cache 容量交错运行，继续扩大 DeepSeek 请求与 seed，
   并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
 
-当前决策是保留统一连续-MPC training-free profile，继续提高 route workload proxy 和
-verify-cost 预测准确性，不用单点结果替换生产 fixed-K 默认。
+当前决策是保留统一连续-MPC training-free profile 和 step-aligned route-cost shadow，下一步通过
+交错 fixed/dynamic repeats 验证 opt-in active correction；不用单点结果替换生产 fixed-K 默认。

@@ -30,7 +30,7 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + route MPC | Opt-in continuous K=1..6 with the same algorithm |
+| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + route MPC with route-cost shadow | Opt-in continuous K=1..6 with the same algorithm |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -322,11 +322,13 @@ configured 5% fallback contract. A prefill warmup alone cannot execute verify;
 configured bucket and supplies a system-local cost prior.
 
 The analyzer now reports observable acceptance bias/MAE/Brier/ECE, draft and
-verify cost accuracy by bucket, route-predicted versus actual CPU execution,
-and MPC target/chosen-K histograms. Actual CPU execution strongly tracks verify
-cost, but the current asynchronous route proxy is not accurate enough for an
-active linear cost correction, so route remains part of the acceptance guard
-and shadow accuracy evaluation.
+verify cost accuracy by bucket, step-aligned route-predicted versus actual CPU
+execution, route-conditioned prequential cost shadow accuracy, and MPC
+target/chosen-K histograms. Explicit temporal alignment raises the route-count
+proxy's bucket-centered correlation with verify cost to 0.76 on Qwen and 0.61
+on DeepSeek; the request-local shadow reduces verify-cost MAE by 12.5% and
+13.5% respectively. It remains shadow-only until an active ablation passes the
+same cross-model/capacity gates.
 
 Every new runner invocation writes an `environment.json` provenance manifest
 with the selected GPU UUID/model/PCI bus/memory/driver, host CPU/NUMA contract,
@@ -355,6 +357,9 @@ DeepSeek dataset gate, and latest Qwen formal gate are recorded in
 The continuous graph MPC, real verify warmup, 5% matched-fixed/optional-oracle gate, component
 accuracy metrics, and accepted/negative experiments are recorded in
 [`docs/optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md`](docs/optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md).
+The step-aligned route-count proxy, rejected every-step collection, online
+route-conditioned verify-cost shadow, and server-drift audit are recorded in
+[`docs/optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md`](docs/optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

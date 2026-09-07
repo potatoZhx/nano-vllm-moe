@@ -17,26 +17,36 @@ from nanovllm.expert.prefetcher import PrefetchRuntime
 from nanovllm.expert.placement import apply_verify_cache_fill_policy
 
 
-def runtime_cached_route_mass(runtime_meta, layer_caches) -> tuple[float, float]:
-    """Return cached and total selected route mass from existing metadata.
+def runtime_cached_route_features(runtime_meta, layer_caches) -> dict[str, float]:
+    """Summarize cached draft routes from already-offloaded metadata.
 
     Runtime metadata is already copied asynchronously for prefetch. Reusing it
     provides a causal reroute-risk signal without adding any draft-graph route
-    copies or a synchronous device readback.
+    copies or a synchronous device readback. Weighted mass remains useful for
+    acceptance quality, while activation counts and unique experts are closer
+    proxies for verify CPU execution and transfer work respectively.
     """
+    features = {
+        "cached_mass": 0.0,
+        "total_mass": 0.0,
+        "cached_routes": 0.0,
+        "total_routes": 0.0,
+        "cached_unique": 0.0,
+        "total_unique": 0.0,
+    }
     if not runtime_meta or not layer_caches:
-        return 0.0, 0.0
-    cached_mass = 0.0
-    total_mass = 0.0
+        return features
     for layer_idx, meta in runtime_meta.items():
         cache = layer_caches.get(int(layer_idx))
         if cache is None:
             continue
         expert_ids = getattr(meta, "aggregated_expert_ids", None)
         weights = getattr(meta, "aggregated_score_sum", None)
+        counts = getattr(meta, "aggregated_activation_count", None)
         if expert_ids is None:
             expert_ids = getattr(meta, "selected_experts", None)
             weights = getattr(meta, "routing_weights", None)
+            counts = None
         if expert_ids is None:
             continue
 
@@ -58,6 +68,14 @@ def runtime_cached_route_mass(runtime_meta, layer_caches) -> tuple[float, float]
                     and weights.numel() == expert_ids.numel()
                 )
             )
+            and (
+                counts is None
+                or (
+                    isinstance(counts, torch.Tensor)
+                    and counts.device.type == "cpu"
+                    and counts.numel() == expert_ids.numel()
+                )
+            )
         ):
             flat_ids_tensor = expert_ids.reshape(-1)
             if flat_ids_tensor.numel() <= 0:
@@ -71,13 +89,34 @@ def runtime_cached_route_mass(runtime_meta, layer_caches) -> tuple[float, float]
                 # model router output itself is always in the cache mask range.
                 pass
             else:
+                flat_counts = (
+                    counts.reshape(-1).numpy().clip(0.0)
+                    if counts is not None
+                    else None
+                )
                 if weights is None:
-                    total_mass += float(flat_ids.size)
-                    cached_mass += float(selected_cached.sum())
+                    flat_weights = (
+                        flat_counts
+                        if flat_counts is not None
+                        else selected_cached.astype("float32") * 0.0 + 1.0
+                    )
                 else:
                     flat_weights = weights.reshape(-1).numpy().clip(0.0)
-                    total_mass += float(flat_weights.sum())
-                    cached_mass += float(flat_weights[selected_cached].sum())
+                features["total_mass"] += float(flat_weights.sum())
+                features["cached_mass"] += float(
+                    flat_weights[selected_cached].sum()
+                )
+                route_counts = (
+                    flat_counts
+                    if flat_counts is not None
+                    else selected_cached.astype("float32") * 0.0 + 1.0
+                )
+                features["total_routes"] += float(route_counts.sum())
+                features["cached_routes"] += float(
+                    route_counts[selected_cached].sum()
+                )
+                features["total_unique"] += float(flat_ids.size)
+                features["cached_unique"] += float(selected_cached.sum())
                 continue
 
         flat_ids = expert_ids.reshape(-1).tolist()
@@ -88,11 +127,33 @@ def runtime_cached_route_mass(runtime_meta, layer_caches) -> tuple[float, float]
                 max(0.0, float(value))
                 for value in weights.reshape(-1).tolist()
             ]
-        for expert_idx, weight in zip(flat_ids, flat_weights, strict=True):
-            total_mass += weight
+        if (
+            not isinstance(counts, torch.Tensor)
+            or counts.numel() != len(flat_ids)
+        ):
+            flat_counts = [1.0] * len(flat_ids)
+        else:
+            flat_counts = [
+                max(0.0, float(value))
+                for value in counts.reshape(-1).tolist()
+            ]
+        for expert_idx, weight, count in zip(
+            flat_ids, flat_weights, flat_counts, strict=True
+        ):
+            features["total_mass"] += weight
+            features["total_routes"] += count
+            features["total_unique"] += 1.0
             if cache.is_cached_cpu(int(expert_idx)):
-                cached_mass += weight
-    return cached_mass, total_mass
+                features["cached_mass"] += weight
+                features["cached_routes"] += count
+                features["cached_unique"] += 1.0
+    return features
+
+
+def runtime_cached_route_mass(runtime_meta, layer_caches) -> tuple[float, float]:
+    """Return weighted cached and total route mass for compatibility."""
+    features = runtime_cached_route_features(runtime_meta, layer_caches)
+    return features["cached_mass"], features["total_mass"]
 
 
 def runtime_cached_route_overlap(runtime_meta, layer_caches) -> float | None:
@@ -216,15 +277,56 @@ class PrefetchWiringMixin:
             self._model_free_runtime_route_cached_mass = 0.0
         if not hasattr(self, "_model_free_runtime_route_total_mass"):
             self._model_free_runtime_route_total_mass = 0.0
+        if not hasattr(self, "_model_free_runtime_route_cached_routes"):
+            self._model_free_runtime_route_cached_routes = 0.0
+        if not hasattr(self, "_model_free_runtime_route_total_routes"):
+            self._model_free_runtime_route_total_routes = 0.0
+        if not hasattr(self, "_model_free_runtime_route_cached_unique"):
+            self._model_free_runtime_route_cached_unique = 0.0
+        if not hasattr(self, "_model_free_runtime_route_total_unique"):
+            self._model_free_runtime_route_total_unique = 0.0
 
     def _get_model_free_runtime_route_signal(self) -> tuple[float, float, int]:
         self._ensure_prefetch_internal_state()
-        return (
-            float(self._model_free_runtime_route_overlap),
-            float(self._model_free_runtime_route_factor),
-            int(self._model_free_runtime_route_step),
-        )
+        with self._prefetch_runtime_lock:
+            return (
+                float(self._model_free_runtime_route_overlap),
+                float(self._model_free_runtime_route_factor),
+                int(self._model_free_runtime_route_step),
+            )
 
+    def _get_model_free_runtime_route_features(self) -> dict[str, float | int]:
+        """Return the latest causal route snapshot without device work."""
+        self._ensure_prefetch_internal_state()
+        with self._prefetch_runtime_lock:
+            total_routes = float(self._model_free_runtime_route_total_routes)
+            cached_routes = float(self._model_free_runtime_route_cached_routes)
+            total_unique = float(self._model_free_runtime_route_total_unique)
+            cached_unique = float(self._model_free_runtime_route_cached_unique)
+            return {
+                "model_free_runtime_route_overlap": float(
+                    self._model_free_runtime_route_overlap
+                ),
+                "model_free_runtime_route_factor": float(
+                    self._model_free_runtime_route_factor
+                ),
+                "model_free_runtime_route_cpu_ratio": (
+                    min(1.0, max(0.0, 1.0 - cached_routes / total_routes))
+                    if total_routes > 1e-8
+                    else 0.0
+                ),
+                "model_free_runtime_route_unique_miss_ratio": (
+                    min(1.0, max(0.0, 1.0 - cached_unique / total_unique))
+                    if total_unique > 1e-8
+                    else 0.0
+                ),
+                "model_free_runtime_route_unique_miss_count": max(
+                    0.0, total_unique - cached_unique
+                ),
+                "model_free_runtime_route_signal_step": int(
+                    self._model_free_runtime_route_step
+                ),
+            }
 
     def _next_prefetch_step_id(self) -> int:
         self._prefetch_step_id += 1
@@ -1051,9 +1153,12 @@ class PrefetchWiringMixin:
         record_consumed_ms = 0.0
         observe_t0 = perf_counter()
         with self._prefetch_runtime_lock:
+            record_model_free_route = bool(
+                item.get("record_model_free_route", False)
+            )
             if (
                 str(item["mode"]) == "draft"
-                and bool(item.get("record_model_free_route", False))
+                and record_model_free_route
                 and str(
                     getattr(
                         self.config,
@@ -1063,17 +1168,35 @@ class PrefetchWiringMixin:
                 )
                 == "runtime_cache"
             ):
-                cached_mass, total_mass = runtime_cached_route_mass(
+                route_features = runtime_cached_route_features(
                     runtime_meta,
                     getattr(self, "layer_caches", None),
                 )
+                cached_mass = route_features["cached_mass"]
+                total_mass = route_features["total_mass"]
+                route_step = int(item["step_id"])
                 if total_mass > 1e-8:
-                    route_step = int(item["step_id"])
                     if route_step != self._model_free_runtime_route_step:
                         self._model_free_runtime_route_cached_mass = 0.0
                         self._model_free_runtime_route_total_mass = 0.0
+                        self._model_free_runtime_route_cached_routes = 0.0
+                        self._model_free_runtime_route_total_routes = 0.0
+                        self._model_free_runtime_route_cached_unique = 0.0
+                        self._model_free_runtime_route_total_unique = 0.0
                     self._model_free_runtime_route_cached_mass += cached_mass
                     self._model_free_runtime_route_total_mass += total_mass
+                    self._model_free_runtime_route_cached_routes += (
+                        route_features["cached_routes"]
+                    )
+                    self._model_free_runtime_route_total_routes += (
+                        route_features["total_routes"]
+                    )
+                    self._model_free_runtime_route_cached_unique += (
+                        route_features["cached_unique"]
+                    )
+                    self._model_free_runtime_route_total_unique += (
+                        route_features["total_unique"]
+                    )
                     overlap = (
                         self._model_free_runtime_route_cached_mass
                         / self._model_free_runtime_route_total_mass

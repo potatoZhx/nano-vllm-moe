@@ -130,6 +130,23 @@ spec engine 记录当前 `seq_id` tuple：身份变化时重置 semantic 与 cos
 正式均值比 fixed K6 慢 0.366%，已撤销。最终没有加入模型/GPU/prompt 特例，详细反例、状态
 消融和扩样 gate 见 `model_free_dynamic_k_request_isolation_20260907.md`。
 
+### 3.7 连续 graph bucket、真实 warmup 与全局 MPC
+
+Qwen graph bucket 扩为 K=1..9，DeepSeek 扩为 K=1..6；两模型都在每个整数 K 边界可退出。
+controller 用 nominal expected TPOT 搜索所有更长 bucket，并在下一个整数边界重新规划。真实
+speculative verify bucket warmup 提供 system-local 成本先验；acceptance optimism 和成本风险均
+只修正有方向的在线 bias。完整公式和消融见
+`model_free_dynamic_k_continuous_mpc_20260907.md`。
+
+### 3.8 Step-aligned route-cost shadow
+
+runtime route 聚合在 weighted mass 外新增 activation count 与 unique expert，并记录 metadata
+`signal_step` 和使用它的 `observation_step`。只有信号来自当前 speculative round 时才与 verify
+outcome 配对。request-local monotone Welford regression 对 bucket-history residual 做严格
+prequential shadow 预测，先验权重复用 acceptance 的 `w0=8`；没有模型、GPU、cache 或 workload
+参数。每 draft step 持续聚合因 CPU worker 竞争被拒绝，最终保持每四个 boundary 的稀疏采样。
+详见 `model_free_dynamic_k_route_cost_shadow_20260907.md`。
+
 ## 4. 实验入口与复现命令
 
 统一 driver：`scripts/run_model_free_dynamic_k_optimization.py`；trace analyzer：
@@ -426,28 +443,23 @@ E79--E105 的完整命令、对照、K/target histogram、失败原因和 accept
 `deepseek_e103_capacity010_signed_bias_risk_mpc/`；E92--E94、E98、E100 和 E101 保留为负面消融，
 不能当成通过结果。
 
-### 3.7 连续 graph bucket、真实 warmup 与全局 MPC
+### 5.6 路由对齐与成本 shadow
 
-Qwen graph bucket 扩为 K=1..9，DeepSeek 扩为 K=1..6；两模型都在每个整数 K 边界可退出。
-controller 不只比较相邻 bucket，而是用 nominal expected TPOT 搜索所有更长 bucket，允许跨过
-局部成本峰值，再在每个边界重新规划。当前 token 的 entropy/route 异常只影响紧邻的未知
-token，未来更深位置回到请求内 posterior。
+E110 Qwen 的 step-aligned route-count 对实际 CPU ratio/cost 的相关性为 0.862/0.761，在线
+route-conditioned shadow 将 verify-cost MAE 从 10.985 降到 9.610 ms；E111 DeepSeek 对应为
+0.679/0.614，MAE 从 6.863 降到 5.939 ms。改善分别为 12.5%/13.5%，且 shadow 不参与当前
+action。
 
-普通 prefill 无法执行 speculative verify graph。benchmark 新增 opt-in
-`--warmup-verify-buckets`：计时前对每个 bucket 运行三次真实短 speculative request，丢弃第一
-次 shape-cold 样本，并只记录目标 full shape。system bucket mean 跨请求保留，与请求内同 bucket
-观测按计数融合。
+性能方面，Qwen E110 相对 fixed K6 回退 3.082%；DeepSeek 稀疏 E109 相对同卡 E108 fixed K4
+回退 3.336%。E111 对较早 E108 基线显示 +8.371%，但紧邻 E112 fixed K4 本身已从 22.283 漂到
+24.071 ms；E111 24.148 相对紧邻 fixed 仅 +0.321%。两种比较都保留，下一阶段 runner 必须支持
+交错 paired repeats。持续每-step 聚合的 E108 +5.259% 未通过，作为负面消融保留。
 
-DeepSeek 高容量初版仍有 152/690 次 nominal-continue 被 absolute cost jitter 翻成 stop。最终
-acceptance action 只减去经过 `w0=8` 收缩的可观测正 optimism bias；成本 action 只对
-`EMA(actual-predicted)` 的持续正偏差收费。absolute/rectified error 仍保留为准确性指标。该规则
-不读取模型、GPU、cache ratio 或指标名字；完整公式、失败消融和组件指标见
-`model_free_dynamic_k_continuous_mpc_20260907.md`。
-
-所有路径均相对于：
+结果根目录分别为：
 
 ```text
 results/model_free_dynamic_k_optimization_20260906/
+results/model_free_dynamic_k_optimization_20260907/
 ```
 
 ## 6. 清理记录
@@ -553,6 +565,11 @@ continuous-MPC 节点新增连续 graph bucket、真实 verify warmup、全局�
 `692 passed, 7 skipped, 8 deselected, 7 subtests passed`。raw broad suite 为
 `715 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`，8/33 历史指纹不变。
 
+route-cost-shadow 节点的扩展定向 suite 为 `232 passed, 4 subtests passed`。新增测试覆盖 host
+route weighted/count/unique 聚合、signal/observation step、同轮 temporal join、请求内 prequential
+Welford regression、monotone slope guard 和 base/shadow accuracy 对比；`compileall` 与
+`git diff --check` 通过。
+
 另执行 raw broad suite：
 
 ```bash
@@ -578,8 +595,10 @@ acceptance bias 都保持保守方向。controller state 仍按请求隔离，sy
 独立于请求状态。
 
 仍不修改生产 `auto`：结果只覆盖当前服务器和 RTX 4090 class，统一 profile 仍是 opt-in。
-实际 CPU execution ratio 与 verify cost 的 bucket-centered correlation 为 0.87--0.90，但当前
-异步 route proxy 的对应相关性只有约 0.21--0.37，因此拒绝直接启用 route-linear verify cost
-修正；route signal 继续作为 acceptance guard 和 shadow 评估保留。下一节点优先提高 route
-workload proxy 与 verify cost 准确性，并在不同服务器/GPU 架构复验；不得为了单次 TPOT 添加
-模型、GPU、cache ratio 或 prompt 特例。
+旧 carried 异步 proxy 的低相关性来自跨 verify round 错配。按 step 对齐后，Qwen/DeepSeek 的
+route-count 对实际 CPU ratio correlation 为 0.862/0.679，对 verify cost 的 bucket-centered
+correlation 为 0.761/0.614；request-local route-conditioned shadow 又把对应 verify-cost MAE
+降低 12.5%/13.5%。当前仍拒绝直接启用 active correction：有效同轮信号只覆盖约 30%--38%
+round，且 DeepSeek fixed K4 在相邻运行间出现 8% 服务器漂移。下一节点先增加交错 paired
+repeats，再以 opt-in 方式验证 active action；不得为了单次 TPOT 添加模型、GPU、cache ratio 或
+prompt 特例。

@@ -46,6 +46,9 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                         "verify_accept_ready_ms": 50.0,
                         "verify_history_cost_prediction_ms": 40.0,
                         "verify_history_cost_observation_count": 1,
+                        "model_free_route_cost_base_prediction_ms": 40.0,
+                        "model_free_route_cost_shadow_prediction_ms": 45.0,
+                        "model_free_route_cost_shadow_correction_ms": 5.0,
                         "sequences": [
                             {
                                 "accepted_draft_tokens": 2,
@@ -56,6 +59,27 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                                 "model_free_route_overlap": [0.6] * 4,
                                 "model_free_route_factor": [1.0] * 4,
                                 "model_free_online_alpha": [0.85] * 4,
+                                "model_free_runtime_route_weighted_cpu_ratio": [
+                                    0.4,
+                                    0.4,
+                                ],
+                                "model_free_runtime_route_cpu_ratio": [
+                                    0.35,
+                                    0.3,
+                                ],
+                                "model_free_runtime_route_unique_miss_ratio": [
+                                    0.5,
+                                    0.45,
+                                ],
+                                "model_free_runtime_route_unique_miss_count": [
+                                    8.0,
+                                    7.0,
+                                ],
+                                "model_free_runtime_route_signal_step": [9, 10],
+                                "model_free_runtime_route_observation_step": [
+                                    10,
+                                    11,
+                                ],
                             }
                         ],
                         "draft_tpot_costs": [
@@ -145,6 +169,10 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
     assert cost["verify_all"]["bias"] == pytest.approx(-10.0)
     assert cost["verify_all"]["mae"] == pytest.approx(10.0)
     assert cost["verify_all"]["mape"] == pytest.approx(0.2)
+    route_cost = cost["route_conditioned_shadow"]
+    assert route_cost["base"]["mae"] == pytest.approx(10.0)
+    assert route_cost["route_conditioned"]["mae"] == pytest.approx(5.0)
+    assert route_cost["correction_mean_ms"] == pytest.approx(5.0)
     assert cost["verify_by_token_count"]["7"]["count"] == 1
     assert cost["observed_verify_bucket_counts"] == {"7": 3}
     route = result["route_workload_accuracy"]
@@ -153,3 +181,18 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
     assert route["cpu_route_ratio"]["outcome_mean"] == pytest.approx(0.3)
     assert route["gpu_route_ratio"]["bias"] == pytest.approx(-0.1)
     assert route["by_verify_token_count"]["7"]["mae"] == pytest.approx(0.1)
+    alignment = route["runtime_signal_alignment"]
+    assert alignment["available_round_ratio"] == pytest.approx(1.0)
+    assert alignment["aligned_round_ratio"] == pytest.approx(1.0)
+    assert alignment["aligned_signal_count"] == 1
+    assert alignment["signal_age_steps_mean"] == pytest.approx(1.0)
+    aligned = route["aligned_proxies"]
+    assert aligned["weighted_route_mass"]["cpu_route_ratio"]["mae"] == (
+        pytest.approx(0.1)
+    )
+    assert aligned["activation_route_count"]["cpu_route_ratio"]["mae"] == (
+        pytest.approx(0.0)
+    )
+    assert aligned["unique_expert_ratio"]["cpu_route_ratio"]["mae"] == (
+        pytest.approx(0.15)
+    )

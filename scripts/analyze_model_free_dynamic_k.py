@@ -120,6 +120,36 @@ def _acceptance_calibration(
     return metrics
 
 
+def _route_proxy_accuracy(
+    predictions: list[float],
+    outcomes: list[float],
+    verify_cost_ms: list[float],
+    verify_tokens: list[int],
+) -> dict[str, Any]:
+    centered_predictions = _center_by_group(predictions, verify_tokens)
+    centered_outcomes = _center_by_group(outcomes, verify_tokens)
+    centered_cost = _center_by_group(verify_cost_ms, verify_tokens)
+    return {
+        "cpu_route_ratio": _prediction_metrics(predictions, outcomes),
+        "predicted_vs_actual_pearson": _pearson(predictions, outcomes),
+        "predicted_vs_verify_cost_pearson": _pearson(
+            predictions, verify_cost_ms
+        ),
+        "actual_cpu_ratio_vs_verify_cost_pearson": _pearson(
+            outcomes, verify_cost_ms
+        ),
+        "bucket_centered_predicted_vs_actual_pearson": _pearson(
+            centered_predictions, centered_outcomes
+        ),
+        "bucket_centered_predicted_vs_verify_cost_pearson": _pearson(
+            centered_predictions, centered_cost
+        ),
+        "bucket_centered_actual_cpu_ratio_vs_verify_cost_pearson": _pearson(
+            centered_outcomes, centered_cost
+        ),
+    }
+
+
 def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     files = sorted(Path(path) for path in paths)
     k_histogram: Counter[int] = Counter()
@@ -140,6 +170,10 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     verify_cost_outcomes: list[float] = []
     warm_verify_cost_predictions: list[float] = []
     warm_verify_cost_outcomes: list[float] = []
+    route_cost_base_predictions: list[float] = []
+    route_cost_shadow_predictions: list[float] = []
+    route_cost_shadow_outcomes: list[float] = []
+    route_cost_shadow_corrections: list[float] = []
     verify_cost_by_tokens: dict[int, tuple[list[float], list[float]]] = {}
     observed_verify_cost_buckets: Counter[int] = Counter()
     global_alpha: list[float] = []
@@ -161,6 +195,15 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     route_cpu_ratio_outcomes: list[float] = []
     route_verify_cost_ms: list[float] = []
     route_verify_tokens: list[int] = []
+    aligned_weighted_route_predictions: list[float] = []
+    aligned_count_route_predictions: list[float] = []
+    aligned_unique_route_predictions: list[float] = []
+    aligned_route_outcomes: list[float] = []
+    aligned_route_verify_cost_ms: list[float] = []
+    aligned_route_verify_tokens: list[int] = []
+    aligned_route_signal_ages: list[float] = []
+    runtime_route_available_rounds = 0
+    runtime_route_aligned_rounds = 0
     decisions: list[dict[str, float]] = []
     for path in files:
         profile = json.loads(path.read_text(encoding="utf-8"))
@@ -243,7 +286,13 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             draft_k = int(trace.get("draft_steps_actual", 0))
             k_histogram[draft_k] += 1
             trace_route_overlaps: list[float] = []
-            for sequence in trace.get("sequences", []):
+            trace_runtime_route_samples: dict[
+                int, tuple[float, float, float, float, float]
+            ] = {}
+            trace_runtime_observation_steps: set[int] = set()
+            for sequence_index, sequence in enumerate(
+                trace.get("sequences", [])
+            ):
                 step_predictions = [
                     float(value)
                     for value in sequence.get("predicted_alpha", [])
@@ -281,6 +330,68 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                     float(value)
                     for value in sequence.get("model_free_online_alpha", [])
                 )
+                if sequence_index == 0:
+                    weighted_route = [
+                        float(value)
+                        for value in sequence.get(
+                            "model_free_runtime_route_weighted_cpu_ratio", []
+                        )
+                    ]
+                    count_route = [
+                        float(value)
+                        for value in sequence.get(
+                            "model_free_runtime_route_cpu_ratio", []
+                        )
+                    ]
+                    unique_route = [
+                        float(value)
+                        for value in sequence.get(
+                            "model_free_runtime_route_unique_miss_ratio", []
+                        )
+                    ]
+                    unique_count = [
+                        float(value)
+                        for value in sequence.get(
+                            "model_free_runtime_route_unique_miss_count", []
+                        )
+                    ]
+                    signal_steps = [
+                        int(value)
+                        for value in sequence.get(
+                            "model_free_runtime_route_signal_step", []
+                        )
+                    ]
+                    observation_steps = [
+                        int(value)
+                        for value in sequence.get(
+                            "model_free_runtime_route_observation_step", []
+                        )
+                    ]
+                    sample_count = min(
+                        len(weighted_route),
+                        len(count_route),
+                        len(unique_route),
+                        len(unique_count),
+                        len(signal_steps),
+                        len(observation_steps),
+                    )
+                    trace_runtime_observation_steps.update(
+                        step
+                        for step in observation_steps[:sample_count]
+                        if step >= 0
+                    )
+                    for sample_index in range(sample_count):
+                        signal_step = signal_steps[sample_index]
+                        observation_step = observation_steps[sample_index]
+                        if signal_step < 0 or observation_step < signal_step:
+                            continue
+                        trace_runtime_route_samples[signal_step] = (
+                            weighted_route[sample_index],
+                            count_route[sample_index],
+                            unique_route[sample_index],
+                            unique_count[sample_index],
+                            float(observation_step - signal_step),
+                        )
                 accepted = int(sequence.get("accepted_draft_tokens", 0))
                 for prediction, step in zip(
                     step_predictions, prediction_steps, strict=True
@@ -299,6 +410,35 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                     1.0,
                     max(0.0, 1.0 - statistics.fmean(trace_route_overlaps)),
                 )
+            if trace_runtime_route_samples:
+                runtime_route_available_rounds += 1
+                latest_predicted_cpu_ratio = statistics.fmean(
+                    sample[0]
+                    for sample in trace_runtime_route_samples.values()
+                )
+            aligned_route_samples = [
+                sample
+                for signal_step, sample in trace_runtime_route_samples.items()
+                if signal_step in trace_runtime_observation_steps
+            ]
+            if aligned_route_samples:
+                runtime_route_aligned_rounds += 1
+                aligned_weighted_prediction = statistics.fmean(
+                    sample[0] for sample in aligned_route_samples
+                )
+                aligned_count_prediction = statistics.fmean(
+                    sample[1] for sample in aligned_route_samples
+                )
+                aligned_unique_prediction = statistics.fmean(
+                    sample[2] for sample in aligned_route_samples
+                )
+                aligned_route_signal_ages.extend(
+                    sample[4] for sample in aligned_route_samples
+                )
+            else:
+                aligned_weighted_prediction = None
+                aligned_count_prediction = None
+                aligned_unique_prediction = None
             verify_record = verify_records.get(
                 int(trace.get("verify_call_index", trace_index))
             )
@@ -341,28 +481,42 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                         or 0.0
                     )
                 if actual_cpu_ratio is not None:
+                    bounded_actual_cpu_ratio = min(
+                        1.0, max(0.0, actual_cpu_ratio)
+                    )
+                    verify_cost_ms = float(
+                        trace.get(
+                            "verify_accept_ready_ms",
+                            verify_record.get("total_ms", 0.0),
+                        )
+                    )
+                    verify_tokens = int(
+                        trace.get(
+                            "verify_token_count",
+                            verify_record.get("token_count", 0),
+                        )
+                    )
                     route_cpu_ratio_predictions.append(
                         latest_predicted_cpu_ratio
                     )
-                    route_cpu_ratio_outcomes.append(
-                        min(1.0, max(0.0, actual_cpu_ratio))
-                    )
-                    route_verify_cost_ms.append(
-                        float(
-                            trace.get(
-                                "verify_accept_ready_ms",
-                                verify_record.get("total_ms", 0.0),
-                            )
+                    route_cpu_ratio_outcomes.append(bounded_actual_cpu_ratio)
+                    route_verify_cost_ms.append(verify_cost_ms)
+                    route_verify_tokens.append(verify_tokens)
+                    if aligned_count_prediction is not None:
+                        aligned_weighted_route_predictions.append(
+                            float(aligned_weighted_prediction)
                         )
-                    )
-                    route_verify_tokens.append(
-                        int(
-                            trace.get(
-                                "verify_token_count",
-                                verify_record.get("token_count", 0),
-                            )
+                        aligned_count_route_predictions.append(
+                            float(aligned_count_prediction)
                         )
-                    )
+                        aligned_unique_route_predictions.append(
+                            float(aligned_unique_prediction)
+                        )
+                        aligned_route_outcomes.append(
+                            bounded_actual_cpu_ratio
+                        )
+                        aligned_route_verify_cost_ms.append(verify_cost_ms)
+                        aligned_route_verify_tokens.append(verify_tokens)
             actual_draft_costs = [
                 float(value) for value in trace.get("draft_call_ms", [])
             ]
@@ -408,6 +562,26 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                 ) > 0:
                     warm_verify_cost_predictions.append(prediction)
                     warm_verify_cost_outcomes.append(outcome)
+            if (
+                "model_free_route_cost_shadow_prediction_ms" in trace
+                and "verify_accept_ready_ms" in trace
+            ):
+                route_cost_base_predictions.append(
+                    float(trace["model_free_route_cost_base_prediction_ms"])
+                )
+                route_cost_shadow_predictions.append(
+                    float(trace["model_free_route_cost_shadow_prediction_ms"])
+                )
+                route_cost_shadow_outcomes.append(
+                    float(trace["verify_accept_ready_ms"])
+                )
+                route_cost_shadow_corrections.append(
+                    float(
+                        trace[
+                            "model_free_route_cost_shadow_correction_ms"
+                        ]
+                    )
+                )
             for cost in trace.get("draft_tpot_costs", []):
                 if "lookahead_draft_len" not in cost:
                     continue
@@ -465,6 +639,18 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
         "verify_warm": _prediction_metrics(
             warm_verify_cost_predictions, warm_verify_cost_outcomes
         ),
+        "route_conditioned_shadow": {
+            "base": _prediction_metrics(
+                route_cost_base_predictions, route_cost_shadow_outcomes
+            ),
+            "route_conditioned": _prediction_metrics(
+                route_cost_shadow_predictions, route_cost_shadow_outcomes
+            ),
+            "correction_mean_ms": _mean(route_cost_shadow_corrections),
+            "correction_abs_mean_ms": _mean(
+                [abs(value) for value in route_cost_shadow_corrections]
+            ),
+        },
         "verify_by_token_count": {
             str(verify_tokens): _prediction_metrics(predictions, outcomes)
             for verify_tokens, (predictions, outcomes) in sorted(
@@ -537,6 +723,47 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                 ],
             )
             for token_count in sorted(set(route_verify_tokens))
+        },
+        "runtime_signal_alignment": {
+            "available_round_count": int(runtime_route_available_rounds),
+            "aligned_round_count": int(runtime_route_aligned_rounds),
+            "available_round_ratio": (
+                runtime_route_available_rounds / sum(k_histogram.values())
+                if k_histogram
+                else 0.0
+            ),
+            "aligned_round_ratio": (
+                runtime_route_aligned_rounds / sum(k_histogram.values())
+                if k_histogram
+                else 0.0
+            ),
+            "aligned_signal_count": len(aligned_route_signal_ages),
+            "signal_age_steps_mean": _mean(aligned_route_signal_ages),
+            "signal_age_steps_max": (
+                max(aligned_route_signal_ages)
+                if aligned_route_signal_ages
+                else None
+            ),
+        },
+        "aligned_proxies": {
+            "weighted_route_mass": _route_proxy_accuracy(
+                aligned_weighted_route_predictions,
+                aligned_route_outcomes,
+                aligned_route_verify_cost_ms,
+                aligned_route_verify_tokens,
+            ),
+            "activation_route_count": _route_proxy_accuracy(
+                aligned_count_route_predictions,
+                aligned_route_outcomes,
+                aligned_route_verify_cost_ms,
+                aligned_route_verify_tokens,
+            ),
+            "unique_expert_ratio": _route_proxy_accuracy(
+                aligned_unique_route_predictions,
+                aligned_route_outcomes,
+                aligned_route_verify_cost_ms,
+                aligned_route_verify_tokens,
+            ),
         },
     }
     return {

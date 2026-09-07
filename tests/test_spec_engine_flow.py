@@ -139,6 +139,10 @@ class _TpotModelRunner(_DummyModelRunner):
             self.acceptance_controls.append(collect_acceptance)
             state = {
                 "prefetch_step_id": self.draft_calls,
+                "model_free_runtime_route_cpu_ratio": 0.25,
+                "model_free_runtime_route_unique_miss_ratio": 0.5,
+                "model_free_runtime_route_unique_miss_count": 4.0,
+                "model_free_runtime_route_signal_step": self.draft_calls - 1,
             }
             if collect_acceptance:
                 state["acceptance_alpha"] = [self.alpha for _ in seqs]
@@ -268,6 +272,37 @@ class _TransferAwareTpotModelRunner(_DummyModelRunner):
 
 
 class TestSpecEngineFlow(unittest.TestCase):
+    def test_model_free_route_cost_shadow_learns_monotone_online_slope(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(max_draft_tokens=6),
+        )
+        for proxy, residual in ((0.2, -2.0), (0.4, 0.0), (0.6, 2.0)):
+            engine._record_model_free_route_cost(proxy, residual)
+
+        prediction = engine._model_free_route_cost_shadow(0.8, 10.0)
+
+        assert prediction["observation_count"] == 3
+        assert prediction["slope_ms_per_ratio"] > 0.0
+        assert prediction["correction_ms"] > 0.0
+        assert prediction["prediction_ms"] > 10.0
+
+    def test_model_free_route_cost_shadow_rejects_negative_slope(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(max_draft_tokens=6),
+        )
+        engine._record_model_free_route_cost(0.2, 2.0)
+        engine._record_model_free_route_cost(0.8, -2.0)
+
+        prediction = engine._model_free_route_cost_shadow(1.0, 10.0)
+
+        assert prediction["slope_ms_per_ratio"] == 0.0
+        assert prediction["correction_ms"] == 0.0
+        assert prediction["prediction_ms"] == 10.0
+
     def test_draft_verify_accept_flow(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
         scheduler = _DummyScheduler()
@@ -844,6 +879,14 @@ class TestSpecEngineFlow(unittest.TestCase):
         sequence = profile["step_traces"][0]["sequences"][0]
         assert sequence["model_free_entropy_lower_bound"] == [1.0, 1.0]
         assert sequence["model_free_route_factor"] == [1.0, 1.0]
+        assert sequence["model_free_runtime_route_cpu_ratio"] == [0.25] * 6
+        assert sequence[
+            "model_free_runtime_route_unique_miss_ratio"
+        ] == [0.5] * 6
+        assert sequence["model_free_runtime_route_signal_step"] == [0, 1, 2, 3, 4, 5]
+        assert sequence[
+            "model_free_runtime_route_observation_step"
+        ] == [1, 2, 3, 4, 5, 6]
 
     def test_model_free_semantic_history_is_request_local(self):
         config = SimpleNamespace(
