@@ -367,7 +367,9 @@ python scripts/run_model_free_dynamic_k_capacity_matrix.py \
 - `nanovllm/engine/speculative/tpot_tracker.py`：system/request draft/verify mean 与
   forecast-error/signed-bias EWMA；
 - `benchmarks/eval_tpot/runtime.py`：真实 verify graph bucket warmup；
-- `nanovllm/engine/model_runner.py`：按 source 控制 estimator/metadata 接线；
+- `nanovllm/engine/model_runner.py`：按 source 控制 estimator/metadata 接线，并从实际 expert
+  张量自动预留 legacy GPU fallback 所需的整 KV block 显存，避免长输出/graph capture 挤占
+  瞬时 workspace；
 - `nanovllm/engine/prefetch_wiring.py`：异步 runtime route weighted/count/unique 聚合；
 - `nanovllm/engine/execution/cudagraph/draft.py`：segment metadata 的边界采样标记；
 - `configs/experiments/model_free_dynamic_k.toml` 与
@@ -400,5 +402,7 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 expert 不准时自动回到 online+logits base，但 step-aligned route 仍改善 verify-cost MAE。保留
 统一 continuous-MPC training-free profile。未调参 disjoint slice 又得到 Qwen/DeepSeek
 `+3.793%/+0.256%`，四个单轮 pair 全部通过，route-conditioned verify-cost MAE 改善
-11.55%/9.31%。下一步增加输出长度/请求规模、服务器与 GPU 架构，不加环境专属参数，详见
-[`../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md)。
+11.55%/9.31%。新 output=64 Qwen 完整 oracle 矩阵进一步取得 `-1.813%`，实际覆盖 K=1..9；
+DeepSeek output=128 首轮因 legacy GPU fallback 的瞬时权重复制 OOM 而无效，现已按实际 expert
+shape/dtype 自动从 KV budget 预留整 block，等待干净提交复跑。算法和 `auto` 不变，详见
+[`../optimize_ops/model_free_dynamic_k_output_memory_reserve_20260907.md`](../optimize_ops/model_free_dynamic_k_output_memory_reserve_20260907.md)。

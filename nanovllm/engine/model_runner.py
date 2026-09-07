@@ -79,6 +79,48 @@ def _create_gpu_fallback_workspace(
     )
 
 
+def _gpu_fallback_runtime_reserve_bytes(
+    cpu_expert_pool: dict[int, dict[int, dict[str, torch.Tensor]]],
+    *,
+    cpu_expert_execution_enabled: bool,
+    gpu_fallback_workspace: GpuFallbackWorkspace | None,
+) -> int:
+    """Return transient device bytes needed by the legacy expert fallback.
+
+    A CPU backend can decline an unsupported route shape at runtime.  Without
+    a persistent GPU workspace, that path copies one expert's gate/up and down
+    tensors to CUDA and keeps both alive for the two projections.  Size the
+    reserve from the loaded tensors so it follows model shape and dtype.
+    """
+    if not cpu_expert_execution_enabled or gpu_fallback_workspace is not None:
+        return 0
+    reserve_bytes = 0
+    for layer_pool in cpu_expert_pool.values():
+        for params in layer_pool.values():
+            weights = (params.get("gate_up"), params.get("down"))
+            if not all(isinstance(weight, torch.Tensor) for weight in weights):
+                continue
+            reserve_bytes = max(
+                reserve_bytes,
+                sum(weight.numel() * weight.element_size() for weight in weights),
+            )
+    return reserve_bytes
+
+
+def _kv_cache_block_budget(
+    available_bytes: int,
+    block_bytes: int,
+    runtime_reserve_bytes: int,
+) -> tuple[int, int, int]:
+    """Return usable, raw, and explicitly reserved KV block counts."""
+    if block_bytes <= 0:
+        raise ValueError(f"block_bytes must be positive, got {block_bytes}")
+    raw_blocks = max(0, int(available_bytes)) // int(block_bytes)
+    reserve_bytes = max(0, int(runtime_reserve_bytes))
+    reserve_blocks = (reserve_bytes + block_bytes - 1) // block_bytes
+    return max(0, raw_blocks - reserve_blocks), raw_blocks, reserve_blocks
+
+
 from nanovllm.engine.prefetch_wiring import PrefetchWiringMixin
 from nanovllm.engine.speculative.cost_proxy import VerifyCostProxyMixin
 from nanovllm.engine.profiling import (
@@ -117,6 +159,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         self._profile = defaultdict(float)
         self.layer_caches = {}
         self.cpu_expert_pool = {}
+        self.gpu_fallback_runtime_reserve_bytes = 0
         self.cache_strategy = _create_cache_strategy_from_config(config)
         self.prefetch_strategy = create_prefetch_strategy(config.prefetch_strategy, config)
         self.runtime_meta_recorder: ModelRuntimeMetaRecorder | None = None
@@ -240,6 +283,15 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 )
             else:
                 gpu_fallback_workspace = None
+            self.gpu_fallback_runtime_reserve_bytes = (
+                _gpu_fallback_runtime_reserve_bytes(
+                    cpu_expert_pool,
+                    cpu_expert_execution_enabled=bool(
+                        getattr(config, "cpu_expert_execution_enabled", False)
+                    ),
+                    gpu_fallback_workspace=gpu_fallback_workspace,
+                )
+            )
             self.model.enable_heterogeneous_mode(
                 layer_caches,
                 cpu_expert_pool,
@@ -593,16 +645,30 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         available_bytes = int(
             total * config.gpu_memory_utilization - used - peak + current
         )
-        config.num_kvcache_blocks = available_bytes // block_bytes
+        (
+            config.num_kvcache_blocks,
+            raw_kvcache_blocks,
+            runtime_reserve_blocks,
+        ) = _kv_cache_block_budget(
+            available_bytes,
+            block_bytes,
+            self.gpu_fallback_runtime_reserve_bytes,
+        )
         # Keep the sizing inputs on the rank-0 Config object.  Workload drivers
         # can then reject an impossible prompt/output pair before decode reaches
         # an opaque block-table failure.
         config.kvcache_block_bytes = int(block_bytes)
         config.gpu_total_memory_bytes = int(total)
+        config.gpu_fallback_runtime_reserve_bytes = int(
+            self.gpu_fallback_runtime_reserve_bytes
+        )
+        config.gpu_fallback_runtime_reserve_blocks = int(runtime_reserve_blocks)
         if config.num_kvcache_blocks <= 0:
             raise RuntimeError(
                 "KV cache allocation has no usable blocks: "
                 f"available_bytes={available_bytes}, block_bytes={block_bytes}, "
+                f"raw_blocks={raw_kvcache_blocks}, "
+                f"runtime_reserve_blocks={runtime_reserve_blocks}, "
                 f"gpu_memory_utilization={config.gpu_memory_utilization}. "
                 "Increase gpu_memory_utilization or reduce GPU expert/model memory."
             )
@@ -613,6 +679,9 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 f"block_size={self.block_size} "
                 f"capacity_tokens={config.num_kvcache_blocks * self.block_size} "
                 f"block_mib={block_bytes / (1024 ** 2):.2f} "
+                f"raw_blocks={raw_kvcache_blocks} "
+                f"fallback_reserve_mib={self.gpu_fallback_runtime_reserve_bytes / (1024 ** 2):.2f} "
+                f"fallback_reserve_blocks={runtime_reserve_blocks} "
                 f"gpu_memory_utilization={config.gpu_memory_utilization:.4f}",
                 flush=True,
             )

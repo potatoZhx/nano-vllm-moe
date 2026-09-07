@@ -36,6 +36,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | 10%--30% 完整容量矩阵 | 六个模型/容量 cell aggregate 均通过 | Qwen r0.30 **+2.776%**；DeepSeek **+4.612%**；六 cell 几何 **+1.995%** | `model_free_dynamic_k_capacity_matrix_20260907.md` | 同一算法/参数；auto 不变 |
 | 未调参请求切片泛化 | 双模型、四个单轮 pair 全部通过 | Qwen/DeepSeek r0.20 **+3.793%/+0.256%**；两 cell 几何 **+2.009%** | `model_free_dynamic_k_workload_generalization_20260907.md` | 同一算法/参数；auto 不变 |
 | 自动输出长度矩阵入口 | runner 定向验证通过；runtime 不变 | `42 passed`；Q64/DS128 双层 dry-run | `model_free_dynamic_k_workload_axis_runner_20260907.md` | 下一节点跑 custom-output oracle；auto 不变 |
+| 输出长度实测 + fallback 显存自适应 | Q64 完整 oracle 通过；DS128 OOM 定位并修复 | Qwen vs oracle **-1.813%**；reserve 单测 `24 passed` | `model_free_dynamic_k_output_memory_reserve_20260907.md` | DS128 从修复提交复跑；auto 不变 |
 
 ## 2. 初始证据与设计选择
 

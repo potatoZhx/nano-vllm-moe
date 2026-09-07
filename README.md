@@ -301,6 +301,13 @@ cell. DeepSeek's context and batched-token budgets expand automatically for a
 longer output, and the full deterministic port range is validated before any
 cell launches.
 
+When CPU expert execution is enabled, the engine also derives a transient GPU
+fallback reserve from the largest loaded expert's actual gate/up/down tensors.
+The reserve is rounded up to whole KV blocks, so a backend fallback cannot lose
+its workspace to KV cache or CUDA Graph capture. This is automatic across model
+shape, dtype, GPU capacity, cache ratio, and output length; no per-model memory
+constant is exposed.
+
 Semantic and ordinary online-cost state is request-scoped: acceptance
 posterior, relative entropy/route references, and request draft/verify
 cost/error EMAs reset when the sequence identity changes. Profile reset only
