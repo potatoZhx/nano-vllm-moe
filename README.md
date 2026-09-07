@@ -272,7 +272,7 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 python scripts/run_model_free_dynamic_k_optimization.py \
   --model-family deepseek --phase gate --cases fixed_k4,model_free \
   --deepseek-workload mmlu_pro --deepseek-dataset-samples 8 \
-  --deepseek-dataset-offset 0 \
+  --deepseek-dataset-offset 0 --cache-ratio 0 \
   --output-root results/model_free_deepseek_mmlu8_gate
 ```
 
@@ -285,6 +285,13 @@ statistical parity); 13/24 requests were faster. The profiles remain opt-in
 because only one server/GPU class has been measured. Production `auto`
 therefore remains fixed K6/K4.
 
+For capacity sensitivity, pass the same nonzero `--cache-ratio` override to
+both paired cases. At DeepSeek ratio 0.50, two execution-order runs (16 request
+measurements) produced 27.654648 ms/token for dynamic K versus 28.673747 for
+fixed K4 (`-3.554%`). The driver includes cache ratio in comparison
+compatibility, so this result is not compared with the default-capacity
+historical absolute gate.
+
 See
 [`docs/features/model_free_dynamic_k.md`](docs/features/model_free_dynamic_k.md)
 for the mechanism and
@@ -295,6 +302,8 @@ and
 [`docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md).
 The current adaptive cost/risk node is documented separately in
 [`docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md`](docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md).
+The cache-capacity gate and negative route/entropy experiments are recorded in
+[`docs/optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md`](docs/optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

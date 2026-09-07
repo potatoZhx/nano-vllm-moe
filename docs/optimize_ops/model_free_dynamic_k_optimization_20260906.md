@@ -24,6 +24,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | DeepSeek online-history K4/6 | gate 通过 | 20.867212 | `model_free_dynamic_k_deepseek_20260906.md` | 保持 fixed K4 |
 | 双模型 unified online/logits/route guard | 双 gate 通过 | Qwen 25.451257；DeepSeek 19.477448 | `model_free_dynamic_k_unified_guarded_20260907.md` | 仍保持 fixed K6/K4 |
 | 双模型 adaptive cost/risk controller | Qwen gate 通过；DeepSeek 多请求持平 | Qwen 25.928680；DeepSeek 24-pair 23.464417 | `model_free_dynamic_k_adaptive_risk_20260907.md` | 仍保持 fixed K6/K4 |
+| cache-capacity generalization gate | DeepSeek ratio 0.50 通过 | dynamic 27.654648；fixed 28.673747 | `model_free_dynamic_k_capacity_generalization_20260907.md` | 算法与 `auto` 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -224,6 +225,7 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 | E20 | signal interval 4 → 8 | 28.655479 | 比 E02 +2.329%，回退 interval=4，raw 已移入回收站 |
 | E30 | adaptive-risk 4×128 screen | 27.125467 | 比 E02 -3.135%；82 decisions 中 K9 仅 2 次；保留 |
 | E31 | adaptive-risk 24×512 gate | **25.928680** | 比 E00 -0.621%；24/24 valid；保留 |
+| E37 | relative route-residency guard | 28.644207 | route factor 0.973823，但 K9 增至 13 次、比 E02 +2.288%；回退并清理 raw |
 
 E07 为 24/24 valid，p50 26.314137、p90 27.780897。相对 E00 为 +0.204884 ms/token
 （+0.785%）；相对当前主线 26.602455 为 -1.153%；比 27.498895 hard gate 低 4.376%。
@@ -278,6 +280,8 @@ route factor 为 0.978349/0.770606/1.0。E31 相对历史主线改善 3.824%，�
 | E34 | 原 per-layer 1×64 复验 | 30.979 | 19/19 停 K4、acceptance 0.764；未据此调参 |
 | E35 | E33 交换执行顺序 | fixed 22.114 / dynamic 22.379 | `+1.196%`，负面 paired 证据 |
 | E36 | MMLU-Pro offset 8 | fixed 24.333 / dynamic 25.072 | `+3.035%`，不同 prompts 负面证据 |
+| E38 | cache ratio 0.50，fixed→dynamic | fixed 27.306 / dynamic 27.837 | `+1.942%`，与 E39 合并；raw 已移入回收站 |
+| E39 | cache ratio 0.50，dynamic→fixed | fixed 30.041 / **dynamic 27.473** | `-8.550%`；8/8 valid，保留 |
 
 E07 dynamic 为 1/1 valid，decode 47.922 token/s，prediction mean 0.902431、observed mean
 0.945455、bias -0.042524；10 次边界 decision 均继续，K histogram `{2:1,6:10}`。
@@ -298,6 +302,11 @@ E33/E35/E36 共 24 个 paired 测量汇总为 fixed/dynamic 23.408342/23.464417�
 最终结论是 DeepSeek 与 fixed K4 统计持平，不宣称稳定加速。E33 中 113 个边界为 3 continue /
 110 stop，prediction/observed 0.893236/0.913462，bias -0.020226；route resident overlap/factor
 0.810885/1.0。相较旧算法普遍 K6，新的 lower bound 已消除乐观长度失控。
+
+E38/E39 将 DeepSeek cache ratio 从 0.65625 降到 0.50 并交换执行顺序；16 个测量汇总
+fixed/dynamic 为 28.673747/27.654648（`-3.554%`）。dynamic 仅在 8/241 个边界扩展 K6，route
+resident overlap 降到约 0.718，lookahead risk penalty 升到约 3.16 ms，说明同一成本/路由算法
+能随容量压力收紧。driver 从此将 cache ratio 纳入 baseline 与历史 gate 可比性。
 
 所有路径均相对于：
 
@@ -341,6 +350,8 @@ deepseek_e32_risk_aware_paired_seed20/
 deepseek_e34_risk_aware_per_layer_gate/
 deepseek_e35_risk_aware_mmlu8_reverse/
 deepseek_e36_risk_aware_mmlu8_offset8/
+e37_qwen_relative_route_screen/
+deepseek_e38_capacity050_mmlu8/
 ```
 
 早期 Qwen entropy-only E05 也已在此前移入回收站。本文保留其 metric、失败原因和原逻辑
@@ -382,6 +393,10 @@ adaptive-risk 节点的定向 suite 扩展为 `151 passed, 4 subtests passed`，
 stream、hierarchical posterior/lower bound、draft/verify error EWMA、generic cold start、route
 host-mask vectorization、DeepSeek dataset workload/offset 和 baseline gate 覆盖。完整维护 suite
 为 `666 passed, 7 skipped, 8 deselected, 7 subtests passed`；相对上一节点新增 8 个普通 pass。
+
+capacity-generalization 节点的 runner 定向测试为 `9 passed`，完整 dynamic-K 定向 suite 为
+`152 passed, 4 subtests passed`；维护 suite 为
+`667 passed, 7 skipped, 8 deselected, 7 subtests passed`，无新增失败。
 
 另执行 raw broad suite：
 

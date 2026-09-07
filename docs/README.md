@@ -48,11 +48,13 @@ linear-integration audit trail.
 (referenced by the config deprecation inventory), including
 `model_free_dynamic_k_optimization_20260906.md` for the complete two-model
 training-free implementation, experiment, cleanup, and validation ledger, plus
-the per-commit Qwen, DeepSeek, unified guarded, and adaptive-risk node records
+the per-commit Qwen, DeepSeek, unified guarded, adaptive-risk, and capacity
+generalization node records
 `model_free_dynamic_k_qwen_20260906.md`,
 `model_free_dynamic_k_deepseek_20260906.md`,
-`model_free_dynamic_k_unified_guarded_20260907.md`, and
-`model_free_dynamic_k_adaptive_risk_20260907.md`.
+`model_free_dynamic_k_unified_guarded_20260907.md`,
+`model_free_dynamic_k_adaptive_risk_20260907.md`, and
+`model_free_dynamic_k_capacity_generalization_20260907.md`.
 
 ## Archive
 

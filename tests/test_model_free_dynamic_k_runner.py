@@ -21,6 +21,7 @@ def _args(tmp_path, phase: str):
         deepseek_workload="per_layer_slots",
         deepseek_dataset_samples=8,
         deepseek_dataset_offset=0,
+        cache_ratio=0.0,
         seed=20260719,
         dist_port_base=42600,
     )
@@ -68,6 +69,7 @@ def test_comparison_rejects_mismatched_workload_contract(tmp_path):
                         "sample_count": 24,
                         "max_output_tokens": 512,
                         "batch_size": 1,
+                        "cache_ratio": 0.3125,
                         "tpot_ms_mean": 26.0,
                     }
                 ]
@@ -80,6 +82,7 @@ def test_comparison_rejects_mismatched_workload_contract(tmp_path):
         "sample_count": 4,
         "max_output_tokens": 128,
         "batch_size": 1,
+        "cache_ratio": 0.3125,
         "ok_count": 4,
         "tpot_ms_mean": 27.0,
     }
@@ -109,6 +112,7 @@ def test_deepseek_command_uses_unrestricted_cpuinfer_affinity(tmp_path):
         deepseek_workload="per_layer_slots",
         deepseek_dataset_samples=8,
         deepseek_dataset_offset=0,
+        cache_ratio=0.0,
         seed=20260719,
         dist_port_base=42800,
     )
@@ -140,6 +144,7 @@ def test_deepseek_dataset_command_uses_paired_multi_request_contract(tmp_path):
         deepseek_workload="mmlu_pro",
         deepseek_dataset_samples=8,
         deepseek_dataset_offset=8,
+        cache_ratio=0.5,
         seed=20260719,
         dist_port_base=42800,
     )
@@ -158,6 +163,7 @@ def test_deepseek_dataset_command_uses_paired_multi_request_contract(tmp_path):
     assert "--sample-offset 8" in joined
     assert "--output-lens 64" in joined
     assert "--max-input-tokens 448" in joined
+    assert "--cache-ratios 0.5" in joined
 
 
 def test_deepseek_comparison_uses_its_64_token_gate(tmp_path):
@@ -166,6 +172,7 @@ def test_deepseek_comparison_uses_its_64_token_gate(tmp_path):
         "sample_count": 1,
         "max_output_tokens": 64,
         "batch_size": 1,
+        "cache_ratio": 0.65625,
         "ok_count": 1,
         "tpot_ms_mean": 22.0,
     }
@@ -186,6 +193,7 @@ def test_dataset_comparison_records_fixed_baseline_gate(tmp_path):
         "sample_count": 8,
         "max_output_tokens": 64,
         "batch_size": 1,
+        "cache_ratio": 0.5,
         "ok_count": 8,
         "tpot_ms_mean": 24.0,
     }
@@ -205,6 +213,34 @@ def test_dataset_comparison_records_fixed_baseline_gate(tmp_path):
     assert candidate_row["historical_gate_comparable"] is False
     assert candidate_row["passes_historical_2pct_gate"] is None
     assert candidate_row["passes_fixed_baseline"] is True
+
+
+def test_comparison_rejects_different_cache_capacity(tmp_path):
+    fixed = {
+        "dataset": "mmlu_pro",
+        "sample_count": 8,
+        "max_output_tokens": 64,
+        "batch_size": 1,
+        "cache_ratio": 0.65625,
+        "ok_count": 8,
+        "tpot_ms_mean": 24.0,
+    }
+    candidate = dict(fixed, cache_ratio=0.5, tpot_ms_mean=23.0)
+    result = _comparison(
+        {
+            "fixed_k4": (tmp_path / "fixed.json", fixed),
+            "model_free": (tmp_path / "candidate.json", candidate),
+        },
+        None,
+        model_family="deepseek",
+    )
+
+    candidate_row = next(
+        row for row in result["rows"] if row["case"] == "model_free"
+    )
+    assert candidate_row["baseline_comparable"] is False
+    assert candidate_row["baseline_mismatch_fields"] == ["cache_ratio"]
+    assert "passes_fixed_baseline" not in candidate_row
 
 
 def test_driver_rejects_missing_external_baseline_before_launch(tmp_path):

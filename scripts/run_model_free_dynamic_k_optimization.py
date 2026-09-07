@@ -44,6 +44,7 @@ MODEL_SPECS = {
         "gate_dataset": "mmlu_pro",
         "gate_samples": 24,
         "gate_tokens": 512,
+        "gate_cache_ratio": 0.3125,
     },
     "deepseek": {
         "model": Path("/data1/models/DeepSeek-V2-Lite"),
@@ -57,6 +58,7 @@ MODEL_SPECS = {
         "gate_dataset": "per_layer_slots",
         "gate_samples": 1,
         "gate_tokens": 64,
+        "gate_cache_ratio": 0.65625,
     },
 }
 
@@ -183,6 +185,8 @@ def _benchmark_command(
         "--reset-seed-after-warmup",
         "true",
     ])
+    if float(getattr(args, "cache_ratio", 0.0)) > 0.0:
+        command.extend(["--cache-ratios", str(float(args.cache_ratio))])
     if model_family == "deepseek":
         command.extend(["--reset-profile-before-request", "true"])
     command.extend([
@@ -254,6 +258,11 @@ def _comparison(
                 and int(summary.get("sample_count", 0)) == spec["gate_samples"]
                 and int(summary.get("max_output_tokens", 0)) == spec["gate_tokens"]
                 and int(summary.get("batch_size", 0)) == 1
+                and abs(
+                    float(summary.get("cache_ratio", -1.0))
+                    - float(spec["gate_cache_ratio"])
+                )
+                <= 1e-9
             ),
         }
         row["passes_historical_2pct_gate"] = (
@@ -267,6 +276,7 @@ def _comparison(
                 "sample_count",
                 "max_output_tokens",
                 "batch_size",
+                "cache_ratio",
             )
             mismatches = [
                 field
@@ -352,6 +362,15 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="First MMLU-Pro request used by the DeepSeek robustness gate.",
     )
+    parser.add_argument(
+        "--cache-ratio",
+        type=float,
+        default=0.0,
+        help=(
+            "Optional expert-cache ratio override shared by fixed and "
+            "dynamic cases; 0 keeps each preset value."
+        ),
+    )
     parser.add_argument("--python", default=str(DEFAULT_PYTHON))
     parser.add_argument("--gpu", default="")
     parser.add_argument("--cpus", default="")
@@ -383,6 +402,8 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("--deepseek-dataset-samples must be positive")
     if args.deepseek_dataset_offset < 0:
         raise ValueError("--deepseek-dataset-offset must be non-negative")
+    if args.cache_ratio != 0.0 and not (0.0 < args.cache_ratio <= 1.0):
+        raise ValueError("--cache-ratio must be 0 or in (0, 1]")
     if args.baseline_summary:
         required.append(Path(args.baseline_summary).expanduser())
     missing = [str(path) for path in required if not path.exists()]

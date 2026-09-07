@@ -40,6 +40,7 @@ paired 测量汇总为 dynamic/fixed `23.464417 / 23.408342`（`+0.240%`，统�
 - [`../optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](../optimize_ops/model_free_dynamic_k_deepseek_20260906.md)
 - [`../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md`](../optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -248,6 +249,9 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 DeepSeek driver 刻意不包外层 `taskset`，让 CPUInfer 保留自身 NUMA affinity。driver 写入
 `command.txt`、`commands.json`、原子 `runner.status.json`、case log、summary 与
 comparison；`--detach` 支持断连运行，并在启动前检查 baseline summary 等外部输入。
+`--cache-ratio` 可为 paired cases 覆盖相同 expert-cache 容量；comparison 会把实际 ratio 纳入
+baseline/历史 gate 可比性。DeepSeek ratio 0.50 的两轮顺序平衡结果为 dynamic/fixed
+27.654648/28.673747 ms（`-3.554%`）。
 
 ## 7. 实现与测试范围
 
