@@ -252,10 +252,12 @@ for its single-GPU acceptance suite.
 
 Training-free dynamic K is available for both maintained models without an
 acceptance or verify-cost checkpoint. Both presets use the same
-`online_guarded` predictor: depth-conditioned online verify outcomes multiplied
-by relative sampler-entropy and asynchronous route-cache guards. Signals are
-sampled at every fourth decision boundary; Qwen chooses K=6/9 and DeepSeek
-chooses K=4/6 on their respective exact verify-graph buckets:
+`online_guarded` controller: a hierarchical lower-confidence acceptance
+posterior multiplied by relative sampler-entropy and asynchronous route-cache
+guards, then compared with online draft/verify cost and forecast-error bounds.
+Signals are sampled at every fourth decision boundary; Qwen chooses K=6/9 and
+DeepSeek chooses K=4/6 on their respective exact verify-graph buckets. There are
+no model-specific millisecond hysteresis constants:
 
 ```bash
 python scripts/run_model_free_dynamic_k_optimization.py \
@@ -265,14 +267,23 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 python scripts/run_model_free_dynamic_k_optimization.py \
   --model-family deepseek --phase gate \
   --output-root results/model_free_deepseek_gate
+
+# Lower-variance DeepSeek paired gate using real dataset requests.
+python scripts/run_model_free_dynamic_k_optimization.py \
+  --model-family deepseek --phase gate --cases fixed_k4,model_free \
+  --deepseek-workload mmlu_pro --deepseek-dataset-samples 8 \
+  --deepseek-dataset-offset 0 \
+  --output-root results/model_free_deepseek_mmlu8_gate
 ```
 
-The unified Qwen 24-request gate measured 25.451257 ms/token, 2.451% faster
-than the same-workload fixed K6 result. The unified DeepSeek one-request gate
-measured 19.477448 ms/token, 19.559% faster than its fixed K4 control. Both
-passed the historical 2% gates, but remain opt-in because the unified policy is
-new and the DeepSeek gate has substantial single-request variance. Production
-`auto` therefore remains fixed K6/K4.
+The adaptive-risk Qwen 24-request gate measured 25.928680 ms/token, 0.621%
+faster than the same-workload fixed K6 result and below the historical 2% hard
+gate. The first DeepSeek 8-request paired gate measured 22.942187 versus
+23.777099 ms/token (`-3.511%`). Across three order/prompt-range runs (24 paired
+measurements), DeepSeek measured 23.464417 versus 23.408342 ms/token (`+0.240%`,
+statistical parity); 13/24 requests were faster. The profiles remain opt-in
+because only one server/GPU class has been measured. Production `auto`
+therefore remains fixed K6/K4.
 
 See
 [`docs/features/model_free_dynamic_k.md`](docs/features/model_free_dynamic_k.md)
@@ -282,6 +293,8 @@ for the live progress ledger; the Qwen and DeepSeek commit-local records are
 [`docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md`](docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md)
 and
 [`docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md).
+The current adaptive cost/risk node is documented separately in
+[`docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md`](docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

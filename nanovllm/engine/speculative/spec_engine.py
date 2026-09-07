@@ -18,6 +18,9 @@ from nanovllm.engine.speculative.tpot_tracker import (
 )
 
 
+_MODEL_FREE_ONE_SIDED_95_Z = 1.6448536269514722
+
+
 class SpeculativeEngine(TpotTrackerMixin):
     """Minimal Phase 2 speculative entry point.
 
@@ -121,8 +124,14 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._draft_steps_per_step: list[int] = []
         self._step_traces: list[dict] = []
         self._tpot_draft_ms_ema: float | None = None
+        self._tpot_draft_error_ema: float | None = None
+        self._tpot_draft_observation_count = 0
         self._tpot_verify_ms_ema: float | None = None
+        self._tpot_verify_error_ema: float | None = None
+        self._tpot_verify_observation_count = 0
         self._tpot_verify_ms_by_len: dict[int, float] = {}
+        self._tpot_verify_error_by_len: dict[int, float] = {}
+        self._tpot_verify_observation_count_by_len: dict[int, int] = {}
         self._reset_model_free_online_history()
         self.perfect_match_trace_enabled = os.getenv(
             "NANOVLLM_DRAFT_PERFECT_MATCH_TRACE", "0"
@@ -142,6 +151,8 @@ class SpeculativeEngine(TpotTrackerMixin):
         )
         self._model_free_online_success = [prior_success] * size
         self._model_free_online_trials = [prior_weight] * size
+        self._model_free_global_success = prior_success
+        self._model_free_global_trials = prior_weight
         self._model_free_entropy_sum = [0.0] * size
         self._model_free_entropy_count = [0] * size
         self._model_free_boundary_count = 0
@@ -151,15 +162,66 @@ class SpeculativeEngine(TpotTrackerMixin):
         index = min(
             max(1, int(depth)), len(self._model_free_online_trials) - 1
         )
-        trials = float(self._model_free_online_trials[index])
-        if trials <= 0.0:
+        local_trials = float(self._model_free_online_trials[index])
+        prior_weight = max(
+            0.0, float(self.acceptance_model_free_online_prior_weight)
+        )
+        local_observations = max(0.0, local_trials - prior_weight)
+        global_trials = float(self._model_free_global_trials)
+        if global_trials <= 0.0:
             return min(
                 1.0,
                 max(0.0, self.acceptance_model_free_online_prior_alpha),
             )
+        global_alpha = self._model_free_global_success / global_trials
+        if local_observations <= 0.0:
+            return min(1.0, max(0.0, global_alpha))
+        prior_success = (
+            min(
+                1.0,
+                max(0.0, self.acceptance_model_free_online_prior_alpha),
+            )
+            * prior_weight
+        )
+        local_success = max(
+            0.0, self._model_free_online_success[index] - prior_success
+        )
         return min(
             1.0,
-            max(0.0, self._model_free_online_success[index] / trials),
+            max(
+                0.0,
+                (
+                    prior_weight * global_alpha + local_success
+                )
+                / max(1e-8, prior_weight + local_observations),
+            ),
+        )
+
+    def _model_free_online_alpha_lower(self, depth: int) -> float:
+        """One-sided 95% lower confidence bound for a conditional alpha."""
+        index = min(
+            max(1, int(depth)), len(self._model_free_online_trials) - 1
+        )
+        alpha = self._model_free_online_alpha(index)
+        prior_weight = max(
+            0.0, float(self.acceptance_model_free_online_prior_weight)
+        )
+        local_observations = max(
+            0.0,
+            float(self._model_free_online_trials[index]) - prior_weight,
+        )
+        evidence = (
+            prior_weight + local_observations
+            if local_observations > 0.0
+            else float(self._model_free_global_trials)
+        )
+        standard_error = (
+            max(0.0, alpha * (1.0 - alpha) / max(1.0, evidence + 1.0))
+            ** 0.5
+        )
+        return min(
+            1.0,
+            max(0.0, alpha - _MODEL_FREE_ONE_SIDED_95_Z * standard_error),
         )
 
     def _record_model_free_online_acceptance(
@@ -170,10 +232,13 @@ class SpeculativeEngine(TpotTrackerMixin):
         for depth in range(1, accepted + 1):
             self._model_free_online_success[depth] += 1.0
             self._model_free_online_trials[depth] += 1.0
+            self._model_free_global_success += 1.0
+            self._model_free_global_trials += 1.0
         if accepted < drafted:
             # Later depths were not observed after the first rejection and are
             # therefore censored rather than incorrectly counted as failures.
             self._model_free_online_trials[accepted + 1] += 1.0
+            self._model_free_global_trials += 1.0
 
     def _model_free_entropy_factor(self, depth: int, score: float) -> float:
         """Normalize entropy confidence against causal same-depth history."""
@@ -220,8 +285,20 @@ class SpeculativeEngine(TpotTrackerMixin):
 
         if self._tpot_draft_ms_ema is not None:
             out["draft_tpot_draft_ms_ema"] = float(self._tpot_draft_ms_ema)
+        out["draft_tpot_draft_observation_count"] = int(
+            self._tpot_draft_observation_count
+        )
+        out["draft_tpot_draft_error_ema"] = float(
+            self._tpot_draft_error_ema or 0.0
+        )
         if self._tpot_verify_ms_ema is not None:
             out["draft_tpot_verify_ms_ema"] = float(self._tpot_verify_ms_ema)
+        out["draft_tpot_verify_observation_count"] = int(
+            self._tpot_verify_observation_count
+        )
+        out["draft_tpot_verify_error_ema"] = float(
+            self._tpot_verify_error_ema or 0.0
+        )
         out["model_free_online_alpha_by_depth"] = {
             depth: self._model_free_online_alpha(depth)
             for depth in range(1, len(self._model_free_online_trials))
@@ -233,6 +310,19 @@ class SpeculativeEngine(TpotTrackerMixin):
             )
             for depth in range(1, len(self._model_free_online_trials))
         }
+        out["model_free_online_alpha_lower_by_depth"] = {
+            depth: self._model_free_online_alpha_lower(depth)
+            for depth in range(1, len(self._model_free_online_trials))
+        }
+        out["model_free_global_alpha"] = (
+            float(self._model_free_global_success)
+            / max(1e-8, float(self._model_free_global_trials))
+        )
+        out["model_free_global_observation_count"] = max(
+            0.0,
+            float(self._model_free_global_trials)
+            - float(self.acceptance_model_free_online_prior_weight),
+        )
         out["model_free_entropy_reference_by_depth"] = {
             depth: (
                 self._model_free_entropy_sum[depth]
@@ -260,8 +350,14 @@ class SpeculativeEngine(TpotTrackerMixin):
             self._draft_steps_per_step.clear()
             self._step_traces.clear()
             self._tpot_draft_ms_ema = None
+            self._tpot_draft_error_ema = None
+            self._tpot_draft_observation_count = 0
             self._tpot_verify_ms_ema = None
+            self._tpot_verify_error_ema = None
+            self._tpot_verify_observation_count = 0
             self._tpot_verify_ms_by_len.clear()
+            self._tpot_verify_error_by_len.clear()
+            self._tpot_verify_observation_count_by_len.clear()
             self._reset_model_free_online_history()
         return out
 
@@ -991,6 +1087,19 @@ class SpeculativeEngine(TpotTrackerMixin):
                                         int(lookahead_candidate_len) + 1,
                                     )
                                 ]
+                                future_alpha_lower = [
+                                    [
+                                        self._model_free_online_alpha_lower(
+                                            depth
+                                        )
+                                        * recent_guard[seq_idx]
+                                        for seq_idx in range(len(seqs))
+                                    ]
+                                    for depth in range(
+                                        candidate_len + 1,
+                                        int(lookahead_candidate_len) + 1,
+                                    )
+                                ]
                                 forecast_values = [
                                     float(value)
                                     for row in future_alpha
@@ -1008,7 +1117,29 @@ class SpeculativeEngine(TpotTrackerMixin):
                                 forecast_values = list(forecast)
                                 forecast_window = len(window)
                             projected_alpha = tpot_alpha_history + future_alpha
+                            decision_alpha = projected_alpha
+                            if (
+                                self.acceptance_model_free_source
+                                == "online_guarded"
+                            ):
+                                decision_alpha = (
+                                    tpot_alpha_history + future_alpha_lower
+                                )
                             per_step_draft_ms = self._tpot_draft_cost_ms()
+                            draft_uncertainty_ms = 0.0
+                            verify_uncertainty_ms = 0.0
+                            if (
+                                self.acceptance_model_free_source
+                                == "online_guarded"
+                            ):
+                                draft_uncertainty_ms = (
+                                    self._tpot_draft_cost_uncertainty_ms()
+                                )
+                                verify_uncertainty_ms = (
+                                    self._tpot_verify_cost_uncertainty_ms(
+                                        int(lookahead_candidate_len)
+                                    )
+                                )
                             cumulative_draft_ms = (
                                 float(candidate_len) * per_step_draft_ms
                             )
@@ -1028,6 +1159,18 @@ class SpeculativeEngine(TpotTrackerMixin):
                             )
                             tpot_next = (
                                 cumulative_draft_ms
+                                + float(horizon)
+                                * (per_step_draft_ms + draft_uncertainty_ms)
+                                + lookahead_verify_ms
+                                + verify_uncertainty_ms
+                            ) / max(
+                                1e-8,
+                                expected_output_tokens(
+                                    decision_alpha, len(seqs)
+                                ),
+                            )
+                            nominal_tpot_next = (
+                                cumulative_draft_ms
                                 + float(horizon) * per_step_draft_ms
                                 + lookahead_verify_ms
                             ) / max(
@@ -1039,10 +1182,18 @@ class SpeculativeEngine(TpotTrackerMixin):
                             threshold = tpot_now * (
                                 1.0 + self.draft_tpot_stop_margin
                             )
+                            cost_cold_start = bool(
+                                self.acceptance_model_free_source
+                                == "online_guarded"
+                                and self._tpot_verify_observation_count <= 0
+                            )
                             should_stop = bool(
-                                tpot_next
-                                + self.draft_tpot_continue_min_improve_ms
-                                > threshold
+                                cost_cold_start
+                                or (
+                                    tpot_next
+                                    + self.draft_tpot_continue_min_improve_ms
+                                    > threshold
+                                )
                             )
                             tpot_series[-1] = float(tpot_now)
                             tpot_cost_series[-1].update(
@@ -1050,6 +1201,9 @@ class SpeculativeEngine(TpotTrackerMixin):
                                     "draft_ms": cumulative_draft_ms,
                                     "verify_ms": float(current_verify_ms),
                                     "lookahead_tpot_ms": float(tpot_next),
+                                    "lookahead_tpot_nominal_ms": float(
+                                        nominal_tpot_next
+                                    ),
                                     "lookahead_verify_ms": float(
                                         lookahead_verify_ms
                                     ),
@@ -1064,6 +1218,26 @@ class SpeculativeEngine(TpotTrackerMixin):
                                         sum(forecast_values)
                                         / len(forecast_values)
                                     ),
+                                    "forecast_alpha_lower_mean": float(
+                                        sum(
+                                            float(value)
+                                            for row in (
+                                                future_alpha_lower
+                                                if self.acceptance_model_free_source
+                                                == "online_guarded"
+                                                else future_alpha
+                                            )
+                                            for value in row
+                                        )
+                                        / len(forecast_values)
+                                    ),
+                                    "draft_cost_uncertainty_ms": float(
+                                        draft_uncertainty_ms
+                                    ),
+                                    "lookahead_verify_uncertainty_ms": float(
+                                        verify_uncertainty_ms
+                                    ),
+                                    "cost_cold_start": float(cost_cold_start),
                                     "forecast_window": float(forecast_window),
                                     "continue_min_improve_ms": float(
                                         self.draft_tpot_continue_min_improve_ms

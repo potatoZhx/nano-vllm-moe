@@ -63,23 +63,54 @@ class TpotTrackerMixin:
     def _record_tpot_draft_cost(self, draft_ms: float) -> None:
         if self.draft_tpot_cost_model != "history":
             return
-        self._tpot_draft_ms_ema = self._update_ema(self._tpot_draft_ms_ema, max(0.0, float(draft_ms)))
+        value = max(0.0, float(draft_ms))
+        previous = self._tpot_draft_ms_ema
+        if previous is not None:
+            self._tpot_draft_error_ema = self._update_ema(
+                self._tpot_draft_error_ema,
+                abs(value - float(previous)),
+            )
+        self._tpot_draft_ms_ema = self._update_ema(previous, value)
+        self._tpot_draft_observation_count += 1
 
     def _record_tpot_verify_cost(self, verify_tokens: int, verify_ms: float) -> None:
         if self.draft_tpot_cost_model != "history":
             return
         verify_tokens = max(1, int(verify_tokens))
         verify_ms = max(0.0, float(verify_ms))
-        self._tpot_verify_ms_ema = self._update_ema(self._tpot_verify_ms_ema, verify_ms)
+        previous = self._tpot_verify_ms_ema
+        if previous is not None:
+            self._tpot_verify_error_ema = self._update_ema(
+                self._tpot_verify_error_ema,
+                abs(verify_ms - float(previous)),
+            )
+        self._tpot_verify_ms_ema = self._update_ema(previous, verify_ms)
+        self._tpot_verify_observation_count += 1
+        previous_by_len = self._tpot_verify_ms_by_len.get(verify_tokens)
+        if previous_by_len is not None:
+            self._tpot_verify_error_by_len[verify_tokens] = self._update_ema(
+                self._tpot_verify_error_by_len.get(verify_tokens),
+                abs(verify_ms - float(previous_by_len)),
+            )
         self._tpot_verify_ms_by_len[verify_tokens] = self._update_ema(
-            self._tpot_verify_ms_by_len.get(verify_tokens),
+            previous_by_len,
             verify_ms,
+        )
+        self._tpot_verify_observation_count_by_len[verify_tokens] = (
+            self._tpot_verify_observation_count_by_len.get(verify_tokens, 0)
+            + 1
         )
 
     def _tpot_draft_cost_ms(self) -> float:
         if self.draft_tpot_cost_model == "history" and self._tpot_draft_ms_ema is not None:
             return max(1e-6, float(self._tpot_draft_ms_ema))
         return max(1e-6, self.draft_tpot_td_ms)
+
+    def _tpot_draft_cost_uncertainty_ms(self) -> float:
+        """Online absolute forecast error for one draft step."""
+        if self.draft_tpot_cost_model != "history":
+            return 0.0
+        return max(0.0, float(self._tpot_draft_error_ema or 0.0))
 
     def _tpot_verify_cost_ms(
         self,
@@ -106,6 +137,20 @@ class TpotTrackerMixin:
         missing_draft = max(0, full_draft - int(draft_len))
         base += self.draft_tpot_short_verify_penalty_ms * float(missing_draft)
         return max(1e-6, base)
+
+    def _tpot_verify_cost_uncertainty_ms(self, draft_len: int) -> float:
+        """Online absolute forecast error for the matching verify bucket.
+
+        An unseen bucket falls back to the aggregate verify error. This keeps
+        the model hardware/workload adaptive without a per-GPU latency table.
+        """
+        if self.draft_tpot_cost_model != "history":
+            return 0.0
+        verify_len = max(1, int(draft_len) + 1)
+        error = self._tpot_verify_error_by_len.get(verify_len)
+        if error is None:
+            error = self._tpot_verify_error_ema
+        return max(0.0, float(error or 0.0))
 
     def _expected_tpot_ms_for_len(
         self,
@@ -164,4 +209,3 @@ class TpotTrackerMixin:
         elif draft_steps not in selected:
             selected.append(draft_steps)
         return selected
-

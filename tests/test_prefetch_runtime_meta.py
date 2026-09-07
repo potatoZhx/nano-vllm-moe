@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import numpy as np
 import torch
 
 from nanovllm.expert.runtime_meta import ModelRuntimeMetaRecorder, _aggregate_layer_runtime_meta_cpu
@@ -35,6 +36,59 @@ class TestPrefetchRuntimeMeta(unittest.TestCase):
         )
 
         self.assertAlmostEqual(overlap, 0.625)
+
+    def test_runtime_cached_route_overlap_uses_host_resident_mask(self):
+        class Cache:
+            def __init__(self, cached):
+                self.cached_mask = np.zeros(8, dtype=bool)
+                self.cached_mask[list(cached)] = True
+
+            def get_cached_expert_mask_host(self):
+                return self.cached_mask
+
+            def is_cached_cpu(self, expert_idx):
+                raise AssertionError("vectorized host-mask lookup was not used")
+
+        runtime_meta = {
+            0: SimpleNamespace(
+                aggregated_expert_ids=torch.tensor([1, 2, 5]),
+                aggregated_score_sum=torch.tensor([0.6, -0.2, 0.4]),
+            ),
+            1: SimpleNamespace(
+                selected_experts=torch.tensor([[3, 4]]),
+                routing_weights=None,
+            ),
+        }
+
+        overlap = runtime_cached_route_overlap(
+            runtime_meta,
+            {0: Cache({1, 5}), 1: Cache({4})},
+        )
+
+        self.assertAlmostEqual(overlap, 2.0 / 3.0)
+
+    def test_runtime_cached_route_overlap_falls_back_for_invalid_host_ids(self):
+        class Cache:
+            def __init__(self):
+                self.cached_mask = np.zeros(4, dtype=bool)
+
+            def get_cached_expert_mask_host(self):
+                return self.cached_mask
+
+            def is_cached_cpu(self, expert_idx):
+                return int(expert_idx) == 7
+
+        overlap = runtime_cached_route_overlap(
+            {
+                0: SimpleNamespace(
+                    aggregated_expert_ids=torch.tensor([1, 7]),
+                    aggregated_score_sum=torch.tensor([0.25, 0.75]),
+                )
+            },
+            {0: Cache()},
+        )
+
+        self.assertAlmostEqual(overlap, 0.75)
 
     def test_record_offload_collect(self):
         recorder = ModelRuntimeMetaRecorder(

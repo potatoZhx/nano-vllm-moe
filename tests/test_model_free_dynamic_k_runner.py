@@ -18,6 +18,9 @@ def _args(tmp_path, phase: str):
         python="/env/python",
         model_path="/models/qwen",
         mmlu_pro_path="/data/mmlu.jsonl",
+        deepseek_workload="per_layer_slots",
+        deepseek_dataset_samples=8,
+        deepseek_dataset_offset=0,
         seed=20260719,
         dist_port_base=42600,
     )
@@ -102,6 +105,10 @@ def test_deepseek_command_uses_unrestricted_cpuinfer_affinity(tmp_path):
         cpus="0-255",
         python="/env/python",
         model_path="/models/deepseek",
+        mmlu_pro_path="/data/mmlu.jsonl",
+        deepseek_workload="per_layer_slots",
+        deepseek_dataset_samples=8,
+        deepseek_dataset_offset=0,
         seed=20260719,
         dist_port_base=42800,
     )
@@ -122,6 +129,37 @@ def test_deepseek_command_uses_unrestricted_cpuinfer_affinity(tmp_path):
     assert "--engine-profile true" in joined
 
 
+def test_deepseek_dataset_command_uses_paired_multi_request_contract(tmp_path):
+    args = SimpleNamespace(
+        model_family="deepseek",
+        phase="gate",
+        cpus="0-255",
+        python="/env/python",
+        model_path="/models/deepseek",
+        mmlu_pro_path="/data/mmlu.jsonl",
+        deepseek_workload="mmlu_pro",
+        deepseek_dataset_samples=8,
+        deepseek_dataset_offset=8,
+        seed=20260719,
+        dist_port_base=42800,
+    )
+    command = _benchmark_command(
+        args,
+        case="model_free",
+        output_dir=tmp_path / "deepseek_dataset",
+        case_index=0,
+    )
+    joined = " ".join(command)
+    assert "taskset" not in command
+    assert "--dataset mmlu_pro" in joined
+    assert "--request-mode dataset" in joined
+    assert "--mmlu-pro-path /data/mmlu.jsonl" in joined
+    assert "--num-samples 8" in joined
+    assert "--sample-offset 8" in joined
+    assert "--output-lens 64" in joined
+    assert "--max-input-tokens 448" in joined
+
+
 def test_deepseek_comparison_uses_its_64_token_gate(tmp_path):
     candidate = {
         "dataset": "per_layer_slots",
@@ -140,6 +178,33 @@ def test_deepseek_comparison_uses_its_64_token_gate(tmp_path):
     assert result["historical_mainline_tpot_ms"] == 22.119
     assert result["rows"][0]["historical_gate_comparable"] is True
     assert result["rows"][0]["passes_historical_2pct_gate"] is True
+
+
+def test_dataset_comparison_records_fixed_baseline_gate(tmp_path):
+    fixed = {
+        "dataset": "mmlu_pro",
+        "sample_count": 8,
+        "max_output_tokens": 64,
+        "batch_size": 1,
+        "ok_count": 8,
+        "tpot_ms_mean": 24.0,
+    }
+    candidate = dict(fixed, tpot_ms_mean=23.5)
+    result = _comparison(
+        {
+            "fixed_k4": (tmp_path / "fixed.json", fixed),
+            "model_free": (tmp_path / "candidate.json", candidate),
+        },
+        None,
+        model_family="deepseek",
+    )
+
+    candidate_row = next(
+        row for row in result["rows"] if row["case"] == "model_free"
+    )
+    assert candidate_row["historical_gate_comparable"] is False
+    assert candidate_row["passes_historical_2pct_gate"] is None
+    assert candidate_row["passes_fixed_baseline"] is True
 
 
 def test_driver_rejects_missing_external_baseline_before_launch(tmp_path):

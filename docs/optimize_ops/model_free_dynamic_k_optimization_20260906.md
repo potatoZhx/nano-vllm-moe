@@ -23,6 +23,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | Qwen analytic entropy/route K6/9 | gate 通过 | 26.295574 | `model_free_dynamic_k_qwen_20260906.md` | 保持 fixed K6 |
 | DeepSeek online-history K4/6 | gate 通过 | 20.867212 | `model_free_dynamic_k_deepseek_20260906.md` | 保持 fixed K4 |
 | 双模型 unified online/logits/route guard | 双 gate 通过 | Qwen 25.451257；DeepSeek 19.477448 | `model_free_dynamic_k_unified_guarded_20260907.md` | 仍保持 fixed K6/K4 |
+| 双模型 adaptive cost/risk controller | Qwen gate 通过；DeepSeek 多请求持平 | Qwen 25.928680；DeepSeek 24-pair 23.464417 | `model_free_dynamic_k_adaptive_risk_20260907.md` | 仍保持 fixed K6/K4 |
 
 ## 2. 初始证据与设计选择
 
@@ -41,6 +42,12 @@ history，第三个提交再统一为：
 3. 复用异步 predictive-prefetch metadata 的 selected-route cached-weight guard；
 4. 每四个 Kmin 决策边界采样一次 logits/route，其余边界复用 guard 并更新 online posterior；
 5. history latency EWMA 只在 Kmin/Kmax 对应的精确 CUDA Graph bucket 比较 expected TPOT。
+
+后续泛化审计发现第 5 项仍含模型专属 latency hysteresis，且未来 depth 的稀疏 posterior 会长期
+停留在乐观先验。adaptive-risk 节点进一步使用请求级 pooled acceptance、单侧 lower bound、
+draft/verify forecast-error EWMA 和通用 cold start；Qwen/DeepSeek 的 continue/stop 毫秒阈值均
+归零。AdaServe 的硬件感知 path-probability 原则保留，但本仓库用更丰富的 verify、logits、route
+resident mass 和实际 bucket latency 做训练无关决策。
 
 ## 3. 实现演进
 
@@ -79,10 +86,22 @@ posterior_mean[d] = (8 * 0.9 + successes[d]) / (8 + observations[d])
 weight。两模型共用 `alpha0=0.9`、prior weight `8`、entropy gamma `0.2`、route floor `0.5`、
 signal interval `4` 和 forecast window `3`。
 
-两模型不同的只是已验证 graph bucket 与 hardware cost hysteresis：Qwen K6/9 继续需要 6.0
-ms/token 预测改善；DeepSeek K4/6 需要 0.5 ms/token 并使用 0.2 ms/token stop margin。这不是
-模型专属 predictor。原 `analytic`、`online_history` 与中间 `hybrid` source 作为 opt-in 消融
-保留；完整公式和调用时序见 `model_free_dynamic_k_unified_guarded_20260907.md`。
+该节点两模型不同的只是已验证 graph bucket 与 hardware cost hysteresis：Qwen K6/9 使用 6.0
+ms/token，DeepSeek K4/6 使用 0.5/0.2 ms/token。这些值已被下一节点的在线风险成本替换。原
+`analytic`、`online_history` 与中间 `hybrid` source 继续作为 opt-in 消融保留；该节点完整公式
+和调用时序见 `model_free_dynamic_k_unified_guarded_20260907.md`。
+
+### 3.4 双模型统一 adaptive cost/risk policy
+
+当前最终算法仍为 `online_guarded`，但未来 depth 先向本请求 pooled acceptance 收缩，并用
+单侧 95% lower bound 做继续决策；history cost tracker 同时维护 draft/verify mean 和 absolute
+forecast error。lookahead 分子使用额外 draft 与下一个 verify bucket 的保守成本，分母使用
+lower acceptance 的 expected tokens。首次没有 verify observation 时只在 Kmin 停一轮取得本机
+成本。两模型的 stop margin / continue improve 均为 0，仅 K6/9 与 K4/6 graph bucket 不同。
+
+sampler 恢复唯一原始 RNG program，entropy 改为无 RNG 观测，避免仅打开 signal 就改变 Philox
+stream；runtime route resident-mass 聚合改用 host mask 向量化，microbenchmark 下降约 23.7%。
+详细设计、公式和本节点结果见 `model_free_dynamic_k_adaptive_risk_20260907.md`。
 
 ## 4. 实验入口与复现命令
 
@@ -163,6 +182,25 @@ python scripts/analyze_model_free_dynamic_k.py \
   results/model_free_dynamic_k_optimization_20260906/deepseek_e16_sampled_signal_gate/model_free_analysis.json
 ```
 
+自适应风险节点的正式/稳健性 gate：
+
+```bash
+python scripts/run_model_free_dynamic_k_optimization.py \
+  --model-family qwen --phase gate --cases model_free \
+  --gpu 2 --cpus 64-96 --dist-port-base 44480 \
+  --baseline-summary \
+  results/model_free_dynamic_k_optimization_20260906/e00_fixed_k6/summary.json \
+  --output-root \
+  results/model_free_dynamic_k_optimization_20260906/e31_qwen_risk_aware_gate
+
+python scripts/run_model_free_dynamic_k_optimization.py \
+  --model-family deepseek --phase gate --cases fixed_k4,model_free \
+  --deepseek-workload mmlu_pro --deepseek-dataset-samples 8 \
+  --deepseek-dataset-offset 0 --gpu 0 --dist-port-base 44520 \
+  --output-root \
+  results/model_free_dynamic_k_optimization_20260906/deepseek_e33_risk_aware_mmlu8_paired
+```
+
 ## 5. 实验账本
 
 ### 5.1 Qwen
@@ -183,6 +221,9 @@ python scripts/analyze_model_free_dynamic_k.py \
 | E17 | interval=4/runtime route，0.5 cost threshold | 31.433827 | K9 过多，已移入回收站 |
 | E18 | 统一 predictor + 6.0 cost hysteresis | 27.624857 | 比 E02 -1.352%；`.../e18_qwen_unified_margin600_screen/` |
 | E19 | 统一算法 24×512 gate | **25.451257** | 24/24 valid；`.../e19_qwen_unified_guarded_gate/` |
+| E20 | signal interval 4 → 8 | 28.655479 | 比 E02 +2.329%，回退 interval=4，raw 已移入回收站 |
+| E30 | adaptive-risk 4×128 screen | 27.125467 | 比 E02 -3.135%；82 decisions 中 K9 仅 2 次；保留 |
+| E31 | adaptive-risk 24×512 gate | **25.928680** | 比 E00 -0.621%；24/24 valid；保留 |
 
 E07 为 24/24 valid，p50 26.314137、p90 27.780897。相对 E00 为 +0.204884 ms/token
 （+0.785%）；相对当前主线 26.602455 为 -1.153%；比 27.498895 hard gate 低 4.376%。
@@ -195,6 +236,10 @@ E18 的 452 个可观测 trial 中 prediction/observed 为 0.906309/0.918142，b
 87 次边界均停 K6，K histogram `{0:1,1:1,2:1,4:3,6:87}`；entropy factor、runtime route
 cached-mass、route factor mean 为 0.977886/0.769769/1.0。E19 相对 E00 为 -2.451%，相对历史
 主线为 -5.595%，比 hard gate 低 7.446%。
+
+E30 prediction/observed 为 0.923579/0.948315，bias -0.024736；global/future-lower alpha 为
+0.945141/0.820203，平均 risk penalty 4.059501 ms。entropy factor、route resident overlap、
+route factor 为 0.978349/0.770606/1.0。E31 相对历史主线改善 3.824%，比 hard gate 低 5.710%。
 
 ### 5.2 DeepSeek
 
@@ -218,6 +263,21 @@ cached-mass、route factor mean 为 0.977886/0.769769/1.0。E19 相对 E00 为 -
 | E14 | 复用 runtime route metadata | 22.801777 | 接近但未过 hard gate，已移入回收站 |
 | E15 | runtime route 仅边界记录 | 23.403507 | 每轮边界仍偏贵，已移入回收站 |
 | E16 | 统一算法，signal interval=4 | **19.477448** | 1/1 valid；`.../deepseek_e16_sampled_signal_gate/` |
+| E20 | signal interval 4 → 8 | 20.564017 | 仍过 gate，但比 E16 +5.579%，回退，raw 已移入回收站 |
+| E21 | shared route floor 0.5 → 0.7 | 25.346825 | route factor 0.942710 但未改变全 K6；未达 gate，已回退 |
+| E22 | Shannon → Rényi-2 logit entropy | 23.299231 | 算子更轻但未达 hard gate；全 K6/guard 中性，已回退 |
+| E23 | route host-mask vectorization | 32.671 | 16/16 继续 K6，暴露原 posterior 乐观；raw 已移入回收站 |
+| E24 | stop margin 归零诊断 | 25.967 | 13/16 停 K4，仍未达 gate；raw 已移入回收站 |
+| E25 | zero-tolerance paired | fixed 21.543 / dynamic 27.114 | 5 K6 / 11 K4；拒绝 |
+| E26 | 2.5 ms threshold 诊断 | fixed 21.897 / dynamic 28.386 | 全 K4 仍因标准采样轨迹分化；阈值已回退 |
+| E27 | entropy RNG stream 修复 | fixed 22.477 / dynamic 25.050 | 全 K4；共同 prefix 4→5，异步路径仍会分化 |
+| E28 | hierarchical risk bound | 24.025 | 仅一次 K6；单点未达 gate |
+| E29 | generic cold start | 25.044 | 16/16 停 K4；17 verify rounds 导致单点失败 |
+| E32 | seed20 paired | fixed 35.794 / dynamic 23.577 | 双方未达绝对 gate，显示单请求系统方差 |
+| E33 | MMLU-Pro 8×64 paired | fixed 23.777 / **dynamic 22.942** | `-3.511%`，8/8 valid；保留 |
+| E34 | 原 per-layer 1×64 复验 | 30.979 | 19/19 停 K4、acceptance 0.764；未据此调参 |
+| E35 | E33 交换执行顺序 | fixed 22.114 / dynamic 22.379 | `+1.196%`，负面 paired 证据 |
+| E36 | MMLU-Pro offset 8 | fixed 24.333 / dynamic 25.072 | `+3.035%`，不同 prompts 负面证据 |
 
 E07 dynamic 为 1/1 valid，decode 47.922 token/s，prediction mean 0.902431、observed mean
 0.945455、bias -0.042524；10 次边界 decision 均继续，K histogram `{2:1,6:10}`。
@@ -232,6 +292,12 @@ E16 的 55 个可观测 trial 中 prediction/observed 为 0.914066/0.963636，bi
 0.719334，entropy/route factor 均为 1.0：健康 cache 下两个 guard 保持中性，由 online posterior
 与实测 latency 主导。E16 相对 E07 fixed 为 -19.559%，相对历史为 -11.942%，比 hard gate 低
 13.669%；单请求限制仍然适用。
+
+E33/E35/E36 共 24 个 paired 测量汇总为 fixed/dynamic 23.408342/23.464417（`+0.240%`），
+逐请求 delta 95% t interval `[-1.907367, 2.019519]` ms，dynamic 在 13/24 个请求更快。因此
+最终结论是 DeepSeek 与 fixed K4 统计持平，不宣称稳定加速。E33 中 113 个边界为 3 continue /
+110 stop，prediction/observed 0.893236/0.913462，bias -0.020226；route resident overlap/factor
+0.810885/1.0。相较旧算法普遍 K6，新的 lower bound 已消除乐观长度失控。
 
 所有路径均相对于：
 
@@ -260,11 +326,26 @@ deepseek_e13_sampled_route_gate/
 deepseek_e14_runtime_route_gate/
 deepseek_e15_boundary_runtime_route_gate/
 e17_qwen_unified_guarded_screen/
+e20_qwen_signal_interval8_screen/
+deepseek_e20_signal_interval8_gate/
+deepseek_e21_route_floor070_gate/
+deepseek_e22_renyi2_gate/
+deepseek_e23_vectorized_route_gate/
+deepseek_e24_zero_tolerance_gate/
+deepseek_e25_zero_tolerance_paired_gate/
+deepseek_e26_conservative_paired_gate/
+deepseek_e27_rng_equivalent_paired_gate/
+deepseek_e28_risk_aware_gate/
+deepseek_e29_adaptive_cost_gate/
+deepseek_e32_risk_aware_paired_seed20/
+deepseek_e34_risk_aware_per_layer_gate/
+deepseek_e35_risk_aware_mmlu8_reverse/
+deepseek_e36_risk_aware_mmlu8_offset8/
 ```
 
 早期 Qwen entropy-only E05 也已在此前移入回收站。本文保留其 metric、失败原因和原逻辑
 路径；没有把失败/无效 raw result 当成验收证据。统一节点保留的最终证据为 DeepSeek E16、
-Qwen E18 screen 和 Qwen E19 gate。
+Qwen E18/E19，以及自适应节点的 Qwen E30/E31、DeepSeek E33。
 
 ## 7. 验证
 
@@ -297,13 +378,19 @@ analyzer。`compileall`、`git diff --check` 与文档目标存在性检查均�
 前一节点记录为 `653 passed, 7 skipped, 8 deselected, 7 subtests passed`，统一节点新增 5 个
 普通测试全部通过，零 failure/error。
 
+adaptive-risk 节点的定向 suite 扩展为 `151 passed, 4 subtests passed`，新增 sampler RNG
+stream、hierarchical posterior/lower bound、draft/verify error EWMA、generic cold start、route
+host-mask vectorization、DeepSeek dataset workload/offset 和 baseline gate 覆盖。完整维护 suite
+为 `666 passed, 7 skipped, 8 deselected, 7 subtests passed`；相对上一节点新增 8 个普通 pass。
+
 另执行 raw broad suite：
 
 ```bash
 python -m pytest -q --continue-on-collection-errors tests
 ```
 
-结果为 `681 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`。8 个 failure 与主线
+adaptive-risk 节点复跑结果为 `689 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`；
+上一节点结果为 `681 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`。8 个 failure 与主线
 记录的旧 CUDA/operator/mock node 完全同名；33 个 error 均属于主线已分类的归档脚本、旧
 constructor 或缺失 benchmark source。相对账本所写 31 errors，多出的两个是
 `test_acceptance_position_stats.py` 和 `test_acceptance_predictor.py` 的 collection-time missing
@@ -312,9 +399,12 @@ module，普通 raw `pytest tests` 也会首先在这两个节点停止；本次
 ## 8. 决策
 
 本轮接受 Qwen `model_free_dynamic_k` 和 DeepSeek `deepseek_model_free_dynamic_k` 使用同一个
-`online_guarded` training-free predictor；benchmark preset 分别为 `k9_model_free_boundary` 与
-`deepseek_v2_lite_model_free_k6`。两者正式 gate 均快于固定 K 对照，且预测 bias 为保守方向。
+adaptive-risk `online_guarded` training-free controller；benchmark preset 分别为
+`k9_model_free_boundary` 与 `deepseek_v2_lite_model_free_k6`。两模型均不再包含专属毫秒迟滞，
+Qwen 正式 gate 快于 fixed K6；DeepSeek 扩展后的 24 个 paired 测量与 fixed K4 持平，预测 bias
+保持保守方向。
 
-仍不修改生产 `auto`：DeepSeek 只有单请求证据且前序轮次显示明显 variance；Qwen 虽 24 请求
-通过，但统一 profile 是新 opt-in 策略。下一节点继续研究降低采样开销与提高 route guard 的
-实际参与度；晋级生产前增加 DeepSeek 请求数，并做至少五个 seed 的交错 paired run。
+仍不修改生产 `auto`：DeepSeek 虽已增加多请求 paired 证据，但只覆盖当前服务器/GPU 且聚合
+结果为持平；Qwen 虽 24 请求通过，统一 profile 仍是新 opt-in 策略。下一节点继续研究成本误差
+界、低 cache resident-mass 压力下 route guard 的实际参与度，并在不同 GPU 容量/服务器复验；
+不得为了单次 TPOT 添加模型或硬件名字对应的特例阈值。

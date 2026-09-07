@@ -637,16 +637,26 @@ class TestSpecEngineFlow(unittest.TestCase):
             5: 0.0,
             6: 0.0,
         }
+        # Two successes and the first rejection are pooled into a causal
+        # request-level empirical prior. Sparse/unseen depths shrink toward it
+        # instead of remaining optimistically pinned to 0.9.
+        assert profile["model_free_global_alpha"] == pytest.approx(9.2 / 11.0)
+        assert profile["model_free_global_observation_count"] == 3.0
         assert profile["model_free_online_alpha_by_depth"][1] == pytest.approx(
-            8.2 / 9.0
+            (8.0 * (9.2 / 11.0) + 1.0) / 9.0
         )
         assert profile["model_free_online_alpha_by_depth"][2] == pytest.approx(
-            8.2 / 9.0
+            (8.0 * (9.2 / 11.0) + 1.0) / 9.0
         )
         assert profile["model_free_online_alpha_by_depth"][3] == pytest.approx(
-            7.2 / 9.0
+            8.0 * (9.2 / 11.0) / 9.0
         )
-        assert profile["model_free_online_alpha_by_depth"][4] == 0.9
+        assert profile["model_free_online_alpha_by_depth"][4] == pytest.approx(
+            9.2 / 11.0
+        )
+        assert profile["model_free_online_alpha_lower_by_depth"][4] < (
+            profile["model_free_online_alpha_by_depth"][4]
+        )
 
     def test_model_free_hybrid_collects_only_boundary_forecast_window(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
@@ -782,6 +792,86 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert "model_free_entropy_lower_bound" not in sequence
         assert profile["model_free_boundary_count"] == 2
         assert profile["model_free_latest_signal_guard"] == 0.5
+
+    def test_model_free_guarded_decision_records_statistical_and_cost_risk(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(alpha=0.99, include_lookahead=False)
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="online_guarded",
+            acceptance_model_free_online_prior_alpha=0.9,
+            acceptance_model_free_online_prior_weight=8.0,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.5,
+            draft_tpot_min_steps=4,
+            draft_tpot_stop_margin=0.0,
+            draft_tpot_continue_min_improve_ms=0.0,
+            verify_cuda_graph_bucket_steps=[5, 7],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine._record_tpot_verify_cost(5, 40.0)
+        engine._record_tpot_verify_cost(5, 50.0)
+        engine.speculative_step([seq])
+
+        decision = engine.get_profile()["step_traces"][0][
+            "draft_tpot_costs"
+        ][3]
+        assert decision["forecast_alpha_lower_mean"] < decision[
+            "forecast_alpha_mean"
+        ]
+        assert decision["lookahead_tpot_ms"] > decision[
+            "lookahead_tpot_nominal_ms"
+        ]
+        assert decision["draft_cost_uncertainty_ms"] >= 0.0
+        assert decision["lookahead_verify_uncertainty_ms"] == pytest.approx(
+            10.0
+        )
+        assert decision["cost_cold_start"] == 0.0
+
+    def test_model_free_guarded_starts_at_smallest_observed_cost_bucket(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(alpha=0.99, include_lookahead=False)
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="online_guarded",
+            acceptance_model_free_online_prior_alpha=0.9,
+            acceptance_model_free_online_prior_weight=8.0,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.2,
+            draft_tpot_min_steps=4,
+            draft_tpot_stop_margin=0.0,
+            draft_tpot_continue_min_improve_ms=0.0,
+            verify_cuda_graph_bucket_steps=[5, 7],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine.speculative_step([seq])
+
+        assert model_runner.draft_calls == 4
+        decision = engine.get_profile()["step_traces"][0][
+            "draft_tpot_costs"
+        ][3]
+        assert decision["cost_cold_start"] == 1.0
+        assert decision["stop_decision"] == 1.0
 
     def test_lookahead_hysteresis_requires_consecutive_stop_signals(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)

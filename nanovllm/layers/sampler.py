@@ -60,18 +60,17 @@ class Sampler(nn.Module):
         return torch.where(greedy_mask, greedy_tokens, sampled)
 
     @torch.compile
-    def _sample_unfiltered_with_entropy(
+    def _entropy_unfiltered(
         self,
         logits_fp32: torch.Tensor,
         temperatures: torch.Tensor,
         greedy_mask: torch.Tensor,
-        greedy_tokens: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Sample and expose entropy from the already-materialized distribution.
+    ) -> torch.Tensor:
+        """Return entropy without entering a second compiled RNG program.
 
         Greedy rows use the raw temperature-one distribution instead of the
         degenerate temperature-zero distribution.  Sampling rows use the exact
-        distribution consumed by the sampler.
+        distribution consumed by :meth:`_sample_unfiltered`.
         """
         safe_temperatures = torch.where(
             greedy_mask, torch.ones_like(temperatures), temperatures
@@ -79,12 +78,7 @@ class Sampler(nn.Module):
         probs = torch.softmax(
             logits_fp32.div(safe_temperatures.unsqueeze(dim=1)), dim=-1
         )
-        entropy = -(probs * torch.log(probs.clamp_min(1e-20))).sum(dim=-1)
-        sampled = probs.div_(
-            torch.empty_like(probs).exponential_(1).clamp_min_(1e-10)
-        ).argmax(dim=-1)
-        tokens = torch.where(greedy_mask, greedy_tokens, sampled)
-        return tokens, entropy
+        return -(probs * torch.log(probs.clamp_min(1e-20))).sum(dim=-1)
 
     def forward(
         self,
@@ -102,13 +96,15 @@ class Sampler(nn.Module):
             (top_ks is None or all(int(value) <= 0 for value in top_ks))
             and (top_ps is None or all(float(value) >= 1.0 for value in top_ps))
         ):
-            if return_entropy:
-                return self._sample_unfiltered_with_entropy(
-                    logits_fp32, temperatures, greedy_mask, greedy_tokens
-                )
-            return self._sample_unfiltered(
+            sample_tokens = self._sample_unfiltered(
                 logits_fp32, temperatures, greedy_mask, greedy_tokens
             )
+            if not return_entropy:
+                return sample_tokens
+            entropy = self._entropy_unfiltered(
+                logits_fp32, temperatures, greedy_mask
+            )
+            return sample_tokens, entropy
         if bool(greedy_mask.all().item()):
             if not return_entropy:
                 return greedy_tokens

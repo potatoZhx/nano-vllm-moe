@@ -39,6 +39,47 @@ def runtime_cached_route_mass(runtime_meta, layer_caches) -> tuple[float, float]
             weights = getattr(meta, "routing_weights", None)
         if expert_ids is None:
             continue
+
+        # Production caches already maintain a CPU resident mask alongside the
+        # device LUT. Runtime metadata is CPU-resident too, so use a vectorized
+        # lookup rather than materializing Python lists and probing the cache
+        # dictionary once per selected expert. Keep the scalar path for light
+        # test doubles and alternate cache implementations.
+        get_cached_mask = getattr(cache, "get_cached_expert_mask_host", None)
+        if (
+            callable(get_cached_mask)
+            and isinstance(expert_ids, torch.Tensor)
+            and expert_ids.device.type == "cpu"
+            and (
+                weights is None
+                or (
+                    isinstance(weights, torch.Tensor)
+                    and weights.device.type == "cpu"
+                    and weights.numel() == expert_ids.numel()
+                )
+            )
+        ):
+            flat_ids_tensor = expert_ids.reshape(-1)
+            if flat_ids_tensor.numel() <= 0:
+                continue
+            cached_mask = get_cached_mask()
+            flat_ids = flat_ids_tensor.numpy()
+            try:
+                selected_cached = cached_mask[flat_ids]
+            except (IndexError, TypeError):
+                # Preserve compatibility with synthetic/alternate metadata;
+                # model router output itself is always in the cache mask range.
+                pass
+            else:
+                if weights is None:
+                    total_mass += float(flat_ids.size)
+                    cached_mass += float(selected_cached.sum())
+                else:
+                    flat_weights = weights.reshape(-1).numpy().clip(0.0)
+                    total_mass += float(flat_weights.sum())
+                    cached_mass += float(flat_weights[selected_cached].sum())
+                continue
+
         flat_ids = expert_ids.reshape(-1).tolist()
         if weights is None:
             flat_weights = [1.0] * len(flat_ids)

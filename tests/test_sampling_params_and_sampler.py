@@ -62,6 +62,21 @@ class TestDeterministicSampling(unittest.TestCase):
         self.assertEqual(tokens.tolist(), expected_tokens.tolist())
         torch.testing.assert_close(entropy, expected_entropy)
 
+    def test_sampler_entropy_does_not_change_following_rng_stream(self):
+        sampler = Sampler()
+        logits = torch.tensor([[0.1, 2.0, 1.0], [5.0, 1.0, 1.0]])
+        temps = torch.tensor([0.8, 0.7])
+
+        torch.manual_seed(1234)
+        expected_tokens = sampler(logits, temps)
+        expected_following = torch.rand(8)
+        torch.manual_seed(1234)
+        tokens, _ = sampler(logits, temps, return_entropy=True)
+        following = torch.rand(8)
+
+        self.assertEqual(tokens.tolist(), expected_tokens.tolist())
+        torch.testing.assert_close(following, expected_following)
+
     def test_filtered_sampler_entropy_uses_filtered_distribution(self):
         sampler = Sampler()
         logits = torch.tensor([[4.0, 3.0, 2.0, 1.0]])

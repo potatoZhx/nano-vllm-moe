@@ -88,6 +88,32 @@ class TestExpectedTpot(unittest.TestCase):
         engine.draft_tpot_verify_model_mode = "shadow"
         self.assertEqual(engine._tpot_verify_cost_ms(3, 123.0), 80.0)
 
+    def test_history_cost_model_tracks_online_forecast_error(self):
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.5,
+        )
+        engine = SpeculativeEngine(None, None, config)
+
+        engine._record_tpot_draft_cost(10.0)
+        engine._record_tpot_draft_cost(14.0)
+        engine._record_tpot_verify_cost(5, 40.0)
+        engine._record_tpot_verify_cost(5, 50.0)
+
+        self.assertEqual(engine._tpot_draft_cost_ms(), 12.0)
+        self.assertEqual(engine._tpot_draft_cost_uncertainty_ms(), 4.0)
+        self.assertEqual(engine._tpot_verify_cost_ms(4), 45.0)
+        self.assertEqual(engine._tpot_verify_cost_uncertainty_ms(4), 10.0)
+        # An unseen K bucket uses the aggregate online error, not a
+        # GPU/model-specific lookup table.
+        self.assertEqual(engine._tpot_verify_cost_uncertainty_ms(6), 10.0)
+        profile = engine.get_profile()
+        self.assertEqual(profile["draft_tpot_draft_observation_count"], 2)
+        self.assertEqual(profile["draft_tpot_verify_observation_count"], 2)
+
 
 class TestReactiveStop(unittest.TestCase):
     def _argmin_k(self, per_step_alphas, num_seqs, td, tv):

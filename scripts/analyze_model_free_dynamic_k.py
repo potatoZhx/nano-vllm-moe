@@ -26,9 +26,27 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     online_alpha: list[float] = []
     observed_predictions: list[float] = []
     observed_outcomes: list[float] = []
+    global_alpha: list[float] = []
+    global_observations: list[float] = []
+    draft_cost_error: list[float] = []
+    verify_cost_error: list[float] = []
     decisions: list[dict[str, float]] = []
     for path in files:
         profile = json.loads(path.read_text(encoding="utf-8"))
+        if "spec_model_free_global_alpha" in profile:
+            global_alpha.append(float(profile["spec_model_free_global_alpha"]))
+        if "spec_model_free_global_observation_count" in profile:
+            global_observations.append(
+                float(profile["spec_model_free_global_observation_count"])
+            )
+        if "spec_draft_tpot_draft_error_ema" in profile:
+            draft_cost_error.append(
+                float(profile["spec_draft_tpot_draft_error_ema"])
+            )
+        if "spec_draft_tpot_verify_error_ema" in profile:
+            verify_cost_error.append(
+                float(profile["spec_draft_tpot_verify_error_ema"])
+            )
         for trace in profile.get("spec_step_traces", []):
             draft_k = int(trace.get("draft_steps_actual", 0))
             k_histogram[draft_k] += 1
@@ -90,7 +108,12 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                             "lookahead_draft_len",
                             "lookahead_horizon",
                             "forecast_alpha_mean",
+                            "forecast_alpha_lower_mean",
                             "lookahead_tpot_ms",
+                            "lookahead_tpot_nominal_ms",
+                            "draft_cost_uncertainty_ms",
+                            "lookahead_verify_uncertainty_ms",
+                            "cost_cold_start",
                             "stop_decision",
                         )
                         if key in cost
@@ -119,6 +142,30 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
         "route_overlap_mean": _mean(overlap),
         "route_factor_mean": _mean(route_factor),
         "online_alpha_mean": _mean(online_alpha),
+        "global_alpha_mean": _mean(global_alpha),
+        "global_observation_count_mean": _mean(global_observations),
+        "draft_cost_error_ema_mean_ms": _mean(draft_cost_error),
+        "verify_cost_error_ema_mean_ms": _mean(verify_cost_error),
+        "forecast_alpha_lower_mean": _mean(
+            [
+                row["forecast_alpha_lower_mean"]
+                for row in decisions
+                if "forecast_alpha_lower_mean" in row
+            ]
+        ),
+        "lookahead_risk_penalty_mean_ms": _mean(
+            [
+                row["lookahead_tpot_ms"]
+                - row["lookahead_tpot_nominal_ms"]
+                for row in decisions
+                if "lookahead_tpot_ms" in row
+                and "lookahead_tpot_nominal_ms" in row
+            ]
+        ),
+        "cost_cold_start_decision_count": sum(
+            int(row.get("cost_cold_start", 0.0) == 1.0)
+            for row in decisions
+        ),
         "observed_acceptance_trial_count": len(observed_outcomes),
         "observed_acceptance_mean": observed_mean,
         "observed_prediction_mean": observed_prediction_mean,

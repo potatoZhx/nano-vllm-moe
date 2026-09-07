@@ -98,7 +98,7 @@ def test_model_free_boundary_preset_needs_no_checkpoint(tmp_path):
     assert args.acceptance_model_free_source == "online_guarded"
     assert args.acceptance_model_free_entropy_gamma == 0.2
     assert args.acceptance_model_free_route_discount is True
-    assert args.draft_tpot_continue_min_improve_ms == 6.0
+    assert args.draft_tpot_continue_min_improve_ms == 0.0
     assert args.acceptance_model_free_route_floor == 0.5
     assert args.acceptance_model_free_route_source == "runtime_cache"
     assert args.acceptance_model_free_signal_interval == 4
@@ -226,10 +226,10 @@ def test_deepseek_model_free_k6_preset_uses_exact_k4_k6_boundaries(tmp_path):
     assert args.acceptance_model_free_route_discount is True
     assert args.acceptance_model_free_route_source == "runtime_cache"
     assert args.acceptance_model_free_signal_interval == 4
-    assert args.draft_tpot_stop_margin == 0.2
+    assert args.draft_tpot_stop_margin == 0.0
     assert args.acceptance_model_free_online_prior_alpha == 0.9
     assert args.acceptance_model_free_online_prior_weight == 8.0
-    assert args.draft_tpot_continue_min_improve_ms == 0.5
+    assert args.draft_tpot_continue_min_improve_ms == 0.0
     assert args.verify_cuda_graph_bucket_steps == "5,7"
     kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=64)
     assert kwargs["max_draft_tokens"] == 6

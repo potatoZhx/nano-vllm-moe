@@ -2,9 +2,10 @@
 """Run reproducible fixed-K vs training-free dynamic-K experiments.
 
 Qwen uses the 24x512 MMLU-Pro gate from ``docs/unified_mainline_plan.md``.
-DeepSeek uses its one-request, 64-token per-layer gate without outer taskset,
-because CPUInfer owns the NUMA affinity.  Screen phases enable engine traces
-so K decisions and analytic signals can be inspected.
+DeepSeek keeps its one-request, 64-token per-layer gate and can additionally
+run a multi-request MMLU-Pro robustness gate without outer taskset, because
+CPUInfer owns the NUMA affinity.  Screen phases enable engine traces so K
+decisions and analytic signals can be inspected.
 """
 
 from __future__ import annotations
@@ -124,6 +125,29 @@ def _benchmark_command(
                 "4" if screen else "24",
                 "--output-lens",
                 "128" if screen else "512",
+            ]
+        )
+    elif str(getattr(args, "deepseek_workload", "per_layer_slots")) == "mmlu_pro":
+        command.extend(
+            [
+                "--dataset",
+                "mmlu_pro",
+                "--request-mode",
+                "dataset",
+                "--mmlu-pro-path",
+                str(Path(args.mmlu_pro_path)),
+                "--num-samples",
+                str(int(getattr(args, "deepseek_dataset_samples", 8))),
+                "--sample-offset",
+                str(int(getattr(args, "deepseek_dataset_offset", 0))),
+                "--output-lens",
+                "64",
+                "--max-input-tokens",
+                "448",
+                "--max-num-batched-tokens",
+                "512",
+                "--max-model-len",
+                "512",
             ]
         )
     else:
@@ -254,6 +278,7 @@ def _comparison(
                 row["baseline_mismatch_fields"] = mismatches
             else:
                 baseline_tpot = float(baseline["tpot_ms_mean"])
+                row["passes_fixed_baseline"] = tpot <= baseline_tpot
                 row["baseline_case"] = fixed_case
                 row["delta_vs_fixed_ms"] = tpot - baseline_tpot
                 row["delta_vs_fixed_pct"] = (
@@ -305,6 +330,28 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--baseline-summary", default="")
     parser.add_argument("--model-path", default="")
     parser.add_argument("--mmlu-pro-path", default=str(DEFAULT_MMLU_PRO))
+    parser.add_argument(
+        "--deepseek-workload",
+        choices=("per_layer_slots", "mmlu_pro"),
+        default="per_layer_slots",
+        help=(
+            "DeepSeek validation workload. per_layer_slots preserves the "
+            "historical one-request gate; mmlu_pro adds a paired multi-request "
+            "robustness gate."
+        ),
+    )
+    parser.add_argument(
+        "--deepseek-dataset-samples",
+        type=int,
+        default=8,
+        help="Number of MMLU-Pro requests in the DeepSeek robustness gate.",
+    )
+    parser.add_argument(
+        "--deepseek-dataset-offset",
+        type=int,
+        default=0,
+        help="First MMLU-Pro request used by the DeepSeek robustness gate.",
+    )
     parser.add_argument("--python", default=str(DEFAULT_PYTHON))
     parser.add_argument("--gpu", default="")
     parser.add_argument("--cpus", default="")
@@ -330,8 +377,12 @@ def main(argv: list[str] | None = None) -> int:
             f"invalid --cases: {cases}; choices={list(model_spec['cases'])}"
         )
     required = [Path(args.python), Path(args.model_path)]
-    if args.model_family == "qwen":
+    if args.model_family == "qwen" or args.deepseek_workload == "mmlu_pro":
         required.append(Path(args.mmlu_pro_path))
+    if args.deepseek_dataset_samples <= 0:
+        raise ValueError("--deepseek-dataset-samples must be positive")
+    if args.deepseek_dataset_offset < 0:
+        raise ValueError("--deepseek-dataset-offset must be non-negative")
     if args.baseline_summary:
         required.append(Path(args.baseline_summary).expanduser())
     missing = [str(path) for path in required if not path.exists()]
@@ -460,7 +511,10 @@ def main(argv: list[str] | None = None) -> int:
         args.phase == "gate"
         and any(
             row["case"] == "model_free"
-            and not row["passes_historical_2pct_gate"]
+            and (
+                row["passes_historical_2pct_gate"] is False
+                or row.get("passes_fixed_baseline") is False
+            )
             for row in comparison["rows"]
         )
     )

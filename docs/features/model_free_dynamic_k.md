@@ -1,7 +1,8 @@
 # Training-Free Dynamic-K
 
-状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 已使用同一套 opt-in `online_guarded` 算法，并通过
-各自 TPOT gate；生产 `auto` 仍保持 fixed K=6 / K=4。
+状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 已使用同一套 opt-in `online_guarded` 自适应风险
+算法；Qwen 正式 gate 通过，DeepSeek 多请求 paired 结果与 fixed K4 持平。生产 `auto` 仍保持
+fixed K=6 / K=4。
 
 分支：`research/model-free-dynamic-k`（基于 `integration/unified-mainline`）
 
@@ -17,17 +18,19 @@ training-free 的信号估计继续 draft 的收益：
 3. 复用 predictive prefetch 已有的异步 route metadata，计算选中 route 的 GPU cache resident
    weight，作为 cache/reroute-risk guard。
 
-两模型的 predictor、先验、entropy/route 公式及每四个边界采样一次的规则完全一致；差异只在
-模型/硬件已有的 K graph bucket 和 latency hysteresis：Qwen 选择 K=6/9，DeepSeek 选择 K=4/6。
-它们都不加载 acceptance 或 verify-cost checkpoint。
+两模型的 predictor、先验、entropy/route 公式、在线成本风险和每四个边界采样一次的规则完全
+一致；差异只在模型/硬件已经编译验证的 K graph bucket：Qwen 选择 K=6/9，DeepSeek 选择
+K=4/6。两边的固定 latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost
+checkpoint。
 
 | 模型 | 正式 workload | unified dynamic TPOT | 固定 K 对照 | 结果 |
 |---|---|---:|---:|---|
-| Qwen | MMLU-Pro 24×512 | **25.451257** | fixed K6 26.090690 | `-2.451%`，24/24 valid |
-| DeepSeek | `per_layer_slots` 1×64 | **19.477448** | fixed K4 24.213210 | `-19.559%`，1/1 valid |
+| Qwen | MMLU-Pro 24×512 | **25.928680** | fixed K6 26.090690 | `-0.621%`，24/24 valid |
+| DeepSeek | MMLU-Pro 8×64 paired | **22.942187** | fixed K4 23.777099 | `-3.511%`，8/8 valid |
 
-两者也分别低于历史 2% hard gate 27.498895 / 22.561380。DeepSeek 只有一个正式 request，方差
-不足以支持替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
+Qwen 低于历史 2% hard gate 27.498895。DeepSeek 原 1×64 gate 方差很大；三轮共 24 个
+paired 测量汇总为 dynamic/fixed `23.464417 / 23.408342`（`+0.240%`，统计持平），不足以支持
+替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
 
 完整命令、逐轮消融、清理和结果路径见
 [`../optimize_ops/model_free_dynamic_k_optimization_20260906.md`](../optimize_ops/model_free_dynamic_k_optimization_20260906.md)。
@@ -36,6 +39,7 @@ training-free 的信号估计继续 draft 的收益：
 - [`../optimize_ops/model_free_dynamic_k_qwen_20260906.md`](../optimize_ops/model_free_dynamic_k_qwen_20260906.md)
 - [`../optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](../optimize_ops/model_free_dynamic_k_deepseek_20260906.md)
 - [`../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md`](../optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -69,12 +73,14 @@ posterior 的异常 guard，并与 route-cache guard 一起进入同一决策。
 
 ### 3.1 Depth-conditioned online posterior
 
-每个 draft depth `d` 独立维护：
+每个 draft depth `d` 和请求全局分别维护 posterior；局部样本稀疏时向当前请求的 pooled
+接受率收缩：
 
 ```text
-success_d = w0 * alpha0 + accepted observations at depth d
-trial_d   = w0 + observable observations at depth d
-alpha_online[d] = success_d / trial_d
+alpha_global = global_success / global_trials
+alpha_online[d] = (w0 * alpha_global + local_success[d]) /
+                  (w0 + local_observations[d])
+alpha_lower[d] = clamp(alpha_online[d] - 1.64485 * standard_error[d], 0, 1)
 ```
 
 共同配置为 `alpha0=0.9, w0=8`。一轮 draft K 个 token、接受前缀为 `m` 时：
@@ -83,8 +89,10 @@ alpha_online[d] = success_d / trial_d
 - 若 `m<K`，只在 depth `m+1` 记录 failure；
 - 首次拒绝后的 token 不可观测，作为 censored data 忽略。
 
-所以在 Kmin 边界预测 Kmax 时，会读取未来 depth 自己的 posterior，而不是把浅层接受率直接
-外推到更深位置。状态只存在于当前 engine，profile reset 时回到固定先验，不保存训练 artifact。
+所以在 Kmin 边界预测 Kmax 时，未来 depth 不再永久使用乐观 0.9，而是先使用本请求 pooled
+posterior；积累局部观测后再转向该 depth 自身证据。实际继续决策用单侧 95% lower bound，名义
+posterior 只用于诊断。状态只存在于当前 engine，profile reset 时回到固定先验，不保存训练
+artifact。
 
 ### 3.2 Relative logit-entropy guard
 
@@ -98,9 +106,10 @@ G_entropy = 0.5 * (1 + relative)
 ```
 
 共同 `gamma=0.2`。standard sampling 的 `q` 精确包含 temperature、top-k 与 top-p；greedy row
-用 temperature=1 的 raw distribution，避免 one-hot 熵恒为零。sampler 返回 token 时同时返回
-entropy，CUDA Graph tail 在已有 token D2H sync 前消费，不再启动第二次 full-vocabulary
-softmax。
+用 temperature=1 的 raw distribution，避免 one-hot 熵恒为零。token 永远由原始 compiled
+sampling RNG 路径产生；需要信号时再运行无 RNG 的 entropy kernel，避免另一个 compiled
+sampling program 改变 Philox offset。信号只在每四个边界采样，且在已有 token D2H sync 前
+消费。
 
 Qwen/DeepSeek 的绝对 entropy 尺度不同，直接把 `B` 当 alpha 会分别产生过度保守与乐观问题。
 `online_guarded` 只比较因果同-depth reference，并把 ratio 向 neutral 1.0 收缩一半，所以它是
@@ -126,7 +135,7 @@ segment 累加。metadata 完成后更新状态，后续采样边界才读取，
 
 ### 3.4 组合与稀疏采样
 
-最终预测：
+名义预测：
 
 ```text
 alpha_hat[d] = alpha_online[d] * G_entropy * G_route
@@ -146,18 +155,28 @@ profile trace 会输出：
 `scripts/analyze_model_free_dynamic_k.py` 聚合可观测 prediction bias、chosen-K histogram、边界
 stop/continue、online/entropy/route mean。它不会把首次拒绝后的 prediction 错配为 outcome。
 
-## 4. Graph-boundary TPOT controller
+## 4. 自适应风险 Graph-boundary controller
 
 `model_free_boundary` 只在精确 verify CUDA Graph bucket 比较当前 K 与下一个 K：
 
 | profile | Kmin/Kmax | graph bucket steps | continue improve | stop margin |
 |---|---:|---|---:|---:|
-| Qwen `model_free_dynamic_k` | 6/9 | 7 / 10 | 6.0 ms/token | 0.0 |
-| DeepSeek `deepseek_model_free_dynamic_k` | 4/6 | 5 / 7 | 0.5 ms/token | 0.2 ms/token |
+| Qwen `model_free_dynamic_k` | 6/9 | 7 / 10 | 0.0 | 0.0 |
+| DeepSeek `deepseek_model_free_dynamic_k` | 4/6 | 5 / 7 | 0.0 | 0.0 |
 
-两模型均用本进程实际 draft/verify latency EWMA，而不加载 verify-cost model。阈值反映两个模型
-及 graph bucket 的成本面，不改变共同 acceptance predictor。Qwen 实验显示 0.5 threshold 会
-因短期 verify history 过度进入 K9，6.0 成本迟滞才稳定优于 fixed K6 screen 与正式 gate。
+两模型均用本请求实际 draft/verify latency EWMA，并维护相对上一时刻预测的 absolute-error
+EWMA。实际 lookahead 使用 future acceptance lower bound、额外 draft step 的 mean+error 和
+verify bucket 的 mean+error：
+
+```text
+T_next_risk = (drafted_cost + horizon * (draft_mean + draft_error)
+               + verify_mean[next_bucket] + verify_error[next_bucket])
+              / expected_tokens(alpha_lower)
+continue iff T_next_risk <= T_now
+```
+
+未观测 bucket 回退到全局 verify error；第一次没有 verify observation 时先停在 Kmin 一轮。这使
+不同 GPU 容量、服务器负载或模型的成本面从在线观测得到，而不是通过模型专属阈值固化。
 
 配置验证要求：
 
@@ -218,6 +237,12 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 python scripts/run_model_free_dynamic_k_optimization.py \
   --model-family deepseek --phase gate \
   --output-root results/model_free_deepseek_gate
+
+python scripts/run_model_free_dynamic_k_optimization.py \
+  --model-family deepseek --phase gate --cases fixed_k4,model_free \
+  --deepseek-workload mmlu_pro --deepseek-dataset-samples 8 \
+  --deepseek-dataset-offset 0 \
+  --output-root results/model_free_deepseek_mmlu8_gate
 ```
 
 DeepSeek driver 刻意不包外层 `taskset`，让 CPUInfer 保留自身 NUMA affinity。driver 写入
@@ -228,9 +253,10 @@ comparison；`--detach` 支持断连运行，并在启动前检查 baseline summ
 
 主要路径：
 
-- `nanovllm/layers/sampler.py`：sampling + entropy 单次计算；
-- `nanovllm/engine/speculative/spec_engine.py`：censored posterior、relative entropy、稀疏边界
-  采样、guard 组合和 TPOT forecast；
+- `nanovllm/layers/sampler.py`：原始 sampling RNG 路径与无 RNG entropy 观测；
+- `nanovllm/engine/speculative/spec_engine.py`：分层 censored posterior/lower bound、relative
+  entropy、稀疏边界采样、guard 组合和风险 TPOT forecast；
+- `nanovllm/engine/speculative/tpot_tracker.py`：draft/verify mean 与 forecast-error EWMA；
 - `nanovllm/engine/model_runner.py`：按 source 控制 estimator/metadata 接线；
 - `nanovllm/engine/prefetch_wiring.py`：异步 runtime route cached-mass 聚合；
 - `nanovllm/engine/execution/cudagraph/draft.py`：segment metadata 的边界采样标记；
@@ -239,20 +265,22 @@ comparison；`--detach` 支持断连运行，并在启动前检查 baseline summ
 - `scripts/run_model_free_dynamic_k_optimization.py` 与
   `scripts/analyze_model_free_dynamic_k.py`：实验和诊断入口。
 
-测试覆盖 sampler distribution、route id/weight 聚合、censored posterior、三信号乘法、相对
-entropy、四边界采样复用、tail skip、两模型 TOML/CLI/runtime config、graph bucket、driver 与
-analyzer。准确命令与最终计数见统一节点文档和总进度文档。
+测试覆盖 sampler distribution/RNG stream、route id/weight 向量化聚合、分层 censored
+posterior/lower bound、cost error/cold start、三信号乘法、四边界采样复用、tail skip、两模型
+TOML/CLI/runtime config、graph bucket、driver dataset workload 与 analyzer。准确命令与最终计数
+见 adaptive-risk 节点文档和总进度文档。
 
 ## 8. 当前边界与下一步
 
-- 数据只覆盖记录的单 RTX 4090 资源；DeepSeek gate 尤其只有一个 request。
+- 数据仍只覆盖记录的一台服务器和 RTX 4090；DeepSeek 已扩展为真实数据集多请求 paired gate，
+  但硬件泛化仍需到其他 GPU 容量/服务器实测。
 - standard sampling 下不同 K 会改变随机数消费与 accepted path，输出只验证各自合法性，不把
   不同策略的 token digest 当语义等价证明。
 - `runtime_cache` 是异步、滞后一采样点的风险 guard；它刻意避免同步精确 route readback。
 - 本轮健康 cache 的 route factor mean 为 1.0；低 resident-mass 下的降权已有数值测试，但仍应
   补充 route 压力 workload，才能量化实际收益。
-- 晋级 `auto` 前应交错跑至少五个 seed，扩大 DeepSeek request 数，并报告均值、分位数、chosen
-  K、wasted draft work 与 positive-overprediction tail。
+- 晋级 `auto` 前应在多台服务器/不同 cache 容量交错运行，继续扩大 DeepSeek 请求与 seed，
+  并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
 
-当前决策是保留统一 training-free profile，继续优化信号采样开销和 route guard 灵敏度，不用
-单点结果替换生产 fixed-K 默认。
+当前决策是保留统一自适应风险 training-free profile，继续优化成本不确定性和 route guard 的
+实际参与度，不用单点结果替换生产 fixed-K 默认。

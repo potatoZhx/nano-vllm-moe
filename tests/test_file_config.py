@@ -135,7 +135,7 @@ def test_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["acceptance_model_free_route_discount"] is True
     assert values["acceptance_model_free_route_source"] == "runtime_cache"
     assert values["acceptance_model_free_signal_interval"] == 4
-    assert values["draft_tpot_continue_min_improve_ms"] == 6.0
+    assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_verify_model_mode"] == "off"
     assert values["verify_cuda_graph_bucket_steps"] == [3, 5, 7, 10, 13]
 
@@ -177,8 +177,8 @@ def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["acceptance_model_free_signal_interval"] == 4
     assert values["acceptance_model_free_online_prior_alpha"] == 0.9
     assert values["acceptance_model_free_online_prior_weight"] == 8.0
-    assert values["draft_tpot_stop_margin"] == 0.2
-    assert values["draft_tpot_continue_min_improve_ms"] == 0.5
+    assert values["draft_tpot_stop_margin"] == 0.0
+    assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_verify_model_mode"] == "off"
     assert values["verify_cuda_graph_bucket_steps"] == [5, 7]
 
