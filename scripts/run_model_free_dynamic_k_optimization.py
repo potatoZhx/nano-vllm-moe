@@ -11,10 +11,12 @@ decisions and analytic signals can be inspected.
 from __future__ import annotations
 
 import argparse
+import csv
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import platform
 import shlex
 import subprocess
 import sys
@@ -79,6 +81,132 @@ def _atomic_json(path: Path, payload: Any) -> None:
 
 def _csv(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _command_output(command: list[str]) -> tuple[str, str | None]:
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "", f"{type(exc).__name__}: {exc}"
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        return "", f"exit {completed.returncode}: {detail}"
+    return completed.stdout.strip(), None
+
+
+def _format_cpu_set(cpus: list[int]) -> str:
+    if not cpus:
+        return ""
+    ranges: list[str] = []
+    start = previous = cpus[0]
+    for cpu in cpus[1:]:
+        if cpu == previous + 1:
+            previous = cpu
+            continue
+        ranges.append(str(start) if start == previous else f"{start}-{previous}")
+        start = previous = cpu
+    ranges.append(str(start) if start == previous else f"{start}-{previous}")
+    return ",".join(ranges)
+
+
+def _optional_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8").strip() if path.is_file() else None
+    except OSError:
+        return None
+
+
+def _environment_manifest(args: argparse.Namespace) -> dict[str, Any]:
+    """Capture enough provenance to audit cross-device/server comparisons.
+
+    Hardware discovery is deliberately best effort: an unavailable ``nvidia-smi``
+    must not turn a valid benchmark into a failed benchmark.
+    """
+
+    gpu_output, gpu_error = _command_output(
+        [
+            "nvidia-smi",
+            "--query-gpu=index,uuid,name,pci.bus_id,memory.total,driver_version",
+            "--format=csv,noheader,nounits",
+        ]
+    )
+    gpu_rows: list[dict[str, str]] = []
+    for row in csv.reader(gpu_output.splitlines()):
+        if len(row) != 6:
+            continue
+        values = [value.strip() for value in row]
+        gpu_rows.append(
+            dict(
+                zip(
+                    (
+                        "index",
+                        "uuid",
+                        "name",
+                        "pci_bus_id",
+                        "memory_total_mib",
+                        "driver_version",
+                    ),
+                    values,
+                    strict=True,
+                )
+            )
+        )
+    selector = str(args.gpu)
+    selected_gpu = next(
+        (
+            row
+            for row in gpu_rows
+            if selector in {row["index"], row["uuid"]}
+        ),
+        None,
+    )
+    if gpu_error is None and selected_gpu is None:
+        gpu_error = f"selector {selector!r} did not match an enumerated GPU"
+
+    try:
+        allowed_cpus = sorted(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        allowed_cpus = list(range(os.cpu_count() or 0))
+    git_revision, git_error = _command_output(["git", "rev-parse", "HEAD"])
+    git_status, status_error = _command_output(
+        ["git", "status", "--porcelain", "--untracked-files=no"]
+    )
+
+    return {
+        "captured_at": _utc_now(),
+        "experiment": {
+            "model_family": str(args.model_family),
+            "phase": str(args.phase),
+            "gpu_selector": selector,
+            "requested_cpu_list": str(args.cpus),
+            "cache_ratio_override": float(args.cache_ratio),
+        },
+        "host": {
+            "hostname": platform.node(),
+            "platform": platform.platform(),
+            "logical_cpu_count": os.cpu_count(),
+            "runner_allowed_cpu_list": _format_cpu_set(allowed_cpus),
+            "numa_nodes_online": _optional_text(
+                Path("/sys/devices/system/node/online")
+            ),
+        },
+        "gpu": {
+            "selected": selected_gpu,
+            "query_error": gpu_error,
+        },
+        "repository": {
+            "revision": git_revision or None,
+            "revision_error": git_error,
+            "tracked_worktree_dirty": bool(git_status),
+            "status_error": status_error,
+        },
+    }
 
 
 def _summary(path: Path) -> dict[str, Any]:
@@ -418,6 +546,8 @@ def main(argv: list[str] | None = None) -> int:
 
     status_path = root / "runner.status.json"
     root.mkdir(parents=True, exist_ok=True)
+    environment_path = root / "environment.json"
+    _atomic_json(environment_path, _environment_manifest(args))
     _atomic_json(
         status_path,
         {
@@ -426,6 +556,7 @@ def main(argv: list[str] | None = None) -> int:
             "model_family": args.model_family,
             "phase": args.phase,
             "cases": cases,
+            "environment": str(environment_path),
             "started_at": _utc_now(),
         },
     )
@@ -444,7 +575,11 @@ def main(argv: list[str] | None = None) -> int:
         _atomic_json(root / "commands.json", commands)
         _atomic_json(
             status_path,
-            {"state": "dry_run_complete", "updated_at": _utc_now()},
+            {
+                "state": "dry_run_complete",
+                "environment": str(environment_path),
+                "updated_at": _utc_now(),
+            },
         )
         print(json.dumps(commands, indent=2, sort_keys=True))
         return 0
@@ -463,7 +598,11 @@ def main(argv: list[str] | None = None) -> int:
         if guard.returncode != 0:
             _atomic_json(
                 status_path,
-                {"state": "resource_guard_failed", "updated_at": _utc_now()},
+                {
+                    "state": "resource_guard_failed",
+                    "environment": str(environment_path),
+                    "updated_at": _utc_now(),
+                },
             )
             return int(guard.returncode)
 
@@ -491,6 +630,7 @@ def main(argv: list[str] | None = None) -> int:
                 "phase": args.phase,
                 "case": case,
                 "case_index": index,
+                "environment": str(environment_path),
                 "updated_at": _utc_now(),
             },
         )
@@ -502,6 +642,7 @@ def main(argv: list[str] | None = None) -> int:
                     "state": "failed",
                     "case": case,
                     "returncode": returncode,
+                    "environment": str(environment_path),
                     "updated_at": _utc_now(),
                 },
             )
@@ -527,6 +668,7 @@ def main(argv: list[str] | None = None) -> int:
     comparison = _comparison(
         case_summaries, baseline_path, model_family=args.model_family
     )
+    comparison["environment_path"] = str(environment_path)
     _atomic_json(root / "comparison.json", comparison)
     gate_failed = bool(
         args.phase == "gate"
@@ -547,6 +689,7 @@ def main(argv: list[str] | None = None) -> int:
             "model_family": args.model_family,
             "phase": args.phase,
             "comparison": str(root / "comparison.json"),
+            "environment": str(environment_path),
             "updated_at": _utc_now(),
         },
     )

@@ -29,18 +29,21 @@ checkpoint。
 | DeepSeek | MMLU-Pro 8×64 paired | **22.942187** | fixed K4 23.777099 | `-3.511%`，8/8 valid |
 
 Qwen 低于历史 2% hard gate 27.498895。DeepSeek 原 1×64 gate 方差很大；三轮共 24 个
-paired 测量汇总为 dynamic/fixed `23.464417 / 23.408342`（`+0.240%`，统计持平），不足以支持
-替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
+paired 测量汇总为 dynamic/fixed `23.464417 / 23.408342`（`+0.240%`，统计持平）。同服务器的
+第二张物理卡复验中，Qwen GPU3 正式 gate 为 `25.704401 ms`、24/24 valid；DeepSeek GPU1
+两轮顺序平衡 paired 聚合为 dynamic/fixed `22.272302/23.232423 ms`（`-4.133%`）。仍只有一台
+服务器和一种 GPU class，不足以替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
 
 完整命令、逐轮消融、清理和结果路径见
 [`../optimize_ops/model_free_dynamic_k_optimization_20260906.md`](../optimize_ops/model_free_dynamic_k_optimization_20260906.md)。
-三个有效提交节点的独立记录为：
+各有效提交节点的独立记录为：
 
 - [`../optimize_ops/model_free_dynamic_k_qwen_20260906.md`](../optimize_ops/model_free_dynamic_k_qwen_20260906.md)
 - [`../optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](../optimize_ops/model_free_dynamic_k_deepseek_20260906.md)
 - [`../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md`](../optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_device_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_device_generalization_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -253,6 +256,10 @@ comparison；`--detach` 支持断连运行，并在启动前检查 baseline summ
 baseline/历史 gate 可比性。DeepSeek ratio 0.50 的两轮顺序平衡结果为 dynamic/fixed
 27.654648/28.673747 ms（`-3.554%`）。
 
+runner 还会在每个 output root 写入 `environment.json`，记录 GPU UUID/型号/PCI/显存/驱动、
+主机 CPU/NUMA 合约和 Git revision；comparison/status 只保存该 manifest 的稳定路径。硬件查询
+失败会记录诊断而不会阻断 benchmark。
+
 ## 7. 实现与测试范围
 
 主要路径：
@@ -276,8 +283,8 @@ TOML/CLI/runtime config、graph bucket、driver dataset workload 与 analyzer。
 
 ## 8. 当前边界与下一步
 
-- 数据仍只覆盖记录的一台服务器和 RTX 4090；DeepSeek 已扩展为真实数据集多请求 paired gate，
-  但硬件泛化仍需到其他 GPU 容量/服务器实测。
+- 数据仍只覆盖记录的一台服务器和 RTX 4090；Qwen/DeepSeek 已各自在第二张物理卡复验，
+  DeepSeek 也已扩展为真实数据集多请求 paired gate，但跨 GPU 架构/服务器仍需实测。
 - standard sampling 下不同 K 会改变随机数消费与 accepted path，输出只验证各自合法性，不把
   不同策略的 token digest 当语义等价证明。
 - `runtime_cache` 是异步、滞后一采样点的风险 guard；它刻意避免同步精确 route readback。

@@ -278,12 +278,16 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 
 The adaptive-risk Qwen 24-request gate measured 25.928680 ms/token, 0.621%
 faster than the same-workload fixed K6 result and below the historical 2% hard
-gate. The first DeepSeek 8-request paired gate measured 22.942187 versus
-23.777099 ms/token (`-3.511%`). Across three order/prompt-range runs (24 paired
-measurements), DeepSeek measured 23.464417 versus 23.408342 ms/token (`+0.240%`,
-statistical parity); 13/24 requests were faster. The profiles remain opt-in
-because only one server/GPU class has been measured. Production `auto`
-therefore remains fixed K6/K4.
+gate. A repeat on physical GPU 3 measured 25.704401 ms/token with 24/24 valid
+requests, also passing the hard gate. The first DeepSeek 8-request paired gate
+measured 22.942187 versus 23.777099 ms/token (`-3.511%`). Across three
+order/prompt-range runs (24 paired measurements), DeepSeek measured 23.464417
+versus 23.408342 ms/token (`+0.240%`, statistical parity); 13/24 requests were
+faster. On physical GPU 1, two
+order-balanced DeepSeek runs measured 22.272302 versus 23.232423 ms/token
+(`-4.133%`). These are two physical cards per model but still one server and
+one GPU class, so the profiles remain opt-in and production `auto` remains
+fixed K6/K4.
 
 For capacity sensitivity, pass the same nonzero `--cache-ratio` override to
 both paired cases. At DeepSeek ratio 0.50, two execution-order runs (16 request
@@ -291,6 +295,12 @@ measurements) produced 27.654648 ms/token for dynamic K versus 28.673747 for
 fixed K4 (`-3.554%`). The driver includes cache ratio in comparison
 compatibility, so this result is not compared with the default-capacity
 historical absolute gate.
+
+Every new runner invocation writes an `environment.json` provenance manifest
+with the selected GPU UUID/model/PCI bus/memory/driver, host CPU/NUMA contract,
+and Git revision. `comparison.json` and `runner.status.json` link that manifest,
+so results copied between servers retain their hardware identity; unavailable
+GPU discovery is recorded without aborting the benchmark.
 
 See
 [`docs/features/model_free_dynamic_k.md`](docs/features/model_free_dynamic_k.md)
@@ -304,6 +314,9 @@ The current adaptive cost/risk node is documented separately in
 [`docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md`](docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md).
 The cache-capacity gate and negative route/entropy experiments are recorded in
 [`docs/optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md`](docs/optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md).
+The second-device gates, short-workload negative sample, and environment
+manifest are recorded in
+[`docs/optimize_ops/model_free_dynamic_k_device_generalization_20260907.md`](docs/optimize_ops/model_free_dynamic_k_device_generalization_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

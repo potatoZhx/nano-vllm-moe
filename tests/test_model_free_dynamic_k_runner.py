@@ -3,9 +3,12 @@ from types import SimpleNamespace
 
 import pytest
 
+import scripts.run_model_free_dynamic_k_optimization as runner
 from scripts.run_model_free_dynamic_k_optimization import (
     _benchmark_command,
     _comparison,
+    _environment_manifest,
+    _format_cpu_set,
     main,
 )
 
@@ -14,6 +17,7 @@ def _args(tmp_path, phase: str):
     return SimpleNamespace(
         model_family="qwen",
         phase=phase,
+        gpu="2",
         cpus="64-96",
         python="/env/python",
         model_path="/models/qwen",
@@ -271,3 +275,90 @@ def test_driver_rejects_missing_external_baseline_before_launch(tmp_path):
         )
 
     assert not (tmp_path / "output").exists()
+
+
+def test_environment_manifest_records_unmatched_gpu_and_cpu_contract(monkeypatch):
+    def fake_output(command):
+        if command[0] == "nvidia-smi":
+            return (
+                "2, GPU-two, NVIDIA RTX 4090, 00000000:81:00.0, 24564, 580.00\n"
+                "3, GPU-three, NVIDIA RTX 4090, 00000000:E1:00.0, 24564, 580.00",
+                None,
+            )
+        if command == ["git", "rev-parse", "HEAD"]:
+            return "abc123", None
+        if command == ["git", "status", "--porcelain", "--untracked-files=no"]:
+            return " M README.md", None
+        raise AssertionError(command)
+
+    monkeypatch.setattr(runner, "_command_output", fake_output)
+    monkeypatch.setattr(runner.os, "sched_getaffinity", lambda _pid: {0, 1, 4})
+    args = _args(None, "gate")
+    args.gpu = "9"
+    manifest = _environment_manifest(args)
+
+    assert manifest["experiment"]["gpu_selector"] == "9"
+    assert manifest["experiment"]["requested_cpu_list"] == "64-96"
+    assert manifest["gpu"]["selected"] is None
+    assert "did not match" in manifest["gpu"]["query_error"]
+    assert manifest["host"]["runner_allowed_cpu_list"] == "0-1,4"
+    assert manifest["repository"]["revision"] == "abc123"
+    assert manifest["repository"]["tracked_worktree_dirty"] is True
+
+
+def test_environment_manifest_matches_gpu_uuid(monkeypatch):
+    monkeypatch.setattr(
+        runner,
+        "_command_output",
+        lambda command: (
+            ("3, GPU-three, NVIDIA RTX 4090, E1:00.0, 24564, 580.00", None)
+            if command[0] == "nvidia-smi"
+            else ("", None)
+        ),
+    )
+    args = _args(None, "screen")
+    args.gpu = "GPU-three"
+    manifest = _environment_manifest(args)
+
+    assert manifest["gpu"]["query_error"] is None
+    assert manifest["gpu"]["selected"]["index"] == "3"
+    assert manifest["gpu"]["selected"]["memory_total_mib"] == "24564"
+
+
+def test_format_cpu_set_compacts_ranges():
+    assert _format_cpu_set([]) == ""
+    assert _format_cpu_set([0, 1, 2, 4, 7, 8]) == "0-2,4,7-8"
+
+
+def test_dry_run_links_environment_manifest_from_status(tmp_path):
+    python_path = tmp_path / "python"
+    model_path = tmp_path / "model"
+    dataset_path = tmp_path / "mmlu.jsonl"
+    output_path = tmp_path / "output"
+    python_path.touch()
+    model_path.mkdir()
+    dataset_path.touch()
+
+    assert main(
+        [
+            "--model-family",
+            "qwen",
+            "--dry-run",
+            "--output-root",
+            str(output_path),
+            "--python",
+            str(python_path),
+            "--model-path",
+            str(model_path),
+            "--mmlu-pro-path",
+            str(dataset_path),
+            "--gpu",
+            "3",
+        ]
+    ) == 0
+
+    manifest = json.loads((output_path / "environment.json").read_text())
+    status = json.loads((output_path / "runner.status.json").read_text())
+    assert manifest["experiment"]["gpu_selector"] == "3"
+    assert status["state"] == "dry_run_complete"
+    assert status["environment"] == str(output_path / "environment.json")
