@@ -271,10 +271,16 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 # Lower-variance DeepSeek paired gate using real dataset requests.
 python scripts/run_model_free_dynamic_k_optimization.py \
   --model-family deepseek --phase gate --cases fixed_k4,model_free \
-  --deepseek-workload mmlu_pro --deepseek-dataset-samples 8 \
+  --deepseek-workload mmlu_pro --deepseek-dataset-samples 16 \
   --deepseek-dataset-offset 0 --cache-ratio 0 \
-  --output-root results/model_free_deepseek_mmlu8_gate
+  --output-root results/model_free_deepseek_mmlu16_gate
 ```
+
+All online controller state is request-scoped: acceptance posterior, relative
+entropy/route references, and draft/verify cost/error EMAs reset when the
+sequence identity changes. Profile reset only clears telemetry, so monitoring
+frequency cannot change K decisions and warmup or an unrelated prompt cannot
+steer the next request.
 
 The adaptive-risk Qwen 24-request gate measured 25.928680 ms/token, 0.621%
 faster than the same-workload fixed K6 result and below the historical 2% hard
@@ -288,6 +294,13 @@ order-balanced DeepSeek runs measured 22.272302 versus 23.232423 ms/token
 (`-4.133%`). These are two physical cards per model but still one server and
 one GPU class, so the profiles remain opt-in and production `auto` remains
 fixed K6/K4.
+
+After making controller state request-scoped, the Qwen 24×512 gate measured
+25.560834 ms/token (`-2.031%` versus fixed K6). Two order-balanced DeepSeek
+16-request runs measured 23.204352 versus 23.676701 ms/token in aggregate
+(`-1.995%`), with 64/64 outputs valid. A round-residual verify-cost candidate
+was rejected because its two-GPU Qwen formal mean regressed by 0.366%; both the
+negative candidate and the accepted lifecycle experiment remain documented.
 
 For capacity sensitivity, pass the same nonzero `--cache-ratio` override to
 both paired cases. At DeepSeek ratio 0.50, two execution-order runs (16 request
@@ -310,13 +323,16 @@ for the live progress ledger; the Qwen and DeepSeek commit-local records are
 [`docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md`](docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md)
 and
 [`docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md).
-The current adaptive cost/risk node is documented separately in
+The adaptive cost/risk controller node is documented separately in
 [`docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md`](docs/optimize_ops/model_free_dynamic_k_adaptive_risk_20260907.md).
 The cache-capacity gate and negative route/entropy experiments are recorded in
 [`docs/optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md`](docs/optimize_ops/model_free_dynamic_k_capacity_generalization_20260907.md).
 The second-device gates, short-workload negative sample, and environment
 manifest are recorded in
 [`docs/optimize_ops/model_free_dynamic_k_device_generalization_20260907.md`](docs/optimize_ops/model_free_dynamic_k_device_generalization_20260907.md).
+The request-state lifecycle, rejected round-residual cost candidate, enlarged
+DeepSeek dataset gate, and latest Qwen formal gate are recorded in
+[`docs/optimize_ops/model_free_dynamic_k_request_isolation_20260907.md`](docs/optimize_ops/model_free_dynamic_k_request_isolation_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

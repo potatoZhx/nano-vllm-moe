@@ -182,6 +182,12 @@ continue iff T_next_risk <= T_now
 未观测 bucket 回退到全局 verify error；第一次没有 verify observation 时先停在 Kmin 一轮。这使
 不同 GPU 容量、服务器负载或模型的成本面从在线观测得到，而不是通过模型专属阈值固化。
 
+controller 的所有在线状态都以当前请求为作用域：sequence identity 改变时同时重置接受率
+posterior、entropy/route reference、draft/verify cost mean 与 absolute-error EMA。读取
+`get_profile(reset=True)` 只清 telemetry 和 trace，不再重置 controller。由此 profile 采集频率、
+warmup 和前一个 prompt 不会改变当前请求的 K；Qwen 与 DeepSeek 也不再因 benchmark 是否逐请求
+reset profile 而拥有不同算法语义。
+
 配置验证要求：
 
 - speculative mode、batch size 1、`draft_stop_policy=tpot`；

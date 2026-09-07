@@ -26,6 +26,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | 双模型 adaptive cost/risk controller | Qwen gate 通过；DeepSeek 多请求持平 | Qwen 25.928680；DeepSeek 24-pair 23.464417 | `model_free_dynamic_k_adaptive_risk_20260907.md` | 仍保持 fixed K6/K4 |
 | cache-capacity generalization gate | DeepSeek ratio 0.50 通过 | dynamic 27.654648；fixed 28.673747 | `model_free_dynamic_k_capacity_generalization_20260907.md` | 算法与 `auto` 不变 |
 | physical-device generalization + provenance | 双模型第二张物理卡通过 | Qwen 25.704401；DeepSeek dynamic/fixed 22.272302/23.232423 | `model_free_dynamic_k_device_generalization_20260907.md` | 算法与 `auto` 不变 |
+| request-isolated controller state | 双模型扩样 gate 通过 | Qwen 25.560834；DeepSeek dynamic/fixed 23.204352/23.676701 | `model_free_dynamic_k_request_isolation_20260907.md` | 算法与 `auto` 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -50,6 +51,11 @@ history，第三个提交再统一为：
 draft/verify forecast-error EWMA 和通用 cold start；Qwen/DeepSeek 的 continue/stop 毫秒阈值均
 归零。AdaServe 的硬件感知 path-probability 原则保留，但本仓库用更丰富的 verify、logits、route
 resident mass 和实际 bucket latency 做训练无关决策。
+
+随后发现 profile reset 会隐式清 controller state，导致 DeepSeek 与 Qwen 因 benchmark 采样方式
+不同而拥有不同学习时域。request-isolation 节点把接受率、entropy/route reference 和成本状态
+统一为请求级，并让 profile reset 只清观测数据。该时域不依赖模型、硬件或指标；warmup 和前一
+prompt 也不再污染当前请求。
 
 ## 3. 实现演进
 
@@ -110,6 +116,17 @@ stream；runtime route resident-mass 聚合改用 host mask 向量化，microben
 runner 为每次运行写入 `environment.json`，记录主机 CPU/NUMA、GPU UUID/型号/PCI/显存/驱动、
 实验资源参数和 Git revision，并从 comparison/status 链接它。发现失败仅写入 `query_error`，
 不阻断 benchmark。算法不读取这些字段，因而环境审计不会引入 GPU/服务器专属决策分支。
+
+### 3.6 请求级 controller 状态
+
+旧 `get_profile(reset=True)` 同时承担 telemetry reset 和 controller reset。DeepSeek runner
+逐请求 reset profile、Qwen 不 reset，因此相同配置的 posterior 与 cost EMA 生命周期不同。现在
+spec engine 记录当前 `seq_id` tuple：身份变化时重置 semantic 与 cost history，同一请求内则
+连续学习；profile reset 只清 `_profile`、draft-K 记录和 step traces。
+
+候选 `round wall - draft calls` verify residual 虽在 DeepSeek 两轮改善 6.086%，但 Qwen 两卡
+正式均值比 fixed K6 慢 0.366%，已撤销。最终没有加入模型/GPU/prompt 特例，详细反例、状态
+消融和扩样 gate 见 `model_free_dynamic_k_request_isolation_20260907.md`。
 
 ## 4. 实验入口与复现命令
 
@@ -236,6 +253,11 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 | E42 | GPU3 screen，fixed→dynamic | fixed 26.900 / dynamic 30.360 | `+12.865%`，与 E43 合并仍未过 screen；raw 已清理 |
 | E43 | GPU3 screen，dynamic→fixed | fixed 27.659 / dynamic 27.459 | `-0.723%`；短样本方差诊断后由 E44 取代 |
 | E44 | GPU3 adaptive-risk 24×512 gate | **25.704401** | 比 E00 -1.481%；24/24 valid；保留 |
+| E45 | round-residual 4×128 screen | 26.994908 | 比 E02 -3.601%，但被正式 gate 否定；保留反例 raw |
+| E48 | round-residual GPU2 24×512 | 26.360903 | 比 E00 +1.036%，strict gate 失败；代码撤销 |
+| E49 | round-residual GPU3 24×512 | 26.011294 | 比 E00 -0.304%；两卡均值仍回退，代码撤销 |
+| E54 | request-scoped state 4×128 | fixed 28.087622 / **dynamic 26.595745** | `-5.312%`；4/4 valid |
+| E55 | request-scoped state 24×512 | **25.560834** | 比 E00 -2.031%；24/24 valid；正式通过 |
 
 E07 为 24/24 valid，p50 26.314137、p90 27.780897。相对 E00 为 +0.204884 ms/token
 （+0.785%）；相对当前主线 26.602455 为 -1.153%；比 27.498895 hard gate 低 4.376%。
@@ -257,6 +279,11 @@ E42/E43 的 K9 次数稳定为 13/14，但 observed acceptance 与 verify rounds
 变化，顺序平衡的 8 个短测量聚合仍比 fixed 慢 5.977%。扩大到正式 24×512 后，E44 为
 25.704401 ms，低于 hard gate 6.526%，且比 GPU2 上同 profile 的 E31 快 0.865%。短 screen
 负面结果被保留在账本中，不用于添加 GPU 专属阈值。
+
+E48/E49 的 round-residual 两卡正式均值为 26.186099，比 E00 fixed K6 慢 0.366%，所以即使
+DeepSeek 同候选改善也不进入共用算法。改为请求级状态后，E55 为 25.560834，比 hard gate 低
+7.047%，比 E00 改善 2.031%。E54 的 81 个 round 中 K6/K9 为 63/13，prediction bias
+-0.026591；请求隔离没有使 length 重新偏长。
 
 ### 5.2 DeepSeek
 
@@ -299,6 +326,14 @@ E42/E43 的 K9 次数稳定为 13/14，但 observed acceptance 与 verify rounds
 | E39 | cache ratio 0.50，dynamic→fixed | fixed 30.041 / **dynamic 27.473** | `-8.550%`；8/8 valid，保留 |
 | E40 | GPU1 default capacity，dynamic→fixed | fixed 23.015 / **dynamic 22.094** | `-4.000%`；8/8 valid，保留 |
 | E41 | GPU1 default capacity，fixed→dynamic | fixed 23.450 / **dynamic 22.450** | `-4.263%`；8/8 valid，保留 |
+| E46 | round-residual fixed→dynamic | fixed 23.089 / **dynamic 21.914** | `-5.089%`；候选仅 DeepSeek 有效 |
+| E47 | round-residual dynamic→fixed | fixed 23.088 / **dynamic 21.453** | `-7.083%`；因 Qwen 回退未采用 |
+| E50 | semantic request-local、cost engine-local | fixed 23.116 / dynamic 23.112 | `-0.019%` |
+| E51 | E50 反序 | fixed 21.661 / dynamic 22.103 | `+2.041%`；跨请求成本候选拒绝 |
+| E52 | all-state request-local，8 requests | fixed 22.947 / dynamic 23.836 | `+3.874%`；含单请求异常值 |
+| E53 | E52 反序 | fixed 23.061 / **dynamic 22.651** | `-1.779%`；8-request 聚合仍未过 |
+| E56 | request-local，16 requests 正序 | fixed 23.555 / **dynamic 23.128** | `-1.814%`；16/16 valid |
+| E57 | request-local，16 requests 反序 | fixed 23.798 / **dynamic 23.281** | `-2.175%`；16/16 valid |
 
 E07 dynamic 为 1/1 valid，decode 47.922 token/s，prediction mean 0.902431、observed mean
 0.945455、bias -0.042524；10 次边界 decision 均继续，K histogram `{2:1,6:10}`。
@@ -329,11 +364,26 @@ E40/E41 在另一张物理 GPU 上交换执行顺序，16 个 paired 测量汇�
 23.232423/22.272302（`-4.133%`）。共 241 个 verify rounds 仅 6 次扩展 K6，prediction bias
 分别为 -0.053770/-0.037351；算法没有读取 GPU identity。
 
+E50/E51 证明成本跨请求保存会携带 warmup error，聚合回退 0.977%；因此最终成本和 semantic
+state 均按请求重置。E52/E53 的 8-request 聚合受单点方差影响仍回退 1.041%，没有据此添加
+prompt 特例，而是把数据集扩为 16 requests。E56/E57 的 32 个 paired 测量聚合 fixed/dynamic
+为 23.676701/23.204352（`-1.995%`），64/64 outputs valid。dynamic 共 499 rounds，K4/K6
+为 455/16，prediction bias 为 -0.029861/-0.037041。
+
 ### 5.3 环境溯源
 
 新运行会生成 `environment.json`，从 comparison/status 链接所选 GPU、CPU/NUMA、驱动、
 主机与 Git revision。真实 dry-run 位于 `.../provenance_manifest_smoke/`；设计、字段和跨卡
 结论见 `model_free_dynamic_k_device_generalization_20260907.md`。
+
+### 5.4 请求隔离与成本反例
+
+最终 Qwen 证据为 `.../e54_qwen_request_scoped_screen/` 和
+`.../e55_qwen_request_scoped_formal_gate/`；DeepSeek 扩样证据为
+`.../deepseek_e56_request_scoped_mmlu16_forward/` 与
+`.../deepseek_e57_request_scoped_mmlu16_reverse/`。E45--E53 的 residual、跨请求 cost 和
+8-request 方差结果作为失败/消融证据保留，不参与最终性能结论。完整路径、命令与撤销原因见
+`model_free_dynamic_k_request_isolation_20260907.md`。
 
 所有路径均相对于：
 
@@ -433,6 +483,11 @@ device-generalization 节点的 runner 定向测试为 `13 passed`，完整 dyna
 pass，历史 8 failure / 33 error 指纹没有变化。compileall、真实 manifest dry-run 和
 `git diff --check` 通过。
 
+request-isolation 节点的完整 dynamic-K 定向 suite 为 `158 passed, 4 subtests passed`；新增
+profile reset 纯观测和新请求统一 state reset 两个普通测试。raw broad suite 为
+`696 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`，既有 8/33 failure/error 指纹
+不变，普通 pass 增加两个。`compileall`、`git diff --check` 与新节点文档检查通过。
+
 另执行 raw broad suite：
 
 ```bash
@@ -451,11 +506,11 @@ module，普通 raw `pytest tests` 也会首先在这两个节点停止；本次
 本轮接受 Qwen `model_free_dynamic_k` 和 DeepSeek `deepseek_model_free_dynamic_k` 使用同一个
 adaptive-risk `online_guarded` training-free controller；benchmark preset 分别为
 `k9_model_free_boundary` 与 `deepseek_v2_lite_model_free_k6`。两模型均不再包含专属毫秒迟滞，
-Qwen 正式 gate 快于 fixed K6；DeepSeek 扩展后的 24 个 paired 测量与 fixed K4 持平，预测 bias
-保持保守方向。
+Qwen 最新正式 gate 比 fixed K6 快 2.031%；DeepSeek 最新 32 个 paired 测量比 fixed K4 快
+1.995%，预测 bias 保持保守方向。controller state 统一按请求隔离，profile reset 不再改变决策。
 
 仍不修改生产 `auto`：DeepSeek 已增加多请求 paired 与第二张物理 GPU 证据，Qwen 也在 GPU2
 和 GPU3 的 24×512 gate 通过，但都只覆盖当前服务器和 RTX 4090 class，统一 profile 仍是新
-opt-in 策略。下一节点继续研究 workload/SLO-aware objective、成本误差界和 route guard 的
-实际参与度，并借助环境 manifest 在不同服务器/GPU 架构复验；不得为了单次 TPOT 添加模型或
-硬件名字对应的特例阈值。
+opt-in 策略。round-residual 成本候选因 Qwen 跨卡均值回退而拒绝。下一节点继续研究
+workload/SLO-aware objective、成本误差界和 route guard 的实际参与度，并借助环境 manifest
+在不同服务器/GPU 架构复验；不得为了单次 TPOT 添加模型或硬件名字对应的特例阈值。

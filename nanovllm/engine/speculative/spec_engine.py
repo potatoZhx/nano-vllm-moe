@@ -123,6 +123,14 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._profile = defaultdict(float)
         self._draft_steps_per_step: list[int] = []
         self._step_traces: list[dict] = []
+        self._reset_tpot_cost_history()
+        self._model_free_request_ids: tuple[int, ...] | None = None
+        self._reset_model_free_online_history()
+        self.perfect_match_trace_enabled = os.getenv(
+            "NANOVLLM_DRAFT_PERFECT_MATCH_TRACE", "0"
+        ).strip().lower() in {"1", "true", "yes", "y", "on"}
+
+    def _reset_tpot_cost_history(self) -> None:
         self._tpot_draft_ms_ema: float | None = None
         self._tpot_draft_error_ema: float | None = None
         self._tpot_draft_observation_count = 0
@@ -132,10 +140,6 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._tpot_verify_ms_by_len: dict[int, float] = {}
         self._tpot_verify_error_by_len: dict[int, float] = {}
         self._tpot_verify_observation_count_by_len: dict[int, int] = {}
-        self._reset_model_free_online_history()
-        self.perfect_match_trace_enabled = os.getenv(
-            "NANOVLLM_DRAFT_PERFECT_MATCH_TRACE", "0"
-        ).strip().lower() in {"1", "true", "yes", "y", "on"}
 
     def _reset_model_free_online_history(self) -> None:
         size = max(1, int(self.max_draft_tokens)) + 1
@@ -157,6 +161,25 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_entropy_count = [0] * size
         self._model_free_boundary_count = 0
         self._model_free_latest_signal_guard = 1.0
+
+    def _prepare_model_free_request(self, seqs) -> None:
+        """Keep all online controller learning request-local.
+
+        The model-free controller is currently validated for batch size one,
+        but storing a tuple makes the state boundary explicit if that changes.
+        Resetting cost and semantic histories together prevents warmup or an
+        unrelated prompt from steering the next request. Profile collection is
+        deliberately independent from this lifecycle.
+        """
+
+        request_ids = tuple(sorted(int(seq.seq_id) for seq in seqs))
+        if (
+            self._model_free_request_ids is not None
+            and request_ids != self._model_free_request_ids
+        ):
+            self._reset_tpot_cost_history()
+            self._reset_model_free_online_history()
+        self._model_free_request_ids = request_ids
 
     def _model_free_online_alpha(self, depth: int) -> float:
         index = min(
@@ -349,16 +372,6 @@ class SpeculativeEngine(TpotTrackerMixin):
             self._profile.clear()
             self._draft_steps_per_step.clear()
             self._step_traces.clear()
-            self._tpot_draft_ms_ema = None
-            self._tpot_draft_error_ema = None
-            self._tpot_draft_observation_count = 0
-            self._tpot_verify_ms_ema = None
-            self._tpot_verify_error_ema = None
-            self._tpot_verify_observation_count = 0
-            self._tpot_verify_ms_by_len.clear()
-            self._tpot_verify_error_by_len.clear()
-            self._tpot_verify_observation_count_by_len.clear()
-            self._reset_model_free_online_history()
         return out
 
     def speculative_step(self, seqs):
@@ -412,6 +425,8 @@ class SpeculativeEngine(TpotTrackerMixin):
             and self.acceptance_model_free_source
             in {"online_history", "hybrid", "online_guarded"}
         )
+        if use_online_feedback:
+            self._prepare_model_free_request(seqs)
 
         step_t0 = perf_counter()
         self._profile["spec_step_count"] += 1

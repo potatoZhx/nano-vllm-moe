@@ -793,6 +793,63 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert profile["model_free_boundary_count"] == 2
         assert profile["model_free_latest_signal_guard"] == 0.5
 
+    def test_model_free_semantic_history_is_request_local(self):
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="online_guarded",
+            acceptance_model_free_online_prior_alpha=0.9,
+            acceptance_model_free_online_prior_weight=8.0,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.5,
+            draft_tpot_min_steps=4,
+            verify_cuda_graph_bucket_steps=[5, 7],
+        )
+        engine = SpeculativeEngine(None, None, config)
+        first = _Seq(seq_id=10, token_ids=[1, 2, 3])
+        second = _Seq(seq_id=11, token_ids=[1, 2, 3])
+
+        engine._prepare_model_free_request([first])
+        engine._model_free_online_success[1] += 1.0
+        engine._model_free_online_trials[1] += 1.0
+        engine._model_free_global_success += 1.0
+        engine._model_free_global_trials += 1.0
+        engine._model_free_entropy_sum[1] = 0.5
+        engine._model_free_entropy_count[1] = 1
+        engine._model_free_boundary_count = 3
+        engine._model_free_latest_signal_guard = 0.5
+        engine._record_tpot_draft_cost(12.0)
+        engine._record_tpot_verify_cost(5, 40.0)
+
+        engine.get_profile(reset=True)
+        mid_request = engine.get_profile()
+        assert mid_request["model_free_online_observations_by_depth"][1] == 1.0
+        assert mid_request["model_free_global_observation_count"] == 1.0
+        assert mid_request["model_free_entropy_observations_by_depth"][1] == 1
+        assert mid_request["model_free_boundary_count"] == 3
+        assert mid_request["model_free_latest_signal_guard"] == 0.5
+        assert mid_request["draft_tpot_draft_ms_ema"] == 12.0
+        assert mid_request["draft_tpot_verify_ms_ema"] == 40.0
+
+        engine._prepare_model_free_request([second])
+
+        profile = engine.get_profile()
+        assert profile["model_free_online_observations_by_depth"][1] == 0.0
+        assert profile["model_free_global_observation_count"] == 0.0
+        assert profile["model_free_entropy_observations_by_depth"][1] == 0
+        assert profile["model_free_boundary_count"] == 0
+        assert profile["model_free_latest_signal_guard"] == 1.0
+        assert profile["draft_tpot_draft_observation_count"] == 0
+        assert profile["draft_tpot_verify_observation_count"] == 0
+        assert "draft_tpot_draft_ms_ema" not in profile
+        assert "draft_tpot_verify_ms_ema" not in profile
+
     def test_model_free_guarded_decision_records_statistical_and_cost_risk(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
         scheduler = _DummyScheduler()

@@ -114,6 +114,33 @@ class TestExpectedTpot(unittest.TestCase):
         self.assertEqual(profile["draft_tpot_draft_observation_count"], 2)
         self.assertEqual(profile["draft_tpot_verify_observation_count"], 2)
 
+    def test_profile_reset_does_not_reset_dynamic_k_cost_learning(self):
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.5,
+        )
+        engine = SpeculativeEngine(None, None, config)
+        engine._record_tpot_draft_cost(10.0)
+        engine._record_tpot_verify_cost(5, 40.0)
+        engine._profile["spec_step_count"] = 3
+        engine._step_traces.append({"step_index": 1})
+
+        before = engine.get_profile(reset=True)
+        after = engine.get_profile()
+
+        self.assertEqual(before["spec_step_count"], 3)
+        self.assertEqual(before["draft_tpot_draft_ms_ema"], 10.0)
+        self.assertEqual(before["draft_tpot_verify_ms_ema"], 40.0)
+        self.assertNotIn("spec_step_count", after)
+        self.assertEqual(after["step_traces"], [])
+        self.assertEqual(after["draft_tpot_draft_observation_count"], 1)
+        self.assertEqual(after["draft_tpot_verify_observation_count"], 1)
+        self.assertEqual(engine._tpot_draft_cost_ms(), 10.0)
+        self.assertEqual(engine._tpot_verify_cost_ms(4), 40.0)
+
 
 class TestReactiveStop(unittest.TestCase):
     def _argmin_k(self, per_step_alphas, num_seqs, td, tv):
