@@ -147,11 +147,24 @@ prequential shadow 预测，先验权重复用 acceptance 的 `w0=8`；没有模
 参数。每 draft step 持续聚合因 CPU worker 竞争被拒绝，最终保持每四个 boundary 的稀疏采样。
 详见 `model_free_dynamic_k_route_cost_shadow_20260907.md`。
 
+### 3.9 交错 paired repeats 与小样本成本风险收缩
+
+runner 新增 `--paired-repeats`：偶数 repeat 按给定 case 顺序运行，奇数 repeat 反转；先算每轮
+dynamic/matched-fixed ratio，再对 ratio 做几何平均 gate，同时保留逐轮 delta、最坏值与 pass
+count。未改变 controller 的 E113 Qwen paired geomean 为 +5.321%，暴露了成本风险不稳定性。
+
+根因是 verify warmup 每 bucket 只有两条有效 residual，单个正向离群值被旧 `bias/sqrt(n)` 直接
+当成完整风险，使请求长期坍缩到 K1。最终两模型统一把 signed-bias uncertainty 再乘
+`n_eff/(n_eff+w0)`，复用 `w0=8`，没有新参数或模型/容量特例。详见
+`model_free_dynamic_k_paired_cost_risk_20260907.md`。
+
 ## 4. 实验入口与复现命令
 
 统一 driver：`scripts/run_model_free_dynamic_k_optimization.py`；trace analyzer：
 `scripts/analyze_model_free_dynamic_k.py`。driver 支持 `--dry-run`、`--detach`、原子 status、逐
 case command/log，以及 Qwen/DeepSeek 分别正确的 GPU/CPU 资源合同。
+`--paired-repeats 2` 可一次完成 `fixed -> dynamic -> dynamic -> fixed`、逐轮比较、几何平均与
+5% gate；full fixed-K cases 时同样支持逐轮 oracle。
 
 Qwen 第一节点 gate：
 
@@ -455,6 +468,28 @@ action。
 24.071 ms；E111 24.148 相对紧邻 fixed 仅 +0.321%。两种比较都保留，下一阶段 runner 必须支持
 交错 paired repeats。持续每-step 聚合的 E108 +5.259% 未通过，作为负面消融保留。
 
+### 5.7 交错配对与成本风险稳定性
+
+只增加 paired runner、尚未收缩 risk 的 E113/E114 先作为负面/诊断对照：Qwen 两轮 delta
+为 +7.334%/+3.345%，geomean +5.321% 未通过；DeepSeek 为 +1.954%/+5.613%，geomean
++3.767% 通过，但也有一个单轮超过 5%。E113 Qwen repeat0 的 361/435 rounds 选择 K1，来自
+warmup residual 的小样本风险过度收费。
+
+统一 prior shrink 后，最终结果为：
+
+| 模型/实验 | fixed TPOT repeats | dynamic TPOT repeats | paired deltas | geomean |
+|---|---:|---:|---:|---:|
+| Qwen 0.30 E115 | 29.0883, 29.1688 | 29.4633, 27.0932 | +1.289%, -7.116% | **-3.004%** |
+| DeepSeek 0.65625 E116 | 23.8671, 22.9245 | 23.0571, 23.2603 | -3.394%, +1.465% | **-0.994%** |
+
+四个单独 pair 全部在 5% fallback 内，48/48 dynamic 与 48/48 fixed outputs 全部有效。Qwen
+两轮合并覆盖 K1..9，DeepSeek 覆盖 K1..6；不是因人为限制 length 范围而通过。E115/E116 的
+route shadow 仍分别改善两模型的 verify-cost MAE，route 没有从算法/评估中移除。
+
+最终路径为 `e115_qwen_capacity030_shrunk_cost_risk_paired/` 与
+`deepseek_e116_gpu1_capacity066_shrunk_cost_risk_paired/`；E113/E114 原始对照同样保留。完整命令、
+统计公式和组件指标见 `model_free_dynamic_k_paired_cost_risk_20260907.md`。
+
 结果根目录分别为：
 
 ```text
@@ -570,6 +605,10 @@ route weighted/count/unique 聚合、signal/observation step、同轮 temporal j
 Welford regression、monotone slope guard 和 base/shadow accuracy 对比；`compileall` 与
 `git diff --check` 通过。
 
+paired-cost-risk 节点新增 alternating schedule、repeat 输出布局、within-repeat ratio/geomean、
+aggregate 5% gate，以及 model-free system/request cost risk 的 prior shrink 测试。最终定向 suite
+为 `235 passed, 4 subtests passed`；`compileall` 与 `git diff --check` 通过。
+
 另执行 raw broad suite：
 
 ```bash
@@ -588,17 +627,18 @@ module，普通 raw `pytest tests` 也会首先在这两个节点停止；本次
 本轮接受 Qwen `model_free_dynamic_k` 和 DeepSeek `deepseek_model_free_dynamic_k` 使用同一个
 continuous global-bucket MPC `online_guarded` training-free controller；benchmark preset 分别为
 `k9_model_free_boundary` 与 `deepseek_v2_lite_model_free_k6`。Qwen 可选 K1..9、DeepSeek 可选
-K1..6，均不包含模型/容量专属毫秒迟滞。最新 Qwen ratio 0.30、DeepSeek ratio 0.65625/0.10
-相对各自 matched fixed K 的 delta 为 +1.421%/+1.225%/+3.649%/+1.239%，全部在允许的 5%
-内；两模型
-acceptance bias 都保持保守方向。controller state 仍按请求隔离，system warmup cost prior 明确
-独立于请求状态。
+K1..6，均不包含模型/容量专属毫秒迟滞。此前 Qwen ratio 0.30/0.10、DeepSeek ratio
+0.65625/0.10 相对 matched fixed 的单次 delta 为 +1.421%/+1.225%/+3.649%/+1.239%，全部在
+5% 内。更严格的 E115/E116 两轮交错 paired geomean 为 Qwen -3.004%、DeepSeek -0.994%，
+四个单独 pair 也全部通过 5% fallback；两模型 acceptance bias 都保持保守方向。controller state
+仍按请求隔离，system warmup cost prior 明确独立于请求状态，并用统一在线先验抑制小样本风险
+噪声。
 
 仍不修改生产 `auto`：结果只覆盖当前服务器和 RTX 4090 class，统一 profile 仍是 opt-in。
 旧 carried 异步 proxy 的低相关性来自跨 verify round 错配。按 step 对齐后，Qwen/DeepSeek 的
 route-count 对实际 CPU ratio correlation 为 0.862/0.679，对 verify cost 的 bucket-centered
 correlation 为 0.761/0.614；request-local route-conditioned shadow 又把对应 verify-cost MAE
-降低 12.5%/13.5%。当前仍拒绝直接启用 active correction：有效同轮信号只覆盖约 30%--38%
-round，且 DeepSeek fixed K4 在相邻运行间出现 8% 服务器漂移。下一节点先增加交错 paired
-repeats，再以 opt-in 方式验证 active action；不得为了单次 TPOT 添加模型、GPU、cache ratio 或
-prompt 特例。
+降低 12.5%/13.5%。交错 paired runner 已用于最终性能结论，并由 prior-shrunk cost risk 修复
+一次 warmup 离群值导致的 K1 坍缩。route cost 仍保持 shadow：下一步可在 0.10--0.30 cache
+matrix 与另一服务器用同一自动流程验证 active action；不得为了单次 TPOT 添加模型、GPU、cache
+ratio 或 prompt 特例。

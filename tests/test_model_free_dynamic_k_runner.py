@@ -8,7 +8,9 @@ from scripts.run_model_free_dynamic_k_optimization import (
     _benchmark_command,
     _comparison,
     _environment_manifest,
+    _execution_schedule,
     _format_cpu_set,
+    _paired_comparison,
     main,
 )
 
@@ -28,6 +30,7 @@ def _args(tmp_path, phase: str):
         qwen_dataset_samples=0,
         qwen_dataset_offset=0,
         cache_ratio=0.0,
+        paired_repeats=1,
         seed=20260719,
         dist_port_base=42600,
     )
@@ -104,6 +107,76 @@ def test_fixed_k_oracle_case_space_is_continuous():
         for name in runner.MODEL_SPECS["deepseek"]["cases"]
         if name.startswith("fixed_k")
     } == set(range(1, 7))
+
+
+def test_paired_schedule_reverses_case_order_on_odd_repeats():
+    assert _execution_schedule(["fixed_k4", "model_free"], 3) == [
+        (0, "fixed_k4"),
+        (0, "model_free"),
+        (1, "model_free"),
+        (1, "fixed_k4"),
+        (2, "fixed_k4"),
+        (2, "model_free"),
+    ]
+
+
+def test_paired_comparison_gates_on_geomean_of_within_repeat_ratios(
+    tmp_path,
+):
+    common = {
+        "dataset": "mmlu_pro",
+        "sample_count": 8,
+        "max_output_tokens": 64,
+        "batch_size": 1,
+        "cache_ratio": 0.3,
+        "ok_count": 8,
+    }
+    repeats = [
+        {
+            "fixed_k4": (
+                tmp_path / "r0-fixed.json",
+                dict(common, tpot_ms_mean=20.0),
+            ),
+            "model_free": (
+                tmp_path / "r0-dynamic.json",
+                dict(common, tpot_ms_mean=22.0),
+            ),
+        },
+        {
+            "fixed_k4": (
+                tmp_path / "r1-fixed.json",
+                dict(common, tpot_ms_mean=40.0),
+            ),
+            "model_free": (
+                tmp_path / "r1-dynamic.json",
+                dict(common, tpot_ms_mean=40.0),
+            ),
+        },
+    ]
+
+    result = _paired_comparison(
+        repeats,
+        baseline_summary=None,
+        model_family="deepseek",
+        execution_order=[],
+    )
+    dynamic = next(
+        row for row in result["rows"] if row["case"] == "model_free"
+    )
+
+    assert result["comparison_mode"] == "interleaved_paired_repeats"
+    assert result["paired_repeat_count"] == 2
+    assert dynamic["tpot_ms_mean"] == pytest.approx((22.0 * 40.0) ** 0.5)
+    assert dynamic["total_ok_count"] == 16
+    assert dynamic["ok_count"] == 8
+    assert dynamic["paired_delta_vs_fixed_oracle_pct_values"] == pytest.approx(
+        [10.0, 0.0]
+    )
+    assert dynamic[
+        "paired_delta_vs_fixed_oracle_pct_geomean"
+    ] == pytest.approx(((1.1**0.5) - 1.0) * 100.0)
+    assert dynamic["passes_fixed_oracle_5pct"] is True
+    assert dynamic["paired_fixed_oracle_pass_count"] == 1
 
 
 @pytest.mark.parametrize(
@@ -529,3 +602,46 @@ def test_dry_run_links_environment_manifest_from_status(tmp_path):
     assert manifest["experiment"]["gpu_selector"] == "3"
     assert status["state"] == "dry_run_complete"
     assert status["environment"] == str(output_path / "environment.json")
+
+
+def test_dry_run_materializes_alternating_paired_repeat_layout(tmp_path):
+    python_path = tmp_path / "python"
+    model_path = tmp_path / "model"
+    dataset_path = tmp_path / "mmlu.jsonl"
+    output_path = tmp_path / "output"
+    python_path.touch()
+    model_path.mkdir()
+    dataset_path.touch()
+
+    assert main(
+        [
+            "--model-family",
+            "qwen",
+            "--dry-run",
+            "--paired-repeats",
+            "2",
+            "--output-root",
+            str(output_path),
+            "--python",
+            str(python_path),
+            "--model-path",
+            str(model_path),
+            "--mmlu-pro-path",
+            str(dataset_path),
+        ]
+    ) == 0
+
+    execution_order = json.loads(
+        (output_path / "execution_order.json").read_text()
+    )
+    assert [item["run_name"] for item in execution_order] == [
+        "repeat_00/fixed_k6",
+        "repeat_00/model_free",
+        "repeat_01/model_free",
+        "repeat_01/fixed_k6",
+    ]
+    assert (
+        output_path / "repeat_01" / "model_free" / "command.txt"
+    ).is_file()
+    manifest = json.loads((output_path / "environment.json").read_text())
+    assert manifest["experiment"]["paired_repeats"] == 2

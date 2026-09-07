@@ -237,9 +237,32 @@ class TpotTrackerMixin:
         )
         if effective_count <= 0.0:
             return max(0.0, float(risk_ms or 0.0))
-        return max(0.0, float(risk_ms or 0.0)) / (
+        uncertainty = max(0.0, float(risk_ms or 0.0)) / (
             effective_count ** 0.5
         )
+        if (
+            getattr(self, "acceptance_model_free_source", "")
+            == "online_guarded"
+        ):
+            # Warmup and a newly visited bucket initially have only one or two
+            # residuals. Treating one noisy positive residual as a fully known
+            # risk can collapse the controller to K=1 for an entire request.
+            # Reuse the acceptance posterior's effective prior weight so this
+            # confidence grows online without a model/GPU/cache-specific cap.
+            prior_weight = max(
+                0.0,
+                float(
+                    getattr(
+                        self,
+                        "acceptance_model_free_online_prior_weight",
+                        0.0,
+                    )
+                ),
+            )
+            uncertainty *= effective_count / max(
+                1.0, effective_count + prior_weight
+            )
+        return uncertainty
 
     def _tpot_verify_cost_ms(
         self,

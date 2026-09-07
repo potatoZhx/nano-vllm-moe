@@ -48,6 +48,7 @@ checkpoint。
 - [`../optimize_ops/model_free_dynamic_k_request_isolation_20260907.md`](../optimize_ops/model_free_dynamic_k_request_isolation_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md`](../optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md`](../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -187,6 +188,11 @@ route 聚合因 DeepSeek 后台 CPU 竞争被拒绝，最终仍用每四个 boun
 风险，并在每个整数边界重新规划。这样既能跨越相邻 bucket 的局部 TPOT 峰值，也不会被强制
 draft 到预先指定的两个 length。
 
+warmup/request bucket 的正向 signed-bias risk 还会乘
+`n_eff / (n_eff + online_prior_weight)`。这避免只有一两条 residual 时，一次系统噪声把整条请求
+压到 K1；随着在线证据增加，风险置信度自动恢复。它复用 acceptance 的先验权重，对 Qwen 与
+DeepSeek 完全一致。
+
 普通 prefill 不执行 speculative verify，不能热 verify graph。benchmark 的 opt-in
 `--warmup-verify-buckets` 在计时前为每个 bucket 运行三次真实短 speculative request；第一次
 热 shape，后两次构成 system-local cost prior。每次只记录目标 full verify shape，tail 不参与。
@@ -294,6 +300,10 @@ runner 还会在每个 output root 写入 `environment.json`，记录 GPU UUID/�
 主机 CPU/NUMA 合约和 Git revision；comparison/status 只保存该 manifest 的稳定路径。硬件查询
 失败会记录诊断而不会阻断 benchmark。
 
+`--paired-repeats N` 会在奇数 repeat 反转 case 顺序。runner 先算每个 repeat 内的
+dynamic/fixed ratio，再以 ratios 的几何平均执行 5% gate，并同时保留最坏 delta 与逐轮 pass
+count；因此无需人工挑选相邻 baseline。
+
 ## 7. 实现与测试范围
 
 主要路径：
@@ -316,7 +326,7 @@ runner 还会在每个 output root 写入 `environment.json`，记录 GPU UUID/�
 posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、三信号乘法、四边界
 采样复用、连续 graph bucket、真实 warmup、全局跨峰 MPC、route step 对齐、online cost shadow、
 driver fixed oracle/5% gate 与组件 analyzer。准确命令与最终计数见 continuous-MPC、
-route-cost-shadow 节点文档和总进度文档。
+route-cost-shadow、paired-cost-risk 节点文档和总进度文档。
 
 ## 8. 当前边界与下一步
 
@@ -327,8 +337,9 @@ route-cost-shadow 节点文档和总进度文档。
 - `runtime_cache` 是异步、稀疏采样的风险 guard；它刻意避免同步精确 route readback。显式
   temporal alignment 已证明 route-count 有效，但只有约 30%--38% verify round 有同轮信号，
   route-conditioned cost 仍保持 shadow。
-- 晋级 `auto` 前应在多台服务器/不同 cache 容量交错运行，继续扩大 DeepSeek 请求与 seed，
+- 晋级 `auto` 前应在多台服务器/不同 cache 容量用 paired runner 运行，继续扩大请求与 seed，
   并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
 
-当前决策是保留统一连续-MPC training-free profile 和 step-aligned route-cost shadow，下一步通过
-交错 fixed/dynamic repeats 验证 opt-in active correction；不用单点结果替换生产 fixed-K 默认。
+当前 Qwen 0.30 与 DeepSeek 0.65625 的两轮交错 paired geomean 分别比 matched fixed 快
+3.004%/0.994%，四个单独 pair 均在 5% fallback 内。保留统一连续-MPC training-free profile、
+prior-shrunk cost risk 和 step-aligned route-cost shadow；不用单服务器结果替换生产 fixed-K 默认。

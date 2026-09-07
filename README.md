@@ -30,7 +30,7 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + route MPC with route-cost shadow | Opt-in continuous K=1..6 with the same algorithm |
+| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + route MPC with prior-shrunk cost risk | Opt-in continuous K=1..6 with the same algorithm |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -330,6 +330,16 @@ on DeepSeek; the request-local shadow reduces verify-cost MAE by 12.5% and
 13.5% respectively. It remains shadow-only until an active ablation passes the
 same cross-model/capacity gates.
 
+The experiment runner can now execute order-balanced paired repeats. It first
+computes each dynamic/fixed ratio within a repeat, then gates their geometric
+mean, so absolute server drift is not mistaken for an algorithm change. A
+shared small-sample confidence shrink prevents one noisy verify-bucket warmup
+residual from collapsing a request to K=1. In two interleaved repeats, Qwen at
+cache ratio 0.30 measured -3.004% versus fixed K6 and DeepSeek at 0.65625
+measured -0.994% versus fixed K4; all four individual pairs stayed within the
+5% fallback contract. Both models still use the same controller and every
+integer K in their graph-supported range.
+
 Every new runner invocation writes an `environment.json` provenance manifest
 with the selected GPU UUID/model/PCI bus/memory/driver, host CPU/NUMA contract,
 and Git revision. `comparison.json` and `runner.status.json` link that manifest,
@@ -360,6 +370,9 @@ accuracy metrics, and accepted/negative experiments are recorded in
 The step-aligned route-count proxy, rejected every-step collection, online
 route-conditioned verify-cost shadow, and server-drift audit are recorded in
 [`docs/optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md`](docs/optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md).
+The interleaved paired-repeat runner, rejected unshrunk result, shared
+small-sample cost-risk confidence, and accepted two-model measurements are in
+[`docs/optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md`](docs/optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

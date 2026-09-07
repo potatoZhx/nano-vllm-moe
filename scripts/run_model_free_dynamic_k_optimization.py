@@ -14,10 +14,12 @@ import argparse
 import csv
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import platform
 import shlex
+import statistics
 import subprocess
 import sys
 from typing import Any
@@ -133,6 +135,13 @@ MODEL_SPECS = {
     },
 }
 PERFORMANCE_FALLBACK_PCT = 5.0
+COMPARABLE_SUMMARY_FIELDS = (
+    "dataset",
+    "sample_count",
+    "max_output_tokens",
+    "batch_size",
+    "cache_ratio",
+)
 
 
 def _utc_now() -> str:
@@ -151,6 +160,23 @@ def _atomic_json(path: Path, payload: Any) -> None:
 
 def _csv(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _geometric_mean(values: list[float]) -> float:
+    if not values or any(value <= 0.0 for value in values):
+        raise ValueError("geometric mean requires positive values")
+    return math.exp(statistics.fmean(math.log(value) for value in values))
+
+
+def _execution_schedule(
+    cases: list[str], paired_repeats: int
+) -> list[tuple[int, str]]:
+    """Alternate case order so each policy sees both sides of time drift."""
+    schedule: list[tuple[int, str]] = []
+    for repeat_index in range(paired_repeats):
+        ordered_cases = cases if repeat_index % 2 == 0 else list(reversed(cases))
+        schedule.extend((repeat_index, case) for case in ordered_cases)
+    return schedule
 
 
 def _command_output(command: list[str]) -> tuple[str, str | None]:
@@ -265,6 +291,7 @@ def _environment_manifest(args: argparse.Namespace) -> dict[str, Any]:
             "warmup_verify_buckets": bool(
                 getattr(args, "warmup_verify_buckets", False)
             ),
+            "paired_repeats": int(getattr(args, "paired_repeats", 1)),
         },
         "host": {
             "hostname": platform.node(),
@@ -533,16 +560,9 @@ def _comparison(
             else None
         )
         if baseline is not None:
-            comparable_fields = (
-                "dataset",
-                "sample_count",
-                "max_output_tokens",
-                "batch_size",
-                "cache_ratio",
-            )
             mismatches = [
                 field
-                for field in comparable_fields
+                for field in COMPARABLE_SUMMARY_FIELDS
                 if baseline.get(field) != summary.get(field)
             ]
             row["baseline_comparable"] = not mismatches
@@ -565,13 +585,7 @@ def _comparison(
                 continue
             if all(
                 fixed_summary.get(field) == summary.get(field)
-                for field in (
-                    "dataset",
-                    "sample_count",
-                    "max_output_tokens",
-                    "batch_size",
-                    "cache_ratio",
-                )
+                for field in COMPARABLE_SUMMARY_FIELDS
             ):
                 comparable_fixed.append(
                     (fixed_name, float(fixed_summary["tpot_ms_mean"]))
@@ -600,6 +614,138 @@ def _comparison(
         "baseline_summary_path": str(baseline_path) if baseline_path else None,
         "rows": rows,
     }
+
+
+def _repeat_row(
+    comparison: dict[str, Any], case: str
+) -> dict[str, Any] | None:
+    return next(
+        (row for row in comparison["rows"] if row["case"] == case),
+        None,
+    )
+
+
+def _paired_comparison(
+    repeated_case_summaries: list[
+        dict[str, tuple[Path, dict[str, Any]]]
+    ],
+    *,
+    baseline_summary: Path | None,
+    model_family: str,
+    execution_order: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Aggregate interleaved repeats with drift-resistant paired ratios."""
+    if not repeated_case_summaries:
+        raise ValueError("paired comparison requires at least one repeat")
+    per_repeat = [
+        _comparison(
+            case_summaries,
+            baseline_summary,
+            model_family=model_family,
+        )
+        for case_summaries in repeated_case_summaries
+    ]
+    cases = list(repeated_case_summaries[0])
+    for repeat_index, summaries in enumerate(repeated_case_summaries):
+        if set(summaries) != set(cases):
+            raise ValueError(
+                f"repeat {repeat_index} has different cases: {list(summaries)}"
+            )
+
+    aggregate_summaries: dict[str, tuple[Path, dict[str, Any]]] = {}
+    for case in cases:
+        paths = [summaries[case][0] for summaries in repeated_case_summaries]
+        summaries = [
+            repeated[case][1] for repeated in repeated_case_summaries
+        ]
+        reference = summaries[0]
+        for repeat_index, summary in enumerate(summaries[1:], start=1):
+            mismatches = [
+                field
+                for field in COMPARABLE_SUMMARY_FIELDS
+                if summary.get(field) != reference.get(field)
+            ]
+            if mismatches:
+                raise ValueError(
+                    f"repeat {repeat_index} case {case} mismatches "
+                    f"{mismatches}"
+                )
+        aggregate = dict(reference)
+        aggregate["tpot_ms_mean"] = _geometric_mean(
+            [float(summary["tpot_ms_mean"]) for summary in summaries]
+        )
+        aggregate["ok_count"] = sum(
+            int(summary["ok_count"]) for summary in summaries
+        )
+        aggregate_summaries[case] = (paths[0], aggregate)
+
+    result = _comparison(
+        aggregate_summaries,
+        baseline_summary,
+        model_family=model_family,
+    )
+    result["comparison_mode"] = "interleaved_paired_repeats"
+    result["paired_repeat_count"] = len(repeated_case_summaries)
+    result["execution_order"] = execution_order
+    result["per_repeat"] = per_repeat
+
+    fallback_factor = 1.0 + PERFORMANCE_FALLBACK_PCT / 100.0
+    for row in result["rows"]:
+        case = str(row["case"])
+        repeat_rows = [
+            _repeat_row(comparison, case) for comparison in per_repeat
+        ]
+        if any(repeat_row is None for repeat_row in repeat_rows):
+            continue
+        typed_repeat_rows = [
+            repeat_row
+            for repeat_row in repeat_rows
+            if repeat_row is not None
+        ]
+        tpot_values = [
+            float(repeat_row["tpot_ms_mean"])
+            for repeat_row in typed_repeat_rows
+        ]
+        row["tpot_ms_repeat_values"] = tpot_values
+        row["tpot_ms_repeat_median"] = statistics.median(tpot_values)
+        row["tpot_ms_repeat_min"] = min(tpot_values)
+        row["tpot_ms_repeat_max"] = max(tpot_values)
+        row["total_ok_count"] = int(row["ok_count"])
+        row["ok_count"] = int(typed_repeat_rows[0]["ok_count"])
+
+        for suffix, field in (
+            ("fixed_baseline", "delta_vs_fixed_pct"),
+            ("fixed_oracle", "delta_vs_fixed_oracle_pct"),
+        ):
+            deltas = [
+                float(repeat_row[field])
+                for repeat_row in typed_repeat_rows
+                if field in repeat_row
+            ]
+            if len(deltas) != len(typed_repeat_rows):
+                continue
+            ratios = [1.0 + delta / 100.0 for delta in deltas]
+            paired_ratio = _geometric_mean(ratios)
+            row[f"paired_delta_vs_{suffix}_pct_values"] = deltas
+            row[f"paired_delta_vs_{suffix}_pct_geomean"] = (
+                paired_ratio - 1.0
+            ) * 100.0
+            row[f"paired_delta_vs_{suffix}_pct_median"] = (
+                statistics.median(deltas)
+            )
+            row[f"paired_delta_vs_{suffix}_pct_worst"] = max(deltas)
+            row[f"paired_{suffix}_pass_count"] = sum(
+                ratio <= fallback_factor for ratio in ratios
+            )
+            row[f"passes_{suffix}_5pct"] = paired_ratio <= fallback_factor
+        oracle_cases = [
+            str(repeat_row["fixed_oracle_case"])
+            for repeat_row in typed_repeat_rows
+            if "fixed_oracle_case" in repeat_row
+        ]
+        if oracle_cases:
+            row["fixed_oracle_cases_by_repeat"] = oracle_cases
+    return result
 
 
 def _launch_detached(args: argparse.Namespace, root: Path) -> int:
@@ -689,6 +835,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=20260719)
     parser.add_argument("--dist-port-base", type=int, default=42600)
     parser.add_argument(
+        "--paired-repeats",
+        type=int,
+        default=1,
+        help=(
+            "Run every selected case N times, reversing case order on odd "
+            "repeats, and gate on the geometric mean of within-repeat ratios."
+        ),
+    )
+    parser.add_argument(
         "--warmup-verify-buckets",
         action="store_true",
         help=(
@@ -732,6 +887,15 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("--qwen-dataset-offset must be non-negative")
     if args.cache_ratio != 0.0 and not (0.0 < args.cache_ratio <= 1.0):
         raise ValueError("--cache-ratio must be 0 or in (0, 1]")
+    if args.paired_repeats <= 0:
+        raise ValueError("--paired-repeats must be positive")
+    if args.paired_repeats > 1 and (
+        "model_free" not in cases
+        or not any(case.startswith("fixed_k") for case in cases)
+    ):
+        raise ValueError(
+            "--paired-repeats > 1 requires model_free and at least one fixed_k case"
+        )
     if args.baseline_summary:
         required.append(Path(args.baseline_summary).expanduser())
     missing = [str(path) for path in required if not path.exists()]
@@ -744,6 +908,7 @@ def main(argv: list[str] | None = None) -> int:
     ):
         return _launch_detached(args, root)
 
+    execution_schedule = _execution_schedule(cases, args.paired_repeats)
     status_path = root / "runner.status.json"
     root.mkdir(parents=True, exist_ok=True)
     environment_path = root / "environment.json"
@@ -756,23 +921,44 @@ def main(argv: list[str] | None = None) -> int:
             "model_family": args.model_family,
             "phase": args.phase,
             "cases": cases,
+            "paired_repeats": args.paired_repeats,
             "environment": str(environment_path),
             "started_at": _utc_now(),
         },
     )
     if args.dry_run:
         commands: dict[str, list[str]] = {}
-        for index, case in enumerate(cases):
-            case_dir = root / case
-            command = _benchmark_command(
-                args, case=case, output_dir=case_dir, case_index=index
+        dry_execution_order: list[dict[str, Any]] = []
+        for execution_index, (repeat_index, case) in enumerate(
+            execution_schedule
+        ):
+            run_name = (
+                case
+                if args.paired_repeats == 1
+                else f"repeat_{repeat_index:02d}/{case}"
             )
-            commands[case] = command
+            case_dir = root / run_name
+            command = _benchmark_command(
+                args,
+                case=case,
+                output_dir=case_dir,
+                case_index=execution_index,
+            )
+            commands[run_name] = command
+            dry_execution_order.append(
+                {
+                    "execution_index": execution_index,
+                    "repeat_index": repeat_index,
+                    "case": case,
+                    "run_name": run_name,
+                }
+            )
             case_dir.mkdir(parents=True, exist_ok=True)
             (case_dir / "command.txt").write_text(
                 shlex.join(command) + "\n", encoding="utf-8"
             )
         _atomic_json(root / "commands.json", commands)
+        _atomic_json(root / "execution_order.json", dry_execution_order)
         _atomic_json(
             status_path,
             {
@@ -809,13 +995,34 @@ def main(argv: list[str] | None = None) -> int:
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     commands: dict[str, list[str]] = {}
-    case_summaries: dict[str, tuple[Path, dict[str, Any]]] = {}
-    for index, case in enumerate(cases):
-        case_dir = root / case
-        command = _benchmark_command(
-            args, case=case, output_dir=case_dir, case_index=index
+    repeated_case_summaries: list[
+        dict[str, tuple[Path, dict[str, Any]]]
+    ] = [dict() for _ in range(args.paired_repeats)]
+    execution_order: list[dict[str, Any]] = []
+    for execution_index, (repeat_index, case) in enumerate(
+        execution_schedule
+    ):
+        run_name = (
+            case
+            if args.paired_repeats == 1
+            else f"repeat_{repeat_index:02d}/{case}"
         )
-        commands[case] = command
+        case_dir = root / run_name
+        command = _benchmark_command(
+            args,
+            case=case,
+            output_dir=case_dir,
+            case_index=execution_index,
+        )
+        commands[run_name] = command
+        execution_order.append(
+            {
+                "execution_index": execution_index,
+                "repeat_index": repeat_index,
+                "case": case,
+                "run_name": run_name,
+            }
+        )
         (case_dir / "command.txt").parent.mkdir(parents=True, exist_ok=True)
         (case_dir / "command.txt").write_text(
             shlex.join(command) + "\n", encoding="utf-8"
@@ -829,7 +1036,8 @@ def main(argv: list[str] | None = None) -> int:
                 "model_family": args.model_family,
                 "phase": args.phase,
                 "case": case,
-                "case_index": index,
+                "repeat_index": repeat_index,
+                "execution_index": execution_index,
                 "environment": str(environment_path),
                 "updated_at": _utc_now(),
             },
@@ -848,7 +1056,10 @@ def main(argv: list[str] | None = None) -> int:
             )
             return returncode
         summary_path = case_dir / "summary.json"
-        case_summaries[case] = (summary_path, _summary(summary_path))
+        repeated_case_summaries[repeat_index][case] = (
+            summary_path,
+            _summary(summary_path),
+        )
         if args.phase == "screen" and case == "model_free":
             from scripts.analyze_model_free_dynamic_k import (
                 analyze_profile_files,
@@ -865,9 +1076,19 @@ def main(argv: list[str] | None = None) -> int:
         if args.baseline_summary
         else None
     )
-    comparison = _comparison(
-        case_summaries, baseline_path, model_family=args.model_family
-    )
+    if args.paired_repeats > 1:
+        comparison = _paired_comparison(
+            repeated_case_summaries,
+            baseline_summary=baseline_path,
+            model_family=args.model_family,
+            execution_order=execution_order,
+        )
+    else:
+        comparison = _comparison(
+            repeated_case_summaries[0],
+            baseline_path,
+            model_family=args.model_family,
+        )
     comparison["environment_path"] = str(environment_path)
     _atomic_json(root / "comparison.json", comparison)
     gate_failed = bool(

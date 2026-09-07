@@ -954,6 +954,8 @@ class TestSpecEngineFlow(unittest.TestCase):
             draft_tpot_tv_ms=80.0,
             draft_tpot_verify_cost_floor_ms=0.0,
             draft_tpot_short_verify_penalty_ms=0.0,
+            acceptance_model_free_source="online_guarded",
+            acceptance_model_free_online_prior_weight=8.0,
         )
         engine = SpeculativeEngine(None, None, config)
         first = _Seq(seq_id=10, token_ids=[1, 2, 3])
@@ -975,7 +977,7 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert engine._tpot_has_verify_cost_for_draft_len(2) is True
         assert engine._tpot_verify_cost_ms(2) == pytest.approx(60.0)
         assert engine._tpot_verify_cost_uncertainty_ms(2) == pytest.approx(
-            20.0 / (2.0 ** 0.5)
+            20.0 / (2.0 ** 0.5) * 2.0 / (2.0 + 8.0)
         )
         profile = engine.get_profile()
         assert profile["draft_tpot_system_verify_ms_by_len"] == {3: 60.0}
@@ -1054,7 +1056,7 @@ class TestSpecEngineFlow(unittest.TestCase):
         ]
         assert decision["draft_cost_uncertainty_ms"] >= 0.0
         assert decision["lookahead_verify_uncertainty_ms"] == pytest.approx(
-            10.0 / (2.0 ** 0.5)
+            10.0 / (2.0 ** 0.5) * 2.0 / (2.0 + 8.0)
         )
         assert decision["cost_cold_start"] == 0.0
 
