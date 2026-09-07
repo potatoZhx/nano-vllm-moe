@@ -49,7 +49,7 @@ linear-integration audit trail.
 `model_free_dynamic_k_optimization_20260906.md` for the complete two-model
 training-free implementation, experiment, cleanup, and validation ledger, plus
 the per-commit Qwen, DeepSeek, unified guarded, adaptive-risk, capacity, and
-physical-device, request-isolation, continuous-MPC, route-cost-shadow, paired-cost-risk, and active-route-cost node records
+physical-device, request-isolation, continuous-MPC, route-cost-shadow, paired-cost-risk, active-route-cost, and low-capacity-active node records
 `model_free_dynamic_k_qwen_20260906.md`,
 `model_free_dynamic_k_deepseek_20260906.md`,
 `model_free_dynamic_k_unified_guarded_20260907.md`,
@@ -60,7 +60,8 @@ physical-device, request-isolation, continuous-MPC, route-cost-shadow, paired-co
 `model_free_dynamic_k_continuous_mpc_20260907.md`, and
 `model_free_dynamic_k_route_cost_shadow_20260907.md`, and
 `model_free_dynamic_k_paired_cost_risk_20260907.md`, and
-`model_free_dynamic_k_route_cost_active_20260907.md`.
+`model_free_dynamic_k_route_cost_active_20260907.md`, and
+`model_free_dynamic_k_low_capacity_active_20260907.md`.
 
 ## Archive
 

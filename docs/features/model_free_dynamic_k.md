@@ -358,3 +358,9 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 matched fixed 快 2.291%/3.588%，四个单独 pair 全部更快。保留统一连续-MPC training-free
 profile、prior-shrunk cost risk、accuracy-gated route-cost fallback 和 shadow opt-out；不用单
 服务器结果替换生产 fixed-K 默认。
+
+同一实现和参数在约 10% cache 容量也已直接复验：Qwen/DeepSeek 相对该容量既有 sweep 的最优
+fixed-K1，paired geomean 分别为 `+2.323%/+1.859%`，均在 5% fallback 内。controller 从连续
+整数候选自然集中到 K1；route 对齐稀疏时 accuracy gate 几乎全部退回 base cost。DeepSeek 有一
+个单轮 pair 为 `+6.444%`，因此下一阶段仍需自动化容量矩阵和更多 repeats，详见
+[`../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md`](../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md)。

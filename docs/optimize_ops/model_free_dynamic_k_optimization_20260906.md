@@ -31,6 +31,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | step-aligned route-cost shadow | 双模型组件精度改善 | Qwen/DeepSeek verify MAE -12.5%/-13.5% | `model_free_dynamic_k_route_cost_shadow_20260907.md` | 保持 shadow |
 | paired repeats + cost-risk shrink | 双模型 paired gate 通过 | Qwen/DeepSeek vs fixed -3.004%/-0.994% | `model_free_dynamic_k_paired_cost_risk_20260907.md` | route cost 保持 shadow |
 | accuracy-gated active route cost | 双模型 paired gate 通过且组件精度改善 | Qwen/DeepSeek vs fixed **-2.291%/-3.588%** | `model_free_dynamic_k_route_cost_active_20260907.md` | model-free profile 默认 active；生产 auto 不变 |
+| active route cost 低容量复验 | 双模型 aggregate 5% oracle gate 通过 | Qwen/DeepSeek r0.10 vs fixed-K1 **+2.323%/+1.859%** | `model_free_dynamic_k_low_capacity_active_20260907.md` | 同一 profile/参数自动收缩；生产 auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -170,6 +171,14 @@ follow-the-lower-loss gate、Welford regression、`w0=8` 和连续 bucket MPC，
 -2.291%/-3.588%，四轮均更快；E119/DeepSeek profiles 的 route verify MAE 分别改善
 10.58% 与 9.49%/11.03%。详见
 `model_free_dynamic_k_route_cost_active_20260907.md`。
+
+### 3.11 不调参的低容量回退
+
+在干净 `3e9e6f0` 上只把 expert-cache ratio 改为 0.10，普通 `model_free` case、算法和参数均
+保持不变。Qwen/DeepSeek 相对该容量既有 sweep 的最优 fixed-K1，paired geomean 分别为
+`+2.3227%/+1.8586%`，满足 5% fallback。低容量 K 分布自动集中于 K1；稀疏 route 对齐下
+accuracy gate 只放行 10/1215 和 12/1279 个 correction，其余决策回退 base verify history。
+详见 `model_free_dynamic_k_low_capacity_active_20260907.md`。
 
 ## 4. 实验入口与复现命令
 
@@ -503,6 +512,18 @@ route shadow 仍分别改善两模型的 verify-cost MAE，route 没有从算法
 `deepseek_e116_gpu1_capacity066_shrunk_cost_risk_paired/`；E113/E114 原始对照同样保留。完整命令、
 统计公式和组件指标见 `model_free_dynamic_k_paired_cost_risk_20260907.md`。
 
+### 5.8 Active route cost 的低容量复验（E120/E121）
+
+Qwen E120 两轮交错 paired geomean 相对 matched/oracle fixed-K1 为 `+2.3227%`（单轮
+`+2.2406%/+2.4049%`）；DeepSeek E121 为 `+1.8586%`（单轮
+`-2.5290%/+6.4436%`）。两模型 aggregate 均满足 5% fallback，但 DeepSeek worst repeat 未满足，
+后续矩阵必须扩大 repeats，不能只报告合并均值。
+
+实际 K 分布分别为 Qwen `{0:13,1:1121,2:12,3:14,4:8}`、DeepSeek
+`{0:21,1:1215,2:22,3:1,4:10}`，从同一连续候选自动集中到 K1，而非切换 fixed profile。
+完整命令、组件准确性、provenance 和结果路径见
+`model_free_dynamic_k_low_capacity_active_20260907.md`。
+
 结果根目录分别为：
 
 ```text
@@ -667,3 +688,8 @@ paired geomean 相对 matched fixed 为 Qwen -2.291%、DeepSeek -3.588%，组件
 无信号或 route loss 落后时确实回退 base。两个 model-free profile 因而统一默认 active，保留
 `shadow` opt-out。下一步在 0.10--0.30 cache matrix 与另一服务器用同一自动流程复验；不得为了
 单次 TPOT 添加模型、GPU、cache ratio 或 prompt 特例。
+
+E120/E121 又在未调参的约 10% cache 容量验证上述 profile：aggregate paired geomean 相对
+该容量最优 fixed-K1 为 Qwen +2.323%、DeepSeek +1.859%。DeepSeek 一个单轮 pair 为 +6.444%，
+因此下一阶段要自动化容量矩阵并增加 repeats/worst-repeat 报告；不能据 aggregate 结果声称每次
+运行均稳定在 5% 内。

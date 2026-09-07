@@ -380,6 +380,10 @@ small-sample cost-risk confidence, and accepted two-model measurements are in
 The accuracy-gated active route-cost model, E117/E118 paired measurements, E119
 component profile, and promotion into both model-free profiles are in
 [`docs/optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md`](docs/optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md).
+The unchanged shared profile's approximately 10% cache-capacity paired oracle
+check, continuous-K action distributions, component accuracy, and route-cost
+fallback rates are in
+[`docs/optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md`](docs/optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).
