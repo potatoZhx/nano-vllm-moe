@@ -124,7 +124,7 @@ def test_model_free_dynamic_k_experiment_profile_is_opt_in():
         "model_free_dynamic_k",
     )
     assert values["max_draft_tokens"] == 9
-    assert values["draft_tpot_min_steps"] == 6
+    assert values["draft_tpot_min_steps"] == 1
     assert values["draft_tpot_stop_rule"] == "model_free_boundary"
     assert values["draft_tpot_cost_model"] == "history"
     assert values["acceptance_predictor_enabled"] is True
@@ -137,7 +137,7 @@ def test_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["acceptance_model_free_signal_interval"] == 4
     assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_verify_model_mode"] == "off"
-    assert values["verify_cuda_graph_bucket_steps"] == [3, 5, 7, 10, 13]
+    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
 
 
 def test_deepseek_auto_profile_selects_validated_fixed_k4_defaults():
@@ -165,7 +165,7 @@ def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
         "deepseek_model_free_dynamic_k",
     )
     assert values["max_draft_tokens"] == 6
-    assert values["draft_tpot_min_steps"] == 4
+    assert values["draft_tpot_min_steps"] == 1
     assert values["draft_tpot_stop_rule"] == "model_free_boundary"
     assert values["draft_tpot_cost_model"] == "history"
     assert values["acceptance_predictor_enabled"] is True
@@ -180,18 +180,18 @@ def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["draft_tpot_stop_margin"] == 0.0
     assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_verify_model_mode"] == "off"
-    assert values["verify_cuda_graph_bucket_steps"] == [5, 7]
+    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 8))
 
 
 @pytest.mark.parametrize(
     ("model", "profile", "source", "min_k", "max_k"),
     (
-        (QWEN, "model_free_dynamic_k", "online_guarded", 6, 9),
+        (QWEN, "model_free_dynamic_k", "online_guarded", 1, 9),
         (
             DEEPSEEK,
             "deepseek_model_free_dynamic_k",
             "online_guarded",
-            4,
+            1,
             6,
         ),
     ),

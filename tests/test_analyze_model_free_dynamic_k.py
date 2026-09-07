@@ -14,9 +14,38 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                 "spec_model_free_global_observation_count": 12,
                 "spec_draft_tpot_draft_error_ema": 0.25,
                 "spec_draft_tpot_verify_error_ema": 1.5,
+                "spec_draft_tpot_draft_prediction_bias_ema": -0.05,
+                "spec_draft_tpot_verify_prediction_bias_ema": 0.3,
+                "spec_draft_tpot_draft_underprediction_error_ema": 0.1,
+                "spec_draft_tpot_verify_underprediction_error_ema": 0.8,
+                "model_cpu_route_ratio": 0.7,
+                "model_cpu_weight_mass_ratio": 0.4,
+                "model_realized_cpu_expert_count": 12.5,
+                "model_pre_transfer_cache_miss": 8.0,
+                "model_prefetch_submit_count": 10,
+                "model_prefetch_completed_count": 9,
+                "model_prefetch_late_count": 1,
+                "model_prefetch_consumed_count": 15,
+                "model_verify_call_records": [
+                    {
+                        "call_index": 0,
+                        "token_count": 7,
+                        "metadata_available": True,
+                        "metadata_pre_transfer_active_count_sum": 100.0,
+                        "metadata_cpu_routes_sum": 30.0,
+                        "total_ms": 50.0,
+                    }
+                ],
                 "spec_step_traces": [
                     {
                         "draft_steps_actual": 6,
+                        "draft_call_ms": [8.0, 16.0],
+                        "draft_cost_prediction_ms": [10.0, 12.0],
+                        "draft_cost_prediction_observation_count": [0, 1],
+                        "verify_token_count": 7,
+                        "verify_accept_ready_ms": 50.0,
+                        "verify_history_cost_prediction_ms": 40.0,
+                        "verify_history_cost_observation_count": 1,
                         "sequences": [
                             {
                                 "accepted_draft_tokens": 2,
@@ -33,8 +62,12 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                             {
                                 "lookahead_draft_len": 9,
                                 "lookahead_horizon": 3,
+                                "lookahead_global_candidate_count": 4,
+                                "lookahead_global_nominal_tpot_ms": 25.0,
                                 "forecast_alpha_mean": 0.7,
                                 "forecast_alpha_lower_mean": 0.6,
+                                "forecast_alpha_action_mean": 0.68,
+                                "forecast_optimism_bias": 0.02,
                                 "lookahead_tpot_ms": 26.0,
                                 "lookahead_tpot_nominal_ms": 25.0,
                                 "draft_cost_uncertainty_ms": 0.25,
@@ -44,7 +77,10 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                             }
                         ],
                     }
-                ]
+                ],
+                "spec_draft_tpot_verify_observation_count_by_len": {
+                    "7": 3,
+                },
             }
         ),
         encoding="utf-8",
@@ -60,12 +96,60 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
         0.8 - 2 / 3
     )
     assert result["boundary_stop_count"] == 1
+    assert result["global_lookahead_decision_count"] == 1
+    assert result["local_hump_crossing_count"] == 0
+    assert result["lookahead_target_histogram"] == {"9": 1}
     assert result["entropy_factor_mean"] == pytest.approx(0.8)
     assert result["online_alpha_mean"] == pytest.approx(0.85)
     assert result["global_alpha_mean"] == pytest.approx(0.82)
     assert result["global_observation_count_mean"] == 12
     assert result["draft_cost_error_ema_mean_ms"] == pytest.approx(0.25)
     assert result["verify_cost_error_ema_mean_ms"] == pytest.approx(1.5)
+    assert result[
+        "draft_cost_prediction_bias_ema_mean_ms"
+    ] == pytest.approx(-0.05)
+    assert result[
+        "verify_cost_prediction_bias_ema_mean_ms"
+    ] == pytest.approx(0.3)
+    assert result[
+        "draft_cost_underprediction_error_ema_mean_ms"
+    ] == pytest.approx(0.1)
+    assert result[
+        "verify_cost_underprediction_error_ema_mean_ms"
+    ] == pytest.approx(0.8)
+    assert result["cpu_route_ratio_mean"] == pytest.approx(0.7)
+    assert result["cpu_weight_mass_ratio_mean"] == pytest.approx(0.4)
+    assert result["realized_cpu_expert_count_mean"] == pytest.approx(12.5)
+    assert result["pre_transfer_cache_miss_mean"] == pytest.approx(8.0)
+    assert result["prefetch_completion_ratio_mean"] == pytest.approx(0.9)
+    assert result["prefetch_late_ratio_mean"] == pytest.approx(0.1)
+    assert result["prefetch_consumed_per_submit_mean"] == pytest.approx(1.5)
     assert result["forecast_alpha_lower_mean"] == pytest.approx(0.6)
+    assert result["forecast_alpha_action_mean"] == pytest.approx(0.68)
+    assert result["forecast_optimism_bias_mean"] == pytest.approx(0.02)
     assert result["lookahead_risk_penalty_mean_ms"] == pytest.approx(1.0)
     assert result["cost_cold_start_decision_count"] == 1
+    acceptance = result["acceptance_predictor_accuracy"]
+    assert acceptance["count"] == 3
+    assert acceptance["bias"] == pytest.approx(0.8 - 2 / 3)
+    assert acceptance["mae"] == pytest.approx(1 / 3)
+    assert acceptance["brier_score"] == pytest.approx(0.18)
+    assert acceptance["expected_calibration_error"] == pytest.approx(1 / 3)
+    assert acceptance["by_depth"]["3"]["bias"] == pytest.approx(0.7)
+    cost = result["cost_model_accuracy"]
+    assert cost["draft_all"]["count"] == 2
+    assert cost["draft_all"]["bias"] == pytest.approx(-1.0)
+    assert cost["draft_all"]["mae"] == pytest.approx(3.0)
+    assert cost["draft_warm"]["count"] == 1
+    assert cost["draft_warm"]["mae"] == pytest.approx(4.0)
+    assert cost["verify_all"]["bias"] == pytest.approx(-10.0)
+    assert cost["verify_all"]["mae"] == pytest.approx(10.0)
+    assert cost["verify_all"]["mape"] == pytest.approx(0.2)
+    assert cost["verify_by_token_count"]["7"]["count"] == 1
+    assert cost["observed_verify_bucket_counts"] == {"7": 3}
+    route = result["route_workload_accuracy"]
+    assert route["cpu_route_ratio"]["count"] == 1
+    assert route["cpu_route_ratio"]["prediction_mean"] == pytest.approx(0.4)
+    assert route["cpu_route_ratio"]["outcome_mean"] == pytest.approx(0.3)
+    assert route["gpu_route_ratio"]["bias"] == pytest.approx(-0.1)
+    assert route["by_verify_token_count"]["7"]["mae"] == pytest.approx(0.1)

@@ -124,6 +124,7 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._draft_steps_per_step: list[int] = []
         self._step_traces: list[dict] = []
         self._reset_tpot_cost_history()
+        self._reset_tpot_system_cost_history()
         self._model_free_request_ids: tuple[int, ...] | None = None
         self._reset_model_free_online_history()
         self.perfect_match_trace_enabled = os.getenv(
@@ -133,13 +134,54 @@ class SpeculativeEngine(TpotTrackerMixin):
     def _reset_tpot_cost_history(self) -> None:
         self._tpot_draft_ms_ema: float | None = None
         self._tpot_draft_error_ema: float | None = None
+        self._tpot_draft_prediction_bias_ema: float | None = None
+        self._tpot_draft_underprediction_error_ema: float | None = None
         self._tpot_draft_observation_count = 0
         self._tpot_verify_ms_ema: float | None = None
         self._tpot_verify_error_ema: float | None = None
+        self._tpot_verify_prediction_bias_ema: float | None = None
+        self._tpot_verify_underprediction_error_ema: float | None = None
         self._tpot_verify_observation_count = 0
         self._tpot_verify_ms_by_len: dict[int, float] = {}
         self._tpot_verify_error_by_len: dict[int, float] = {}
+        self._tpot_verify_prediction_bias_by_len: dict[int, float] = {}
+        self._tpot_verify_underprediction_error_by_len: dict[int, float] = {}
         self._tpot_verify_observation_count_by_len: dict[int, int] = {}
+
+    def _reset_tpot_system_cost_history(self) -> None:
+        """Reset explicit untimed per-bucket verify calibration."""
+        self._tpot_system_cost_warmup_active = False
+        self._tpot_system_cost_warmup_target: int | None = None
+        self._tpot_system_verify_seen_by_len: dict[int, int] = {}
+        self._tpot_system_verify_ms_by_len: dict[int, float] = {}
+        self._tpot_system_verify_error_by_len: dict[int, float] = {}
+        self._tpot_system_verify_prediction_bias_by_len: dict[int, float] = {}
+        self._tpot_system_verify_underprediction_error_by_len: dict[
+            int, float
+        ] = {}
+        self._tpot_system_verify_observation_count_by_len: dict[int, int] = {}
+
+    def begin_verify_cost_warmup(self) -> None:
+        """Collect a fresh system-local cost table during untimed requests."""
+        self._reset_tpot_system_cost_history()
+        self._tpot_system_cost_warmup_active = True
+
+    def arm_verify_cost_warmup_bucket(self, verify_tokens: int) -> None:
+        """Collect at most one observation from the next targeted request.
+
+        A short warmup generation can contain a full speculative round followed
+        by one or more tail rounds.  Only the requested full verify shape belongs
+        in that bucket's system prior; accepting tail shapes here made the prior
+        depend on warmup acceptance luck rather than on the configured graph
+        bucket.
+        """
+        if not self._tpot_system_cost_warmup_active:
+            raise RuntimeError("verify-cost warmup is not active")
+        self._tpot_system_cost_warmup_target = max(1, int(verify_tokens))
+
+    def end_verify_cost_warmup(self) -> None:
+        self._tpot_system_cost_warmup_active = False
+        self._tpot_system_cost_warmup_target = None
 
     def _reset_model_free_online_history(self) -> None:
         size = max(1, int(self.max_draft_tokens)) + 1
@@ -159,6 +201,8 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_global_trials = prior_weight
         self._model_free_entropy_sum = [0.0] * size
         self._model_free_entropy_count = [0] * size
+        self._model_free_prediction_error_sum = 0.0
+        self._model_free_prediction_error_count = 0
         self._model_free_boundary_count = 0
         self._model_free_latest_signal_guard = 1.0
 
@@ -248,7 +292,10 @@ class SpeculativeEngine(TpotTrackerMixin):
         )
 
     def _record_model_free_online_acceptance(
-        self, drafted: int, accepted: int
+        self,
+        drafted: int,
+        accepted: int,
+        predictions: list[float] | None = None,
     ) -> None:
         drafted = min(max(0, int(drafted)), self.max_draft_tokens)
         accepted = min(max(0, int(accepted)), drafted)
@@ -262,6 +309,39 @@ class SpeculativeEngine(TpotTrackerMixin):
             # therefore censored rather than incorrectly counted as failures.
             self._model_free_online_trials[accepted + 1] += 1.0
             self._model_free_global_trials += 1.0
+        if predictions:
+            last_observed = min(
+                drafted,
+                accepted + (1 if accepted < drafted else 0),
+                len(predictions),
+            )
+            for index in range(last_observed):
+                outcome = 1.0 if index < accepted else 0.0
+                prediction = min(
+                    1.0, max(0.0, float(predictions[index]))
+                )
+                self._model_free_prediction_error_sum += prediction - outcome
+                self._model_free_prediction_error_count += 1
+
+    def _model_free_online_optimism_bias(self) -> float:
+        """Prior-shrunk positive predictor bias within the current request.
+
+        The first observable rejection may have an error close to one.  Using
+        that single residual without shrinkage can collapse every later action
+        in the request to K=1.  Reusing the online acceptance prior's effective
+        weight makes the correction causal and sample-adaptive while avoiding
+        a separate model- or GPU-specific constant.
+        """
+        if self._model_free_prediction_error_count <= 0:
+            return 0.0
+        prior_weight = max(
+            0.0, float(self.acceptance_model_free_online_prior_weight)
+        )
+        return max(
+            0.0,
+            self._model_free_prediction_error_sum
+            / float(self._model_free_prediction_error_count + prior_weight),
+        )
 
     def _model_free_entropy_factor(self, depth: int, score: float) -> float:
         """Normalize entropy confidence against causal same-depth history."""
@@ -314,6 +394,12 @@ class SpeculativeEngine(TpotTrackerMixin):
         out["draft_tpot_draft_error_ema"] = float(
             self._tpot_draft_error_ema or 0.0
         )
+        out["draft_tpot_draft_prediction_bias_ema"] = float(
+            self._tpot_draft_prediction_bias_ema or 0.0
+        )
+        out["draft_tpot_draft_underprediction_error_ema"] = float(
+            self._tpot_draft_underprediction_error_ema or 0.0
+        )
         if self._tpot_verify_ms_ema is not None:
             out["draft_tpot_verify_ms_ema"] = float(self._tpot_verify_ms_ema)
         out["draft_tpot_verify_observation_count"] = int(
@@ -321,6 +407,12 @@ class SpeculativeEngine(TpotTrackerMixin):
         )
         out["draft_tpot_verify_error_ema"] = float(
             self._tpot_verify_error_ema or 0.0
+        )
+        out["draft_tpot_verify_prediction_bias_ema"] = float(
+            self._tpot_verify_prediction_bias_ema or 0.0
+        )
+        out["draft_tpot_verify_underprediction_error_ema"] = float(
+            self._tpot_verify_underprediction_error_ema or 0.0
         )
         out["model_free_online_alpha_by_depth"] = {
             depth: self._model_free_online_alpha(depth)
@@ -365,7 +457,35 @@ class SpeculativeEngine(TpotTrackerMixin):
         out["model_free_latest_signal_guard"] = float(
             self._model_free_latest_signal_guard
         )
+        out["model_free_prediction_bias"] = float(
+            self._model_free_prediction_error_sum
+            / max(1, self._model_free_prediction_error_count)
+        )
+        out["model_free_prediction_error_count"] = int(
+            self._model_free_prediction_error_count
+        )
+        out["model_free_optimism_bias"] = float(
+            self._model_free_online_optimism_bias()
+        )
         out["draft_tpot_verify_ms_by_len"] = dict(self._tpot_verify_ms_by_len)
+        out["draft_tpot_verify_observation_count_by_len"] = dict(
+            self._tpot_verify_observation_count_by_len
+        )
+        out["draft_tpot_system_verify_ms_by_len"] = dict(
+            self._tpot_system_verify_ms_by_len
+        )
+        out["draft_tpot_system_verify_error_by_len"] = dict(
+            self._tpot_system_verify_error_by_len
+        )
+        out["draft_tpot_system_verify_prediction_bias_by_len"] = dict(
+            self._tpot_system_verify_prediction_bias_by_len
+        )
+        out["draft_tpot_system_verify_underprediction_error_by_len"] = dict(
+            self._tpot_system_verify_underprediction_error_by_len
+        )
+        out["draft_tpot_system_verify_observation_count_by_len"] = dict(
+            self._tpot_system_verify_observation_count_by_len
+        )
         out["draft_steps_per_step"] = list(self._draft_steps_per_step)
         out["step_traces"] = deepcopy(self._step_traces)
         if reset:
@@ -542,6 +662,8 @@ class SpeculativeEngine(TpotTrackerMixin):
         tpot_cost_series: list[dict[str, float]] = []
         tpot_stop_streak = 0
         draft_call_ms_series: list[float] = []
+        draft_cost_prediction_ms_series: list[float] = []
+        draft_cost_prediction_observation_count_series: list[int] = []
 
         draft_loop_t0 = perf_counter()
         self._profile["draft_initial_policy_ms"] += (
@@ -612,6 +734,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                 if len(tpot_bucket_boundaries) < 2 or use_online_only:
                     collect_acceptance = False
                 else:
+                    is_decision_boundary = bool(
+                        candidate_len >= max(0, self.draft_tpot_min_steps)
+                        and candidate_len in tpot_bucket_boundaries[:-1]
+                    )
                     decision_boundary = tpot_bucket_boundaries[-2]
                     collect_start = 1
                     if self.acceptance_model_free_source == "hybrid":
@@ -621,24 +747,34 @@ class SpeculativeEngine(TpotTrackerMixin):
                             - self.draft_tpot_model_free_forecast_window
                             + 1,
                         )
+                        collect_acceptance = bool(
+                            collect_start <= candidate_len <= decision_boundary
+                        )
                     elif self.acceptance_model_free_source == "online_guarded":
                         # Earlier drafted tokens cannot be undone. Use the
-                        # online depth posterior for them and pay for current
-                        # logits/route evidence only at the decision boundary.
-                        collect_start = decision_boundary
-                    collect_acceptance = bool(
-                        collect_start <= candidate_len <= decision_boundary
-                    )
-                    if (
-                        self.acceptance_model_free_source == "online_guarded"
-                        and candidate_len == decision_boundary
-                    ):
+                        # online depth posterior for them and sample current
+                        # logits/route evidence sparsely across every feasible
+                        # graph-boundary action, including lower-K capacity
+                        # adaptations.
+                        collect_acceptance = False
+                        if is_decision_boundary:
+                            collect_acceptance = bool(
+                                self._model_free_boundary_count
+                                % self.acceptance_model_free_signal_interval
+                                == 0
+                            )
+                            self._model_free_boundary_count += 1
+                    else:
                         collect_acceptance = bool(
-                            self._model_free_boundary_count
-                            % self.acceptance_model_free_signal_interval
-                            == 0
+                            collect_start <= candidate_len <= decision_boundary
                         )
-                        self._model_free_boundary_count += 1
+            draft_cost_prediction_ms = self._tpot_draft_cost_ms()
+            draft_cost_prediction_ms_series.append(
+                float(draft_cost_prediction_ms)
+            )
+            draft_cost_prediction_observation_count_series.append(
+                int(self._tpot_draft_observation_count)
+            )
             draft_result = self.model_runner.call(
                 "run_draft",
                 seqs,
@@ -646,7 +782,7 @@ class SpeculativeEngine(TpotTrackerMixin):
                 track_verify_cost,
                 predict_verify_cost,
                 lookahead_verify_tokens,
-                self._tpot_draft_cost_ms(),
+                draft_cost_prediction_ms,
                 collect_acceptance,
             )
             draft_call_ms = (perf_counter() - infer_t0) * 1000.0
@@ -705,7 +841,8 @@ class SpeculativeEngine(TpotTrackerMixin):
                 if (
                     self.acceptance_model_free_source == "online_guarded"
                     and len(tpot_bucket_boundaries) >= 2
-                    and candidate_len == tpot_bucket_boundaries[-2]
+                    and candidate_len >= max(0, self.draft_tpot_min_steps)
+                    and candidate_len in tpot_bucket_boundaries[:-1]
                 ):
                     signal_guard = self._model_free_latest_signal_guard
                 step_alpha = [online_alpha * signal_guard for _ in seqs]
@@ -1049,6 +1186,7 @@ class SpeculativeEngine(TpotTrackerMixin):
                         should_stop = False
                         if boundary_can_stop:
                             horizon = int(lookahead_candidate_len) - candidate_len
+                            future_targets = [int(lookahead_candidate_len)]
                             window = tpot_alpha_history[
                                 -self.draft_tpot_model_free_forecast_window :
                             ]
@@ -1091,29 +1229,113 @@ class SpeculativeEngine(TpotTrackerMixin):
                                     recent_guard.append(
                                         min(1.0, max(0.0, min(ratios)))
                                     )
-                                future_alpha = [
-                                    [
-                                        self._model_free_online_alpha(depth)
-                                        * recent_guard[seq_idx]
-                                        for seq_idx in range(len(seqs))
-                                    ]
-                                    for depth in range(
-                                        candidate_len + 1,
-                                        int(lookahead_candidate_len) + 1,
-                                    )
-                                ]
-                                future_alpha_lower = [
-                                    [
-                                        self._model_free_online_alpha_lower(
-                                            depth
+
+                                def guarded_future(
+                                    target_len: int,
+                                    *,
+                                    immediate_lower_bound: bool,
+                                ) -> list[list[float]]:
+                                    """Receding-horizon acceptance projection.
+
+                                    The current logits/route observation is
+                                    evidence for the next unknown position, not
+                                    for every future position.  Longer positions
+                                    use their causal online posterior and will be
+                                    re-planned after the next graph boundary.
+                                    """
+                                    rows = []
+                                    for offset, depth in enumerate(
+                                        range(
+                                            candidate_len + 1,
+                                            int(target_len) + 1,
                                         )
-                                        * recent_guard[seq_idx]
-                                        for seq_idx in range(len(seqs))
-                                    ]
-                                    for depth in range(
-                                        candidate_len + 1,
-                                        int(lookahead_candidate_len) + 1,
+                                    ):
+                                        use_lower = bool(
+                                            immediate_lower_bound and offset == 0
+                                        )
+                                        base = (
+                                            self._model_free_online_alpha_lower(
+                                                depth
+                                            )
+                                            if use_lower
+                                            else self._model_free_online_alpha(
+                                                depth
+                                            )
+                                        )
+                                        rows.append(
+                                            [
+                                                base
+                                                * (
+                                                    recent_guard[seq_idx]
+                                                    if offset == 0
+                                                    else 1.0
+                                                )
+                                                for seq_idx in range(len(seqs))
+                                            ]
+                                        )
+                                    return rows
+
+                                # Verify graph costs are not monotone: an
+                                # adjacent bucket can be slower even when a
+                                # farther bucket amortizes draft/CPU work best.
+                                # Search every feasible future graph shape so
+                                # dynamic K does not get trapped at that local
+                                # hump.  The controller still advances only one
+                                # boundary and replans with fresh signals.
+                                future_targets = [
+                                    int(boundary)
+                                    for boundary in tpot_bucket_boundaries
+                                    if int(boundary) > candidate_len
+                                ]
+                                per_step_cost = self._tpot_draft_cost_ms()
+                                target_scores = []
+                                for target_len in future_targets:
+                                    target_future = guarded_future(
+                                        target_len,
+                                        immediate_lower_bound=False,
                                     )
+                                    target_scores.append(
+                                        (
+                                            (
+                                                float(target_len)
+                                                * per_step_cost
+                                                + self._tpot_verify_cost_ms(
+                                                    target_len
+                                                )
+                                            )
+                                            / max(
+                                                1e-8,
+                                                expected_output_tokens(
+                                                    tpot_alpha_history
+                                                    + target_future,
+                                                    len(seqs),
+                                                ),
+                                            ),
+                                            target_len,
+                                            target_future,
+                                        )
+                                    )
+                                (
+                                    global_nominal_tpot,
+                                    lookahead_candidate_len,
+                                    future_alpha,
+                                ) = min(target_scores, key=lambda row: row[0])
+                                horizon = (
+                                    int(lookahead_candidate_len) - candidate_len
+                                )
+                                future_alpha_lower = guarded_future(
+                                    int(lookahead_candidate_len),
+                                    immediate_lower_bound=True,
+                                )
+                                optimism_bias = (
+                                    self._model_free_online_optimism_bias()
+                                )
+                                future_alpha_action = [
+                                    [
+                                        max(0.0, float(value) - optimism_bias)
+                                        for value in row
+                                    ]
+                                    for row in future_alpha
                                 ]
                                 forecast_values = [
                                     float(value)
@@ -1138,7 +1360,7 @@ class SpeculativeEngine(TpotTrackerMixin):
                                 == "online_guarded"
                             ):
                                 decision_alpha = (
-                                    tpot_alpha_history + future_alpha_lower
+                                    tpot_alpha_history + future_alpha_action
                                 )
                             per_step_draft_ms = self._tpot_draft_cost_ms()
                             draft_uncertainty_ms = 0.0
@@ -1201,6 +1423,14 @@ class SpeculativeEngine(TpotTrackerMixin):
                                 self.acceptance_model_free_source
                                 == "online_guarded"
                                 and self._tpot_verify_observation_count <= 0
+                                and not (
+                                    self._tpot_has_verify_cost_for_draft_len(
+                                        candidate_len
+                                    )
+                                    and self._tpot_has_verify_cost_for_draft_len(
+                                        int(lookahead_candidate_len)
+                                    )
+                                )
                             )
                             should_stop = bool(
                                 cost_cold_start
@@ -1226,6 +1456,15 @@ class SpeculativeEngine(TpotTrackerMixin):
                                         lookahead_candidate_len
                                     ),
                                     "lookahead_horizon": float(horizon),
+                                    "lookahead_global_candidate_count": float(
+                                        len(future_targets)
+                                    ),
+                                    "lookahead_global_nominal_tpot_ms": float(
+                                        global_nominal_tpot
+                                        if self.acceptance_model_free_source
+                                        == "online_guarded"
+                                        else nominal_tpot_next
+                                    ),
                                     "forecast_alpha_min": float(
                                         min(forecast_values)
                                     ),
@@ -1245,6 +1484,25 @@ class SpeculativeEngine(TpotTrackerMixin):
                                             for value in row
                                         )
                                         / len(forecast_values)
+                                    ),
+                                    "forecast_alpha_action_mean": float(
+                                        sum(
+                                            float(value)
+                                            for row in (
+                                                future_alpha_action
+                                                if self.acceptance_model_free_source
+                                                == "online_guarded"
+                                                else future_alpha
+                                            )
+                                            for value in row
+                                        )
+                                        / len(forecast_values)
+                                    ),
+                                    "forecast_optimism_bias": float(
+                                        optimism_bias
+                                        if self.acceptance_model_free_source
+                                        == "online_guarded"
+                                        else 0.0
                                     ),
                                     "draft_cost_uncertainty_ms": float(
                                         draft_uncertainty_ms
@@ -1537,7 +1795,9 @@ class SpeculativeEngine(TpotTrackerMixin):
             num_accepted = int(accept_result["num_accepted"])
             if use_online_feedback:
                 self._record_model_free_online_acceptance(
-                    len(draft_tokens), num_accepted
+                    len(draft_tokens),
+                    num_accepted,
+                    draft_alpha_map.get(seq.seq_id),
                 )
 
             # Keep accepted draft prefix in KV, then append one verify token in token list.
@@ -1632,6 +1892,15 @@ class SpeculativeEngine(TpotTrackerMixin):
 
         accept_ms = (perf_counter() - accept_t0) * 1000.0
         verify_accept_ready_ms = (perf_counter() - infer_t0) * 1000.0
+        verify_history_cost_prediction_ms = self._tpot_verify_cost_ms(
+            draft_steps_actual
+        )
+        verify_history_cost_observation_count = int(
+            self._tpot_verify_observation_count_by_len.get(
+                sum(verify_lengths),
+                0,
+            )
+        )
         self._record_tpot_verify_cost(sum(verify_lengths), verify_accept_ready_ms)
         self._profile["accept_ms"] += accept_ms
         self._profile["verify_accept_ready_ms"] += verify_accept_ready_ms
@@ -1665,6 +1934,24 @@ class SpeculativeEngine(TpotTrackerMixin):
             verify_prefetch_call_ms
         )
         step_trace["draft_call_ms"] = list(draft_call_ms_series)
+        step_trace["draft_cost_prediction_ms"] = list(
+            draft_cost_prediction_ms_series
+        )
+        step_trace["draft_cost_prediction_observation_count"] = list(
+            draft_cost_prediction_observation_count_series
+        )
+        step_trace["verify_history_cost_prediction_ms"] = float(
+            verify_history_cost_prediction_ms
+        )
+        step_trace["verify_history_cost_prediction_error_ms"] = float(
+            verify_history_cost_prediction_ms - verify_accept_ready_ms
+        )
+        step_trace["verify_history_cost_prediction_abs_error_ms"] = abs(
+            float(verify_history_cost_prediction_ms - verify_accept_ready_ms)
+        )
+        step_trace["verify_history_cost_observation_count"] = int(
+            verify_history_cost_observation_count
+        )
         if verify_cost_prediction_series:
             step_trace["verify_cost_predictions"] = deepcopy(
                 verify_cost_prediction_series

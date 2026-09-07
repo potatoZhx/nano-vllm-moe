@@ -112,6 +112,7 @@ def run_case(
                 prompt=str(args.warmup_prompt),
                 top_k=int(args.top_k),
                 top_p=float(args.top_p),
+                warmup_verify_buckets=bool(args.warmup_verify_buckets),
             )
         else:
             llm.config.max_draft_tokens = int(case["max_draft_tokens"])
@@ -440,6 +441,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 ),
                 "tpot_definition": TPOT_DEFINITION,
                 "warmup_prompt": str(args.warmup_prompt),
+                "warmup_verify_buckets": bool(args.warmup_verify_buckets),
                 "decode_driver": str(args.decode_driver),
                 "reset_profile_after_warmup": bool(args.reset_profile_after_warmup),
                 "reset_profile_before_request": bool(args.reset_profile_before_request),
@@ -515,6 +517,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     prompt=str(args.warmup_prompt),
                     top_k=int(args.top_k),
                     top_p=float(args.top_p),
+                    warmup_verify_buckets=bool(args.warmup_verify_buckets),
                 )
                 reset_llm_profile(llm)
                 for case_index, case in group:
@@ -715,6 +718,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "kt_num_threads": int(args.kt_num_threads),
             "batch_size": int(args.batch_size),
             "warmup_prompt": str(args.warmup_prompt),
+            "warmup_verify_buckets": bool(args.warmup_verify_buckets),
             "decode_driver": str(args.decode_driver),
             "reset_profile_after_warmup": bool(args.reset_profile_after_warmup),
             "reset_profile_before_request": bool(args.reset_profile_before_request),

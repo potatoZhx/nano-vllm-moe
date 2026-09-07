@@ -27,6 +27,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | cache-capacity generalization gate | DeepSeek ratio 0.50 通过 | dynamic 27.654648；fixed 28.673747 | `model_free_dynamic_k_capacity_generalization_20260907.md` | 算法与 `auto` 不变 |
 | physical-device generalization + provenance | 双模型第二张物理卡通过 | Qwen 25.704401；DeepSeek dynamic/fixed 22.272302/23.232423 | `model_free_dynamic_k_device_generalization_20260907.md` | 算法与 `auto` 不变 |
 | request-isolated controller state | 双模型扩样 gate 通过 | Qwen 25.560834；DeepSeek dynamic/fixed 23.204352/23.676701 | `model_free_dynamic_k_request_isolation_20260907.md` | 算法与 `auto` 不变 |
+| continuous graph MPC + component accuracy | Qwen/DeepSeek 多容量 5% gate 通过 | Qwen r0.30/r0.10 28.691899/46.373468；DeepSeek r0.656/r0.10 22.474185/49.700473 | `model_free_dynamic_k_continuous_mpc_20260907.md` | 仍保持 fixed K6/K4 |
 
 ## 2. 初始证据与设计选择
 
@@ -99,13 +100,14 @@ ms/token，DeepSeek K4/6 使用 0.5/0.2 ms/token。这些值已被下一节点�
 `analytic`、`online_history` 与中间 `hybrid` source 继续作为 opt-in 消融保留；该节点完整公式
 和调用时序见 `model_free_dynamic_k_unified_guarded_20260907.md`。
 
-### 3.4 双模型统一 adaptive cost/risk policy
+### 3.4 双模型统一 adaptive cost/risk policy（continuous MPC 前一节点）
 
-当前最终算法仍为 `online_guarded`，但未来 depth 先向本请求 pooled acceptance 收缩，并用
+该节点算法为 `online_guarded`：未来 depth 先向本请求 pooled acceptance 收缩，并用
 单侧 95% lower bound 做继续决策；history cost tracker 同时维护 draft/verify mean 和 absolute
 forecast error。lookahead 分子使用额外 draft 与下一个 verify bucket 的保守成本，分母使用
 lower acceptance 的 expected tokens。首次没有 verify observation 时只在 Kmin 停一轮取得本机
-成本。两模型的 stop margin / continue improve 均为 0，仅 K6/9 与 K4/6 graph bucket 不同。
+成本。两模型的 stop margin / continue improve 均为 0，仅 K6/9 与 K4/6 graph bucket 不同；
+这些 coarse bucket 和 absolute-risk action 已由 3.7 节替换。
 
 sampler 恢复唯一原始 RNG program，entropy 改为无 RNG 观测，避免仅打开 signal 就改变 Philox
 stream；runtime route resident-mass 聚合改用 host mask 向量化，microbenchmark 下降约 23.7%。
@@ -258,6 +260,16 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 | E49 | round-residual GPU3 24×512 | 26.011294 | 比 E00 -0.304%；两卡均值仍回退，代码撤销 |
 | E54 | request-scoped state 4×128 | fixed 28.087622 / **dynamic 26.595745** | `-5.312%`；4/4 valid |
 | E55 | request-scoped state 24×512 | **25.560834** | 比 E00 -2.031%；24/24 valid；正式通过 |
+| E81 | ratio 0.10 fixed sweep | K1/K2/K4/K9 = **44.967458**/45.921343/51.164896/69.008965 | 已测 oracle 为 K1 |
+| E82/E83 | ratio 0.10，连续 K1..9 顺序平衡 | dynamic/fixed 44.699127/45.527924 | `-1.821%`；低容量自动收缩 |
+| E84/E91 | ratio 0.30，连续 K1..9 顺序平衡 | dynamic/fixed 30.627717/29.566009 | `+3.591%`；5% 内，继续优化 |
+| E92 | 真实 verify bucket warmup | dynamic 30.561284 / fixed K6 28.289825 | `+8.029%`；warmup 单独无收益 |
+| E93 | system bucket cost prior | 30.183516 | `+6.694%`；相邻决策仍过保守 |
+| E94 | mean uncertainty | 30.585347 | `+8.114%`；absolute jitter 风险过大 |
+| E95 | global bucket MPC，ratio 0.30 | **28.839111** | 比 E92 fixed K6 `+1.942%`；通过 |
+| E96 | global bucket MPC，ratio 0.10 | **45.367689** | 比 E82 fixed K1 `-0.970%`；通过 |
+| E104 | signed-bias risk，ratio 0.30 | **28.691899** | 比 E92 fixed K6 `+1.421%`；8/8 valid |
+| E105 | signed-bias risk，ratio 0.10 | **46.373468** | 比 E82 fixed K1 `+1.225%`；8/8 valid |
 
 E07 为 24/24 valid，p50 26.314137、p90 27.780897。相对 E00 为 +0.204884 ms/token
 （+0.785%）；相对当前主线 26.602455 为 -1.153%；比 27.498895 hard gate 低 4.376%。
@@ -284,6 +296,12 @@ E48/E49 的 round-residual 两卡正式均值为 26.186099，比 E00 fixed K6 �
 DeepSeek 同候选改善也不进入共用算法。改为请求级状态后，E55 为 25.560834，比 hard gate 低
 7.047%，比 E00 改善 2.031%。E54 的 81 个 round 中 K6/K9 为 63/13，prediction bias
 -0.026591；请求隔离没有使 length 重新偏长。
+
+连续全局 MPC 后，E104 的 K histogram 为
+`{0:2,1:23,2:26,3:75,4:40,5:22,6:27,7:21,8:15}`，969 次全局 lookahead 中 582 次跨过
+相邻局部峰值。acceptance bias/Brier/ECE 为 -0.039191/0.086511/0.060635；warm draft MAE
+0.601930 ms，warm verify MAPE 15.17%。它相对相同 ratio/workload 的 fixed K6 回退 1.421%，
+证明收益并非来自只允许 K6/9。
 
 ### 5.2 DeepSeek
 
@@ -334,6 +352,14 @@ DeepSeek 同候选改善也不进入共用算法。改为请求级状态后，E5
 | E53 | E52 反序 | fixed 23.061 / **dynamic 22.651** | `-1.779%`；8-request 聚合仍未过 |
 | E56 | request-local，16 requests 正序 | fixed 23.555 / **dynamic 23.128** | `-1.814%`；16/16 valid |
 | E57 | request-local，16 requests 反序 | fixed 23.798 / **dynamic 23.281** | `-2.175%`；16/16 valid |
+| E79 | ratio 0.10 fixed sweep | K1/K2/K6 = **49.145256**/52.418558/75.206985 | 已测 oracle 为 K1 |
+| E80 | ratio 0.10 首次多边界 | dynamic 48.273048 / fixed K1 49.092269 | `-1.669%`；通过 |
+| E97 | global MPC，ratio 0.10 | **48.382477** | 比 fixed K1 49.092269 `-1.446%`；16/16 valid |
+| E98 | global MPC，ratio 0.65625 | dynamic 23.913321 / fixed K4 21.683014 | `+10.286%`；risk 过度停 K1 |
+| E100 | observable optimism correction | 23.601560 | `+8.848%`；仍未过 5% |
+| E101 | rectified underprediction risk | 23.248240 | `+7.219%`；随机噪声仍产生正罚项 |
+| E102 | signed positive-bias risk，ratio 0.65625 | **22.474185** | `+3.649%`；16/16 valid，5% gate 通过 |
+| E103 | signed positive-bias risk，ratio 0.10 | **49.700473** | 比 fixed K1 `+1.239%`；16/16 valid |
 
 E07 dynamic 为 1/1 valid，decode 47.922 token/s，prediction mean 0.902431、observed mean
 0.945455、bias -0.042524；10 次边界 decision 均继续，K histogram `{2:1,6:10}`。
@@ -370,6 +396,11 @@ prompt 特例，而是把数据集扩为 16 requests。E56/E57 的 32 个 paired
 为 23.676701/23.204352（`-1.995%`），64/64 outputs valid。dynamic 共 499 rounds，K4/K6
 为 455/16，prediction bias 为 -0.029861/-0.037041。
 
+E102 的连续 K histogram 为 `{0:6,1:200,2:29,3:92,4:14,5:6,6:22}`；acceptance
+bias/Brier/ECE 为 -0.052420/0.089920/0.061222，warm draft MAE 0.458433 ms，warm verify MAPE
+9.55%。E103 在实际 6/64 slots 时自动收缩为 `{0:9,1:635,2:1,3:1}`，没有复用高容量的 K4
+选择。两端都使用完全相同的 predictor/MPC/risk 公式。
+
 ### 5.3 环境溯源
 
 新运行会生成 `environment.json`，从 comparison/status 链接所选 GPU、CPU/NUMA、驱动、
@@ -384,6 +415,34 @@ prompt 特例，而是把数据集扩为 16 requests。E56/E57 的 32 个 paired
 `.../deepseek_e57_request_scoped_mmlu16_reverse/`。E45--E53 的 residual、跨请求 cost 和
 8-request 方差结果作为失败/消融证据保留，不参与最终性能结论。完整路径、命令与撤销原因见
 `model_free_dynamic_k_request_isolation_20260907.md`。
+
+### 5.5 连续 MPC、warmup 与组件准确性
+
+E79--E105 的完整命令、对照、K/target histogram、失败原因和 acceptance/cost/route 组件指标见
+`model_free_dynamic_k_continuous_mpc_20260907.md`。接受的最终证据是
+`e104_qwen_capacity030_signed_bias_risk_mpc/`、
+`e105_qwen_capacity010_signed_bias_risk_mpc/`、
+`deepseek_e102_capacity066_signed_bias_risk_mpc/` 与
+`deepseek_e103_capacity010_signed_bias_risk_mpc/`；E92--E94、E98、E100 和 E101 保留为负面消融，
+不能当成通过结果。
+
+### 3.7 连续 graph bucket、真实 warmup 与全局 MPC
+
+Qwen graph bucket 扩为 K=1..9，DeepSeek 扩为 K=1..6；两模型都在每个整数 K 边界可退出。
+controller 不只比较相邻 bucket，而是用 nominal expected TPOT 搜索所有更长 bucket，允许跨过
+局部成本峰值，再在每个边界重新规划。当前 token 的 entropy/route 异常只影响紧邻的未知
+token，未来更深位置回到请求内 posterior。
+
+普通 prefill 无法执行 speculative verify graph。benchmark 新增 opt-in
+`--warmup-verify-buckets`：计时前对每个 bucket 运行三次真实短 speculative request，丢弃第一
+次 shape-cold 样本，并只记录目标 full shape。system bucket mean 跨请求保留，与请求内同 bucket
+观测按计数融合。
+
+DeepSeek 高容量初版仍有 152/690 次 nominal-continue 被 absolute cost jitter 翻成 stop。最终
+acceptance action 只减去经过 `w0=8` 收缩的可观测正 optimism bias；成本 action 只对
+`EMA(actual-predicted)` 的持续正偏差收费。absolute/rectified error 仍保留为准确性指标。该规则
+不读取模型、GPU、cache ratio 或指标名字；完整公式、失败消融和组件指标见
+`model_free_dynamic_k_continuous_mpc_20260907.md`。
 
 所有路径均相对于：
 
@@ -488,6 +547,12 @@ profile reset 纯观测和新请求统一 state reset 两个普通测试。raw b
 `696 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`，既有 8/33 failure/error 指纹
 不变，普通 pass 增加两个。`compileall`、`git diff --check` 与新节点文档检查通过。
 
+continuous-MPC 节点新增连续 graph bucket、真实 verify warmup、全局跨峰搜索、可观测 optimism
+收缩、有符号成本 bias、fixed-K oracle/5% gate 和组件准确性测试。核心定向 suite 为
+`177 passed, 4 subtests passed`；沿用历史排除清单的全仓选择为
+`692 passed, 7 skipped, 8 deselected, 7 subtests passed`。raw broad suite 为
+`715 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`，8/33 历史指纹不变。
+
 另执行 raw broad suite：
 
 ```bash
@@ -504,13 +569,17 @@ module，普通 raw `pytest tests` 也会首先在这两个节点停止；本次
 ## 8. 决策
 
 本轮接受 Qwen `model_free_dynamic_k` 和 DeepSeek `deepseek_model_free_dynamic_k` 使用同一个
-adaptive-risk `online_guarded` training-free controller；benchmark preset 分别为
-`k9_model_free_boundary` 与 `deepseek_v2_lite_model_free_k6`。两模型均不再包含专属毫秒迟滞，
-Qwen 最新正式 gate 比 fixed K6 快 2.031%；DeepSeek 最新 32 个 paired 测量比 fixed K4 快
-1.995%，预测 bias 保持保守方向。controller state 统一按请求隔离，profile reset 不再改变决策。
+continuous global-bucket MPC `online_guarded` training-free controller；benchmark preset 分别为
+`k9_model_free_boundary` 与 `deepseek_v2_lite_model_free_k6`。Qwen 可选 K1..9、DeepSeek 可选
+K1..6，均不包含模型/容量专属毫秒迟滞。最新 Qwen ratio 0.30、DeepSeek ratio 0.65625/0.10
+相对各自 matched fixed K 的 delta 为 +1.421%/+1.225%/+3.649%/+1.239%，全部在允许的 5%
+内；两模型
+acceptance bias 都保持保守方向。controller state 仍按请求隔离，system warmup cost prior 明确
+独立于请求状态。
 
-仍不修改生产 `auto`：DeepSeek 已增加多请求 paired 与第二张物理 GPU 证据，Qwen 也在 GPU2
-和 GPU3 的 24×512 gate 通过，但都只覆盖当前服务器和 RTX 4090 class，统一 profile 仍是新
-opt-in 策略。round-residual 成本候选因 Qwen 跨卡均值回退而拒绝。下一节点继续研究
-workload/SLO-aware objective、成本误差界和 route guard 的实际参与度，并借助环境 manifest
-在不同服务器/GPU 架构复验；不得为了单次 TPOT 添加模型或硬件名字对应的特例阈值。
+仍不修改生产 `auto`：结果只覆盖当前服务器和 RTX 4090 class，统一 profile 仍是 opt-in。
+实际 CPU execution ratio 与 verify cost 的 bucket-centered correlation 为 0.87--0.90，但当前
+异步 route proxy 的对应相关性只有约 0.21--0.37，因此拒绝直接启用 route-linear verify cost
+修正；route signal 继续作为 acceptance guard 和 shadow 评估保留。下一节点优先提高 route
+workload proxy 与 verify cost 准确性，并在不同服务器/GPU 架构复验；不得为了单次 TPOT 添加
+模型、GPU、cache ratio 或 prompt 特例。

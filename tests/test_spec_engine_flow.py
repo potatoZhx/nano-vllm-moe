@@ -793,6 +793,58 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert profile["model_free_boundary_count"] == 2
         assert profile["model_free_latest_signal_guard"] == 0.5
 
+    def test_model_free_samples_signals_across_lower_k_boundaries(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(
+            alpha=1.0,
+            include_lookahead=False,
+            route_factor=1.0,
+        )
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="online_guarded",
+            acceptance_model_free_signal_interval=4,
+            acceptance_model_free_online_prior_alpha=0.99,
+            acceptance_model_free_online_prior_weight=100.0,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.2,
+            draft_tpot_min_steps=1,
+            draft_tpot_stop_margin=0.0,
+            draft_tpot_continue_min_improve_ms=0.0,
+            verify_cuda_graph_bucket_steps=[2, 3, 4, 5, 6, 7],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine._record_tpot_draft_cost(0.1)
+        for verify_len in range(2, 8):
+            for _ in range(2):
+                engine._record_tpot_verify_cost(verify_len, 100.0)
+        engine.speculative_step([seq])
+
+        assert model_runner.draft_calls == 6
+        assert model_runner.acceptance_controls == [
+            True,
+            False,
+            False,
+            False,
+            True,
+            False,
+        ]
+        profile = engine.get_profile()
+        assert profile["model_free_boundary_count"] == 5
+        sequence = profile["step_traces"][0]["sequences"][0]
+        assert sequence["model_free_entropy_lower_bound"] == [1.0, 1.0]
+        assert sequence["model_free_route_factor"] == [1.0, 1.0]
+
     def test_model_free_semantic_history_is_request_local(self):
         config = SimpleNamespace(
             max_draft_tokens=6,
@@ -850,6 +902,74 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert "draft_tpot_draft_ms_ema" not in profile
         assert "draft_tpot_verify_ms_ema" not in profile
 
+    def test_explicit_verify_warmup_keeps_bucket_cost_across_requests(self):
+        config = SimpleNamespace(
+            max_draft_tokens=3,
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.5,
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_tv_ms=80.0,
+            draft_tpot_verify_cost_floor_ms=0.0,
+            draft_tpot_short_verify_penalty_ms=0.0,
+        )
+        engine = SpeculativeEngine(None, None, config)
+        first = _Seq(seq_id=10, token_ids=[1, 2, 3])
+        second = _Seq(seq_id=11, token_ids=[1, 2, 3])
+
+        engine.begin_verify_cost_warmup()
+        engine.arm_verify_cost_warmup_bucket(3)
+        engine._record_tpot_verify_cost(2, 999.0)  # unrelated tail shape
+        engine._record_tpot_verify_cost(3, 100.0)  # shape-local cold sample
+        engine.arm_verify_cost_warmup_bucket(3)
+        engine._record_tpot_verify_cost(3, 50.0)
+        engine.arm_verify_cost_warmup_bucket(3)
+        engine._record_tpot_verify_cost(3, 70.0)
+        engine.end_verify_cost_warmup()
+        engine._prepare_model_free_request([first])
+        engine._prepare_model_free_request([second])
+
+        assert engine._tpot_verify_observation_count == 0
+        assert engine._tpot_has_verify_cost_for_draft_len(2) is True
+        assert engine._tpot_verify_cost_ms(2) == pytest.approx(60.0)
+        assert engine._tpot_verify_cost_uncertainty_ms(2) == pytest.approx(
+            20.0 / (2.0 ** 0.5)
+        )
+        profile = engine.get_profile()
+        assert profile["draft_tpot_system_verify_ms_by_len"] == {3: 60.0}
+        assert profile[
+            "draft_tpot_system_verify_observation_count_by_len"
+        ] == {3: 2}
+        assert 2 not in profile["draft_tpot_system_verify_ms_by_len"]
+
+    def test_model_free_optimism_uses_only_observable_prefix(self):
+        config = SimpleNamespace(
+            max_draft_tokens=4,
+            acceptance_model_free_online_prior_alpha=0.9,
+            acceptance_model_free_online_prior_weight=8.0,
+        )
+        engine = SpeculativeEngine(None, None, config)
+
+        engine._record_model_free_online_acceptance(
+            drafted=4,
+            accepted=2,
+            predictions=[0.9, 0.8, 0.7, 0.99],
+        )
+
+        # Outcomes are [1, 1, 0]; the post-rejection fourth prediction is
+        # censored and cannot make the controller look artificially optimistic.
+        assert engine._model_free_prediction_error_count == 3
+        assert engine._model_free_online_optimism_bias() == pytest.approx(
+            (-0.1 - 0.2 + 0.7) / (3.0 + 8.0)
+        )
+        profile = engine.get_profile()
+        assert profile["model_free_prediction_error_count"] == 3
+        assert profile["model_free_prediction_bias"] == pytest.approx(
+            (-0.1 - 0.2 + 0.7) / 3.0
+        )
+        assert profile["model_free_optimism_bias"] == pytest.approx(
+            (-0.1 - 0.2 + 0.7) / (3.0 + 8.0)
+        )
+
     def test_model_free_guarded_decision_records_statistical_and_cost_risk(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
         scheduler = _DummyScheduler()
@@ -891,7 +1011,7 @@ class TestSpecEngineFlow(unittest.TestCase):
         ]
         assert decision["draft_cost_uncertainty_ms"] >= 0.0
         assert decision["lookahead_verify_uncertainty_ms"] == pytest.approx(
-            10.0
+            10.0 / (2.0 ** 0.5)
         )
         assert decision["cost_cold_start"] == 0.0
 

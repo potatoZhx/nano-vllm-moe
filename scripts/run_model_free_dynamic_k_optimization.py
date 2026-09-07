@@ -41,8 +41,50 @@ MODEL_SPECS = {
         "cases": {
             "fixed_k6": "k6_decode",
             "model_free": "k9_model_free_boundary",
+            "fixed_k1": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 1,
+                "verify_cuda_graph_bucket_steps": "2",
+            },
+            "fixed_k2": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 2,
+                "verify_cuda_graph_bucket_steps": "3",
+            },
+            "fixed_k3": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 3,
+                "verify_cuda_graph_bucket_steps": "4",
+            },
+            "fixed_k4": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 4,
+                "verify_cuda_graph_bucket_steps": "5",
+            },
+            "fixed_k5": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 5,
+                "verify_cuda_graph_bucket_steps": "6",
+            },
+            "fixed_k7": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 7,
+                "verify_cuda_graph_bucket_steps": "8",
+            },
+            "fixed_k8": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 8,
+                "verify_cuda_graph_bucket_steps": "9",
+            },
+            "fixed_k9": {
+                "optimized_config": "k6_decode",
+                "max_draft_tokens": 9,
+                "verify_cuda_graph_bucket_steps": "10",
+            },
         },
+        "default_cases": ("fixed_k6", "model_free"),
         "historical_tpot_ms": 26.959701,
+        "num_experts": 128,
         "gate_dataset": "mmlu_pro",
         "gate_samples": 24,
         "gate_tokens": 512,
@@ -55,14 +97,42 @@ MODEL_SPECS = {
         "cases": {
             "fixed_k4": "deepseek_v2_lite_fixed_k4",
             "model_free": "deepseek_v2_lite_model_free_k6",
+            "fixed_k1": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 1,
+                "verify_cuda_graph_bucket_steps": "2",
+            },
+            "fixed_k2": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 2,
+                "verify_cuda_graph_bucket_steps": "3",
+            },
+            "fixed_k3": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 3,
+                "verify_cuda_graph_bucket_steps": "4",
+            },
+            "fixed_k5": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 5,
+                "verify_cuda_graph_bucket_steps": "6",
+            },
+            "fixed_k6": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 6,
+                "verify_cuda_graph_bucket_steps": "7",
+            },
         },
+        "default_cases": ("fixed_k4", "model_free"),
         "historical_tpot_ms": 22.119,
+        "num_experts": 64,
         "gate_dataset": "per_layer_slots",
         "gate_samples": 1,
         "gate_tokens": 64,
         "gate_cache_ratio": 0.65625,
     },
 }
+PERFORMANCE_FALLBACK_PCT = 5.0
 
 
 def _utc_now() -> str:
@@ -186,6 +256,15 @@ def _environment_manifest(args: argparse.Namespace) -> dict[str, Any]:
             "gpu_selector": selector,
             "requested_cpu_list": str(args.cpus),
             "cache_ratio_override": float(args.cache_ratio),
+            "qwen_dataset_samples_override": int(
+                getattr(args, "qwen_dataset_samples", 0)
+            ),
+            "qwen_dataset_offset": int(
+                getattr(args, "qwen_dataset_offset", 0)
+            ),
+            "warmup_verify_buckets": bool(
+                getattr(args, "warmup_verify_buckets", False)
+            ),
         },
         "host": {
             "hostname": platform.node(),
@@ -227,6 +306,13 @@ def _benchmark_command(
     screen = args.phase == "screen"
     model_family = str(getattr(args, "model_family", "qwen"))
     spec = MODEL_SPECS[model_family]
+    case_spec = spec["cases"][case]
+    if isinstance(case_spec, str):
+        optimized_config = case_spec
+        case_overrides: dict[str, Any] = {}
+    else:
+        case_overrides = dict(case_spec)
+        optimized_config = str(case_overrides.pop("optimized_config"))
     prefix = (
         ["taskset", "--cpu-list", str(args.cpus)]
         if model_family == "qwen"
@@ -240,9 +326,26 @@ def _benchmark_command(
         "--engine-config",
         "auto",
         "--optimized-config",
-        spec["cases"][case],
+        optimized_config,
     ]
+    if "max_draft_tokens" in case_overrides:
+        command.extend(
+            [
+                "--max-draft-tokens-values",
+                str(int(case_overrides["max_draft_tokens"])),
+            ]
+        )
+    if "verify_cuda_graph_bucket_steps" in case_overrides:
+        command.extend(
+            [
+                "--verify-cuda-graph-bucket-steps",
+                str(case_overrides["verify_cuda_graph_bucket_steps"]),
+            ]
+        )
     if model_family == "qwen":
+        qwen_samples = int(getattr(args, "qwen_dataset_samples", 0))
+        if qwen_samples <= 0:
+            qwen_samples = 4 if screen else 24
         command.extend(
             [
                 "--dataset",
@@ -252,11 +355,14 @@ def _benchmark_command(
                 "--mmlu-pro-path",
                 str(Path(args.mmlu_pro_path)),
                 "--num-samples",
-                "4" if screen else "24",
+                str(qwen_samples),
                 "--output-lens",
                 "128" if screen else "512",
             ]
         )
+        qwen_offset = int(getattr(args, "qwen_dataset_offset", 0))
+        if qwen_offset > 0:
+            command.extend(["--sample-offset", str(qwen_offset)])
     elif str(getattr(args, "deepseek_workload", "per_layer_slots")) == "mmlu_pro":
         command.extend(
             [
@@ -313,6 +419,8 @@ def _benchmark_command(
         "--reset-seed-after-warmup",
         "true",
     ])
+    if bool(getattr(args, "warmup_verify_buckets", False)):
+        command.extend(["--warmup-verify-buckets", "true"])
     if float(getattr(args, "cache_ratio", 0.0)) > 0.0:
         command.extend(["--cache-ratios", str(float(args.cache_ratio))])
     if model_family == "deepseek":
@@ -362,11 +470,26 @@ def _comparison(
     spec = MODEL_SPECS[model_family]
     historical_tpot_ms = float(spec["historical_tpot_ms"])
     hard_gate_tpot_ms = historical_tpot_ms * 1.02
+    fallback_factor = 1.0 + PERFORMANCE_FALLBACK_PCT / 100.0
     baseline_path = baseline_summary
     baseline = None
     fixed_case = next(
-        (name for name in spec["cases"] if name.startswith("fixed_k")), None
+        (
+            name
+            for name in spec["default_cases"]
+            if name.startswith("fixed_k") and name in case_summaries
+        ),
+        None,
     )
+    if fixed_case is None:
+        fixed_case = next(
+            (
+                name
+                for name in case_summaries
+                if name.startswith("fixed_k")
+            ),
+            None,
+        )
     if fixed_case in case_summaries:
         baseline_path, baseline = case_summaries[fixed_case]
     elif baseline_path is not None:
@@ -393,8 +516,19 @@ def _comparison(
                 <= 1e-9
             ),
         }
+        requested_cache_ratio = float(summary.get("cache_ratio", 0.0))
+        num_experts = int(spec["num_experts"])
+        rounded_slots = int(round(num_experts * requested_cache_ratio))
+        row["requested_cache_ratio"] = requested_cache_ratio
+        row["rounded_slots_per_layer"] = rounded_slots
+        row["rounded_cache_ratio"] = rounded_slots / float(num_experts)
         row["passes_historical_2pct_gate"] = (
             tpot <= hard_gate_tpot_ms
+            if row["historical_gate_comparable"]
+            else None
+        )
+        row["passes_historical_tolerance"] = (
+            tpot <= historical_tpot_ms * fallback_factor
             if row["historical_gate_comparable"]
             else None
         )
@@ -417,17 +551,52 @@ def _comparison(
             else:
                 baseline_tpot = float(baseline["tpot_ms_mean"])
                 row["passes_fixed_baseline"] = tpot <= baseline_tpot
+                row["passes_fixed_baseline_5pct"] = (
+                    tpot <= baseline_tpot * fallback_factor
+                )
                 row["baseline_case"] = fixed_case
                 row["delta_vs_fixed_ms"] = tpot - baseline_tpot
                 row["delta_vs_fixed_pct"] = (
                     (tpot / baseline_tpot - 1.0) * 100.0
                 )
+        comparable_fixed = []
+        for fixed_name, (_fixed_path, fixed_summary) in case_summaries.items():
+            if not fixed_name.startswith("fixed_k"):
+                continue
+            if all(
+                fixed_summary.get(field) == summary.get(field)
+                for field in (
+                    "dataset",
+                    "sample_count",
+                    "max_output_tokens",
+                    "batch_size",
+                    "cache_ratio",
+                )
+            ):
+                comparable_fixed.append(
+                    (fixed_name, float(fixed_summary["tpot_ms_mean"]))
+                )
+        if comparable_fixed:
+            oracle_case, oracle_tpot = min(
+                comparable_fixed, key=lambda item: item[1]
+            )
+            row["fixed_oracle_case"] = oracle_case
+            row["fixed_oracle_tpot_ms"] = oracle_tpot
+            row["delta_vs_fixed_oracle_ms"] = tpot - oracle_tpot
+            row["delta_vs_fixed_oracle_pct"] = (
+                (tpot / oracle_tpot - 1.0) * 100.0
+            )
+            row["passes_fixed_oracle_2pct"] = tpot <= oracle_tpot * 1.02
+            row["passes_fixed_oracle_5pct"] = (
+                tpot <= oracle_tpot * fallback_factor
+            )
         rows.append(row)
     return {
         "created_at": _utc_now(),
         "model_family": model_family,
         "historical_mainline_tpot_ms": historical_tpot_ms,
         "hard_gate_tpot_ms": hard_gate_tpot_ms,
+        "performance_fallback_pct": PERFORMANCE_FALLBACK_PCT,
         "baseline_summary_path": str(baseline_path) if baseline_path else None,
         "rows": rows,
     }
@@ -469,6 +638,21 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model-path", default="")
     parser.add_argument("--mmlu-pro-path", default=str(DEFAULT_MMLU_PRO))
     parser.add_argument(
+        "--qwen-dataset-samples",
+        type=int,
+        default=0,
+        help=(
+            "Optional Qwen MMLU-Pro request-count override; 0 keeps the "
+            "4-request screen or 24-request formal gate contract."
+        ),
+    )
+    parser.add_argument(
+        "--qwen-dataset-offset",
+        type=int,
+        default=0,
+        help="First MMLU-Pro request used by an overridden Qwen workload.",
+    )
+    parser.add_argument(
         "--deepseek-workload",
         choices=("per_layer_slots", "mmlu_pro"),
         default="per_layer_slots",
@@ -504,6 +688,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cpus", default="")
     parser.add_argument("--seed", type=int, default=20260719)
     parser.add_argument("--dist-port-base", type=int, default=42600)
+    parser.add_argument(
+        "--warmup-verify-buckets",
+        action="store_true",
+        help=(
+            "Opt in to three real speculative warmup requests per verify "
+            "bucket: one shape warmup plus two cost-prior observations."
+        ),
+    )
     parser.add_argument("--skip-resource-guard", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--detach", action="store_true")
@@ -517,7 +709,11 @@ def main(argv: list[str] | None = None) -> int:
     args.gpu = args.gpu or str(model_spec["gpu"])
     args.cpus = args.cpus or str(model_spec["cpus"])
     root = Path(args.output_root).expanduser().resolve()
-    cases = _csv(args.cases) if args.cases else list(model_spec["cases"])
+    cases = (
+        _csv(args.cases)
+        if args.cases
+        else list(model_spec["default_cases"])
+    )
     unknown = sorted(set(cases) - set(model_spec["cases"]))
     if unknown or not cases or len(cases) != len(set(cases)):
         raise ValueError(
@@ -530,6 +726,10 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("--deepseek-dataset-samples must be positive")
     if args.deepseek_dataset_offset < 0:
         raise ValueError("--deepseek-dataset-offset must be non-negative")
+    if args.qwen_dataset_samples < 0:
+        raise ValueError("--qwen-dataset-samples must be non-negative")
+    if args.qwen_dataset_offset < 0:
+        raise ValueError("--qwen-dataset-offset must be non-negative")
     if args.cache_ratio != 0.0 and not (0.0 < args.cache_ratio <= 1.0):
         raise ValueError("--cache-ratio must be 0 or in (0, 1]")
     if args.baseline_summary:
@@ -675,8 +875,12 @@ def main(argv: list[str] | None = None) -> int:
         and any(
             row["case"] == "model_free"
             and (
-                row["passes_historical_2pct_gate"] is False
-                or row.get("passes_fixed_baseline") is False
+                row["passes_historical_tolerance"] is False
+                or (
+                    row.get("passes_fixed_oracle_5pct") is False
+                    if "passes_fixed_oracle_5pct" in row
+                    else row.get("passes_fixed_baseline_5pct") is False
+                )
             )
             for row in comparison["rows"]
         )

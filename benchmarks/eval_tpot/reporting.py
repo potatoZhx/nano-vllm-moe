@@ -178,6 +178,7 @@ def write_markdown_report(summary: dict[str, Any], path: Path) -> None:
         f"- batch size: `{metadata.get('batch_size', 1)}`",
         f"- output directory: `{metadata['output_dir']}`",
         f"- warmup prompt: `{metadata.get('warmup_prompt', '')}`",
+        f"- real verify-bucket warmup: `{metadata.get('warmup_verify_buckets', False)}`",
         f"- decode driver: `{metadata.get('decode_driver', 'step')}`",
         f"- reset profile after warmup: `{metadata.get('reset_profile_after_warmup', False)}`",
         f"- reset profile before request: `{metadata.get('reset_profile_before_request', False)}`",

@@ -25,6 +25,8 @@ def _args(tmp_path, phase: str):
         deepseek_workload="per_layer_slots",
         deepseek_dataset_samples=8,
         deepseek_dataset_offset=0,
+        qwen_dataset_samples=0,
+        qwen_dataset_offset=0,
         cache_ratio=0.0,
         seed=20260719,
         dist_port_base=42600,
@@ -60,6 +62,97 @@ def test_gate_command_matches_mainline_contract_without_profile_overhead(tmp_pat
     assert "--engine-profile false" in joined
     assert "--fail-on-output-validation-error true" in joined
     assert "--dist-port-base 42610" in joined
+
+
+def test_qwen_dataset_override_expands_capacity_screen(tmp_path):
+    args = _args(tmp_path, "screen")
+    args.qwen_dataset_samples = 8
+    args.qwen_dataset_offset = 16
+    command = _benchmark_command(
+        args,
+        case="model_free",
+        output_dir=tmp_path / "capacity_screen",
+        case_index=0,
+    )
+    joined = " ".join(command)
+    assert "--num-samples 8" in joined
+    assert "--sample-offset 16" in joined
+    assert "--output-lens 128" in joined
+
+
+def test_runner_can_opt_in_to_real_verify_bucket_warmup(tmp_path):
+    args = _args(tmp_path, "screen")
+    args.warmup_verify_buckets = True
+    command = _benchmark_command(
+        args,
+        case="model_free",
+        output_dir=tmp_path / "bucket_warmup",
+        case_index=0,
+    )
+
+    assert "--warmup-verify-buckets true" in " ".join(command)
+
+
+def test_fixed_k_oracle_case_space_is_continuous():
+    assert {
+        int(name.removeprefix("fixed_k"))
+        for name in runner.MODEL_SPECS["qwen"]["cases"]
+        if name.startswith("fixed_k")
+    } == set(range(1, 10))
+    assert {
+        int(name.removeprefix("fixed_k"))
+        for name in runner.MODEL_SPECS["deepseek"]["cases"]
+        if name.startswith("fixed_k")
+    } == set(range(1, 7))
+
+
+@pytest.mark.parametrize(
+    ("model_family", "case", "preset", "fixed_k", "buckets"),
+    [
+        ("qwen", "fixed_k2", "k6_decode", "2", "3"),
+        ("qwen", "fixed_k7", "k6_decode", "7", "8"),
+        ("qwen", "fixed_k9", "k6_decode", "9", "10"),
+        (
+            "deepseek",
+            "fixed_k1",
+            "deepseek_v2_lite_fixed_k4",
+            "1",
+            "2",
+        ),
+        (
+            "deepseek",
+            "fixed_k3",
+            "deepseek_v2_lite_fixed_k4",
+            "3",
+            "4",
+        ),
+        (
+            "deepseek",
+            "fixed_k6",
+            "deepseek_v2_lite_fixed_k4",
+            "6",
+            "7",
+        ),
+    ],
+)
+def test_fixed_k_oracle_commands_use_ratio_matched_runtime(
+    tmp_path, model_family, case, preset, fixed_k, buckets
+):
+    args = _args(tmp_path, "screen")
+    args.model_family = model_family
+    if model_family == "deepseek":
+        args.deepseek_workload = "mmlu_pro"
+    command = _benchmark_command(
+        args,
+        case=case,
+        output_dir=tmp_path / case,
+        case_index=0,
+    )
+    joined = " ".join(command)
+    assert f"--optimized-config {preset}" in joined
+    assert f"--max-draft-tokens-values {fixed_k}" in joined
+    if buckets is not None:
+        assert f"--verify-cuda-graph-bucket-steps {buckets}" in joined
 
 
 def test_comparison_rejects_mismatched_workload_contract(tmp_path):
@@ -216,7 +309,81 @@ def test_dataset_comparison_records_fixed_baseline_gate(tmp_path):
     )
     assert candidate_row["historical_gate_comparable"] is False
     assert candidate_row["passes_historical_2pct_gate"] is None
+    assert candidate_row["passes_historical_tolerance"] is None
     assert candidate_row["passes_fixed_baseline"] is True
+    assert candidate_row["passes_fixed_baseline_5pct"] is True
+
+
+def test_comparison_reports_best_ratio_matched_fixed_k_oracle(tmp_path):
+    common = {
+        "dataset": "mmlu_pro",
+        "sample_count": 16,
+        "max_output_tokens": 64,
+        "batch_size": 1,
+        "cache_ratio": 0.1,
+        "ok_count": 16,
+    }
+    fixed_k1 = dict(common, tpot_ms_mean=64.0)
+    fixed_k2 = dict(common, tpot_ms_mean=60.0)
+    fixed_k4 = dict(common, tpot_ms_mean=61.0)
+    dynamic = dict(common, tpot_ms_mean=60.9)
+    result = _comparison(
+        {
+            "fixed_k4": (tmp_path / "fixed4.json", fixed_k4),
+            "fixed_k1": (tmp_path / "fixed1.json", fixed_k1),
+            "fixed_k2": (tmp_path / "fixed2.json", fixed_k2),
+            "model_free": (tmp_path / "dynamic.json", dynamic),
+        },
+        None,
+        model_family="deepseek",
+    )
+    candidate_row = next(
+        row for row in result["rows"] if row["case"] == "model_free"
+    )
+    assert candidate_row["fixed_oracle_case"] == "fixed_k2"
+    assert candidate_row["fixed_oracle_tpot_ms"] == 60.0
+    assert candidate_row["delta_vs_fixed_oracle_pct"] == pytest.approx(1.5)
+    assert candidate_row["passes_fixed_oracle_2pct"] is True
+    assert candidate_row["passes_fixed_oracle_5pct"] is True
+    assert result["performance_fallback_pct"] == 5.0
+    assert candidate_row["requested_cache_ratio"] == 0.1
+    assert candidate_row["rounded_slots_per_layer"] == 6
+    assert candidate_row["rounded_cache_ratio"] == pytest.approx(6 / 64)
+
+
+@pytest.mark.parametrize(
+    ("dynamic_tpot", "passes"),
+    [(62.99, True), (63.01, False)],
+)
+def test_fixed_oracle_gate_allows_at_most_five_percent_fallback(
+    tmp_path, dynamic_tpot, passes
+):
+    common = {
+        "dataset": "mmlu_pro",
+        "sample_count": 8,
+        "max_output_tokens": 64,
+        "batch_size": 1,
+        "cache_ratio": 0.3,
+        "ok_count": 8,
+    }
+    result = _comparison(
+        {
+            "fixed_k3": (
+                tmp_path / "fixed.json",
+                dict(common, tpot_ms_mean=60.0),
+            ),
+            "model_free": (
+                tmp_path / "dynamic.json",
+                dict(common, tpot_ms_mean=dynamic_tpot),
+            ),
+        },
+        None,
+        model_family="deepseek",
+    )
+    candidate_row = next(
+        row for row in result["rows"] if row["case"] == "model_free"
+    )
+    assert candidate_row["passes_fixed_oracle_5pct"] is passes
 
 
 def test_comparison_rejects_different_cache_capacity(tmp_path):

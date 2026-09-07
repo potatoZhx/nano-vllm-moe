@@ -341,6 +341,7 @@ def warmup_llm(
     prompt: str,
     top_k: int = 0,
     top_p: float = 1.0,
+    warmup_verify_buckets: bool = False,
 ) -> None:
     from nanovllm import SamplingParams
 
@@ -352,6 +353,64 @@ def warmup_llm(
         max_tokens=4,
     )
     llm.generate([prompt], sampling, use_tqdm=False)
+    if not warmup_verify_buckets:
+        return
+
+    spec_engine = getattr(llm, "spec_engine", None)
+    config = getattr(llm, "config", None)
+    if spec_engine is None or config is None:
+        return
+    max_draft_tokens = int(getattr(spec_engine, "max_draft_tokens", 0))
+    verify_buckets = sorted(
+        {
+            int(value)
+            for value in getattr(
+                config, "verify_cuda_graph_bucket_steps", ()
+            )
+            if 2 <= int(value) <= max_draft_tokens + 1
+        }
+    )
+    if not verify_buckets:
+        return
+
+    original_config_max = int(getattr(config, "max_draft_tokens", 0))
+    original_engine_max = int(spec_engine.max_draft_tokens)
+    original_stop_policy = str(spec_engine.draft_stop_policy)
+    begin_cost_warmup = getattr(
+        spec_engine, "begin_verify_cost_warmup", None
+    )
+    arm_cost_warmup_bucket = getattr(
+        spec_engine, "arm_verify_cost_warmup_bucket", None
+    )
+    end_cost_warmup = getattr(spec_engine, "end_verify_cost_warmup", None)
+    try:
+        # A prefill-only request does not execute the real verify replay path.
+        # Force full speculative rounds at each configured batch-one shape;
+        # max_tokens includes the prefill-produced token and verify-next token.
+        spec_engine.draft_stop_policy = "none"
+        if callable(begin_cost_warmup):
+            begin_cost_warmup()
+        for verify_tokens in verify_buckets:
+            draft_tokens = verify_tokens - 1
+            config.max_draft_tokens = draft_tokens
+            spec_engine.max_draft_tokens = draft_tokens
+            for _ in range(3):
+                if callable(arm_cost_warmup_bucket):
+                    arm_cost_warmup_bucket(verify_tokens)
+                bucket_sampling = SamplingParams(
+                    temperature=temperature,
+                    top_k=top_k,
+                    top_p=top_p,
+                    ignore_eos=True,
+                    max_tokens=max(4, draft_tokens + 2),
+                )
+                llm.generate([prompt], bucket_sampling, use_tqdm=False)
+    finally:
+        if callable(end_cost_warmup):
+            end_cost_warmup()
+        config.max_draft_tokens = original_config_max
+        spec_engine.max_draft_tokens = original_engine_max
+        spec_engine.draft_stop_policy = original_stop_policy
 
 
 def validate_kv_cache_capacity(

@@ -88,7 +88,7 @@ def test_model_free_boundary_preset_needs_no_checkpoint(tmp_path):
     )
 
     assert args.max_draft_tokens_values == "9"
-    assert args.draft_tpot_min_steps == 6
+    assert args.draft_tpot_min_steps == 1
     assert args.draft_tpot_stop_rule == "model_free_boundary"
     assert args.draft_tpot_cost_model == "history"
     assert args.draft_tpot_model_free_forecast_window == 3
@@ -103,6 +103,7 @@ def test_model_free_boundary_preset_needs_no_checkpoint(tmp_path):
     assert args.acceptance_model_free_route_source == "runtime_cache"
     assert args.acceptance_model_free_signal_interval == 4
     assert args.draft_tpot_verify_model_mode == "off"
+    assert args.warmup_verify_buckets is False
     env = configure_optimized_env(args)
     assert env["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] == "1"
     kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=128)
@@ -111,6 +112,21 @@ def test_model_free_boundary_preset_needs_no_checkpoint(tmp_path):
     assert kwargs["acceptance_model_free_signal_interval"] == 4
     assert kwargs["draft_tpot_model_free_forecast_window"] == 3
     assert not set(kwargs) - {field.name for field in fields(Config)}
+
+
+def test_verify_bucket_warmup_is_explicitly_opt_in(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "k9_model_free_boundary",
+            "--warmup-verify-buckets",
+            "true",
+        ]
+    )
+
+    assert args.warmup_verify_buckets is True
 
 
 def test_model_free_boundary_rejects_non_boundary_min_k(tmp_path):
@@ -122,7 +138,9 @@ def test_model_free_boundary_rejects_non_boundary_min_k(tmp_path):
                 "--optimized-config",
                 "k9_model_free_boundary",
                 "--draft-tpot-min-steps",
-                "7",
+                "3",
+                "--verify-cuda-graph-bucket-steps",
+                "2,3,5,7,10",
             ]
         )
 
@@ -203,7 +221,7 @@ def test_deepseek_fixed_k4_preset_enables_prefetch_without_predictor(tmp_path):
     )
 
 
-def test_deepseek_model_free_k6_preset_uses_exact_k4_k6_boundaries(tmp_path):
+def test_deepseek_model_free_k6_preset_uses_all_exact_boundaries(tmp_path):
     args = parse_args(
         [
             "--output-dir",
@@ -215,7 +233,7 @@ def test_deepseek_model_free_k6_preset_uses_exact_k4_k6_boundaries(tmp_path):
 
     assert args.cache_ratios == "0.65625"
     assert args.max_draft_tokens_values == "6"
-    assert args.draft_tpot_min_steps == 4
+    assert args.draft_tpot_min_steps == 1
     assert args.draft_tpot_stop_rule == "model_free_boundary"
     assert args.draft_tpot_cost_model == "history"
     assert args.acceptance_predictor_enabled is True
@@ -230,14 +248,14 @@ def test_deepseek_model_free_k6_preset_uses_exact_k4_k6_boundaries(tmp_path):
     assert args.acceptance_model_free_online_prior_alpha == 0.9
     assert args.acceptance_model_free_online_prior_weight == 8.0
     assert args.draft_tpot_continue_min_improve_ms == 0.0
-    assert args.verify_cuda_graph_bucket_steps == "5,7"
+    assert args.verify_cuda_graph_bucket_steps == "2,3,4,5,6,7"
     kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=64)
     assert kwargs["max_draft_tokens"] == 6
     assert kwargs["acceptance_predictor_kind"] == "model_free"
     assert kwargs["acceptance_model_free_source"] == "online_guarded"
     assert kwargs["acceptance_model_free_route_source"] == "runtime_cache"
     assert kwargs["acceptance_model_free_signal_interval"] == 4
-    assert kwargs["verify_cuda_graph_bucket_steps"] == [5, 7]
+    assert kwargs["verify_cuda_graph_bucket_steps"] == [2, 3, 4, 5, 6, 7]
     assert not set(kwargs) - {field.name for field in fields(Config)}
 
 

@@ -66,9 +66,19 @@ class TpotTrackerMixin:
         value = max(0.0, float(draft_ms))
         previous = self._tpot_draft_ms_ema
         if previous is not None:
+            prediction_residual = value - float(previous)
+            underprediction_error = max(0.0, value - float(previous))
             self._tpot_draft_error_ema = self._update_ema(
                 self._tpot_draft_error_ema,
                 abs(value - float(previous)),
+            )
+            self._tpot_draft_underprediction_error_ema = self._update_ema(
+                self._tpot_draft_underprediction_error_ema,
+                underprediction_error,
+            )
+            self._tpot_draft_prediction_bias_ema = self._update_ema(
+                self._tpot_draft_prediction_bias_ema,
+                prediction_residual,
             )
         self._tpot_draft_ms_ema = self._update_ema(previous, value)
         self._tpot_draft_observation_count += 1
@@ -78,19 +88,105 @@ class TpotTrackerMixin:
             return
         verify_tokens = max(1, int(verify_tokens))
         verify_ms = max(0.0, float(verify_ms))
+        warmup_target = getattr(self, "_tpot_system_cost_warmup_target", None)
+        if (
+            bool(getattr(self, "_tpot_system_cost_warmup_active", False))
+            and warmup_target == verify_tokens
+        ):
+            # Disarm immediately: a generation can contain tail rounds whose
+            # shape happens to match the target again.  Each repetition should
+            # contribute exactly one independent request-level observation.
+            self._tpot_system_cost_warmup_target = None
+            seen = self._tpot_system_verify_seen_by_len.get(
+                verify_tokens, 0
+            ) + 1
+            self._tpot_system_verify_seen_by_len[verify_tokens] = seen
+            if seen > 1:
+                system_previous = self._tpot_system_verify_ms_by_len.get(
+                    verify_tokens
+                )
+                if system_previous is not None:
+                    system_prediction_residual = (
+                        verify_ms - float(system_previous)
+                    )
+                    system_underprediction_error = max(
+                        0.0, verify_ms - float(system_previous)
+                    )
+                    self._tpot_system_verify_error_by_len[verify_tokens] = (
+                        self._update_ema(
+                            self._tpot_system_verify_error_by_len.get(
+                                verify_tokens
+                            ),
+                            abs(verify_ms - float(system_previous)),
+                        )
+                    )
+                    self._tpot_system_verify_underprediction_error_by_len[
+                        verify_tokens
+                    ] = self._update_ema(
+                        self._tpot_system_verify_underprediction_error_by_len.get(
+                            verify_tokens
+                        ),
+                        system_underprediction_error,
+                    )
+                    self._tpot_system_verify_prediction_bias_by_len[
+                        verify_tokens
+                    ] = self._update_ema(
+                        self._tpot_system_verify_prediction_bias_by_len.get(
+                            verify_tokens
+                        ),
+                        system_prediction_residual,
+                    )
+                self._tpot_system_verify_ms_by_len[verify_tokens] = (
+                    self._update_ema(system_previous, verify_ms)
+                )
+                self._tpot_system_verify_observation_count_by_len[
+                    verify_tokens
+                ] = self._tpot_system_verify_observation_count_by_len.get(
+                    verify_tokens, 0
+                ) + 1
         previous = self._tpot_verify_ms_ema
         if previous is not None:
+            prediction_residual = verify_ms - float(previous)
+            underprediction_error = max(0.0, verify_ms - float(previous))
             self._tpot_verify_error_ema = self._update_ema(
                 self._tpot_verify_error_ema,
                 abs(verify_ms - float(previous)),
+            )
+            self._tpot_verify_underprediction_error_ema = self._update_ema(
+                self._tpot_verify_underprediction_error_ema,
+                underprediction_error,
+            )
+            self._tpot_verify_prediction_bias_ema = self._update_ema(
+                self._tpot_verify_prediction_bias_ema,
+                prediction_residual,
             )
         self._tpot_verify_ms_ema = self._update_ema(previous, verify_ms)
         self._tpot_verify_observation_count += 1
         previous_by_len = self._tpot_verify_ms_by_len.get(verify_tokens)
         if previous_by_len is not None:
+            prediction_residual_by_len = verify_ms - float(previous_by_len)
+            underprediction_error_by_len = max(
+                0.0, verify_ms - float(previous_by_len)
+            )
             self._tpot_verify_error_by_len[verify_tokens] = self._update_ema(
                 self._tpot_verify_error_by_len.get(verify_tokens),
                 abs(verify_ms - float(previous_by_len)),
+            )
+            self._tpot_verify_underprediction_error_by_len[verify_tokens] = (
+                self._update_ema(
+                    self._tpot_verify_underprediction_error_by_len.get(
+                        verify_tokens
+                    ),
+                    underprediction_error_by_len,
+                )
+            )
+            self._tpot_verify_prediction_bias_by_len[verify_tokens] = (
+                self._update_ema(
+                    self._tpot_verify_prediction_bias_by_len.get(
+                        verify_tokens
+                    ),
+                    prediction_residual_by_len,
+                )
             )
         self._tpot_verify_ms_by_len[verify_tokens] = self._update_ema(
             previous_by_len,
@@ -107,10 +203,43 @@ class TpotTrackerMixin:
         return max(1e-6, self.draft_tpot_td_ms)
 
     def _tpot_draft_cost_uncertainty_ms(self) -> float:
-        """Online absolute forecast error for one draft step."""
+        """Uncertainty of the online mean draft cost for one draft step.
+
+        Absolute and rectified-underprediction EMAs remain component-accuracy
+        metrics.  The action uses only persistent positive signed bias: random
+        residual variance must not tax every decision, and overprediction is
+        already conservative.  The effective sample size is capped by the EWMA
+        memory so the estimate stays responsive when hardware load changes.
+        """
         if self.draft_tpot_cost_model != "history":
             return 0.0
-        return max(0.0, float(self._tpot_draft_error_ema or 0.0))
+        return self._tpot_mean_uncertainty_ms(
+            max(0.0, float(self._tpot_draft_prediction_bias_ema or 0.0)),
+            self._tpot_draft_observation_count,
+        )
+
+    def _tpot_effective_observation_count(self, count: int) -> float:
+        """Return finite-memory sample size for the configured cost EWMA."""
+        count = max(0, int(count))
+        if count <= 0:
+            return 0.0
+        alpha = min(1.0, max(1e-6, float(self.draft_tpot_history_alpha)))
+        ewma_limit = (2.0 - alpha) / alpha
+        return min(float(count), ewma_limit)
+
+    def _tpot_mean_uncertainty_ms(
+        self,
+        risk_ms: float | None,
+        observation_count: int,
+    ) -> float:
+        effective_count = self._tpot_effective_observation_count(
+            observation_count
+        )
+        if effective_count <= 0.0:
+            return max(0.0, float(risk_ms or 0.0))
+        return max(0.0, float(risk_ms or 0.0)) / (
+            effective_count ** 0.5
+        )
 
     def _tpot_verify_cost_ms(
         self,
@@ -125,7 +254,35 @@ class TpotTrackerMixin:
         if self.draft_tpot_cost_model != "history":
             return max(1e-6, self.draft_tpot_tv_ms)
         verify_len = max(1, int(draft_len) + 1)
-        observed = self._tpot_verify_ms_by_len.get(verify_len)
+        request_observed = self._tpot_verify_ms_by_len.get(verify_len)
+        system_observed = self._tpot_system_verify_ms_by_len.get(verify_len)
+        observed = request_observed
+        if request_observed is not None and system_observed is not None:
+            # Treat the untimed bucket warmup as a system-local prior.  A lone
+            # noisy request observation must not erase it, while normal online
+            # observations naturally take over without a model/GPU constant.
+            request_count = max(
+                1,
+                int(
+                    self._tpot_verify_observation_count_by_len.get(
+                        verify_len, 0
+                    )
+                ),
+            )
+            system_count = max(
+                1,
+                int(
+                    self._tpot_system_verify_observation_count_by_len.get(
+                        verify_len, 0
+                    )
+                ),
+            )
+            observed = (
+                float(request_observed) * request_count
+                + float(system_observed) * system_count
+            ) / float(request_count + system_count)
+        elif observed is None:
+            observed = system_observed
         if observed is None:
             observed = self._tpot_verify_ms_ema
         base = float(observed) if observed is not None else self.draft_tpot_tv_ms
@@ -139,18 +296,60 @@ class TpotTrackerMixin:
         return max(1e-6, base)
 
     def _tpot_verify_cost_uncertainty_ms(self, draft_len: int) -> float:
-        """Online absolute forecast error for the matching verify bucket.
+        """Online one-sided underprediction risk for a verify bucket.
 
-        An unseen bucket falls back to the aggregate verify error. This keeps
-        the model hardware/workload adaptive without a per-GPU latency table.
+        Overpredicting verify cost is already safe for draft-length selection,
+        so only persistent positive signed bias is charged to the action.
+        Absolute and rectified-underprediction errors remain available in
+        profiles for component-accuracy evaluation.  An unseen bucket falls
+        back to aggregate signed bias, keeping the model hardware/workload
+        adaptive without a latency lookup table.
         """
         if self.draft_tpot_cost_model != "history":
             return 0.0
         verify_len = max(1, int(draft_len) + 1)
-        error = self._tpot_verify_error_by_len.get(verify_len)
-        if error is None:
-            error = self._tpot_verify_error_ema
-        return max(0.0, float(error or 0.0))
+        request_error = self._tpot_verify_prediction_bias_by_len.get(
+            verify_len
+        )
+        request_count = int(
+            self._tpot_verify_observation_count_by_len.get(verify_len, 0)
+        )
+        system_error = self._tpot_system_verify_prediction_bias_by_len.get(
+            verify_len
+        )
+        system_count = int(
+            self._tpot_system_verify_observation_count_by_len.get(verify_len, 0)
+        )
+        if request_error is not None and system_error is not None:
+            total_count = request_count + system_count
+            error = max(
+                0.0,
+                (
+                    float(request_error) * request_count
+                    + float(system_error) * system_count
+                )
+                / max(1, total_count),
+            )
+            return self._tpot_mean_uncertainty_ms(error, total_count)
+        if request_error is not None:
+            return self._tpot_mean_uncertainty_ms(
+                max(0.0, float(request_error)), request_count
+            )
+        if system_error is not None:
+            return self._tpot_mean_uncertainty_ms(
+                max(0.0, float(system_error)), system_count
+            )
+        return self._tpot_mean_uncertainty_ms(
+            max(0.0, float(self._tpot_verify_prediction_bias_ema or 0.0)),
+            self._tpot_verify_observation_count,
+        )
+
+    def _tpot_has_verify_cost_for_draft_len(self, draft_len: int) -> bool:
+        verify_len = max(1, int(draft_len) + 1)
+        return bool(
+            verify_len in self._tpot_verify_ms_by_len
+            or verify_len in self._tpot_system_verify_ms_by_len
+        )
 
     def _expected_tpot_ms_for_len(
         self,

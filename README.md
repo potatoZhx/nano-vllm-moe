@@ -30,7 +30,7 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in K=6/9 entropy + route policy | Opt-in K=4/6 online-history policy |
+| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + route MPC | Opt-in continuous K=1..6 with the same algorithm |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -252,12 +252,13 @@ for its single-GPU acceptance suite.
 
 Training-free dynamic K is available for both maintained models without an
 acceptance or verify-cost checkpoint. Both presets use the same
-`online_guarded` controller: a hierarchical lower-confidence acceptance
-posterior multiplied by relative sampler-entropy and asynchronous route-cache
-guards, then compared with online draft/verify cost and forecast-error bounds.
-Signals are sampled at every fourth decision boundary; Qwen chooses K=6/9 and
-DeepSeek chooses K=4/6 on their respective exact verify-graph buckets. There are
-no model-specific millisecond hysteresis constants:
+`online_guarded` controller: a request-local acceptance posterior multiplied by
+relative sampler-entropy and asynchronous route-cache guards, then evaluated by
+a global verify-graph-bucket MPC with online draft/verify costs. Signals are
+sampled at every fourth decision boundary; Qwen can choose every K=1..9 and
+DeepSeek every K=1..6. Positive observed acceptance optimism and persistent
+cost underestimation are corrected causally; there are no model-, GPU-, or
+cache-ratio-specific millisecond hysteresis constants:
 
 ```bash
 python scripts/run_model_free_dynamic_k_optimization.py \
@@ -273,14 +274,15 @@ python scripts/run_model_free_dynamic_k_optimization.py \
   --model-family deepseek --phase gate --cases fixed_k4,model_free \
   --deepseek-workload mmlu_pro --deepseek-dataset-samples 16 \
   --deepseek-dataset-offset 0 --cache-ratio 0 \
+  --warmup-verify-buckets \
   --output-root results/model_free_deepseek_mmlu16_gate
 ```
 
-All online controller state is request-scoped: acceptance posterior, relative
-entropy/route references, and draft/verify cost/error EMAs reset when the
-sequence identity changes. Profile reset only clears telemetry, so monitoring
-frequency cannot change K decisions and warmup or an unrelated prompt cannot
-steer the next request.
+Semantic and ordinary online-cost state is request-scoped: acceptance
+posterior, relative entropy/route references, and request draft/verify
+cost/error EMAs reset when the sequence identity changes. Profile reset only
+clears telemetry. The explicit untimed verify-bucket warmup table is a separate
+system-local prior and deliberately persists across requests.
 
 The adaptive-risk Qwen 24-request gate measured 25.928680 ms/token, 0.621%
 faster than the same-workload fixed K6 result and below the historical 2% hard
@@ -309,6 +311,23 @@ fixed K4 (`-3.554%`). The driver includes cache ratio in comparison
 compatibility, so this result is not compared with the default-capacity
 historical absolute gate.
 
+The latest controller removes the coarse K endpoints. On matched 8×128 Qwen
+ratio-0.30 measurements it selected K throughout 1..8 and measured 28.691899
+ms/token versus fixed K6 at 28.289825 (`+1.421%`); at ratio 0.10 it measured
+46.373468 versus fixed K1 at 45.812117 (`+1.225%`). On 16×64 DeepSeek it measured
+22.474185 versus fixed K4 at 21.683014 (`+3.649%`) with 42/64 cache slots, and
+49.700473 versus fixed K1 at 49.092269 (`+1.239%`) with 6/64 slots. All pass the
+configured 5% fallback contract. A prefill warmup alone cannot execute verify;
+`--warmup-verify-buckets` performs untimed real speculative calls for every
+configured bucket and supplies a system-local cost prior.
+
+The analyzer now reports observable acceptance bias/MAE/Brier/ECE, draft and
+verify cost accuracy by bucket, route-predicted versus actual CPU execution,
+and MPC target/chosen-K histograms. Actual CPU execution strongly tracks verify
+cost, but the current asynchronous route proxy is not accurate enough for an
+active linear cost correction, so route remains part of the acceptance guard
+and shadow accuracy evaluation.
+
 Every new runner invocation writes an `environment.json` provenance manifest
 with the selected GPU UUID/model/PCI bus/memory/driver, host CPU/NUMA contract,
 and Git revision. `comparison.json` and `runner.status.json` link that manifest,
@@ -333,6 +352,9 @@ manifest are recorded in
 The request-state lifecycle, rejected round-residual cost candidate, enlarged
 DeepSeek dataset gate, and latest Qwen formal gate are recorded in
 [`docs/optimize_ops/model_free_dynamic_k_request_isolation_20260907.md`](docs/optimize_ops/model_free_dynamic_k_request_isolation_20260907.md).
+The continuous graph MPC, real verify warmup, 5% matched-fixed/optional-oracle gate, component
+accuracy metrics, and accepted/negative experiments are recorded in
+[`docs/optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md`](docs/optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

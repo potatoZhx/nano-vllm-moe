@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import math
 from pathlib import Path
 import statistics
 from typing import Any, Iterable
@@ -13,6 +14,110 @@ from typing import Any, Iterable
 
 def _mean(values: list[float]) -> float | None:
     return float(statistics.mean(values)) if values else None
+
+
+def _pearson(left: list[float], right: list[float]) -> float | None:
+    if len(left) != len(right):
+        raise ValueError("correlation inputs must have equal length")
+    if len(left) < 2:
+        return None
+    left_mean = statistics.fmean(left)
+    right_mean = statistics.fmean(right)
+    left_ss = sum((value - left_mean) ** 2 for value in left)
+    right_ss = sum((value - right_mean) ** 2 for value in right)
+    if left_ss <= 0.0 or right_ss <= 0.0:
+        return None
+    covariance = sum(
+        (left_value - left_mean) * (right_value - right_mean)
+        for left_value, right_value in zip(left, right, strict=True)
+    )
+    return float(covariance / math.sqrt(left_ss * right_ss))
+
+
+def _center_by_group(
+    values: list[float], groups: list[int]
+) -> list[float]:
+    if len(values) != len(groups):
+        raise ValueError("group-centering inputs must have equal length")
+    grouped: dict[int, list[float]] = {}
+    for value, group in zip(values, groups, strict=True):
+        grouped.setdefault(int(group), []).append(float(value))
+    means = {
+        group: statistics.fmean(rows) for group, rows in grouped.items()
+    }
+    return [
+        float(value) - means[int(group)]
+        for value, group in zip(values, groups, strict=True)
+    ]
+
+
+def _prediction_metrics(
+    predictions: list[float], outcomes: list[float]
+) -> dict[str, float | int | None]:
+    pairs = list(zip(predictions, outcomes, strict=True))
+    errors = [prediction - outcome for prediction, outcome in pairs]
+    absolute = [abs(error) for error in errors]
+    squared = [error * error for error in errors]
+    relative = [
+        abs(error) / abs(outcome)
+        for error, outcome in zip(errors, outcomes, strict=True)
+        if abs(outcome) > 1e-8
+    ]
+    return {
+        "count": len(pairs),
+        "prediction_mean": _mean(predictions),
+        "outcome_mean": _mean(outcomes),
+        "bias": _mean(errors),
+        "mae": _mean(absolute),
+        "rmse": (
+            statistics.fmean(squared) ** 0.5 if squared else None
+        ),
+        "mape": _mean(relative),
+    }
+
+
+def _acceptance_calibration(
+    predictions: list[float], outcomes: list[float], bins: int = 10
+) -> dict[str, Any]:
+    metrics = _prediction_metrics(predictions, outcomes)
+    calibration_bins: list[dict[str, float | int]] = []
+    weighted_gap = 0.0
+    for bin_index in range(bins):
+        lower = bin_index / float(bins)
+        upper = (bin_index + 1) / float(bins)
+        selected = [
+            (prediction, outcome)
+            for prediction, outcome in zip(
+                predictions, outcomes, strict=True
+            )
+            if lower <= prediction < upper
+            or (bin_index == bins - 1 and prediction == upper)
+        ]
+        if not selected:
+            continue
+        predicted_mean = statistics.fmean(row[0] for row in selected)
+        outcome_mean = statistics.fmean(row[1] for row in selected)
+        gap = predicted_mean - outcome_mean
+        weighted_gap += len(selected) * abs(gap)
+        calibration_bins.append(
+            {
+                "lower": lower,
+                "upper": upper,
+                "count": len(selected),
+                "prediction_mean": predicted_mean,
+                "outcome_mean": outcome_mean,
+                "bias": gap,
+            }
+        )
+    metrics["brier_score"] = metrics.pop("rmse", None)
+    if metrics["brier_score"] is not None:
+        metrics["brier_score"] = float(metrics["brier_score"]) ** 2
+    metrics.pop("mape", None)
+    metrics["expected_calibration_error"] = (
+        weighted_gap / len(predictions) if predictions else None
+    )
+    metrics["bins"] = calibration_bins
+    return metrics
 
 
 def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
@@ -26,13 +131,70 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     online_alpha: list[float] = []
     observed_predictions: list[float] = []
     observed_outcomes: list[float] = []
+    observed_depths: list[int] = []
+    draft_cost_predictions: list[float] = []
+    draft_cost_outcomes: list[float] = []
+    warm_draft_cost_predictions: list[float] = []
+    warm_draft_cost_outcomes: list[float] = []
+    verify_cost_predictions: list[float] = []
+    verify_cost_outcomes: list[float] = []
+    warm_verify_cost_predictions: list[float] = []
+    warm_verify_cost_outcomes: list[float] = []
+    verify_cost_by_tokens: dict[int, tuple[list[float], list[float]]] = {}
+    observed_verify_cost_buckets: Counter[int] = Counter()
     global_alpha: list[float] = []
     global_observations: list[float] = []
     draft_cost_error: list[float] = []
     verify_cost_error: list[float] = []
+    draft_cost_prediction_bias: list[float] = []
+    verify_cost_prediction_bias: list[float] = []
+    draft_cost_underprediction_error: list[float] = []
+    verify_cost_underprediction_error: list[float] = []
+    cpu_route_ratio: list[float] = []
+    cpu_weight_mass_ratio: list[float] = []
+    realized_cpu_experts: list[float] = []
+    pre_transfer_cache_miss: list[float] = []
+    prefetch_completion_ratio: list[float] = []
+    prefetch_late_ratio: list[float] = []
+    prefetch_consumed_per_submit: list[float] = []
+    route_cpu_ratio_predictions: list[float] = []
+    route_cpu_ratio_outcomes: list[float] = []
+    route_verify_cost_ms: list[float] = []
+    route_verify_tokens: list[int] = []
     decisions: list[dict[str, float]] = []
     for path in files:
         profile = json.loads(path.read_text(encoding="utf-8"))
+        verify_records = {
+            int(record.get("call_index", index)): record
+            for index, record in enumerate(
+                profile.get("model_verify_call_records", [])
+            )
+        }
+        latest_predicted_cpu_ratio: float | None = None
+        for key, target in (
+            ("model_cpu_route_ratio", cpu_route_ratio),
+            ("model_cpu_weight_mass_ratio", cpu_weight_mass_ratio),
+            ("model_realized_cpu_expert_count", realized_cpu_experts),
+            ("model_pre_transfer_cache_miss", pre_transfer_cache_miss),
+        ):
+            if key in profile:
+                target.append(float(profile[key]))
+        prefetch_submit_count = float(
+            profile.get("model_prefetch_submit_count", 0.0)
+        )
+        if prefetch_submit_count > 0.0:
+            prefetch_completion_ratio.append(
+                float(profile.get("model_prefetch_completed_count", 0.0))
+                / prefetch_submit_count
+            )
+            prefetch_late_ratio.append(
+                float(profile.get("model_prefetch_late_count", 0.0))
+                / prefetch_submit_count
+            )
+            prefetch_consumed_per_submit.append(
+                float(profile.get("model_prefetch_consumed_count", 0.0))
+                / prefetch_submit_count
+            )
         if "spec_model_free_global_alpha" in profile:
             global_alpha.append(float(profile["spec_model_free_global_alpha"]))
         if "spec_model_free_global_observation_count" in profile:
@@ -47,9 +209,40 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             verify_cost_error.append(
                 float(profile["spec_draft_tpot_verify_error_ema"])
             )
-        for trace in profile.get("spec_step_traces", []):
+        if "spec_draft_tpot_draft_prediction_bias_ema" in profile:
+            draft_cost_prediction_bias.append(
+                float(profile["spec_draft_tpot_draft_prediction_bias_ema"])
+            )
+        if "spec_draft_tpot_verify_prediction_bias_ema" in profile:
+            verify_cost_prediction_bias.append(
+                float(profile["spec_draft_tpot_verify_prediction_bias_ema"])
+            )
+        if "spec_draft_tpot_draft_underprediction_error_ema" in profile:
+            draft_cost_underprediction_error.append(
+                float(
+                    profile[
+                        "spec_draft_tpot_draft_underprediction_error_ema"
+                    ]
+                )
+            )
+        if "spec_draft_tpot_verify_underprediction_error_ema" in profile:
+            verify_cost_underprediction_error.append(
+                float(
+                    profile[
+                        "spec_draft_tpot_verify_underprediction_error_ema"
+                    ]
+                )
+            )
+        for verify_tokens, count in profile.get(
+            "spec_draft_tpot_verify_observation_count_by_len", {}
+        ).items():
+            observed_verify_cost_buckets[int(verify_tokens)] += int(count)
+        for trace_index, trace in enumerate(
+            profile.get("spec_step_traces", [])
+        ):
             draft_k = int(trace.get("draft_steps_actual", 0))
             k_histogram[draft_k] += 1
+            trace_route_overlaps: list[float] = []
             for sequence in trace.get("sequences", []):
                 step_predictions = [
                     float(value)
@@ -74,10 +267,12 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                     float(value)
                     for value in sequence.get("model_free_entropy_factor", [])
                 )
-                overlap.extend(
+                sequence_overlaps = [
                     float(value)
                     for value in sequence.get("model_free_route_overlap", [])
-                )
+                ]
+                overlap.extend(sequence_overlaps)
+                trace_route_overlaps.extend(sequence_overlaps)
                 route_factor.extend(
                     float(value)
                     for value in sequence.get("model_free_route_factor", [])
@@ -98,6 +293,121 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                         continue
                     observed_predictions.append(prediction)
                     observed_outcomes.append(outcome)
+                    observed_depths.append(step)
+            if trace_route_overlaps:
+                latest_predicted_cpu_ratio = min(
+                    1.0,
+                    max(0.0, 1.0 - statistics.fmean(trace_route_overlaps)),
+                )
+            verify_record = verify_records.get(
+                int(trace.get("verify_call_index", trace_index))
+            )
+            if (
+                latest_predicted_cpu_ratio is not None
+                and verify_record is not None
+            ):
+                execution_routes = float(
+                    verify_record.get(
+                        "metadata_execution_cpu_routes_sum", 0.0
+                    )
+                    or 0.0
+                )
+                execution_total = float(
+                    verify_record.get(
+                        "metadata_execution_active_routes_sum", 0.0
+                    )
+                    or 0.0
+                )
+                active_routes = float(
+                    verify_record.get(
+                        "metadata_pre_transfer_active_count_sum", 0.0
+                    )
+                    or 0.0
+                )
+                cpu_routes = float(
+                    verify_record.get("metadata_cpu_routes_sum", 0.0)
+                    or 0.0
+                )
+                actual_cpu_ratio = None
+                if execution_total > 0.0:
+                    actual_cpu_ratio = execution_routes / execution_total
+                elif active_routes > 0.0:
+                    actual_cpu_ratio = cpu_routes / active_routes
+                elif bool(verify_record.get("metadata_available", False)):
+                    actual_cpu_ratio = float(
+                        verify_record.get(
+                            "metadata_cpu_route_miss_ratio", 0.0
+                        )
+                        or 0.0
+                    )
+                if actual_cpu_ratio is not None:
+                    route_cpu_ratio_predictions.append(
+                        latest_predicted_cpu_ratio
+                    )
+                    route_cpu_ratio_outcomes.append(
+                        min(1.0, max(0.0, actual_cpu_ratio))
+                    )
+                    route_verify_cost_ms.append(
+                        float(
+                            trace.get(
+                                "verify_accept_ready_ms",
+                                verify_record.get("total_ms", 0.0),
+                            )
+                        )
+                    )
+                    route_verify_tokens.append(
+                        int(
+                            trace.get(
+                                "verify_token_count",
+                                verify_record.get("token_count", 0),
+                            )
+                        )
+                    )
+            actual_draft_costs = [
+                float(value) for value in trace.get("draft_call_ms", [])
+            ]
+            predicted_draft_costs = [
+                float(value)
+                for value in trace.get("draft_cost_prediction_ms", [])
+            ]
+            draft_observation_counts = [
+                int(value)
+                for value in trace.get(
+                    "draft_cost_prediction_observation_count", []
+                )
+            ]
+            for index, (prediction, outcome) in enumerate(
+                zip(predicted_draft_costs, actual_draft_costs)
+            ):
+                draft_cost_predictions.append(prediction)
+                draft_cost_outcomes.append(outcome)
+                if (
+                    index < len(draft_observation_counts)
+                    and draft_observation_counts[index] > 0
+                ):
+                    warm_draft_cost_predictions.append(prediction)
+                    warm_draft_cost_outcomes.append(outcome)
+            if (
+                "verify_history_cost_prediction_ms" in trace
+                and "verify_accept_ready_ms" in trace
+            ):
+                prediction = float(
+                    trace["verify_history_cost_prediction_ms"]
+                )
+                outcome = float(trace["verify_accept_ready_ms"])
+                verify_tokens = int(trace.get("verify_token_count", 0))
+                verify_cost_predictions.append(prediction)
+                verify_cost_outcomes.append(outcome)
+                bucket_predictions, bucket_outcomes = verify_cost_by_tokens.setdefault(
+                    verify_tokens, ([], [])
+                )
+                bucket_predictions.append(prediction)
+                bucket_outcomes.append(outcome)
+                if int(
+                    trace.get("verify_history_cost_observation_count", 0)
+                ) > 0:
+                    warm_verify_cost_predictions.append(prediction)
+                    warm_verify_cost_outcomes.append(outcome)
             for cost in trace.get("draft_tpot_costs", []):
                 if "lookahead_draft_len" not in cost:
                     continue
@@ -107,8 +417,12 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                         for key in (
                             "lookahead_draft_len",
                             "lookahead_horizon",
+                            "lookahead_global_candidate_count",
+                            "lookahead_global_nominal_tpot_ms",
                             "forecast_alpha_mean",
                             "forecast_alpha_lower_mean",
+                            "forecast_alpha_action_mean",
+                            "forecast_optimism_bias",
                             "lookahead_tpot_ms",
                             "lookahead_tpot_nominal_ms",
                             "draft_cost_uncertainty_ms",
@@ -122,6 +436,109 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
 
     observed_mean = _mean(observed_outcomes)
     observed_prediction_mean = _mean(observed_predictions)
+    acceptance_by_depth = {}
+    for depth in sorted(set(observed_depths)):
+        depth_pairs = [
+            (prediction, outcome)
+            for prediction, outcome, row_depth in zip(
+                observed_predictions,
+                observed_outcomes,
+                observed_depths,
+                strict=True,
+            )
+            if row_depth == depth
+        ]
+        acceptance_by_depth[str(depth)] = _acceptance_calibration(
+            [row[0] for row in depth_pairs],
+            [row[1] for row in depth_pairs],
+        )
+    cost_model_accuracy = {
+        "draft_all": _prediction_metrics(
+            draft_cost_predictions, draft_cost_outcomes
+        ),
+        "draft_warm": _prediction_metrics(
+            warm_draft_cost_predictions, warm_draft_cost_outcomes
+        ),
+        "verify_all": _prediction_metrics(
+            verify_cost_predictions, verify_cost_outcomes
+        ),
+        "verify_warm": _prediction_metrics(
+            warm_verify_cost_predictions, warm_verify_cost_outcomes
+        ),
+        "verify_by_token_count": {
+            str(verify_tokens): _prediction_metrics(predictions, outcomes)
+            for verify_tokens, (predictions, outcomes) in sorted(
+                verify_cost_by_tokens.items()
+            )
+        },
+        "observed_verify_bucket_counts": {
+            str(key): int(value)
+            for key, value in sorted(observed_verify_cost_buckets.items())
+        },
+    }
+    acceptance_accuracy = _acceptance_calibration(
+        observed_predictions, observed_outcomes
+    )
+    acceptance_accuracy["by_depth"] = acceptance_by_depth
+    centered_predicted_cpu_ratio = _center_by_group(
+        route_cpu_ratio_predictions, route_verify_tokens
+    )
+    centered_actual_cpu_ratio = _center_by_group(
+        route_cpu_ratio_outcomes, route_verify_tokens
+    )
+    centered_verify_cost = _center_by_group(
+        route_verify_cost_ms, route_verify_tokens
+    )
+    route_workload_accuracy = {
+        "cpu_route_ratio": _prediction_metrics(
+            route_cpu_ratio_predictions, route_cpu_ratio_outcomes
+        ),
+        "gpu_route_ratio": _prediction_metrics(
+            [1.0 - value for value in route_cpu_ratio_predictions],
+            [1.0 - value for value in route_cpu_ratio_outcomes],
+        ),
+        "predicted_vs_actual_pearson": _pearson(
+            route_cpu_ratio_predictions, route_cpu_ratio_outcomes
+        ),
+        "predicted_cpu_ratio_vs_verify_cost_pearson": _pearson(
+            route_cpu_ratio_predictions, route_verify_cost_ms
+        ),
+        "actual_cpu_ratio_vs_verify_cost_pearson": _pearson(
+            route_cpu_ratio_outcomes, route_verify_cost_ms
+        ),
+        "bucket_centered_predicted_vs_actual_pearson": _pearson(
+            centered_predicted_cpu_ratio, centered_actual_cpu_ratio
+        ),
+        "bucket_centered_predicted_cpu_ratio_vs_verify_cost_pearson": (
+            _pearson(centered_predicted_cpu_ratio, centered_verify_cost)
+        ),
+        "bucket_centered_actual_cpu_ratio_vs_verify_cost_pearson": (
+            _pearson(centered_actual_cpu_ratio, centered_verify_cost)
+        ),
+        "by_verify_token_count": {
+            str(token_count): _prediction_metrics(
+                [
+                    prediction
+                    for prediction, group in zip(
+                        route_cpu_ratio_predictions,
+                        route_verify_tokens,
+                        strict=True,
+                    )
+                    if group == token_count
+                ],
+                [
+                    outcome
+                    for outcome, group in zip(
+                        route_cpu_ratio_outcomes,
+                        route_verify_tokens,
+                        strict=True,
+                    )
+                    if group == token_count
+                ],
+            )
+            for token_count in sorted(set(route_verify_tokens))
+        },
+    }
     return {
         "profile_file_count": len(files),
         "profile_files": [str(path) for path in files],
@@ -136,6 +553,30 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
         "boundary_stop_count": sum(
             int(row.get("stop_decision", 0.0) == 1.0) for row in decisions
         ),
+        "global_lookahead_decision_count": sum(
+            int(row.get("lookahead_global_candidate_count", 1.0) > 1.0)
+            for row in decisions
+        ),
+        "local_hump_crossing_count": sum(
+            int(
+                row.get("lookahead_horizon", 1.0) > 1.0
+                and row.get("stop_decision", 0.0) == 0.0
+            )
+            for row in decisions
+        ),
+        "lookahead_target_histogram": {
+            str(int(target)): sum(
+                int(row.get("lookahead_draft_len") == target)
+                for row in decisions
+            )
+            for target in sorted(
+                {
+                    row["lookahead_draft_len"]
+                    for row in decisions
+                    if "lookahead_draft_len" in row
+                }
+            )
+        },
         "predicted_alpha_mean": _mean(predicted),
         "entropy_lower_bound_mean": _mean(entropy),
         "entropy_factor_mean": _mean(entropy_factor),
@@ -146,11 +587,46 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
         "global_observation_count_mean": _mean(global_observations),
         "draft_cost_error_ema_mean_ms": _mean(draft_cost_error),
         "verify_cost_error_ema_mean_ms": _mean(verify_cost_error),
+        "draft_cost_prediction_bias_ema_mean_ms": _mean(
+            draft_cost_prediction_bias
+        ),
+        "verify_cost_prediction_bias_ema_mean_ms": _mean(
+            verify_cost_prediction_bias
+        ),
+        "draft_cost_underprediction_error_ema_mean_ms": _mean(
+            draft_cost_underprediction_error
+        ),
+        "verify_cost_underprediction_error_ema_mean_ms": _mean(
+            verify_cost_underprediction_error
+        ),
+        "cpu_route_ratio_mean": _mean(cpu_route_ratio),
+        "cpu_weight_mass_ratio_mean": _mean(cpu_weight_mass_ratio),
+        "realized_cpu_expert_count_mean": _mean(realized_cpu_experts),
+        "pre_transfer_cache_miss_mean": _mean(pre_transfer_cache_miss),
+        "prefetch_completion_ratio_mean": _mean(prefetch_completion_ratio),
+        "prefetch_late_ratio_mean": _mean(prefetch_late_ratio),
+        "prefetch_consumed_per_submit_mean": _mean(
+            prefetch_consumed_per_submit
+        ),
         "forecast_alpha_lower_mean": _mean(
             [
                 row["forecast_alpha_lower_mean"]
                 for row in decisions
                 if "forecast_alpha_lower_mean" in row
+            ]
+        ),
+        "forecast_alpha_action_mean": _mean(
+            [
+                row["forecast_alpha_action_mean"]
+                for row in decisions
+                if "forecast_alpha_action_mean" in row
+            ]
+        ),
+        "forecast_optimism_bias_mean": _mean(
+            [
+                row["forecast_optimism_bias"]
+                for row in decisions
+                if "forecast_optimism_bias" in row
             ]
         ),
         "lookahead_risk_penalty_mean_ms": _mean(
@@ -174,6 +650,9 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             if observed_prediction_mean is not None and observed_mean is not None
             else None
         ),
+        "acceptance_predictor_accuracy": acceptance_accuracy,
+        "cost_model_accuracy": cost_model_accuracy,
+        "route_workload_accuracy": route_workload_accuracy,
         "decisions": decisions,
     }
 

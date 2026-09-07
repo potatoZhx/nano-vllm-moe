@@ -195,7 +195,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
     },
     # Training-free dynamic K on the validated 4090 K=6 runtime. The unified
     # online-history + relative entropy + route guard makes decisions only at
-    # exact verify-graph boundaries K=6 and K=9 and loads no checkpoint.
+    # every exact verify-graph boundary K=1..9 and loads no checkpoint.
     "k9_model_free_boundary": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -205,7 +205,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_stop_policy": "tpot",
         "draft_tpot_cost_model": "history",
         "draft_tpot_stop_rule": "model_free_boundary",
-        "draft_tpot_min_steps": 6,
+        "draft_tpot_min_steps": 1,
         "draft_tpot_stop_margin": 0.0,
         "draft_tpot_continue_min_improve_ms": 0.0,
         "draft_tpot_model_free_forecast_window": 3,
@@ -224,7 +224,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "predictive_phase1_budget": 2,
         "predictive_phase1_recent_verify": True,
         "fused_cache_lut_updates": True,
-        "verify_cuda_graph_bucket_steps": "3,5,7,10,13",
+        "verify_cuda_graph_bucket_steps": "2,3,4,5,6,7,8,9,10",
         "verify_prefetch_rank_multiplier": 1,
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
@@ -335,7 +335,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_stop_policy": "tpot",
         "draft_tpot_cost_model": "history",
         "draft_tpot_stop_rule": "model_free_boundary",
-        "draft_tpot_min_steps": 4,
+        "draft_tpot_min_steps": 1,
         "draft_tpot_stop_margin": 0.0,
         "draft_tpot_continue_min_improve_ms": 0.0,
         "draft_tpot_model_free_forecast_window": 3,
@@ -353,7 +353,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "acceptance_model_free_online_prior_weight": 8.0,
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
-        "verify_cuda_graph_bucket_steps": "5,7",
+        "verify_cuda_graph_bucket_steps": "2,3,4,5,6,7",
         "fused_cache_lut_updates": True,
         "gpu_memory_utilization": 0.99,
         "warmup_model_tokens": 128,
@@ -1341,6 +1341,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--warmup-prompt",
         default=DEFAULT_WARMUP_PROMPT,
         help="Warmup prompt text. Defaults to the per-layer benchmark warmup prompt.",
+    )
+    parser.add_argument(
+        "--warmup-verify-buckets",
+        type=str2bool,
+        default=False,
+        help=(
+            "Before timing, run three real speculative verify requests at "
+            "every configured batch-one CUDA Graph bucket: one shape warmup "
+            "and two system-cost observations. A normal prefill warmup does "
+            "not cover these replay/cache paths."
+        ),
     )
     parser.add_argument(
         "--decode-driver",

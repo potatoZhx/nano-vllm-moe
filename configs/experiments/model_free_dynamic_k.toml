@@ -4,7 +4,7 @@ kind = "experiment"
 base = "auto"
 model_types = ["qwen3_moe"]
 
-# Opt-in training-free K=6/9 policy. It combines online verify history with
+# Opt-in training-free policy over every K in [1, 9]. It combines online verify history with
 # relative logit-entropy confidence and a route-overlap guard. It inherits the
 # validated Qwen runtime, loads no checkpoint, and stops only at graph buckets.
 [values]
@@ -12,7 +12,7 @@ max_draft_tokens = 9
 draft_stop_policy = "tpot"
 draft_tpot_cost_model = "history"
 draft_tpot_stop_rule = "model_free_boundary"
-draft_tpot_min_steps = 6
+draft_tpot_min_steps = 1
 draft_tpot_stop_margin = 0.0
 draft_tpot_continue_min_improve_ms = 0.0
 draft_tpot_model_free_forecast_window = 3
@@ -28,4 +28,4 @@ acceptance_model_free_route_discount = true
 acceptance_model_free_route_floor = 0.5
 acceptance_model_free_route_source = "runtime_cache"
 acceptance_model_free_signal_interval = 4
-verify_cuda_graph_bucket_steps = [3, 5, 7, 10, 13]
+verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]

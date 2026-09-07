@@ -104,15 +104,48 @@ class TestExpectedTpot(unittest.TestCase):
         engine._record_tpot_verify_cost(5, 50.0)
 
         self.assertEqual(engine._tpot_draft_cost_ms(), 12.0)
-        self.assertEqual(engine._tpot_draft_cost_uncertainty_ms(), 4.0)
+        self.assertAlmostEqual(
+            engine._tpot_draft_cost_uncertainty_ms(), 4.0 / (2.0 ** 0.5)
+        )
         self.assertEqual(engine._tpot_verify_cost_ms(4), 45.0)
-        self.assertEqual(engine._tpot_verify_cost_uncertainty_ms(4), 10.0)
+        self.assertAlmostEqual(
+            engine._tpot_verify_cost_uncertainty_ms(4),
+            10.0 / (2.0 ** 0.5),
+        )
         # An unseen K bucket uses the aggregate online error, not a
         # GPU/model-specific lookup table.
-        self.assertEqual(engine._tpot_verify_cost_uncertainty_ms(6), 10.0)
+        self.assertAlmostEqual(
+            engine._tpot_verify_cost_uncertainty_ms(6),
+            10.0 / (2.0 ** 0.5),
+        )
         profile = engine.get_profile()
         self.assertEqual(profile["draft_tpot_draft_observation_count"], 2)
         self.assertEqual(profile["draft_tpot_verify_observation_count"], 2)
+
+    def test_cost_action_risk_ignores_safe_overprediction(self):
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.5,
+        )
+        engine = SpeculativeEngine(None, None, config)
+
+        engine._record_tpot_draft_cost(14.0)
+        engine._record_tpot_draft_cost(10.0)
+        engine._record_tpot_verify_cost(5, 50.0)
+        engine._record_tpot_verify_cost(5, 40.0)
+
+        # Both forecasts overestimated the next observation.  Their absolute
+        # errors stay visible for accuracy reporting, but cannot make a safe
+        # action more conservative a second time.
+        self.assertEqual(engine._tpot_draft_error_ema, 4.0)
+        self.assertEqual(engine._tpot_verify_error_ema, 10.0)
+        self.assertEqual(engine._tpot_draft_prediction_bias_ema, -4.0)
+        self.assertEqual(engine._tpot_verify_prediction_bias_ema, -10.0)
+        self.assertEqual(engine._tpot_draft_cost_uncertainty_ms(), 0.0)
+        self.assertEqual(engine._tpot_verify_cost_uncertainty_ms(4), 0.0)
 
     def test_profile_reset_does_not_reset_dynamic_k_cost_learning(self):
         config = SimpleNamespace(
