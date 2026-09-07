@@ -12,7 +12,13 @@ from nanovllm.engine.speculative.model_free_acceptance import (
 )
 
 
-def _estimator(*, layers=2, top_k=2, route_discount=True, route_floor=0.5):
+def _estimator(
+    *,
+    layers=2,
+    top_k=2,
+    route_discount=True,
+    route_floor=0.5,
+):
     return DraftModelFreeAcceptanceEstimator(
         num_layers=layers,
         top_k=top_k,
@@ -162,6 +168,8 @@ def _validation_config(**overrides):
         "acceptance_predictor_step_horizon": 32,
         "acceptance_model_free_entropy_gamma": 0.2,
         "acceptance_model_free_route_floor": 0.5,
+        "acceptance_model_free_route_source": "overlap",
+        "acceptance_model_free_signal_interval": 1,
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_path": "",
         "inference_mode": "spec",

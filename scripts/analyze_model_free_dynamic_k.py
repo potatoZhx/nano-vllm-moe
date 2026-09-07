@@ -20,8 +20,10 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     k_histogram: Counter[int] = Counter()
     predicted: list[float] = []
     entropy: list[float] = []
+    entropy_factor: list[float] = []
     overlap: list[float] = []
     route_factor: list[float] = []
+    online_alpha: list[float] = []
     observed_predictions: list[float] = []
     observed_outcomes: list[float] = []
     decisions: list[dict[str, float]] = []
@@ -50,6 +52,10 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                         "model_free_entropy_lower_bound", []
                     )
                 )
+                entropy_factor.extend(
+                    float(value)
+                    for value in sequence.get("model_free_entropy_factor", [])
+                )
                 overlap.extend(
                     float(value)
                     for value in sequence.get("model_free_route_overlap", [])
@@ -57,6 +63,10 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                 route_factor.extend(
                     float(value)
                     for value in sequence.get("model_free_route_factor", [])
+                )
+                online_alpha.extend(
+                    float(value)
+                    for value in sequence.get("model_free_online_alpha", [])
                 )
                 accepted = int(sequence.get("accepted_draft_tokens", 0))
                 for prediction, step in zip(
@@ -105,8 +115,10 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
         ),
         "predicted_alpha_mean": _mean(predicted),
         "entropy_lower_bound_mean": _mean(entropy),
+        "entropy_factor_mean": _mean(entropy_factor),
         "route_overlap_mean": _mean(overlap),
         "route_factor_mean": _mean(route_factor),
+        "online_alpha_mean": _mean(online_alpha),
         "observed_acceptance_trial_count": len(observed_outcomes),
         "observed_acceptance_mean": observed_mean,
         "observed_prediction_mean": observed_prediction_mean,

@@ -6,9 +6,36 @@ from unittest.mock import patch
 import torch
 
 from nanovllm.expert.runtime_meta import ModelRuntimeMetaRecorder, _aggregate_layer_runtime_meta_cpu
+from nanovllm.engine.prefetch_wiring import runtime_cached_route_overlap
 
 
 class TestPrefetchRuntimeMeta(unittest.TestCase):
+    def test_runtime_cached_route_overlap_reuses_weighted_metadata(self):
+        class Cache:
+            def __init__(self, cached):
+                self.cached = set(cached)
+
+            def is_cached_cpu(self, expert_idx):
+                return int(expert_idx) in self.cached
+
+        runtime_meta = {
+            0: SimpleNamespace(
+                aggregated_expert_ids=torch.tensor([1, 2]),
+                aggregated_score_sum=torch.tensor([0.75, 0.25]),
+            ),
+            1: SimpleNamespace(
+                aggregated_expert_ids=torch.tensor([3, 4]),
+                aggregated_score_sum=torch.tensor([0.5, 0.5]),
+            ),
+        }
+
+        overlap = runtime_cached_route_overlap(
+            runtime_meta,
+            {0: Cache({1}), 1: Cache({4})},
+        )
+
+        self.assertAlmostEqual(overlap, 0.625)
+
     def test_record_offload_collect(self):
         recorder = ModelRuntimeMetaRecorder(
             config=SimpleNamespace(),

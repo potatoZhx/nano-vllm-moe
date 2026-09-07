@@ -93,6 +93,8 @@ class Config:
     acceptance_model_free_entropy_gamma: float = 0.2
     acceptance_model_free_route_discount: bool = True
     acceptance_model_free_route_floor: float = 0.5
+    acceptance_model_free_route_source: str = "overlap"
+    acceptance_model_free_signal_interval: int = 1
     acceptance_model_free_online_prior_alpha: float = 0.9
     acceptance_model_free_online_prior_weight: float = 8.0
     # Profile-only truth collection for the v3 route/cache/transfer pipeline.

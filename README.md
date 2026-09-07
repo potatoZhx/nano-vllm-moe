@@ -251,9 +251,11 @@ clean resource allocation. DeepSeek rejects a multi-GPU visible-device list
 for its single-GPU acceptance suite.
 
 Training-free dynamic K is available for both maintained models without an
-acceptance or verify-cost checkpoint. The Qwen preset chooses K=6/9 from
-sampler entropy plus an MoE-route anomaly guard; the DeepSeek preset chooses
-K=4/6 from depth-conditioned online verify outcomes:
+acceptance or verify-cost checkpoint. Both presets use the same
+`online_guarded` predictor: depth-conditioned online verify outcomes multiplied
+by relative sampler-entropy and asynchronous route-cache guards. Signals are
+sampled at every fourth decision boundary; Qwen chooses K=6/9 and DeepSeek
+chooses K=4/6 on their respective exact verify-graph buckets:
 
 ```bash
 python scripts/run_model_free_dynamic_k_optimization.py \
@@ -265,10 +267,13 @@ python scripts/run_model_free_dynamic_k_optimization.py \
   --output-root results/model_free_deepseek_gate
 ```
 
-The final Qwen 24-request gate measured 26.295574 ms/token; the DeepSeek
-one-request gate measured 20.867212 ms/token. Both passed the historical 2%
-gates, but remain opt-in because Qwen's same-workload fixed K6 rerun was still
-0.785% faster and DeepSeek's one-request result has substantial run variance.
+The unified Qwen 24-request gate measured 25.451257 ms/token, 2.451% faster
+than the same-workload fixed K6 result. The unified DeepSeek one-request gate
+measured 19.477448 ms/token, 19.559% faster than its fixed K4 control. Both
+passed the historical 2% gates, but remain opt-in because the unified policy is
+new and the DeepSeek gate has substantial single-request variance. Production
+`auto` therefore remains fixed K6/K4.
+
 See
 [`docs/features/model_free_dynamic_k.md`](docs/features/model_free_dynamic_k.md)
 for the mechanism and
@@ -277,6 +282,9 @@ for the live progress ledger; the Qwen and DeepSeek commit-local records are
 [`docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md`](docs/optimize_ops/model_free_dynamic_k_qwen_20260906.md)
 and
 [`docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](docs/optimize_ops/model_free_dynamic_k_deepseek_20260906.md).
+
+The commit-local record for the shared logits + route implementation is
+[`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).
 
 ## Profiling and CACHED experiments
 

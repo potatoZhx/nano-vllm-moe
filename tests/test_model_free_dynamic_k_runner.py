@@ -1,10 +1,12 @@
+import json
 from types import SimpleNamespace
 
-import json
+import pytest
 
 from scripts.run_model_free_dynamic_k_optimization import (
     _benchmark_command,
     _comparison,
+    main,
 )
 
 
@@ -138,3 +140,33 @@ def test_deepseek_comparison_uses_its_64_token_gate(tmp_path):
     assert result["historical_mainline_tpot_ms"] == 22.119
     assert result["rows"][0]["historical_gate_comparable"] is True
     assert result["rows"][0]["passes_historical_2pct_gate"] is True
+
+
+def test_driver_rejects_missing_external_baseline_before_launch(tmp_path):
+    python_path = tmp_path / "python"
+    model_path = tmp_path / "model"
+    dataset_path = tmp_path / "mmlu.jsonl"
+    python_path.touch()
+    model_path.mkdir()
+    dataset_path.touch()
+
+    with pytest.raises(FileNotFoundError, match="missing-baseline.json"):
+        main(
+            [
+                "--model-family",
+                "qwen",
+                "--dry-run",
+                "--output-root",
+                str(tmp_path / "output"),
+                "--python",
+                str(python_path),
+                "--model-path",
+                str(model_path),
+                "--mmlu-pro-path",
+                str(dataset_path),
+                "--baseline-summary",
+                str(tmp_path / "missing-baseline.json"),
+            ]
+        )
+
+    assert not (tmp_path / "output").exists()

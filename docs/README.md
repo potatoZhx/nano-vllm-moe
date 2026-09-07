@@ -13,7 +13,7 @@ linear-integration audit trail.
 | `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
 | `features/file_driven_config.md` | Unified TOML schema, model/experiment profiles, CLI/Python precedence, and measured compatibility |
 | `features/model_default_selection.md` | Final Qwen/DeepSeek automatic defaults, production A/B matrices, semantic checks, compact artifact provenance, and performance gates |
-| `features/model_free_dynamic_k.md` | Validated Qwen entropy/route and DeepSeek online-history training-free dynamic-K policies, profiles, limits, and final gates |
+| `features/model_free_dynamic_k.md` | Shared Qwen/DeepSeek online-history + relative-logit-entropy + route-cache training-free dynamic-K policy, profiles, limits, and final gates |
 | `unified_mainline_execution_log.md` | Chronological commits, real validation results, resource use, decisions, and invalid-result cleanup for the unified-mainline integration |
 | `features/explicit_per_layer_slots.md` | Opt-in physical-layer expert-cache capacities and validation constraints |
 | `features/dynanmick_profiling.md` | Opt-in NVTX, torch/nsys capture, verify-length buckets, and fine prefetch metrics |
@@ -48,9 +48,10 @@ linear-integration audit trail.
 (referenced by the config deprecation inventory), including
 `model_free_dynamic_k_optimization_20260906.md` for the complete two-model
 training-free implementation, experiment, cleanup, and validation ledger, plus
-the per-commit Qwen and DeepSeek node records
-`model_free_dynamic_k_qwen_20260906.md` and
-`model_free_dynamic_k_deepseek_20260906.md`.
+the per-commit Qwen, DeepSeek, and unified guarded node records
+`model_free_dynamic_k_qwen_20260906.md`,
+`model_free_dynamic_k_deepseek_20260906.md`, and
+`model_free_dynamic_k_unified_guarded_20260907.md`.
 
 ## Archive
 

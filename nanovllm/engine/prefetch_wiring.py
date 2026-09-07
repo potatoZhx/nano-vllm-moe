@@ -17,6 +17,52 @@ from nanovllm.expert.prefetcher import PrefetchRuntime
 from nanovllm.expert.placement import apply_verify_cache_fill_policy
 
 
+def runtime_cached_route_mass(runtime_meta, layer_caches) -> tuple[float, float]:
+    """Return cached and total selected route mass from existing metadata.
+
+    Runtime metadata is already copied asynchronously for prefetch. Reusing it
+    provides a causal reroute-risk signal without adding any draft-graph route
+    copies or a synchronous device readback.
+    """
+    if not runtime_meta or not layer_caches:
+        return 0.0, 0.0
+    cached_mass = 0.0
+    total_mass = 0.0
+    for layer_idx, meta in runtime_meta.items():
+        cache = layer_caches.get(int(layer_idx))
+        if cache is None:
+            continue
+        expert_ids = getattr(meta, "aggregated_expert_ids", None)
+        weights = getattr(meta, "aggregated_score_sum", None)
+        if expert_ids is None:
+            expert_ids = getattr(meta, "selected_experts", None)
+            weights = getattr(meta, "routing_weights", None)
+        if expert_ids is None:
+            continue
+        flat_ids = expert_ids.reshape(-1).tolist()
+        if weights is None:
+            flat_weights = [1.0] * len(flat_ids)
+        else:
+            flat_weights = [
+                max(0.0, float(value))
+                for value in weights.reshape(-1).tolist()
+            ]
+        for expert_idx, weight in zip(flat_ids, flat_weights, strict=True):
+            total_mass += weight
+            if cache.is_cached_cpu(int(expert_idx)):
+                cached_mass += weight
+    return cached_mass, total_mass
+
+
+def runtime_cached_route_overlap(runtime_meta, layer_caches) -> float | None:
+    cached_mass, total_mass = runtime_cached_route_mass(
+        runtime_meta, layer_caches
+    )
+    if total_mass <= 1e-8:
+        return None
+    return min(1.0, max(0.0, cached_mass / total_mass))
+
+
 class PrefetchWiringMixin:
     def _ensure_prefetch_internal_state(self) -> None:
         if not hasattr(self, "profile_enabled"):
@@ -119,6 +165,24 @@ class PrefetchWiringMixin:
             self._draft_perfect_pending = None
         if not hasattr(self, "_draft_perfect_draft_meta_by_step"):
             self._draft_perfect_draft_meta_by_step = {}
+        if not hasattr(self, "_model_free_runtime_route_overlap"):
+            self._model_free_runtime_route_overlap = 1.0
+        if not hasattr(self, "_model_free_runtime_route_factor"):
+            self._model_free_runtime_route_factor = 1.0
+        if not hasattr(self, "_model_free_runtime_route_step"):
+            self._model_free_runtime_route_step = -1
+        if not hasattr(self, "_model_free_runtime_route_cached_mass"):
+            self._model_free_runtime_route_cached_mass = 0.0
+        if not hasattr(self, "_model_free_runtime_route_total_mass"):
+            self._model_free_runtime_route_total_mass = 0.0
+
+    def _get_model_free_runtime_route_signal(self) -> tuple[float, float, int]:
+        self._ensure_prefetch_internal_state()
+        return (
+            float(self._model_free_runtime_route_overlap),
+            float(self._model_free_runtime_route_factor),
+            int(self._model_free_runtime_route_step),
+        )
 
 
     def _next_prefetch_step_id(self) -> int:
@@ -946,6 +1010,46 @@ class PrefetchWiringMixin:
         record_consumed_ms = 0.0
         observe_t0 = perf_counter()
         with self._prefetch_runtime_lock:
+            if (
+                str(item["mode"]) == "draft"
+                and bool(item.get("record_model_free_route", False))
+                and str(
+                    getattr(
+                        self.config,
+                        "acceptance_model_free_route_source",
+                        "overlap",
+                    )
+                )
+                == "runtime_cache"
+            ):
+                cached_mass, total_mass = runtime_cached_route_mass(
+                    runtime_meta,
+                    getattr(self, "layer_caches", None),
+                )
+                if total_mass > 1e-8:
+                    route_step = int(item["step_id"])
+                    if route_step != self._model_free_runtime_route_step:
+                        self._model_free_runtime_route_cached_mass = 0.0
+                        self._model_free_runtime_route_total_mass = 0.0
+                    self._model_free_runtime_route_cached_mass += cached_mass
+                    self._model_free_runtime_route_total_mass += total_mass
+                    overlap = (
+                        self._model_free_runtime_route_cached_mass
+                        / self._model_free_runtime_route_total_mass
+                    )
+                    floor = float(
+                        getattr(
+                            self.config,
+                            "acceptance_model_free_route_floor",
+                            0.5,
+                        )
+                    )
+                    factor = overlap / floor if floor > 0.0 else 1.0
+                    self._model_free_runtime_route_overlap = overlap
+                    self._model_free_runtime_route_factor = min(
+                        1.0, max(0.0, factor)
+                    )
+                    self._model_free_runtime_route_step = route_step
             if not getattr(self, "_skip_metadata_observe", False):
                 mode = str(item["mode"])
                 step_id = int(item["step_id"])
@@ -1136,6 +1240,7 @@ class PrefetchWiringMixin:
         submit_after_phase: str | None = None,
         record_verify_consumed: bool = False,
         frontier_layer_idx: int | None = None,
+        record_model_free_route: bool = False,
     ) -> None:
         self._ensure_prefetch_internal_state()
         if handle is None:
@@ -1149,6 +1254,7 @@ class PrefetchWiringMixin:
             "submit_after_phase": submit_after_phase,
             "record_verify_consumed": bool(record_verify_consumed),
             "frontier_layer_idx": frontier_layer_idx,
+            "record_model_free_route": bool(record_model_free_route),
             "buffer_key": self._prefetch_worker_key(mode=mode, handle=handle),
             "host_buffer_slot": int(host_buffer_slot),
         }

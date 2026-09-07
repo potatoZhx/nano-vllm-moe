@@ -193,9 +193,9 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
-    # Training-free dynamic K on the validated 4090 K=6 runtime. Decisions
-    # are restricted to exact verify-graph boundaries K=6 and K=9; no learned
-    # acceptance or verify-cost checkpoint is loaded.
+    # Training-free dynamic K on the validated 4090 K=6 runtime. The unified
+    # online-history + relative entropy + route guard makes decisions only at
+    # exact verify-graph boundaries K=6 and K=9 and loads no checkpoint.
     "k9_model_free_boundary": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -207,16 +207,18 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_stop_rule": "model_free_boundary",
         "draft_tpot_min_steps": 6,
         "draft_tpot_stop_margin": 0.0,
-        "draft_tpot_continue_min_improve_ms": 0.5,
+        "draft_tpot_continue_min_improve_ms": 6.0,
         "draft_tpot_model_free_forecast_window": 3,
         "draft_tpot_verify_model_mode": "off",
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
         "acceptance_predictor_path": "",
-        "acceptance_model_free_source": "analytic",
+        "acceptance_model_free_source": "online_guarded",
         "acceptance_model_free_entropy_gamma": 0.2,
         "acceptance_model_free_route_discount": True,
         "acceptance_model_free_route_floor": 0.5,
+        "acceptance_model_free_route_source": "runtime_cache",
+        "acceptance_model_free_signal_interval": 4,
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
         "predictive_phase1_budget": 2,
@@ -317,8 +319,8 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
-    # Training-free DeepSeek K=4/6 policy.  It uses depth-conditioned posterior
-    # means from censored verify outcomes, avoiding entropy and route-copy work.
+    # Training-free DeepSeek K=4/6 policy. It uses the same online-history +
+    # relative entropy + route guard as Qwen, without a trained checkpoint.
     "deepseek_v2_lite_model_free_k6": {
         "allocation_modes": "uniform",
         "cache_ratios": "0.65625",
@@ -334,17 +336,19 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_cost_model": "history",
         "draft_tpot_stop_rule": "model_free_boundary",
         "draft_tpot_min_steps": 4,
-        "draft_tpot_stop_margin": 0.0,
+        "draft_tpot_stop_margin": 0.2,
         "draft_tpot_continue_min_improve_ms": 0.5,
         "draft_tpot_model_free_forecast_window": 3,
         "draft_tpot_verify_model_mode": "off",
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
         "acceptance_predictor_path": "",
-        "acceptance_model_free_source": "online_history",
+        "acceptance_model_free_source": "online_guarded",
         "acceptance_model_free_entropy_gamma": 0.2,
-        "acceptance_model_free_route_discount": False,
+        "acceptance_model_free_route_discount": True,
         "acceptance_model_free_route_floor": 0.5,
+        "acceptance_model_free_route_source": "runtime_cache",
+        "acceptance_model_free_signal_interval": 4,
         "acceptance_model_free_online_prior_alpha": 0.9,
         "acceptance_model_free_online_prior_weight": 8.0,
         "kt_num_threads": 16,
@@ -448,6 +452,12 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         ),
         "acceptance_model_free_route_floor": (
             "--acceptance-model-free-route-floor"
+        ),
+        "acceptance_model_free_route_source": (
+            "--acceptance-model-free-route-source"
+        ),
+        "acceptance_model_free_signal_interval": (
+            "--acceptance-model-free-signal-interval"
         ),
         "acceptance_model_free_online_prior_alpha": (
             "--acceptance-model-free-online-prior-alpha"
@@ -684,6 +694,8 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
         if str(args.acceptance_model_free_source) not in {
             "analytic",
             "online_history",
+            "hybrid",
+            "online_guarded",
         }:
             errors.append("acceptance model-free source is invalid")
         if not 0.0 <= float(
@@ -705,6 +717,13 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
             errors.append("forecast window must be positive")
         if not 0.0 <= float(args.acceptance_model_free_route_floor) <= 1.0:
             errors.append("route floor must be in [0, 1]")
+        if str(args.acceptance_model_free_route_source) not in {
+            "overlap",
+            "runtime_cache",
+        }:
+            errors.append("route source is invalid")
+        if int(args.acceptance_model_free_signal_interval) < 1:
+            errors.append("model-free signal interval must be positive")
         if errors:
             raise ValueError(
                 "invalid model_free_boundary configuration: "
@@ -1016,7 +1035,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--acceptance-predictor-step-horizon", type=int, default=32)
     parser.add_argument(
         "--acceptance-model-free-source",
-        choices=["analytic", "online_history"],
+        choices=["analytic", "online_history", "hybrid", "online_guarded"],
         default="analytic",
     )
     parser.add_argument(
@@ -1027,6 +1046,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--acceptance-model-free-route-floor", type=float, default=0.5
+    )
+    parser.add_argument(
+        "--acceptance-model-free-route-source",
+        choices=["overlap", "runtime_cache"],
+        default="overlap",
+    )
+    parser.add_argument(
+        "--acceptance-model-free-signal-interval", type=int, default=1
     )
     parser.add_argument(
         "--acceptance-model-free-online-prior-alpha", type=float, default=0.9

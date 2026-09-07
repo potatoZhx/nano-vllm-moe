@@ -1,167 +1,189 @@
 # Training-Free Dynamic-K
 
-状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite opt-in 实现已完成并通过各自 TPOT gate；
-生产 `auto` 默认值保持 fixed K=6 / K=4。
+状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 已使用同一套 opt-in `online_guarded` 算法，并通过
+各自 TPOT gate；生产 `auto` 仍保持 fixed K=6 / K=4。
 
 分支：`research/model-free-dynamic-k`（基于 `integration/unified-mainline`）
 
-日期：2026-09-06
+更新日期：2026-09-07
 
 ## 1. 结论
 
-dynamic K 不需要依赖离线训练的 acceptance predictor。本分支提供两个互补的
-training-free signal source，并统一接入只在精确 verify CUDA Graph 边界做决策的
-`model_free_boundary` TPOT controller：
+dynamic K 不需要离线收集数据或训练 acceptance predictor。本分支用三个因果、在线且
+training-free 的信号估计继续 draft 的收益：
 
-| 模型 | signal source | 动态范围 | 热路径代价 |
-|---|---|---:|---|
-| Qwen3-30B-A3B | 当前 sampling distribution 的全词表熵 + MoE reroute 异常保护 | K=6/9 | 复用 sampler softmax；仅到 K=6 收集信号 |
-| DeepSeek-V2-Lite | 按 draft depth 统计 verify outcome 的在线 Beta posterior mean | K=4/6 | 不计算额外熵、不复制逐层 route、不加载模型 |
+1. 按 draft depth 维护 verify accepted-prefix 的 censored posterior；
+2. 从 sampler 实际 distribution 得到 logit entropy，并只相对同 depth 历史异常做降权；
+3. 复用 predictive prefetch 已有的异步 route metadata，计算选中 route 的 GPU cache resident
+   weight，作为 cache/reroute-risk guard。
 
-两条路径都不收集离线训练数据、不拟合参数、不加载 acceptance/verify-cost checkpoint。
-draft 与 verify cost 使用本次进程内的 latency EWMA。正式结果为：
+两模型的 predictor、先验、entropy/route 公式及每四个边界采样一次的规则完全一致；差异只在
+模型/硬件已有的 K graph bucket 和 latency hysteresis：Qwen 选择 K=6/9，DeepSeek 选择 K=4/6。
+它们都不加载 acceptance 或 verify-cost checkpoint。
 
-| 模型 | training-free TPOT | 对照 | 结果 |
-|---|---:|---:|---|
-| Qwen，24×512 MMLU-Pro | 26.295574 ms/token | 分支同 workload fixed K6 26.090690 | +0.785%；低于当前主线 26.602455 和 27.498895 hard gate |
-| DeepSeek，1×64 `per_layer_slots` | 20.867212 ms/token | 同轮 fixed K4 24.213210 | -13.819%；低于当前主线 21.544278 和 22.561380 hard gate |
+| 模型 | 正式 workload | unified dynamic TPOT | 固定 K 对照 | 结果 |
+|---|---|---:|---:|---|
+| Qwen | MMLU-Pro 24×512 | **25.451257** | fixed K6 26.090690 | `-2.451%`，24/24 valid |
+| DeepSeek | `per_layer_slots` 1×64 | **19.477448** | fixed K4 24.213210 | `-19.559%`，1/1 valid |
 
-DeepSeek 的 gate 只有一个请求，同配置诊断轮为 22.122152 ms/token，说明 variance 足以
-改变相对排序；Qwen dynamic 也没有超过本分支重跑的 fixed K6。因此本分支交付可复现实验
-profile，不修改 `auto` 生产默认值。
+两者也分别低于历史 2% hard gate 27.498895 / 22.561380。DeepSeek 只有一个正式 request，方差
+不足以支持替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
 
-完整命令、逐轮消融、清理记录和结果路径见
+完整命令、逐轮消融、清理和结果路径见
 [`../optimize_ops/model_free_dynamic_k_optimization_20260906.md`](../optimize_ops/model_free_dynamic_k_optimization_20260906.md)。
-两个已提交节点的独立记录分别是
-[`../optimize_ops/model_free_dynamic_k_qwen_20260906.md`](../optimize_ops/model_free_dynamic_k_qwen_20260906.md)
-和
-[`../optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](../optimize_ops/model_free_dynamic_k_deepseek_20260906.md)。
+三个有效提交节点的独立记录为：
+
+- [`../optimize_ops/model_free_dynamic_k_qwen_20260906.md`](../optimize_ops/model_free_dynamic_k_qwen_20260906.md)
+- [`../optimize_ops/model_free_dynamic_k_deepseek_20260906.md`](../optimize_ops/model_free_dynamic_k_deepseek_20260906.md)
+- [`../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](../optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
-原 Qwen MLP 约 72k 参数，输入包含 48 层路由特征、top-32 logit 统计、hidden state 和
-历史状态。它本身不大，昂贵的是为特定模型、cache/reroute policy 和 workload 收集数据，
-再训练、选 checkpoint 和做域外校准；这个 artifact 也不能用于 26 个 MoE 层且路由分布
-不同的 DeepSeek。
+原 Qwen MLP 约 72k 参数，输入包含 48 层路由特征、top-32 logit 统计、hidden state 和历史
+状态。主要成本不是参数量，而是每种模型、cache/reroute policy 和 workload 都要重新收集
+数据、训练、选 checkpoint 与域外校准；Qwen artifact 也不能直接用于 26 个 MoE 层且路由
+分布不同的 DeepSeek。
 
-仓库内已跟踪的 MTBench test 结果还暴露了错误方向：
-
-| 指标 | 值 |
-|---|---:|
-| steps / prompts | 3000 / 200 |
-| MAE / RMSE | 0.1332 / 0.2336 |
-| true alpha < 0.5 时 true / predicted mean | 0.1838 / 0.4074 |
-| 低 alpha 区间 bias | +0.2236 |
-| threshold=0.85 false-safe rate | 25.66% |
-
-false-safe 表示真实接受率较低而 predictor 仍越过继续阈值，正好会把 draft length 推得
-过长。证据位于
+仓库内已有 MTBench test 还暴露了危险方向：true alpha < 0.5 时，true/predicted mean 为
+`0.1838 / 0.4074`，bias `+0.2236`；threshold=0.85 的 false-safe rate 为 `25.66%`。这会在
+真实接受率低时继续过长 K。证据在
 `artifacts/acceptance_predictor/run_20260614_133025/analysis/analysis_summary.md` 与
-`final_test_report.json`。所以目标不是单独降低整体 MAE，而是减少乐观误判，并直接以
-chosen K、无效 draft work 和 TPOT 衡量控制质量。
+`final_test_report.json`。
 
-## 3. 与 AdaServe / AdaEDL 的关系
+本实现把安全目标改为：预测尽量不偏乐观，并直接用 chosen K、无效 draft work、输出验证和
+TPOT 评估，而不是单独优化离线 MAE。
 
-[AdaServe](https://arxiv.org/abs/2501.12162) 将 multi-SLO serving 写成硬件感知的受约束
-优化，按请求构造 speculation tree，并随 workload 动态调整 speculation 参数。它支持一个
-关键方向判断：动态 speculation 可以是在线 serving policy，不必为每个部署训练 acceptance
-regressor。不过本仓库是 batch-1 为主的线性 self-speculative MoE，不是 multi-SLO tree
-selection，因此没有照搬其优化问题。
+### 2.1 与 AdaServe / AdaEDL 的关系
 
-[AdaEDL](https://arxiv.org/abs/2410.18351) 直接以 draft logits entropy 近似 token
-acceptance 的 lower-bound signal，是更接近 Qwen 路径的 training/parameter-free early
-stopping。这里进一步使用本系统独有的信息：draft 实际执行前后的 expert route，以及
-verify 返回的 accepted prefix / first rejection。
+[AdaServe](https://arxiv.org/abs/2501.12162) 将 dynamic speculation 作为硬件感知的在线
+serving policy，支持“不必为每个部署训练 acceptance regressor”这一方向。本仓库是 batch-1
+为主的线性 self-speculative MoE，不是 multi-SLO tree selection，因此没有照搬它的优化问题，
+而是用实测 draft/verify cost 在现有 CUDA Graph bucket 间选择。
 
-## 4. Qwen analytic signal
+[AdaEDL](https://arxiv.org/abs/2410.18351) 直接用 draft-logit entropy 构造
+training/parameter-free early-stop signal。本实现还拥有它没有同时使用的 accepted prefix、首次
+拒绝、MoE route metadata、cache resident state 和实际 latency；因此 entropy 只作为 online
+posterior 的异常 guard，并与 route-cache guard 一起进入同一决策。
 
-### 4.1 复用真实 sampling distribution
+## 3. 统一 `online_guarded` predictor
 
-令 sampler 实际使用的 token distribution 为 `q`：
+### 3.1 Depth-conditioned online posterior
 
-```text
-H(q) = -sum_v q(v) log q(v)
-B(q) = clamp(1 - sqrt(gamma * H(q)), 0, 1)
-```
-
-profile 使用 `gamma=0.2`。standard sampling 的 `q` 精确包含 temperature、top-k 和 top-p；
-greedy row 则使用 temperature=1 的 raw distribution，避免 temperature=0 退化成 one-hot、
-熵恒为零。Sampler 同时返回 sampled token 与 entropy，draft tail 在既有 token D2H 同步前
-消费 entropy，不再启动第二次 full-vocabulary softmax。未走 CUDA Graph 的兼容路径仍保留
-稳定、按 vocabulary chunk 的精确 entropy 计算。
-
-### 4.2 route anomaly guard
-
-第 `l` 层把 original/executed top-k route 看成 expert-id 上的稀疏分布：
-
-```text
-R_l = sum_e min(w_original_l(e), w_executed_l(e))
-R   = mean_l R_l
-F   = clamp(R / route_floor, 0, 1)
-alpha = B(q) * F
-```
-
-匹配按 expert id 而不是 top-k slot，因此纯顺序变化不会受罚。`route_floor=0.5` 时，常规
-reroute overlap 不会被重复计费；只有异常低 overlap 才降低信号。route discount 可关闭，
-关闭后 recorder 不挂到 MoE layer，因而没有逐层 route copy。
-
-### 4.3 K=6/9 边界决策
-
-Qwen 在 K=6 估计是否继续到 K=9。未来三个位置的 alpha 使用最近三个可观测 signal 中的
-最小值，结合在线 draft/verify latency EWMA 估算两边 expected TPOT。只有预计改善至少
-0.5 ms/token 才继续。K=7--9 不再做 acceptance tail/readback；短尾轮次不做无意义决策。
-
-4×128 的 final screen 中，prediction mean 0.898738、可观测 acceptance 0.949622，bias
--0.050884；74 次边界决策中继续 20 次、停止 54 次，K histogram 为
-`{0:1, 3:1, 4:1, 5:1, 6:54, 9:20}`。该信号没有复现 trained predictor 在低 alpha 区间
-向上的危险偏差。
-
-## 5. DeepSeek online-history signal
-
-DeepSeek 的 standard-sampling analytic entropy 消融出现两个问题：原 `gamma=0.2` 过于
-保守而总停在 K4；把 gamma 降到 0.005 后又预测偏乐观并几乎总走 K6，TPOT 反而恶化。
-最终路径完全绕开 logit/route extractor，直接使用此前 verify round 的因果反馈。
-
-对每个 draft depth `d` 独立维护 prior-weighted posterior mean：
+每个 draft depth `d` 独立维护：
 
 ```text
 success_d = w0 * alpha0 + accepted observations at depth d
 trial_d   = w0 + observable observations at depth d
-alpha_d   = success_d / trial_d
+alpha_online[d] = success_d / trial_d
 ```
 
-profile 使用 `alpha0=0.9, w0=8`。若一轮 draft K 个 token、接受前缀长度为 `m`：
+共同配置为 `alpha0=0.9, w0=8`。一轮 draft K 个 token、接受前缀为 `m` 时：
 
-- depth 1..m 各记录一次 success；
-- 若 m<K，仅 depth m+1 记录一次 failure；
-- 更深 token 在首次拒绝后不可观测，按 censored data 忽略，绝不算作 failure。
+- depth `1..m` 各记录 success；
+- 若 `m<K`，只在 depth `m+1` 记录 failure；
+- 首次拒绝后的 token 不可观测，作为 censored data 忽略。
 
-K=4 决策时直接用 depth 5、6 各自的 posterior 预测 K6，而不是把当前/最近 depth 的信号
-外推到未来。正式 gate 中 prediction mean 0.902431，可观测 acceptance 0.945455，bias
--0.042524；10 次 K4 边界判断均继续，K histogram 为 `{2:1, 6:10}`。独立诊断轮则为
-`{0:1, 4:13, 6:1}`，说明 latency history 会在相同 acceptance prior 下改变是否继续。
+所以在 Kmin 边界预测 Kmax 时，会读取未来 depth 自己的 posterior，而不是把浅层接受率直接
+外推到更深位置。状态只存在于当前 engine，profile reset 时回到固定先验，不保存训练 artifact。
 
-该设计是 model-free 但有在线状态。状态在 engine/profile reset 时清零到固定先验，不跨进程
-保存，也不产生训练 artifact。
+### 3.2 Relative logit-entropy guard
 
-## 6. TPOT controller 的共同约束
+sampler 的实际 token distribution 为 `q`：
 
-`model_free_boundary` 只支持 batch size 1，并要求：
+```text
+H(q) = -sum_v q(v) log q(v)
+B(q) = clamp(1 - sqrt(gamma * H(q)), 0, 1)
+relative = clamp(B(q) / causal_mean_same_depth(B), 0, 1)
+G_entropy = 0.5 * (1 + relative)
+```
 
-- speculative mode、`draft_stop_policy=tpot`；
+共同 `gamma=0.2`。standard sampling 的 `q` 精确包含 temperature、top-k 与 top-p；greedy row
+用 temperature=1 的 raw distribution，避免 one-hot 熵恒为零。sampler 返回 token 时同时返回
+entropy，CUDA Graph tail 在已有 token D2H sync 前消费，不再启动第二次 full-vocabulary
+softmax。
+
+Qwen/DeepSeek 的绝对 entropy 尺度不同，直接把 `B` 当 alpha 会分别产生过度保守与乐观问题。
+`online_guarded` 只比较因果同-depth reference，并把 ratio 向 neutral 1.0 收缩一半，所以它是
+异常保护而不是新的绝对 acceptance regressor。
+
+### 3.3 Runtime route-cache guard
+
+`acceptance_model_free_route_source=runtime_cache` 复用 predictive prefetch 本来就会异步复制的
+draft metadata：
+
+```text
+C_route = cached selected-route weight / total selected-route weight
+G_route = clamp(C_route / route_floor, 0, 1)
+```
+
+共同 `route_floor=0.5`。计算按 expert id 和 routing weight 聚合，同一个 step 的多个 graph
+segment 累加。metadata 完成后更新状态，后续采样边界才读取，因而没有同步 D2H 或未来信息。
+它表达的是当前选中 route 的 cache/reroute 风险，不等同于原始 route 与 reroute 后 route 的
+全量 overlap。
+
+旧 `route_source=overlap` 仍用于需要 original/executed 全量对比的分析；统一性能 profile 不再
+为 predictor 单独复制每层 route。`route_discount=false` 时 runtime cache-mass 扫描也关闭。
+
+### 3.4 组合与稀疏采样
+
+最终预测：
+
+```text
+alpha_hat[d] = alpha_online[d] * G_entropy * G_route
+```
+
+只有 Kmin 决策边界会取 logits/route signal，边界后的 draft tail 不做 predictor work；并且每
+四次决策边界只采一次，其他三次使用新的 online posterior 乘最近 guard。这样保留 richer
+signal，同时把 DeepSeek 上每轮取信号造成的 TPOT 回退消除。
+
+profile trace 会输出：
+
+- `predicted_alpha`、`model_free_online_alpha`；
+- `model_free_entropy_lower_bound`、`model_free_entropy_factor`；
+- `model_free_route_overlap`、`model_free_route_factor`；
+- depth posterior/reference、采样边界数与最新 guard。
+
+`scripts/analyze_model_free_dynamic_k.py` 聚合可观测 prediction bias、chosen-K histogram、边界
+stop/continue、online/entropy/route mean。它不会把首次拒绝后的 prediction 错配为 outcome。
+
+## 4. Graph-boundary TPOT controller
+
+`model_free_boundary` 只在精确 verify CUDA Graph bucket 比较当前 K 与下一个 K：
+
+| profile | Kmin/Kmax | graph bucket steps | continue improve | stop margin |
+|---|---:|---|---:|---:|
+| Qwen `model_free_dynamic_k` | 6/9 | 7 / 10 | 6.0 ms/token | 0.0 |
+| DeepSeek `deepseek_model_free_dynamic_k` | 4/6 | 5 / 7 | 0.5 ms/token | 0.2 ms/token |
+
+两模型均用本进程实际 draft/verify latency EWMA，而不加载 verify-cost model。阈值反映两个模型
+及 graph bucket 的成本面，不改变共同 acceptance predictor。Qwen 实验显示 0.5 threshold 会
+因短期 verify history 过度进入 K9，6.0 成本迟滞才稳定优于 fixed K6 screen 与正式 gate。
+
+配置验证要求：
+
+- speculative mode、batch size 1、`draft_stop_policy=tpot`；
 - `draft_tpot_cost_model=history`；
 - trained verify-cost model 与 alpha calibration 关闭；
-- Kmin/Kmax 都精确命中 `verify_cuda_graph_bucket_steps` 中的 `K+1` bucket；
-- 每次继续必须比当前预测 TPOT 至少改善
-  `draft_tpot_continue_min_improve_ms`。
+- Kmin/Kmax 均命中 `K+1` verify graph bucket；
+- 需要 full original/executed route 的 transfer-aware/verify-cost profile 必须显式用
+  `route_source=overlap`，不能把 runtime cache mass 误当 full overlap。
 
-这些约束在 file-driven config、benchmark CLI 和 engine validation 三层校验。旧
-`acceptance_predictor_kind=trained` 路径保持兼容；DeepSeek 会显式拒绝误加载 Qwen trained
-predictor。
+这些约束在 Config/TOML、benchmark CLI 和 engine validation 层均有覆盖。
 
-## 7. 使用方式
+## 5. 保留的 opt-in 消融 source
 
-Python API 的 opt-in profile：
+| source | 含义 | 用途 |
+|---|---|---|
+| `analytic` | 当前 token 的绝对 entropy lower bound，可选 full route overlap | Qwen 首个有效节点与对照 |
+| `online_history` | 只使用 censored depth posterior，不取 logits/route | 最低 predictor overhead 对照 |
+| `hybrid` | 浅层用 online posterior，只在边界 forecast window 取 analytic signal | 中间消融 |
+| `online_guarded` | online posterior × relative entropy × route guard，支持稀疏采样 | 两模型最终统一 profile |
+
+前三者保持 opt-in 兼容，不进入生产 `auto`，也不覆盖最终统一 preset。
+
+## 6. 使用方式
+
+Python API：
 
 ```python
 from nanovllm import LLM
@@ -186,57 +208,51 @@ python scripts/bench_eval_workload_tpot.py \
   --optimized-config deepseek_v2_lite_model_free_k6 ...
 ```
 
-完整 screen/gate driver：
+screen/gate driver：
 
 ```bash
 python scripts/run_model_free_dynamic_k_optimization.py \
-  --model-family qwen --phase screen \
-  --output-root results/model_free_qwen_screen
+  --model-family qwen --phase gate \
+  --output-root results/model_free_qwen_gate
 
 python scripts/run_model_free_dynamic_k_optimization.py \
   --model-family deepseek --phase gate \
   --output-root results/model_free_deepseek_gate
 ```
 
-DeepSeek runner 只设置 `CUDA_VISIBLE_DEVICES=0`，不包外层 `taskset`，让 CPUInfer 保留自身
-NUMA affinity。driver 会写 `command.txt`、`commands.json`、原子
-`runner.status.json`、case log 和 comparison；`--detach` 支持断连运行。
+DeepSeek driver 刻意不包外层 `taskset`，让 CPUInfer 保留自身 NUMA affinity。driver 写入
+`command.txt`、`commands.json`、原子 `runner.status.json`、case log、summary 与
+comparison；`--detach` 支持断连运行，并在启动前检查 baseline summary 等外部输入。
 
-分析 profile trace：
-
-```bash
-python scripts/analyze_model_free_dynamic_k.py RESULT_CASE_DIR \
-  --output RESULT_CASE_DIR/model_free_analysis.json
-```
-
-## 8. 实现与测试范围
+## 7. 实现与测试范围
 
 主要路径：
 
 - `nanovllm/layers/sampler.py`：sampling + entropy 单次计算；
-- `nanovllm/engine/execution/cudagraph/draft.py`：deferred acceptance tail；
-- `nanovllm/engine/speculative/model_free_acceptance.py`：Qwen analytic estimator；
-- `nanovllm/engine/speculative/spec_engine.py`：online posterior 与边界 TPOT policy；
-- `nanovllm/engine/model_runner.py`：analytic/online-history 零 extractor 分流；
+- `nanovllm/engine/speculative/spec_engine.py`：censored posterior、relative entropy、稀疏边界
+  采样、guard 组合和 TPOT forecast；
+- `nanovllm/engine/model_runner.py`：按 source 控制 estimator/metadata 接线；
+- `nanovllm/engine/prefetch_wiring.py`：异步 runtime route cached-mass 聚合；
+- `nanovllm/engine/execution/cudagraph/draft.py`：segment metadata 的边界采样标记；
 - `configs/experiments/model_free_dynamic_k.toml` 与
-  `deepseek_model_free_dynamic_k.toml`：opt-in profiles；
+  `deepseek_model_free_dynamic_k.toml`：统一 opt-in profile；
 - `scripts/run_model_free_dynamic_k_optimization.py` 与
-  `scripts/analyze_model_free_dynamic_k.py`：实验和分析入口。
+  `scripts/analyze_model_free_dynamic_k.py`：实验和诊断入口。
 
-测试覆盖 sampler 的 greedy/unfiltered/filtered entropy、route-id 对齐与 anomaly guard、
-censored posterior 更新、future-depth forecast、跳过 extractor 热路径、两模型 profile、benchmark
-preset/命令/resource contract 和结果聚合。最终回归记录见优化过程文档。
+测试覆盖 sampler distribution、route id/weight 聚合、censored posterior、三信号乘法、相对
+entropy、四边界采样复用、tail skip、两模型 TOML/CLI/runtime config、graph bucket、driver 与
+analyzer。准确命令与最终计数见统一节点文档和总进度文档。
 
-## 9. 当前边界与下一步
+## 8. 当前边界与下一步
 
-- 结果仅适用于记录的单 RTX 4090 资源；DeepSeek gate 尤其只有一个请求。
-- DeepSeek 使用 standard sampling，fixed/dynamic K 会改变随机数消费与接受路径，输出只做各自
-  合法性验证，不把不同策略的 token digest 当作语义等价证明。
-- Qwen analytic signal 仍是风险 proxy，不是 target acceptance 的严格统计下界。
-- DeepSeek posterior 目前只按 depth 分桶；长 workload 可继续加入少量 cache-ratio/acceptance
-  regime bucket，但应避免重新变成需要离线拟合的模型。
-- 晋级 `auto` 前应在相同 prompt/seed/GPU 上交错跑至少五个 seed，并扩大 DeepSeek 请求数；
-  同时报告均值、分位数、chosen-K、wasted draft work 和 positive-overprediction tail。
+- 数据只覆盖记录的单 RTX 4090 资源；DeepSeek gate 尤其只有一个 request。
+- standard sampling 下不同 K 会改变随机数消费与 accepted path，输出只验证各自合法性，不把
+  不同策略的 token digest 当语义等价证明。
+- `runtime_cache` 是异步、滞后一采样点的风险 guard；它刻意避免同步精确 route readback。
+- 本轮健康 cache 的 route factor mean 为 1.0；低 resident-mass 下的降权已有数值测试，但仍应
+  补充 route 压力 workload，才能量化实际收益。
+- 晋级 `auto` 前应交错跑至少五个 seed，扩大 DeepSeek request 数，并报告均值、分位数、chosen
+  K、wasted draft work 与 positive-overprediction tail。
 
-当前决策是保留两条 training-free profile。它们已经满足本轮历史 TPOT hard gate，但现有
-fixed K 生产默认仍有更成熟的多请求或复测证据。
+当前决策是保留统一 training-free profile，继续优化信号采样开销和 route guard 灵敏度，不用
+单点结果替换生产 fixed-K 默认。

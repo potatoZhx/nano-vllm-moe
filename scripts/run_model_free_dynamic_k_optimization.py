@@ -332,6 +332,8 @@ def main(argv: list[str] | None = None) -> int:
     required = [Path(args.python), Path(args.model_path)]
     if args.model_family == "qwen":
         required.append(Path(args.mmlu_pro_path))
+    if args.baseline_summary:
+        required.append(Path(args.baseline_summary).expanduser())
     missing = [str(path) for path in required if not path.exists()]
     if missing:
         raise FileNotFoundError("missing experiment inputs: " + ", ".join(missing))

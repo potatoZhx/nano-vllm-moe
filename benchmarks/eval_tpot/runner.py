@@ -621,6 +621,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "acceptance_model_free_route_floor": float(
                 args.acceptance_model_free_route_floor
             ),
+            "acceptance_model_free_route_source": str(
+                args.acceptance_model_free_route_source
+            ),
+            "acceptance_model_free_signal_interval": int(
+                args.acceptance_model_free_signal_interval
+            ),
             "acceptance_model_free_online_prior_alpha": float(
                 args.acceptance_model_free_online_prior_alpha
             ),

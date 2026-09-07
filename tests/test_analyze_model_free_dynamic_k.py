@@ -19,8 +19,10 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                                 "predicted_alpha": [0.9, 0.8, 0.7, 0.6],
                                 "predicted_alpha_steps": [1, 2, 3, 4],
                                 "model_free_entropy_lower_bound": [0.9] * 4,
+                                "model_free_entropy_factor": [0.8] * 4,
                                 "model_free_route_overlap": [0.6] * 4,
                                 "model_free_route_factor": [1.0] * 4,
+                                "model_free_online_alpha": [0.85] * 4,
                             }
                         ],
                         "draft_tpot_costs": [
@@ -49,3 +51,5 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
         0.8 - 2 / 3
     )
     assert result["boundary_stop_count"] == 1
+    assert result["entropy_factor_mean"] == pytest.approx(0.8)
+    assert result["online_alpha_mean"] == pytest.approx(0.85)

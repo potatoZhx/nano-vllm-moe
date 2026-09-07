@@ -376,7 +376,15 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     ),
                     route_discount=bool(
                         getattr(config, "acceptance_model_free_route_discount", True)
-                    ),
+                    )
+                    and str(
+                        getattr(
+                            config,
+                            "acceptance_model_free_route_source",
+                            "overlap",
+                        )
+                    )
+                    == "overlap",
                     route_floor=float(
                         getattr(config, "acceptance_model_free_route_floor", 0.5)
                     ),
@@ -1058,6 +1066,38 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 )
                 if get_diagnostics is not None:
                     acceptance_diagnostics = get_diagnostics()
+                if (
+                    str(
+                        getattr(
+                            self.config,
+                            "acceptance_model_free_route_source",
+                            "overlap",
+                        )
+                    )
+                    == "runtime_cache"
+                    and bool(
+                        getattr(
+                            self.config,
+                            "acceptance_model_free_route_discount",
+                            True,
+                        )
+                    )
+                ):
+                    overlap, route_factor, route_step = (
+                        self._get_model_free_runtime_route_signal()
+                    )
+                    acceptance_diagnostics = dict(
+                        acceptance_diagnostics or {}
+                    )
+                    acceptance_diagnostics[
+                        "acceptance_model_free_route_overlap"
+                    ] = [overlap for _ in seqs]
+                    acceptance_diagnostics[
+                        "acceptance_model_free_route_factor"
+                    ] = [route_factor for _ in seqs]
+                    acceptance_diagnostics[
+                        "acceptance_model_free_route_signal_step"
+                    ] = int(route_step)
                 self._pending_acceptance = False
             core_run_ms = (perf_counter() - core_run_t0) * 1000.0
             if self.profile_enabled and self.rank == 0:
@@ -1095,6 +1135,22 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                             enqueue_ms=enqueue_ms,
                             host_buffer_slot=host_buffer_slot,
                             submit_after_phase=None if self._dual_queue_prefetch_enabled() else "after_draft",
+                            record_model_free_route=bool(
+                                collect_acceptance
+                                and getattr(
+                                    self.config,
+                                    "acceptance_model_free_route_discount",
+                                    True,
+                                )
+                                and str(
+                                    getattr(
+                                        self.config,
+                                        "acceptance_model_free_route_source",
+                                        "overlap",
+                                    )
+                                )
+                                == "runtime_cache"
+                            ),
                         )
                 runtime_meta_recorder.reset()
                 self._flush_pending_prefetch_metadata(block=False)

@@ -102,6 +102,22 @@ class DraftGraphMixin:
             host_buffer_slot=host_buffer_slot,
             submit_after_phase="after_draft_segment",
             frontier_layer_idx=frontier,
+            record_model_free_route=bool(
+                getattr(self, "_draft_acceptance_for_call", True)
+                and getattr(
+                    self.config,
+                    "acceptance_model_free_route_discount",
+                    True,
+                )
+                and str(
+                    getattr(
+                        self.config,
+                        "acceptance_model_free_route_source",
+                        "overlap",
+                    )
+                )
+                == "runtime_cache"
+            ),
         )
         self._draft_segment_metadata_enqueued_step_id = int(step_id)
         if self.profile_enabled and self.rank == 0:

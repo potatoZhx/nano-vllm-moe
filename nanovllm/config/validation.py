@@ -87,9 +87,16 @@ def validate_speculative(cfg) -> None:
     model_free_source = str(
         getattr(cfg, "acceptance_model_free_source", "analytic")
     )
-    assert model_free_source in {"analytic", "online_history"}
+    assert model_free_source in {
+        "analytic",
+        "online_history",
+        "hybrid",
+        "online_guarded",
+    }
     assert cfg.acceptance_model_free_entropy_gamma >= 0.0
     assert 0.0 <= cfg.acceptance_model_free_route_floor <= 1.0
+    assert cfg.acceptance_model_free_route_source in {"overlap", "runtime_cache"}
+    assert cfg.acceptance_model_free_signal_interval >= 1
     assert 0.0 <= float(
         getattr(cfg, "acceptance_model_free_online_prior_alpha", 0.9)
     ) <= 1.0
@@ -104,9 +111,10 @@ def validate_speculative(cfg) -> None:
             )
         else:
             assert not (
-                model_free_source == "online_history"
+                model_free_source
+                in {"online_history", "hybrid", "online_guarded"}
                 and cfg.draft_stop_policy != "tpot"
-            ), "online-history acceptance requires draft_stop_policy='tpot'"
+            ), "online-feedback acceptance requires draft_stop_policy='tpot'"
     if cfg.transfer_aware_profile:
         assert cfg.acceptance_predictor_enabled, (
             "transfer-aware profile requires acceptance_predictor_enabled=True"
@@ -114,6 +122,9 @@ def validate_speculative(cfg) -> None:
         if cfg.acceptance_predictor_kind == "model_free":
             assert cfg.acceptance_model_free_route_discount, (
                 "model-free transfer-aware profiling requires route recording"
+            )
+            assert cfg.acceptance_model_free_route_source == "overlap", (
+                "model-free transfer-aware profiling requires full route overlap"
             )
 
 
@@ -393,6 +404,9 @@ def validate_tpot_stop(cfg) -> None:
         if cfg.acceptance_predictor_kind == "model_free":
             assert cfg.acceptance_model_free_route_discount, (
                 "model-free verify cost proxy requires route recording"
+            )
+            assert cfg.acceptance_model_free_route_source == "overlap", (
+                "model-free verify cost proxy requires full route overlap"
             )
     if cfg.draft_tpot_verify_model_mode == "active":
         assert cfg.draft_stop_policy == "tpot", (
