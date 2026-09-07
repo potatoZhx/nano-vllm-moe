@@ -174,6 +174,10 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     route_cost_shadow_predictions: list[float] = []
     route_cost_shadow_outcomes: list[float] = []
     route_cost_shadow_corrections: list[float] = []
+    route_cost_action_decisions = 0
+    route_cost_action_signals = 0
+    route_cost_action_gate_passes = 0
+    route_cost_active_corrections: list[float] = []
     verify_cost_by_tokens: dict[int, tuple[list[float], list[float]]] = {}
     observed_verify_cost_buckets: Counter[int] = Counter()
     global_alpha: list[float] = []
@@ -585,6 +589,24 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             for cost in trace.get("draft_tpot_costs", []):
                 if "lookahead_draft_len" not in cost:
                     continue
+                if bool(cost.get("route_cost_action_enabled", 0.0)) or (
+                    "route_cost_action_enabled" not in cost
+                    and "route_cost_signal_available" in cost
+                ):
+                    route_cost_action_decisions += 1
+                    route_cost_action_signals += int(
+                        bool(cost["route_cost_signal_available"])
+                    )
+                    route_cost_action_gate_passes += int(
+                        bool(cost.get("route_cost_accuracy_gate", 0.0))
+                    )
+                    route_cost_active_corrections.append(
+                        float(
+                            cost.get(
+                                "route_cost_active_correction_ms", 0.0
+                            )
+                        )
+                    )
                 decisions.append(
                     {
                         key: float(cost[key])
@@ -650,6 +672,17 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             "correction_abs_mean_ms": _mean(
                 [abs(value) for value in route_cost_shadow_corrections]
             ),
+            "active_action": {
+                "decision_count": route_cost_action_decisions,
+                "signal_count": route_cost_action_signals,
+                "accuracy_gate_pass_count": route_cost_action_gate_passes,
+                "applied_correction_mean_ms": _mean(
+                    route_cost_active_corrections
+                ),
+                "applied_correction_abs_mean_ms": _mean(
+                    [abs(value) for value in route_cost_active_corrections]
+                ),
+            },
         },
         "verify_by_token_count": {
             str(verify_tokens): _prediction_metrics(predictions, outcomes)

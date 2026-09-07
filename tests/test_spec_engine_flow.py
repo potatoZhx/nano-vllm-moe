@@ -303,6 +303,40 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert prediction["correction_ms"] == 0.0
         assert prediction["prediction_ms"] == 10.0
 
+    def test_model_free_route_cost_accuracy_gate_selects_lower_mae_expert(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(max_draft_tokens=6),
+        )
+        assert engine._model_free_route_cost_accuracy_gate() is False
+
+        engine._record_model_free_route_cost_accuracy(
+            base_prediction_ms=10.0,
+            shadow_prediction_ms=12.0,
+            outcome_ms=12.0,
+        )
+        assert engine._model_free_route_cost_accuracy_gate() is True
+
+        engine._record_model_free_route_cost_accuracy(
+            base_prediction_ms=12.0,
+            shadow_prediction_ms=20.0,
+            outcome_ms=12.0,
+        )
+        assert engine._model_free_route_cost_accuracy_gate() is False
+
+    def test_model_free_route_cost_proxy_requires_causal_step_alignment(self):
+        seqs = [SimpleNamespace(seq_id=7)]
+        proxy = SpeculativeEngine._model_free_aligned_route_cost_proxy(
+            seqs,
+            {7: [0.2, 0.8, 0.6]},
+            {7: [10, 11, 11]},
+            {7: [9, 10, 11]},
+        )
+
+        # Duplicate deliveries for signal step 11 collapse to the latest value.
+        assert proxy == pytest.approx((0.2 + 0.6) / 2.0)
+
     def test_draft_verify_accept_flow(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
         scheduler = _DummyScheduler()
@@ -874,6 +908,57 @@ class TestSpecEngineFlow(unittest.TestCase):
             True,
             False,
         ]
+
+    def test_model_free_active_route_cost_reaches_mpc_after_accuracy_gate(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(
+            alpha=1.0,
+            include_lookahead=False,
+            route_factor=1.0,
+        )
+        config = SimpleNamespace(
+            max_draft_tokens=6,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="online_guarded",
+            acceptance_model_free_signal_interval=4,
+            acceptance_model_free_online_prior_alpha=0.99,
+            acceptance_model_free_online_prior_weight=8.0,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_model_free_route_cost_mode="active",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=0.2,
+            draft_tpot_min_steps=1,
+            draft_tpot_stop_margin=0.0,
+            draft_tpot_continue_min_improve_ms=0.0,
+            verify_cuda_graph_bucket_steps=[2, 3, 4, 5, 6, 7],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine._record_model_free_route_cost(0.25, 8.0)
+        engine._record_model_free_route_cost_accuracy(
+            base_prediction_ms=100.0,
+            shadow_prediction_ms=101.0,
+            outcome_ms=101.0,
+        )
+        engine._record_tpot_draft_cost(0.1)
+        for verify_len in range(2, 8):
+            for _ in range(2):
+                engine._record_tpot_verify_cost(verify_len, 100.0)
+
+        engine.speculative_step([seq])
+
+        costs = engine.get_profile()["step_traces"][0]["draft_tpot_costs"]
+        active = [row for row in costs if row.get("route_cost_accuracy_gate")]
+        assert active
+        assert all(row["route_cost_signal_available"] == 1.0 for row in active)
+        assert all(row["route_cost_active_correction_ms"] > 0.0 for row in active)
         profile = engine.get_profile()
         assert profile["model_free_boundary_count"] == 5
         sequence = profile["step_traces"][0]["sequences"][0]

@@ -28,6 +28,9 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | physical-device generalization + provenance | 双模型第二张物理卡通过 | Qwen 25.704401；DeepSeek dynamic/fixed 22.272302/23.232423 | `model_free_dynamic_k_device_generalization_20260907.md` | 算法与 `auto` 不变 |
 | request-isolated controller state | 双模型扩样 gate 通过 | Qwen 25.560834；DeepSeek dynamic/fixed 23.204352/23.676701 | `model_free_dynamic_k_request_isolation_20260907.md` | 算法与 `auto` 不变 |
 | continuous graph MPC + component accuracy | Qwen/DeepSeek 多容量 5% gate 通过 | Qwen r0.30/r0.10 28.691899/46.373468；DeepSeek r0.656/r0.10 22.474185/49.700473 | `model_free_dynamic_k_continuous_mpc_20260907.md` | 仍保持 fixed K6/K4 |
+| step-aligned route-cost shadow | 双模型组件精度改善 | Qwen/DeepSeek verify MAE -12.5%/-13.5% | `model_free_dynamic_k_route_cost_shadow_20260907.md` | 保持 shadow |
+| paired repeats + cost-risk shrink | 双模型 paired gate 通过 | Qwen/DeepSeek vs fixed -3.004%/-0.994% | `model_free_dynamic_k_paired_cost_risk_20260907.md` | route cost 保持 shadow |
+| accuracy-gated active route cost | 双模型 paired gate 通过且组件精度改善 | Qwen/DeepSeek vs fixed **-2.291%/-3.588%** | `model_free_dynamic_k_route_cost_active_20260907.md` | model-free profile 默认 active；生产 auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -157,6 +160,16 @@ count。未改变 controller 的 E113 Qwen paired geomean 为 +5.321%，暴露�
 当成完整风险，使请求长期坍缩到 K1。最终两模型统一把 signed-bias uncertainty 再乘
 `n_eff/(n_eff+w0)`，复用 `w0=8`，没有新参数或模型/容量特例。详见
 `model_free_dynamic_k_paired_cost_risk_20260907.md`。
+
+### 3.10 Accuracy-gated active route cost
+
+route-conditioned residual prediction 只在当前 `signal_step` 已完成、且其严格 prequential
+cumulative MAE 不高于 base bucket-history 时进入 MPC；否则自动回退 base。两模型共用同一个
+follow-the-lower-loss gate、Welford regression、`w0=8` 和连续 bucket MPC，没有模型/GPU/cache
+参数。E117 Qwen 与 E118 DeepSeek 两轮交错 paired geomean 相对 matched fixed 分别为
+-2.291%/-3.588%，四轮均更快；E119/DeepSeek profiles 的 route verify MAE 分别改善
+10.58% 与 9.49%/11.03%。详见
+`model_free_dynamic_k_route_cost_active_20260907.md`。
 
 ## 4. 实验入口与复现命令
 
@@ -609,6 +622,16 @@ paired-cost-risk 节点新增 alternating schedule、repeat 输出布局、withi
 aggregate 5% gate，以及 model-free system/request cost risk 的 prior shrink 测试。最终定向 suite
 为 `235 passed, 4 subtests passed`；`compileall` 与 `git diff --check` 通过。
 
+active-route-cost 节点新增因果 route join helper、base/route prequential MAE expert gate、active
+MPC correction、双模型统一配置/runner case 和 analyzer action 统计。动态 K 定向 suite 为
+`175 passed, 4 subtests passed`；`compileall` 与 `git diff --check` 通过。顶层 raw pytest 仍会
+误收集 `archive/tests_adhoc/det_eager_test.py`，普通 `pytest tests` 仍先遇到下述两个历史 missing
+module；这些不是本节点引入。
+
+本节点 raw broad suite 为
+`727 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`。8 个 failure 与 33 个 error 的
+名称与下述既有指纹完全相同；普通 pass 相对 continuous-MPC 账本增加 12 个。
+
 另执行 raw broad suite：
 
 ```bash
@@ -639,6 +662,8 @@ K1..6，均不包含模型/容量专属毫秒迟滞。此前 Qwen ratio 0.30/0.1
 route-count 对实际 CPU ratio correlation 为 0.862/0.679，对 verify cost 的 bucket-centered
 correlation 为 0.761/0.614；request-local route-conditioned shadow 又把对应 verify-cost MAE
 降低 12.5%/13.5%。交错 paired runner 已用于最终性能结论，并由 prior-shrunk cost risk 修复
-一次 warmup 离群值导致的 K1 坍缩。route cost 仍保持 shadow：下一步可在 0.10--0.30 cache
-matrix 与另一服务器用同一自动流程验证 active action；不得为了单次 TPOT 添加模型、GPU、cache
-ratio 或 prompt 特例。
+一次 warmup 离群值导致的 K1 坍缩。最新 accuracy gate 将 route cost 安全接入 MPC：E117/E118
+paired geomean 相对 matched fixed 为 Qwen -2.291%、DeepSeek -3.588%，组件 MAE 继续改善，且
+无信号或 route loss 落后时确实回退 base。两个 model-free profile 因而统一默认 active，保留
+`shadow` opt-out。下一步在 0.10--0.30 cache matrix 与另一服务器用同一自动流程复验；不得为了
+单次 TPOT 添加模型、GPU、cache ratio 或 prompt 特例。

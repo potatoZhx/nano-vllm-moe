@@ -194,8 +194,8 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "reset_seed_after_warmup": True,
     },
     # Training-free dynamic K on the validated 4090 K=6 runtime. The unified
-    # online-history + relative entropy + route guard makes decisions only at
-    # every exact verify-graph boundary K=1..9 and loads no checkpoint.
+    # online-history + relative entropy + route guard and accuracy-gated route
+    # cost make decisions at every exact verify-graph boundary K=1..9.
     "k9_model_free_boundary": {
         "allocation_modes": "profile_weighted",
         "cache_ratios": "0.3125",
@@ -209,6 +209,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_stop_margin": 0.0,
         "draft_tpot_continue_min_improve_ms": 0.0,
         "draft_tpot_model_free_forecast_window": 3,
+        "draft_tpot_model_free_route_cost_mode": "active",
         "draft_tpot_verify_model_mode": "off",
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
@@ -320,7 +321,8 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "reset_seed_after_warmup": True,
     },
     # Training-free DeepSeek K=4/6 policy. It uses the same online-history +
-    # relative entropy + route guard as Qwen, without a trained checkpoint.
+    # relative entropy + route guard + accuracy-gated route cost as Qwen,
+    # without a trained checkpoint.
     "deepseek_v2_lite_model_free_k6": {
         "allocation_modes": "uniform",
         "cache_ratios": "0.65625",
@@ -339,6 +341,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_stop_margin": 0.0,
         "draft_tpot_continue_min_improve_ms": 0.0,
         "draft_tpot_model_free_forecast_window": 3,
+        "draft_tpot_model_free_route_cost_mode": "active",
         "draft_tpot_verify_model_mode": "off",
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
@@ -432,6 +435,9 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "draft_tpot_continue_min_improve_ms": "--draft-tpot-continue-min-improve-ms",
         "draft_tpot_model_free_forecast_window": (
             "--draft-tpot-model-free-forecast-window"
+        ),
+        "draft_tpot_model_free_route_cost_mode": (
+            "--draft-tpot-model-free-route-cost-mode"
         ),
         "draft_tpot_cost_model": "--draft-tpot-cost-model",
         "draft_tpot_lookahead_cache_credit_ms_per_step": (
@@ -687,6 +693,11 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
             errors.append("draft_tpot_cost_model must be history")
         if str(args.draft_tpot_verify_model_mode) != "off":
             errors.append("draft_tpot_verify_model_mode must be off")
+        if str(args.draft_tpot_model_free_route_cost_mode) not in {
+            "shadow",
+            "active",
+        }:
+            errors.append("model-free route cost mode is invalid")
         if not bool(args.acceptance_predictor_enabled):
             errors.append("acceptance predictor must be enabled")
         if str(args.acceptance_predictor_kind) != "model_free":
@@ -724,6 +735,18 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
             errors.append("route source is invalid")
         if int(args.acceptance_model_free_signal_interval) < 1:
             errors.append("model-free signal interval must be positive")
+        if (
+            str(args.draft_tpot_model_free_route_cost_mode) == "active"
+            and (
+                str(args.acceptance_model_free_source) != "online_guarded"
+                or not bool(args.acceptance_model_free_route_discount)
+                or str(args.acceptance_model_free_route_source)
+                != "runtime_cache"
+            )
+        ):
+            errors.append(
+                "active route cost requires online_guarded runtime-cache routes"
+            )
         if errors:
             raise ValueError(
                 "invalid model_free_boundary configuration: "
@@ -1077,6 +1100,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--draft-tpot-history-alpha", type=float, default=0.2)
     parser.add_argument(
         "--draft-tpot-model-free-forecast-window", type=int, default=3
+    )
+    parser.add_argument(
+        "--draft-tpot-model-free-route-cost-mode",
+        choices=["shadow", "active"],
+        default="shadow",
     )
     parser.add_argument("--draft-tpot-min-steps", type=int, default=0)
     parser.add_argument("--draft-tpot-stop-margin", type=float, default=0.0)

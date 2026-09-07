@@ -43,6 +43,10 @@ MODEL_SPECS = {
         "cases": {
             "fixed_k6": "k6_decode",
             "model_free": "k9_model_free_boundary",
+            "model_free_route_cost": {
+                "optimized_config": "k9_model_free_boundary",
+                "draft_tpot_model_free_route_cost_mode": "active",
+            },
             "fixed_k1": {
                 "optimized_config": "k6_decode",
                 "max_draft_tokens": 1,
@@ -99,6 +103,10 @@ MODEL_SPECS = {
         "cases": {
             "fixed_k4": "deepseek_v2_lite_fixed_k4",
             "model_free": "deepseek_v2_lite_model_free_k6",
+            "model_free_route_cost": {
+                "optimized_config": "deepseek_v2_lite_model_free_k6",
+                "draft_tpot_model_free_route_cost_mode": "active",
+            },
             "fixed_k1": {
                 "optimized_config": "deepseek_v2_lite_fixed_k4",
                 "max_draft_tokens": 1,
@@ -367,6 +375,13 @@ def _benchmark_command(
             [
                 "--verify-cuda-graph-bucket-steps",
                 str(case_overrides["verify_cuda_graph_bucket_steps"]),
+            ]
+        )
+    if "draft_tpot_model_free_route_cost_mode" in case_overrides:
+        command.extend(
+            [
+                "--draft-tpot-model-free-route-cost-mode",
+                str(case_overrides["draft_tpot_model_free_route_cost_mode"]),
             ]
         )
     if model_family == "qwen":
@@ -890,11 +905,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.paired_repeats <= 0:
         raise ValueError("--paired-repeats must be positive")
     if args.paired_repeats > 1 and (
-        "model_free" not in cases
+        not any(case.startswith("model_free") for case in cases)
         or not any(case.startswith("fixed_k") for case in cases)
     ):
         raise ValueError(
-            "--paired-repeats > 1 requires model_free and at least one fixed_k case"
+            "--paired-repeats > 1 requires a model_free case and at least one fixed_k case"
         )
     if args.baseline_summary:
         required.append(Path(args.baseline_summary).expanduser())
@@ -1060,7 +1075,7 @@ def main(argv: list[str] | None = None) -> int:
             summary_path,
             _summary(summary_path),
         )
-        if args.phase == "screen" and case == "model_free":
+        if args.phase == "screen" and case.startswith("model_free"):
             from scripts.analyze_model_free_dynamic_k import (
                 analyze_profile_files,
             )
@@ -1094,7 +1109,7 @@ def main(argv: list[str] | None = None) -> int:
     gate_failed = bool(
         args.phase == "gate"
         and any(
-            row["case"] == "model_free"
+            str(row["case"]).startswith("model_free")
             and (
                 row["passes_historical_tolerance"] is False
                 or (

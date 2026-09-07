@@ -265,6 +265,10 @@ class Config:
     draft_tpot_draft_error_p90_ms: float = 1.0
     draft_tpot_uncertainty_scale: float = 1.0
     draft_tpot_stop_rule: str = "first_increase"  # includes model_free_boundary and retained legacy rules
+    # Request-local route-conditioned correction for the training-free verify
+    # history model. ``active`` is additionally protected by a prequential
+    # accuracy gate and falls back to the unconditioned history estimate.
+    draft_tpot_model_free_route_cost_mode: str = "shadow"  # "shadow" | "active"
     draft_tpot_verify_model_mode: str = "off"  # "off" | "shadow" | "active"
     draft_tpot_verify_model_path: str = ""
     draft_tpot_alpha_calibration_path: str = ""

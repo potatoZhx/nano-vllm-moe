@@ -13,7 +13,7 @@ linear-integration audit trail.
 | `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
 | `features/file_driven_config.md` | Unified TOML schema, model/experiment profiles, CLI/Python precedence, and measured compatibility |
 | `features/model_default_selection.md` | Final Qwen/DeepSeek automatic defaults, production A/B matrices, semantic checks, compact artifact provenance, and performance gates |
-| `features/model_free_dynamic_k.md` | Shared Qwen/DeepSeek online + relative-logit-entropy + route-cache training-free policy with continuous graph-bucket MPC, paired-repeat evaluation, step-aligned route-cost shadow, component accuracy, and capacity/device gates |
+| `features/model_free_dynamic_k.md` | Shared Qwen/DeepSeek online + relative-logit-entropy + route-cache training-free policy with continuous graph-bucket MPC, paired-repeat evaluation, accuracy-gated active route cost, component accuracy, and capacity/device gates |
 | `unified_mainline_execution_log.md` | Chronological commits, real validation results, resource use, decisions, and invalid-result cleanup for the unified-mainline integration |
 | `features/explicit_per_layer_slots.md` | Opt-in physical-layer expert-cache capacities and validation constraints |
 | `features/dynanmick_profiling.md` | Opt-in NVTX, torch/nsys capture, verify-length buckets, and fine prefetch metrics |
@@ -49,7 +49,7 @@ linear-integration audit trail.
 `model_free_dynamic_k_optimization_20260906.md` for the complete two-model
 training-free implementation, experiment, cleanup, and validation ledger, plus
 the per-commit Qwen, DeepSeek, unified guarded, adaptive-risk, capacity, and
-physical-device, request-isolation, continuous-MPC, route-cost-shadow, and paired-cost-risk node records
+physical-device, request-isolation, continuous-MPC, route-cost-shadow, paired-cost-risk, and active-route-cost node records
 `model_free_dynamic_k_qwen_20260906.md`,
 `model_free_dynamic_k_deepseek_20260906.md`,
 `model_free_dynamic_k_unified_guarded_20260907.md`,
@@ -59,7 +59,8 @@ physical-device, request-isolation, continuous-MPC, route-cost-shadow, and paire
 `model_free_dynamic_k_request_isolation_20260907.md`, and
 `model_free_dynamic_k_continuous_mpc_20260907.md`, and
 `model_free_dynamic_k_route_cost_shadow_20260907.md`, and
-`model_free_dynamic_k_paired_cost_risk_20260907.md`.
+`model_free_dynamic_k_paired_cost_risk_20260907.md`, and
+`model_free_dynamic_k_route_cost_active_20260907.md`.
 
 ## Archive
 

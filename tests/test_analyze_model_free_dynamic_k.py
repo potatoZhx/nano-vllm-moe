@@ -96,6 +96,10 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                                 "lookahead_tpot_nominal_ms": 25.0,
                                 "draft_cost_uncertainty_ms": 0.25,
                                 "lookahead_verify_uncertainty_ms": 1.5,
+                                "route_cost_action_enabled": 1.0,
+                                "route_cost_signal_available": 1.0,
+                                "route_cost_accuracy_gate": 1.0,
+                                "route_cost_active_correction_ms": 5.0,
                                 "cost_cold_start": 1,
                                 "stop_decision": 1,
                             }
@@ -173,6 +177,13 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
     assert route_cost["base"]["mae"] == pytest.approx(10.0)
     assert route_cost["route_conditioned"]["mae"] == pytest.approx(5.0)
     assert route_cost["correction_mean_ms"] == pytest.approx(5.0)
+    assert route_cost["active_action"] == {
+        "decision_count": 1,
+        "signal_count": 1,
+        "accuracy_gate_pass_count": 1,
+        "applied_correction_mean_ms": pytest.approx(5.0),
+        "applied_correction_abs_mean_ms": pytest.approx(5.0),
+    }
     assert cost["verify_by_token_count"]["7"]["count"] == 1
     assert cost["observed_verify_bucket_counts"] == {"7": 3}
     route = result["route_workload_accuracy"]

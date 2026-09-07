@@ -7,7 +7,7 @@ model_types = ["deepseek_v2"]
 # Opt-in training-free policy over every K in [1, 6]. It inherits DeepSeek-V2-Lite's validated
 # single-4090 runtime and makes decisions only at exact verify CUDA Graph
 # boundaries. It uses the same online-history + relative entropy + route guard
-# algorithm as Qwen and loads no trained predictor or calibration artifact.
+# + accuracy-gated route-cost algorithm as Qwen and loads no trained artifact.
 [values]
 max_draft_tokens = 6
 draft_stop_policy = "tpot"
@@ -17,6 +17,7 @@ draft_tpot_min_steps = 1
 draft_tpot_stop_margin = 0.0
 draft_tpot_continue_min_improve_ms = 0.0
 draft_tpot_model_free_forecast_window = 3
+draft_tpot_model_free_route_cost_mode = "active"
 draft_tpot_verify_model_mode = "off"
 draft_tpot_verify_model_path = ""
 draft_tpot_alpha_calibration_path = ""

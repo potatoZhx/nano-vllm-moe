@@ -383,7 +383,33 @@ def validate_tpot_stop(cfg) -> None:
         "model_free_boundary",
         "transfer_aware_step",
     }
+    assert cfg.draft_tpot_model_free_route_cost_mode in {"shadow", "active"}
     assert cfg.draft_tpot_verify_model_mode in {"off", "shadow", "active"}
+    if cfg.draft_tpot_model_free_route_cost_mode == "active":
+        assert cfg.draft_stop_policy == "tpot", (
+            "active model-free route cost requires draft_stop_policy='tpot'"
+        )
+        assert cfg.draft_tpot_stop_rule == "model_free_boundary", (
+            "active model-free route cost requires model_free_boundary"
+        )
+        assert cfg.draft_tpot_cost_model == "history", (
+            "active model-free route cost requires online history costs"
+        )
+        assert cfg.acceptance_predictor_enabled, (
+            "active model-free route cost requires acceptance signals"
+        )
+        assert cfg.acceptance_predictor_kind == "model_free", (
+            "active model-free route cost requires the model-free predictor"
+        )
+        assert cfg.acceptance_model_free_source == "online_guarded", (
+            "active model-free route cost requires online_guarded signals"
+        )
+        assert cfg.acceptance_model_free_route_discount, (
+            "active model-free route cost requires route recording"
+        )
+        assert cfg.acceptance_model_free_route_source == "runtime_cache", (
+            "active model-free route cost requires runtime-cache routes"
+        )
     if cfg.draft_tpot_alpha_calibration_path:
         assert cfg.acceptance_predictor_enabled, (
             "alpha calibration requires acceptance_predictor_enabled=True"

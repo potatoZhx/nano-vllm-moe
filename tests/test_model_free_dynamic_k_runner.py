@@ -96,6 +96,27 @@ def test_runner_can_opt_in_to_real_verify_bucket_warmup(tmp_path):
     assert "--warmup-verify-buckets true" in " ".join(command)
 
 
+@pytest.mark.parametrize("model_family", ["qwen", "deepseek"])
+def test_runner_route_cost_case_enables_same_active_algorithm(
+    tmp_path, model_family
+):
+    args = _args(tmp_path, "screen")
+    args.model_family = model_family
+    if model_family == "deepseek":
+        args.deepseek_workload = "mmlu_pro"
+    command = _benchmark_command(
+        args,
+        case="model_free_route_cost",
+        output_dir=tmp_path / model_family,
+        case_index=0,
+    )
+
+    assert (
+        "--draft-tpot-model-free-route-cost-mode active"
+        in " ".join(command)
+    )
+
+
 def test_fixed_k_oracle_case_space_is_continuous():
     assert {
         int(name.removeprefix("fixed_k"))

@@ -1,7 +1,8 @@
 # Training-Free Dynamic-K
 
 状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 已使用同一套 opt-in `online_guarded` 连续整数 K
-算法；全局 graph-bucket MPC、真实 verify warmup 和有方向的在线风险已通过多容量回归。生产
+算法；全局 graph-bucket MPC、真实 verify warmup、在线风险与 accuracy-gated active route cost
+已通过双模型 paired 回归。生产
 `auto` 仍保持 fixed K=6 / K=4。
 
 分支：`research/model-free-dynamic-k`（基于 `integration/unified-mainline`）
@@ -22,6 +23,10 @@ training-free 的信号估计继续 draft 的收益：
 的规则完全一致；差异只在模型已经编译验证的最大 K：Qwen 可选每个 K=1..9，DeepSeek 可选
 每个 K=1..6。两边的固定 latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost
 checkpoint。
+
+最新两轮交错 paired gate 中，accuracy-gated active route cost 的 Qwen ratio-0.30 TPOT 为
+25.393297 ms/token，对 fixed K6 改善 2.291%；DeepSeek ratio-0.65625 为 22.812650，对 fixed K4
+改善 3.588%。四个独立 pair 全部优于 fixed，所有输出有效。
 
 | 模型 / expert cache | workload | continuous dynamic TPOT | 固定 K 对照 | 结果 |
 |---|---|---:|---:|---|
@@ -49,6 +54,7 @@ checkpoint。
 - [`../optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md`](../optimize_ops/model_free_dynamic_k_continuous_mpc_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md`](../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -170,9 +176,16 @@ draft/verify cost bias/MAE/RMSE/MAPE/by-bucket、route CPU execution ratio 误�
 分别为 0.862/0.679，对 verify cost 的 bucket-centered correlation 为 0.761/0.614。
 
 请求内的 monotone Welford regression 用相同 `online_prior_weight` 校准 base verify-cost residual，
-作为严格 prequential shadow；它把两模型对齐样本的 MAE 分别降低 12.5%/13.5%。持续每-step
-route 聚合因 DeepSeek 后台 CPU 竞争被拒绝，最终仍用每四个 boundary 的原稀疏采样。shadow 尚不
-进入 MPC action。
+作为严格 prequential prediction；初始 shadow 把两模型对齐样本的 MAE 分别降低 12.5%/13.5%。
+持续每-step route 聚合因 DeepSeek 后台 CPU 竞争被拒绝，最终仍用每四个 boundary 的原稀疏
+采样。
+
+两个 model-free profile 现默认 `draft_tpot_model_free_route_cost_mode=active`。base 与 route
+prediction 对已经完成的 verify 累计 pre-update absolute error；只有 route cumulative MAE 不高于
+base 且当前 signal step 已对齐时，route correction 才加入当前/候选 K 的 verify cost。否则自动
+回退到 base history cost。这个 follow-the-lower-loss gate 没有新增阈值，显式设为 `shadow` 可做
+旧行为消融。新 profile 中 route MAE 相对 base 在 Qwen 改善 10.58%，在 DeepSeek 两轮改善
+9.49%/11.03%。
 
 ## 4. 连续整数 K 的全局 Graph-bucket MPC
 
@@ -310,7 +323,8 @@ count；因此无需人工挑选相邻 baseline。
 
 - `nanovllm/layers/sampler.py`：原始 sampling RNG 路径与无 RNG entropy 观测；
 - `nanovllm/engine/speculative/spec_engine.py`：分层 censored posterior/lower bound、relative
-  entropy、稀疏边界采样、guard、连续全局 bucket MPC 和 optimism correction；
+  entropy、稀疏边界采样、guard、accuracy-gated route cost、连续全局 bucket MPC 和 optimism
+  correction；
 - `nanovllm/engine/speculative/tpot_tracker.py`：system/request draft/verify mean 与
   forecast-error/signed-bias EWMA；
 - `benchmarks/eval_tpot/runtime.py`：真实 verify graph bucket warmup；
@@ -326,7 +340,7 @@ count；因此无需人工挑选相邻 baseline。
 posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、三信号乘法、四边界
 采样复用、连续 graph bucket、真实 warmup、全局跨峰 MPC、route step 对齐、online cost shadow、
 driver fixed oracle/5% gate 与组件 analyzer。准确命令与最终计数见 continuous-MPC、
-route-cost-shadow、paired-cost-risk 节点文档和总进度文档。
+route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进度文档。
 
 ## 8. 当前边界与下一步
 
@@ -335,11 +349,12 @@ route-cost-shadow、paired-cost-risk 节点文档和总进度文档。
 - standard sampling 下不同 K 会改变随机数消费与 accepted path，输出只验证各自合法性，不把
   不同策略的 token digest 当语义等价证明。
 - `runtime_cache` 是异步、稀疏采样的风险 guard；它刻意避免同步精确 route readback。显式
-  temporal alignment 已证明 route-count 有效，但只有约 30%--38% verify round 有同轮信号，
-  route-conditioned cost 仍保持 shadow。
+  temporal alignment 已证明 route-count 有效，但只有部分 decision 有同轮信号；active cost 在
+  无信号或在线精度落后时自动回退 base history。
 - 晋级 `auto` 前应在多台服务器/不同 cache 容量用 paired runner 运行，继续扩大请求与 seed，
   并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
 
-当前 Qwen 0.30 与 DeepSeek 0.65625 的两轮交错 paired geomean 分别比 matched fixed 快
-3.004%/0.994%，四个单独 pair 均在 5% fallback 内。保留统一连续-MPC training-free profile、
-prior-shrunk cost risk 和 step-aligned route-cost shadow；不用单服务器结果替换生产 fixed-K 默认。
+最新 active route-cost 的 Qwen 0.30 与 DeepSeek 0.65625 两轮交错 paired geomean 分别比
+matched fixed 快 2.291%/3.588%，四个单独 pair 全部更快。保留统一连续-MPC training-free
+profile、prior-shrunk cost risk、accuracy-gated route-cost fallback 和 shadow opt-out；不用单
+服务器结果替换生产 fixed-K 默认。

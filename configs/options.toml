@@ -157,6 +157,7 @@ draft_tpot_alpha_error_p90 = { type = "float", default = 0.05, min = 0.0, max = 
 draft_tpot_draft_error_p90_ms = { type = "float", default = 1.0, min = 0.0, models = ["qwen3_moe"], cli = "--draft-tpot-draft-error-p90-ms" }
 draft_tpot_uncertainty_scale = { type = "float", default = 1.0, min = 0.0, models = ["qwen3_moe"], cli = "--draft-tpot-uncertainty-scale" }
 draft_tpot_stop_rule = { type = "str", default = "first_increase", choices = ["first_increase", "best_margin", "lookahead", "lookahead_hysteresis", "bucket_lookahead", "model_free_boundary", "transfer_aware_step"], models = ["*"], cli = "--draft-tpot-stop-rule" }
+draft_tpot_model_free_route_cost_mode = { type = "str", default = "shadow", choices = ["shadow", "active"], models = ["qwen3_moe", "deepseek_v2"], cli = "--draft-tpot-model-free-route-cost-mode" }
 draft_tpot_verify_model_mode = { type = "str", default = "off", choices = ["off", "shadow", "active"], models = ["qwen3_moe"], cli = "--draft-tpot-verify-model-mode" }
 draft_tpot_verify_model_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--draft-tpot-verify-model-path" }
 draft_tpot_alpha_calibration_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--draft-tpot-alpha-calibration-path" }

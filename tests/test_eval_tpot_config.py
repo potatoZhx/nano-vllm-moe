@@ -102,6 +102,7 @@ def test_model_free_boundary_preset_needs_no_checkpoint(tmp_path):
     assert args.acceptance_model_free_route_floor == 0.5
     assert args.acceptance_model_free_route_source == "runtime_cache"
     assert args.acceptance_model_free_signal_interval == 4
+    assert args.draft_tpot_model_free_route_cost_mode == "active"
     assert args.draft_tpot_verify_model_mode == "off"
     assert args.warmup_verify_buckets is False
     env = configure_optimized_env(args)
@@ -110,7 +111,30 @@ def test_model_free_boundary_preset_needs_no_checkpoint(tmp_path):
     assert kwargs["acceptance_model_free_route_floor"] == 0.5
     assert kwargs["acceptance_model_free_route_source"] == "runtime_cache"
     assert kwargs["acceptance_model_free_signal_interval"] == 4
+    assert kwargs["draft_tpot_model_free_route_cost_mode"] == "active"
     assert kwargs["draft_tpot_model_free_forecast_window"] == 3
+    assert not set(kwargs) - {field.name for field in fields(Config)}
+
+
+def test_model_free_route_cost_can_be_enabled_without_model_artifact(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "k9_model_free_boundary",
+            "--draft-tpot-model-free-route-cost-mode",
+            "active",
+        ]
+    )
+
+    assert args.draft_tpot_model_free_route_cost_mode == "active"
+    assert args.draft_tpot_verify_model_mode == "off"
+    assert args.acceptance_predictor_path == ""
+    kwargs = build_llm_kwargs(
+        args, build_cases(args)[0], 0, num_experts=128
+    )
+    assert kwargs["draft_tpot_model_free_route_cost_mode"] == "active"
     assert not set(kwargs) - {field.name for field in fields(Config)}
 
 
@@ -244,6 +268,7 @@ def test_deepseek_model_free_k6_preset_uses_all_exact_boundaries(tmp_path):
     assert args.acceptance_model_free_route_discount is True
     assert args.acceptance_model_free_route_source == "runtime_cache"
     assert args.acceptance_model_free_signal_interval == 4
+    assert args.draft_tpot_model_free_route_cost_mode == "active"
     assert args.draft_tpot_stop_margin == 0.0
     assert args.acceptance_model_free_online_prior_alpha == 0.9
     assert args.acceptance_model_free_online_prior_weight == 8.0
@@ -255,6 +280,7 @@ def test_deepseek_model_free_k6_preset_uses_all_exact_boundaries(tmp_path):
     assert kwargs["acceptance_model_free_source"] == "online_guarded"
     assert kwargs["acceptance_model_free_route_source"] == "runtime_cache"
     assert kwargs["acceptance_model_free_signal_interval"] == 4
+    assert kwargs["draft_tpot_model_free_route_cost_mode"] == "active"
     assert kwargs["verify_cuda_graph_bucket_steps"] == [2, 3, 4, 5, 6, 7]
     assert not set(kwargs) - {field.name for field in fields(Config)}
 

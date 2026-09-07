@@ -30,7 +30,7 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + route MPC with prior-shrunk cost risk | Opt-in continuous K=1..6 with the same algorithm |
+| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + accuracy-gated route-cost MPC | Opt-in continuous K=1..6 with the same algorithm |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -254,7 +254,9 @@ Training-free dynamic K is available for both maintained models without an
 acceptance or verify-cost checkpoint. Both presets use the same
 `online_guarded` controller: a request-local acceptance posterior multiplied by
 relative sampler-entropy and asynchronous route-cache guards, then evaluated by
-a global verify-graph-bucket MPC with online draft/verify costs. Signals are
+a global verify-graph-bucket MPC with online draft/verify costs. A request-local
+route-conditioned residual model adjusts verify cost only while its causal
+prequential MAE is no worse than the base history model. Signals are
 sampled at every fourth decision boundary; Qwen can choose every K=1..9 and
 DeepSeek every K=1..6. Positive observed acceptance optimism and persistent
 cost underestimation are corrected causally; there are no model-, GPU-, or
@@ -327,8 +329,10 @@ execution, route-conditioned prequential cost shadow accuracy, and MPC
 target/chosen-K histograms. Explicit temporal alignment raises the route-count
 proxy's bucket-centered correlation with verify cost to 0.76 on Qwen and 0.61
 on DeepSeek; the request-local shadow reduces verify-cost MAE by 12.5% and
-13.5% respectively. It remains shadow-only until an active ablation passes the
-same cross-model/capacity gates.
+13.5% respectively. The active accuracy-gated follow-up passed both paired
+model gates: Qwen improved 2.291% versus fixed K6 and DeepSeek improved 3.588%
+versus fixed K4. Its fresh component screens reduced verify-cost MAE by
+10.58% on Qwen and 9.49%/11.03% across two DeepSeek repeats.
 
 The experiment runner can now execute order-balanced paired repeats. It first
 computes each dynamic/fixed ratio within a repeat, then gates their geometric
@@ -373,6 +377,9 @@ route-conditioned verify-cost shadow, and server-drift audit are recorded in
 The interleaved paired-repeat runner, rejected unshrunk result, shared
 small-sample cost-risk confidence, and accepted two-model measurements are in
 [`docs/optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md`](docs/optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md).
+The accuracy-gated active route-cost model, E117/E118 paired measurements, E119
+component profile, and promotion into both model-free profiles are in
+[`docs/optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md`](docs/optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).
