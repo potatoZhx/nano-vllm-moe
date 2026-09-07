@@ -28,20 +28,22 @@ logits+online 构成 base acceptance expert，route guard 构成第二个更保�
 每个 K=1..6。两边的固定 latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost
 checkpoint。
 
-最新 acceptance route-gate 回归覆盖两模型约 10%/20% cache，未按 cell 修改参数；四个 paired
-aggregate 都满足相对同设置 fixed oracle 的 5% fallback，所有输出有效。
+最新 acceptance route-gate 回归覆盖两模型约 10%/20%/30% cache，未按 cell 修改参数；六个
+paired aggregate 都满足相对同设置 fixed oracle 的 5% fallback，所有输出有效。
 
 | 模型 / 实际 expert cache | workload | continuous dynamic TPOT | 每轮 fixed oracle | paired 几何 delta |
 |---|---|---:|---|---:|
-| Qwen / 0.203125 | MMLU-Pro 8×128 ×2 | **37.692173** | K2, K2 | **-0.083%** |
 | Qwen / 0.1015625 | MMLU-Pro 8×128 ×2 | **47.548656** | K1, K1 | **-1.082%** |
-| DeepSeek / 0.203125 | MMLU-Pro 16×64 ×2 | **41.297236** | K1, K1 | **+0.955%** |
+| Qwen / 0.203125 | MMLU-Pro 8×128 ×2 | **37.692173** | K2, K2 | **-0.083%** |
+| Qwen / 0.296875 | MMLU-Pro 8×128 ×2 | **29.910539** | K3, K7 | **+2.776%** |
 | DeepSeek / 0.09375 | MMLU-Pro 16×64 ×2 | **51.606455** | K1, K1 | **+4.943%** |
+| DeepSeek / 0.203125 | MMLU-Pro 16×64 ×2 | **41.297236** | K1, K1 | **+0.955%** |
+| DeepSeek / 0.296875 | MMLU-Pro 16×64 ×2 | **37.430718** | K1, K1 | **+4.612%** |
 
 连续 controller 在所有同设置对照的 paired aggregate 中均处于允许的 5% fallback 内，并实际选择
-完整范围内的中间 K，不是只在两个端点切换。Qwen 20% 与 DeepSeek 10% 各有一个单轮超过 5%，
-所以结论仅针对约定的 paired aggregate；仍只有一台服务器和一种 GPU class，不足以替换生产
-默认，因此两个 profile 继续 opt-in，`auto` 不变。
+完整范围内的中间 K，不是只在两个端点切换。12 个单轮 pair 中 9 个不超过 5%；Qwen 20%、
+DeepSeek 10%/30% 各有一个单轮超过 5%，所以结论仅针对约定的 paired aggregate。仍只有一台
+服务器和一种 GPU class，不足以替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
 
 完整命令、逐轮消融、清理和结果路径见
 [`../optimize_ops/model_free_dynamic_k_optimization_20260906.md`](../optimize_ops/model_free_dynamic_k_optimization_20260906.md)。
@@ -58,7 +60,9 @@ aggregate 都满足相对同设置 fixed oracle 的 5% fallback，所有输出�
 - [`../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md`](../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md`](../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -379,9 +383,10 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 - 晋级 `auto` 前应在多台服务器/不同 cache 容量用 paired runner 运行，继续扩大请求与 seed，
   并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
 
-最新双 route-expert gate 在约 10%/20% cache 的 Qwen paired geomean 为
-`-1.082%/-0.083%`，DeepSeek 为 `+4.943%/+0.955%`，均相对同容量 fixed oracle 通过 5%
-aggregate 合同。接受率 route expert 不准时自动回到 online+logits base，但 step-aligned route
-仍使四个 cell 的 verify-cost MAE 改善 5.54%--11.43%。保留统一 continuous-MPC training-free
-profile；下一步由完整矩阵 runner 验证 30% 与更多服务器，不增加环境专属参数，详见
-[`../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md)。
+最新双 route-expert gate 在约 10%/20%/30% cache 的 Qwen paired geomean 为
+`-1.082%/-0.083%/+2.776%`，DeepSeek 为 `+4.943%/+0.955%/+4.612%`，六个 cell 均相对同
+容量 fixed oracle 通过 5% aggregate 合同；六 cell 等权几何回退为 `+1.995%`。接受率 route
+expert 不准时自动回到 online+logits base，但 step-aligned route 仍改善 verify-cost MAE。保留
+统一 continuous-MPC training-free profile；下一步增加不同请求 slice、服务器与 GPU 架构，不加
+环境专属参数，详见
+[`../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md)。

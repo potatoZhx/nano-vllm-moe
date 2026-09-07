@@ -325,7 +325,7 @@ fixed K4 (`-3.554%`). The driver includes cache ratio in comparison
 compatibility, so this result is not compared with the default-capacity
 historical absolute gate.
 
-The latest controller removes the coarse K endpoints. On matched 8×128 Qwen
+The continuous-controller node removes the coarse K endpoints. On matched 8×128 Qwen
 ratio-0.30 measurements it selected K throughout 1..8 and measured 28.691899
 ms/token versus fixed K6 at 28.289825 (`+1.421%`); at ratio 0.10 it measured
 46.373468 versus fixed K1 at 45.812117 (`+1.225%`). On 16×64 DeepSeek it measured
@@ -345,6 +345,15 @@ on DeepSeek; the request-local shadow reduces verify-cost MAE by 12.5% and
 model gates: Qwen improved 2.291% versus fixed K6 and DeepSeek improved 3.588%
 versus fixed K4. Its fresh component screens reduced verify-cost MAE by
 10.58% on Qwen and 9.49%/11.03% across two DeepSeek repeats.
+
+The current accuracy-gated acceptance/cost policy has now passed all six
+Qwen/DeepSeek cells at approximately 10%, 20%, and 30% cache without per-cell
+controller tuning. Its paired geometric deltas against each repeat's complete
+or previously established integer fixed-K oracle are Qwen
+`-1.082%/-0.083%/+2.776%` and DeepSeek
+`+4.943%/+0.955%/+4.612%`; the equal-weight six-cell delta is `+1.995%`.
+Nine of twelve individual pairs pass 5%, so this is an aggregate result rather
+than a claim that every noisy repeat passes.
 
 The experiment runner can now execute order-balanced paired repeats. It first
 computes each dynamic/fixed ratio within a repeat, then gates their geometric
@@ -400,6 +409,9 @@ The acceptance route-expert accuracy gate, complete continuous fixed-oracle
 matrix driver, medium/low-capacity paired results, and expert-level calibration
 are in
 [`docs/optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](docs/optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md).
+The completed 10%--30% six-cell capacity result, full 30% fixed curves,
+continuous action histograms, and component accuracy are in
+[`docs/optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](docs/optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).
