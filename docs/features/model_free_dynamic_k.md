@@ -1,7 +1,7 @@
 # Training-Free Dynamic-K
 
 状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 已使用同一套 opt-in `online_guarded` 连续整数 K
-算法；全局 graph-bucket MPC、真实 verify warmup、在线风险与 accuracy-gated active route cost
+算法；全局 graph-bucket MPC、真实 verify warmup、在线风险与 acceptance/cost 双 route expert gate
 已通过双模型 paired 回归。生产
 `auto` 仍保持 fixed K=6 / K=4。
 
@@ -19,26 +19,29 @@ training-free 的信号估计继续 draft 的收益：
 3. 复用 predictive prefetch 已有的异步 route metadata，计算选中 route 的 GPU cache resident
    weight，作为 cache/reroute-risk guard。
 
+logits+online 构成 base acceptance expert，route guard 构成第二个更保守的 expert；当前请求已
+完成 verify 的严格前序 MAE 自动决定使用哪个。路由还独立参与 accuracy-gated verify cost，因而
+信号被保留但不再无条件重复惩罚。
+
 两模型的 predictor、先验、entropy/route 公式、全局 MPC、在线成本风险和每四个边界采样一次
 的规则完全一致；差异只在模型已经编译验证的最大 K：Qwen 可选每个 K=1..9，DeepSeek 可选
 每个 K=1..6。两边的固定 latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost
 checkpoint。
 
-最新两轮交错 paired gate 中，accuracy-gated active route cost 的 Qwen ratio-0.30 TPOT 为
-25.393297 ms/token，对 fixed K6 改善 2.291%；DeepSeek ratio-0.65625 为 22.812650，对 fixed K4
-改善 3.588%。四个独立 pair 全部优于 fixed，所有输出有效。
+最新 acceptance route-gate 回归覆盖两模型约 10%/20% cache，未按 cell 修改参数；四个 paired
+aggregate 都满足相对同设置 fixed oracle 的 5% fallback，所有输出有效。
 
-| 模型 / expert cache | workload | continuous dynamic TPOT | 固定 K 对照 | 结果 |
-|---|---|---:|---:|---|
-| Qwen / 0.30 | MMLU-Pro 8×128 | **28.691899** | fixed K6 28.289825 | `+1.421%`，8/8 valid |
-| Qwen / 0.10 | MMLU-Pro 8×128 | **46.373468** | fixed K1 45.812117 | `+1.225%`，8/8 valid |
-| DeepSeek / 0.65625 | MMLU-Pro 16×64 | **22.474185** | fixed K4 21.683014 | `+3.649%`，16/16 valid |
-| DeepSeek / 0.10 | MMLU-Pro 16×64 | **49.700473** | fixed K1 49.092269 | `+1.239%`，16/16 valid |
+| 模型 / 实际 expert cache | workload | continuous dynamic TPOT | 每轮 fixed oracle | paired 几何 delta |
+|---|---|---:|---|---:|
+| Qwen / 0.203125 | MMLU-Pro 8×128 ×2 | **37.692173** | K2, K2 | **-0.083%** |
+| Qwen / 0.1015625 | MMLU-Pro 8×128 ×2 | **47.548656** | K1, K1 | **-1.082%** |
+| DeepSeek / 0.203125 | MMLU-Pro 16×64 ×2 | **41.297236** | K1, K1 | **+0.955%** |
+| DeepSeek / 0.09375 | MMLU-Pro 16×64 ×2 | **51.606455** | K1, K1 | **+4.943%** |
 
-连续 controller 在三项相同系统设置对照中均处于允许的 5% fallback 内，并实际选择中间 K，
-不是只在两个端点切换。此前 coarse controller 的 Qwen 24×512 正式 gate 为 25.560834 ms，
-相对 fixed K6 快 2.031%；跨物理卡和 DeepSeek ratio 0.50 结果也继续有效。仍只有一台服务器和
-一种 GPU class，不足以替换生产默认，因此两个 profile 继续 opt-in，`auto` 不变。
+连续 controller 在所有同设置对照的 paired aggregate 中均处于允许的 5% fallback 内，并实际选择
+完整范围内的中间 K，不是只在两个端点切换。Qwen 20% 与 DeepSeek 10% 各有一个单轮超过 5%，
+所以结论仅针对约定的 paired aggregate；仍只有一台服务器和一种 GPU class，不足以替换生产
+默认，因此两个 profile 继续 opt-in，`auto` 不变。
 
 完整命令、逐轮消融、清理和结果路径见
 [`../optimize_ops/model_free_dynamic_k_optimization_20260906.md`](../optimize_ops/model_free_dynamic_k_optimization_20260906.md)。
@@ -55,6 +58,7 @@ checkpoint。
 - [`../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_shadow_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md`](../optimize_ops/model_free_dynamic_k_paired_cost_risk_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md`](../optimize_ops/model_free_dynamic_k_route_cost_active_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -151,11 +155,18 @@ segment 累加。metadata 完成后更新状态，后续采样边界才读取，
 
 ### 3.4 组合与稀疏采样
 
-名义预测：
+每个新信号点形成两个名义预测：
 
 ```text
-alpha_hat[d] = alpha_online[d] * G_entropy * G_route
+alpha_base[d] = alpha_online[d] * G_entropy
+alpha_route[d] = alpha_base[d] * G_route
+alpha_hat[d] = prequential_lower_MAE(alpha_base, alpha_route)
 ```
+
+首次使用保守的 route expert；之后只比较当前请求已 verify、且真正采样了 route/logits 的可观测
+prefix absolute error。选择先于当前 outcome，首次拒绝后的 suffix 不参与，状态在新请求重置。
+该 follow-the-lower-loss 规则没有模型、GPU、cache ratio 阈值；route 累计误差重新追平时可以
+恢复启用。
 
 只有需要刷新信号的决策边界会取 logits/route signal；每四次决策边界采一次，其他三次使用
 新的 online posterior 乘最近 guard。这样保留 richer signal，同时把 DeepSeek 上每轮取信号
@@ -164,6 +175,7 @@ alpha_hat[d] = alpha_online[d] * G_entropy * G_route
 profile trace 会输出：
 
 - `predicted_alpha`、`model_free_online_alpha`；
+- `model_free_acceptance_base_alpha`、`model_free_acceptance_route_alpha`、route gate/signal；
 - `model_free_entropy_lower_bound`、`model_free_entropy_factor`；
 - `model_free_route_overlap`、`model_free_route_factor`；
 - depth posterior/reference、采样边界数与最新 guard。
@@ -317,6 +329,18 @@ runner 还会在每个 output root 写入 `environment.json`，记录 GPU UUID/�
 dynamic/fixed ratio，再以 ratios 的几何平均执行 5% gate，并同时保留最坏 delta 与逐轮 pass
 count；因此无需人工挑选相邻 baseline。
 
+完整容量/oracle 自动评估：
+
+```bash
+python scripts/run_model_free_dynamic_k_capacity_matrix.py \
+  --model-families qwen,deepseek --cache-ratios 0.10,0.20,0.30 \
+  --paired-repeats 2 --warmup-verify-buckets \
+  --output-root results/model_free_dynamic_k_capacity_matrix
+```
+
+该入口对每个 cell 扫描 Qwen K1..9 或 DeepSeek K1..6 的全部整数 fixed K，自动选择每轮 oracle、
+聚合组件准确性，并以一个 5% matrix gate 退出；它评估同一算法，不按 cell 搜 controller 参数。
+
 ## 7. 实现与测试范围
 
 主要路径：
@@ -334,10 +358,11 @@ count；因此无需人工挑选相邻 baseline。
 - `configs/experiments/model_free_dynamic_k.toml` 与
   `deepseek_model_free_dynamic_k.toml`：统一 opt-in profile；
 - `scripts/run_model_free_dynamic_k_optimization.py` 与
-  `scripts/analyze_model_free_dynamic_k.py`：实验和诊断入口。
+  `scripts/analyze_model_free_dynamic_k.py`：实验和诊断入口；
+- `scripts/run_model_free_dynamic_k_capacity_matrix.py`：跨模型/容量的完整连续 fixed-oracle 自动矩阵。
 
 测试覆盖 sampler distribution/RNG stream、route id/weight 向量化聚合、分层 censored
-posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、三信号乘法、四边界
+posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、接受率双 expert gate、四边界
 采样复用、连续 graph bucket、真实 warmup、全局跨峰 MPC、route step 对齐、online cost shadow、
 driver fixed oracle/5% gate 与组件 analyzer。准确命令与最终计数见 continuous-MPC、
 route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进度文档。
@@ -354,13 +379,9 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 - 晋级 `auto` 前应在多台服务器/不同 cache 容量用 paired runner 运行，继续扩大请求与 seed，
   并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
 
-最新 active route-cost 的 Qwen 0.30 与 DeepSeek 0.65625 两轮交错 paired geomean 分别比
-matched fixed 快 2.291%/3.588%，四个单独 pair 全部更快。保留统一连续-MPC training-free
-profile、prior-shrunk cost risk、accuracy-gated route-cost fallback 和 shadow opt-out；不用单
-服务器结果替换生产 fixed-K 默认。
-
-同一实现和参数在约 10% cache 容量也已直接复验：Qwen/DeepSeek 相对该容量既有 sweep 的最优
-fixed-K1，paired geomean 分别为 `+2.323%/+1.859%`，均在 5% fallback 内。controller 从连续
-整数候选自然集中到 K1；route 对齐稀疏时 accuracy gate 几乎全部退回 base cost。DeepSeek 有一
-个单轮 pair 为 `+6.444%`，因此下一阶段仍需自动化容量矩阵和更多 repeats，详见
-[`../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md`](../optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md)。
+最新双 route-expert gate 在约 10%/20% cache 的 Qwen paired geomean 为
+`-1.082%/-0.083%`，DeepSeek 为 `+4.943%/+0.955%`，均相对同容量 fixed oracle 通过 5%
+aggregate 合同。接受率 route expert 不准时自动回到 online+logits base，但 step-aligned route
+仍使四个 cell 的 verify-cost MAE 改善 5.54%--11.43%。保留统一 continuous-MPC training-free
+profile；下一步由完整矩阵 runner 验证 30% 与更多服务器，不增加环境专属参数，详见
+[`../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](../optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md)。

@@ -325,6 +325,107 @@ class TestSpecEngineFlow(unittest.TestCase):
         )
         assert engine._model_free_route_cost_accuracy_gate() is False
 
+    def test_model_free_acceptance_route_gate_is_causal_and_request_local(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(max_draft_tokens=4),
+        )
+
+        # Cold start preserves the conservative route guard.
+        assert engine._model_free_acceptance_route_accuracy_gate() is True
+        engine._record_model_free_acceptance_route_accuracy(
+            drafted=4,
+            accepted=2,
+            base_predictions=[0.8, 0.8, 0.8, 0.01],
+            route_predictions=[0.6, 0.6, 0.6, 0.99],
+        )
+
+        # Only outcomes [1, 1, 0] are observable. The tempting fourth values
+        # are censored and cannot influence the gate.
+        assert engine._model_free_acceptance_route_loss_count == 3
+        assert engine._model_free_acceptance_base_abs_error_sum == pytest.approx(
+            1.2
+        )
+        assert engine._model_free_acceptance_route_abs_error_sum == pytest.approx(
+            1.4
+        )
+        assert engine._model_free_acceptance_route_accuracy_gate() is False
+
+        engine._reset_model_free_online_history()
+        assert engine._model_free_acceptance_route_loss_count == 0
+        assert engine._model_free_acceptance_route_accuracy_gate() is True
+
+    def test_model_free_acceptance_route_gate_can_reactivate(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(max_draft_tokens=2),
+        )
+        engine._record_model_free_acceptance_route_accuracy(
+            drafted=1,
+            accepted=1,
+            base_predictions=[0.9],
+            route_predictions=[0.7],
+        )
+        assert engine._model_free_acceptance_route_accuracy_gate() is False
+
+        engine._record_model_free_acceptance_route_accuracy(
+            drafted=2,
+            accepted=0,
+            base_predictions=[0.9, 0.0],
+            route_predictions=[0.1, 1.0],
+        )
+        assert engine._model_free_acceptance_route_accuracy_gate() is True
+        profile = engine.get_profile()
+        assert profile["model_free_acceptance_base_mae"] == pytest.approx(0.5)
+        assert profile["model_free_acceptance_route_mae"] == pytest.approx(0.2)
+        assert profile["model_free_acceptance_route_accuracy_gate"] is True
+
+    def test_model_free_acceptance_route_gate_changes_later_decision(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(
+            alpha=0.9,
+            include_lookahead=False,
+            route_factor=0.5,
+        )
+        config = SimpleNamespace(
+            max_draft_tokens=2,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="online_guarded",
+            acceptance_model_free_signal_interval=1,
+            acceptance_model_free_online_prior_alpha=0.9,
+            acceptance_model_free_online_prior_weight=8.0,
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=1e-6,
+            draft_tpot_min_steps=1,
+            draft_tpot_continue_min_improve_ms=0.0,
+            verify_cuda_graph_bucket_steps=[2, 3],
+        )
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine._record_tpot_draft_cost(0.1)
+        for verify_len in (2, 3):
+            engine._record_tpot_verify_cost(verify_len, 100.0)
+
+        engine.speculative_step([seq])
+        first = engine.get_profile()["step_traces"][0]["sequences"][0]
+        assert first["model_free_acceptance_route_accuracy_gate"][0] is True
+        assert first["predicted_alpha"][0] == pytest.approx(0.45)
+        assert engine._model_free_acceptance_route_accuracy_gate() is False
+
+        engine.speculative_step([seq])
+        second = engine.get_profile()["step_traces"][1]["sequences"][0]
+        assert second["model_free_acceptance_route_accuracy_gate"][0] is False
+        assert second["predicted_alpha"][0] > first["predicted_alpha"][0]
+
     def test_model_free_route_cost_proxy_requires_causal_step_alignment(self):
         seqs = [SimpleNamespace(seq_id=7)]
         proxy = SpeculativeEngine._model_free_aligned_route_cost_proxy(

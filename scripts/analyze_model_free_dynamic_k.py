@@ -162,6 +162,11 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     observed_predictions: list[float] = []
     observed_outcomes: list[float] = []
     observed_depths: list[int] = []
+    observed_acceptance_base_predictions: list[float] = []
+    observed_acceptance_route_predictions: list[float] = []
+    observed_acceptance_expert_outcomes: list[float] = []
+    acceptance_route_signal_count = 0
+    acceptance_route_gate_pass_count = 0
     draft_cost_predictions: list[float] = []
     draft_cost_outcomes: list[float] = []
     warm_draft_cost_predictions: list[float] = []
@@ -334,6 +339,41 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                     float(value)
                     for value in sequence.get("model_free_online_alpha", [])
                 )
+                acceptance_base_predictions = [
+                    float(value)
+                    for value in sequence.get(
+                        "model_free_acceptance_base_alpha", []
+                    )
+                ]
+                acceptance_route_predictions = [
+                    float(value)
+                    for value in sequence.get(
+                        "model_free_acceptance_route_alpha", []
+                    )
+                ]
+                acceptance_route_gates = [
+                    bool(value)
+                    for value in sequence.get(
+                        "model_free_acceptance_route_accuracy_gate", []
+                    )
+                ]
+                acceptance_route_signals = [
+                    bool(value)
+                    for value in sequence.get(
+                        "model_free_acceptance_route_signal", []
+                    )
+                ]
+                for signal_index, signal in enumerate(
+                    acceptance_route_signals
+                ):
+                    if not signal:
+                        continue
+                    acceptance_route_signal_count += 1
+                    if (
+                        signal_index < len(acceptance_route_gates)
+                        and acceptance_route_gates[signal_index]
+                    ):
+                        acceptance_route_gate_pass_count += 1
                 if sequence_index == 0:
                     weighted_route = [
                         float(value)
@@ -409,6 +449,21 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                     observed_predictions.append(prediction)
                     observed_outcomes.append(outcome)
                     observed_depths.append(step)
+                    prediction_index = step - 1
+                    if (
+                        prediction_index < len(acceptance_base_predictions)
+                        and prediction_index
+                        < len(acceptance_route_predictions)
+                        and prediction_index < len(acceptance_route_signals)
+                        and acceptance_route_signals[prediction_index]
+                    ):
+                        observed_acceptance_base_predictions.append(
+                            acceptance_base_predictions[prediction_index]
+                        )
+                        observed_acceptance_route_predictions.append(
+                            acceptance_route_predictions[prediction_index]
+                        )
+                        observed_acceptance_expert_outcomes.append(outcome)
             if trace_route_overlaps:
                 latest_predicted_cpu_ratio = min(
                     1.0,
@@ -699,6 +754,25 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
         observed_predictions, observed_outcomes
     )
     acceptance_accuracy["by_depth"] = acceptance_by_depth
+    acceptance_base_accuracy = _acceptance_calibration(
+        observed_acceptance_base_predictions,
+        observed_acceptance_expert_outcomes,
+    )
+    acceptance_route_accuracy = _acceptance_calibration(
+        observed_acceptance_route_predictions,
+        observed_acceptance_expert_outcomes,
+    )
+    acceptance_route_action = {
+        "signal_count": int(acceptance_route_signal_count),
+        "accuracy_gate_pass_count": int(
+            acceptance_route_gate_pass_count
+        ),
+        "gate_pass_rate": (
+            acceptance_route_gate_pass_count / acceptance_route_signal_count
+            if acceptance_route_signal_count
+            else 0.0
+        ),
+    }
     centered_predicted_cpu_ratio = _center_by_group(
         route_cpu_ratio_predictions, route_verify_tokens
     )
@@ -911,6 +985,11 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             else None
         ),
         "acceptance_predictor_accuracy": acceptance_accuracy,
+        "acceptance_expert_accuracy": {
+            "base": acceptance_base_accuracy,
+            "route": acceptance_route_accuracy,
+            "active_action": acceptance_route_action,
+        },
         "cost_model_accuracy": cost_model_accuracy,
         "route_workload_accuracy": route_workload_accuracy,
         "decisions": decisions,

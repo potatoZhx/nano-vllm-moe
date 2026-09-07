@@ -364,6 +364,11 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_entropy_count = [0] * size
         self._model_free_prediction_error_sum = 0.0
         self._model_free_prediction_error_count = 0
+        self._model_free_acceptance_base_abs_error_sum = 0.0
+        self._model_free_acceptance_route_abs_error_sum = 0.0
+        self._model_free_acceptance_route_loss_count = 0
+        self._model_free_acceptance_route_signal_count = 0
+        self._model_free_acceptance_route_gate_pass_count = 0
         self._model_free_boundary_count = 0
         self._model_free_latest_signal_guard = 1.0
 
@@ -483,6 +488,55 @@ class SpeculativeEngine(TpotTrackerMixin):
                 )
                 self._model_free_prediction_error_sum += prediction - outcome
                 self._model_free_prediction_error_count += 1
+
+    def _record_model_free_acceptance_route_accuracy(
+        self,
+        *,
+        drafted: int,
+        accepted: int,
+        base_predictions: list[float] | None,
+        route_predictions: list[float] | None,
+        signal_mask: list[bool] | None = None,
+    ) -> None:
+        """Record causal observable-prefix losses for acceptance experts."""
+        if not base_predictions or not route_predictions:
+            return
+        drafted = min(max(0, int(drafted)), self.max_draft_tokens)
+        accepted = min(max(0, int(accepted)), drafted)
+        last_observed = min(
+            drafted,
+            accepted + (1 if accepted < drafted else 0),
+            len(base_predictions),
+            len(route_predictions),
+        )
+        for index in range(last_observed):
+            if signal_mask is not None and (
+                index >= len(signal_mask) or not bool(signal_mask[index])
+            ):
+                continue
+            outcome = 1.0 if index < accepted else 0.0
+            base = min(1.0, max(0.0, float(base_predictions[index])))
+            route = min(1.0, max(0.0, float(route_predictions[index])))
+            self._model_free_acceptance_base_abs_error_sum += abs(
+                base - outcome
+            )
+            self._model_free_acceptance_route_abs_error_sum += abs(
+                route - outcome
+            )
+            self._model_free_acceptance_route_loss_count += 1
+
+    def _model_free_acceptance_route_accuracy_gate(self) -> bool:
+        """Use route acceptance evidence iff its prequential MAE is no worse.
+
+        With no observed outcome, retain the conservative route expert.  The
+        first decision therefore matches the prior policy, while every later
+        switch is driven only by this request's already verified tokens.
+        """
+        return bool(
+            self._model_free_acceptance_route_loss_count == 0
+            or self._model_free_acceptance_route_abs_error_sum
+            <= self._model_free_acceptance_base_abs_error_sum
+        )
 
     def _model_free_online_optimism_bias(self) -> float:
         """Prior-shrunk positive predictor bias within the current request.
@@ -655,6 +709,30 @@ class SpeculativeEngine(TpotTrackerMixin):
         out["model_free_prediction_error_count"] = int(
             self._model_free_prediction_error_count
         )
+        out["model_free_acceptance_route_loss_count"] = int(
+            self._model_free_acceptance_route_loss_count
+        )
+        out["model_free_acceptance_base_mae"] = (
+            self._model_free_acceptance_base_abs_error_sum
+            / self._model_free_acceptance_route_loss_count
+            if self._model_free_acceptance_route_loss_count
+            else 0.0
+        )
+        out["model_free_acceptance_route_mae"] = (
+            self._model_free_acceptance_route_abs_error_sum
+            / self._model_free_acceptance_route_loss_count
+            if self._model_free_acceptance_route_loss_count
+            else 0.0
+        )
+        out["model_free_acceptance_route_accuracy_gate"] = bool(
+            self._model_free_acceptance_route_accuracy_gate()
+        )
+        out["model_free_acceptance_route_signal_count"] = int(
+            self._model_free_acceptance_route_signal_count
+        )
+        out["model_free_acceptance_route_gate_pass_count"] = int(
+            self._model_free_acceptance_route_gate_pass_count
+        )
         out["model_free_optimism_bias"] = float(
             self._model_free_online_optimism_bias()
         )
@@ -787,6 +865,10 @@ class SpeculativeEngine(TpotTrackerMixin):
         draft_tokens_map = {seq.seq_id: [] for seq in seqs}
         draft_logits_map = {seq.seq_id: [] for seq in seqs}
         draft_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_acceptance_base_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_acceptance_route_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_acceptance_route_gate_map = {seq.seq_id: [] for seq in seqs}
+        draft_acceptance_route_signal_map = {seq.seq_id: [] for seq in seqs}
         draft_calibrated_alpha_map = {seq.seq_id: [] for seq in seqs}
         draft_entropy_lower_bound_map = {seq.seq_id: [] for seq in seqs}
         draft_entropy_factor_map = {seq.seq_id: [] for seq in seqs}
@@ -1010,6 +1092,10 @@ class SpeculativeEngine(TpotTrackerMixin):
             runtime_route_signal_step = None
             runtime_route_observation_step = None
             online_alpha_values = None
+            acceptance_base_alpha_values = None
+            acceptance_route_alpha_values = None
+            acceptance_route_gate_values = None
+            acceptance_route_signal_values = None
             verify_cost_prediction_ms = None
             if isinstance(draft_result, tuple):
                 token_ids = draft_result[0]
@@ -1084,10 +1170,23 @@ class SpeculativeEngine(TpotTrackerMixin):
                 step_alpha = [online_alpha * signal_guard for _ in seqs]
                 calibrated_step_alpha = list(step_alpha)
                 online_alpha_values = [online_alpha for _ in seqs]
+                # No fresh route/logit sample exists at this depth. Recording
+                # equal shadow predictions keeps this outcome neutral for the
+                # two-expert accuracy comparison.
+                acceptance_base_alpha_values = list(step_alpha)
+                acceptance_route_alpha_values = list(step_alpha)
+                acceptance_route_gate_values = [
+                    self._model_free_acceptance_route_accuracy_gate()
+                    for _ in seqs
+                ]
+                acceptance_route_signal_values = [False for _ in seqs]
             elif self.acceptance_model_free_source == "online_guarded":
                 entropy_values = list(entropy_lower_bound or [])
                 route_values = list(route_factor or [])
                 guarded_alpha = []
+                base_alpha_values = []
+                route_alpha_values = []
+                route_gate_values = []
                 entropy_factor = []
                 online_alpha_values = []
                 for row_idx in range(len(seqs)):
@@ -1105,14 +1204,26 @@ class SpeculativeEngine(TpotTrackerMixin):
                         if row_idx < len(route_values)
                         else 1.0
                     )
+                    base_alpha = min(
+                        1.0,
+                        max(0.0, online_alpha * entropy_guard),
+                    )
+                    route_alpha = min(
+                        1.0,
+                        max(0.0, base_alpha * route_guard),
+                    )
+                    use_route = (
+                        self._model_free_acceptance_route_accuracy_gate()
+                    )
                     guarded_alpha.append(
-                        min(
-                            1.0,
-                            max(
-                                0.0,
-                                online_alpha * entropy_guard * route_guard,
-                            ),
-                        )
+                        route_alpha if use_route else base_alpha
+                    )
+                    base_alpha_values.append(base_alpha)
+                    route_alpha_values.append(route_alpha)
+                    route_gate_values.append(use_route)
+                    self._model_free_acceptance_route_signal_count += 1
+                    self._model_free_acceptance_route_gate_pass_count += int(
+                        use_route
                     )
                     entropy_factor.append(entropy_guard)
                     online_alpha_values.append(online_alpha)
@@ -1133,6 +1244,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                     )
                 step_alpha = guarded_alpha
                 calibrated_step_alpha = list(guarded_alpha)
+                acceptance_base_alpha_values = base_alpha_values
+                acceptance_route_alpha_values = route_alpha_values
+                acceptance_route_gate_values = route_gate_values
+                acceptance_route_signal_values = [True for _ in seqs]
 
             for row_idx, (seq, token_id) in enumerate(zip(seqs, token_ids)):
                 seq.append_draft_token(token_id)
@@ -1141,6 +1256,34 @@ class SpeculativeEngine(TpotTrackerMixin):
                     draft_logits_map[seq.seq_id].append(draft_logits[row_idx])
                 if step_alpha is not None and row_idx < len(step_alpha):
                     draft_alpha_map[seq.seq_id].append(float(step_alpha[row_idx]))
+                if (
+                    acceptance_base_alpha_values is not None
+                    and row_idx < len(acceptance_base_alpha_values)
+                ):
+                    draft_acceptance_base_alpha_map[seq.seq_id].append(
+                        float(acceptance_base_alpha_values[row_idx])
+                    )
+                if (
+                    acceptance_route_alpha_values is not None
+                    and row_idx < len(acceptance_route_alpha_values)
+                ):
+                    draft_acceptance_route_alpha_map[seq.seq_id].append(
+                        float(acceptance_route_alpha_values[row_idx])
+                    )
+                if (
+                    acceptance_route_gate_values is not None
+                    and row_idx < len(acceptance_route_gate_values)
+                ):
+                    draft_acceptance_route_gate_map[seq.seq_id].append(
+                        bool(acceptance_route_gate_values[row_idx])
+                    )
+                if (
+                    acceptance_route_signal_values is not None
+                    and row_idx < len(acceptance_route_signal_values)
+                ):
+                    draft_acceptance_route_signal_map[seq.seq_id].append(
+                        bool(acceptance_route_signal_values[row_idx])
+                    )
                 if (
                     calibrated_step_alpha is not None
                     and row_idx < len(calibrated_step_alpha)
@@ -2149,6 +2292,19 @@ class SpeculativeEngine(TpotTrackerMixin):
             )
             num_accepted = int(accept_result["num_accepted"])
             if use_online_feedback:
+                self._record_model_free_acceptance_route_accuracy(
+                    drafted=len(draft_tokens),
+                    accepted=num_accepted,
+                    base_predictions=draft_acceptance_base_alpha_map.get(
+                        seq.seq_id
+                    ),
+                    route_predictions=draft_acceptance_route_alpha_map.get(
+                        seq.seq_id
+                    ),
+                    signal_mask=draft_acceptance_route_signal_map.get(
+                        seq.seq_id
+                    ),
+                )
                 self._record_model_free_online_acceptance(
                     len(draft_tokens),
                     num_accepted,
@@ -2191,6 +2347,34 @@ class SpeculativeEngine(TpotTrackerMixin):
                     predicted_alpha = draft_alpha_map.get(seq.seq_id)
                     if predicted_alpha:
                         seq_trace["predicted_alpha"] = list(predicted_alpha)
+                    acceptance_base_alpha = (
+                        draft_acceptance_base_alpha_map.get(seq.seq_id)
+                    )
+                    if acceptance_base_alpha:
+                        seq_trace["model_free_acceptance_base_alpha"] = list(
+                            acceptance_base_alpha
+                        )
+                    acceptance_route_alpha = (
+                        draft_acceptance_route_alpha_map.get(seq.seq_id)
+                    )
+                    if acceptance_route_alpha:
+                        seq_trace["model_free_acceptance_route_alpha"] = list(
+                            acceptance_route_alpha
+                        )
+                    acceptance_route_gate = (
+                        draft_acceptance_route_gate_map.get(seq.seq_id)
+                    )
+                    if acceptance_route_gate:
+                        seq_trace[
+                            "model_free_acceptance_route_accuracy_gate"
+                        ] = list(acceptance_route_gate)
+                    acceptance_route_signal = (
+                        draft_acceptance_route_signal_map.get(seq.seq_id)
+                    )
+                    if acceptance_route_signal:
+                        seq_trace["model_free_acceptance_route_signal"] = list(
+                            acceptance_route_signal
+                        )
                     calibrated_alpha = draft_calibrated_alpha_map.get(seq.seq_id)
                     if calibrated_alpha:
                         seq_trace["calibrated_alpha"] = list(calibrated_alpha)

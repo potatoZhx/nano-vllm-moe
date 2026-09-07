@@ -30,7 +30,7 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + accuracy-gated route-cost MPC | Opt-in continuous K=1..6 with the same algorithm |
+| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + dual accuracy-gated route MPC | Opt-in continuous K=1..6 with the same algorithm |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -253,10 +253,12 @@ for its single-GPU acceptance suite.
 Training-free dynamic K is available for both maintained models without an
 acceptance or verify-cost checkpoint. Both presets use the same
 `online_guarded` controller: a request-local acceptance posterior multiplied by
-relative sampler-entropy and asynchronous route-cache guards, then evaluated by
-a global verify-graph-bucket MPC with online draft/verify costs. A request-local
-route-conditioned residual model adjusts verify cost only while its causal
-prequential MAE is no worse than the base history model. Signals are
+relative sampler-entropy, then compared with a second asynchronous route-cache
+acceptance expert. Strictly prequential request-local MAE selects the more
+accurate expert before a global verify-graph-bucket MPC evaluates online
+draft/verify costs. A separate request-local route-conditioned residual model
+adjusts verify cost only while its causal prequential MAE is no worse than the
+base history model. Signals are
 sampled at every fourth decision boundary; Qwen can choose every K=1..9 and
 DeepSeek every K=1..6. Positive observed acceptance optimism and persistent
 cost underestimation are corrected causally; there are no model-, GPU-, or
@@ -278,7 +280,17 @@ python scripts/run_model_free_dynamic_k_optimization.py \
   --deepseek-dataset-offset 0 --cache-ratio 0 \
   --warmup-verify-buckets \
   --output-root results/model_free_deepseek_mmlu16_gate
+
+# Complete integer fixed-K oracle sweep across both models and capacities.
+python scripts/run_model_free_dynamic_k_capacity_matrix.py \
+  --model-families qwen,deepseek --cache-ratios 0.10,0.20,0.30 \
+  --paired-repeats 2 --warmup-verify-buckets \
+  --output-root results/model_free_dynamic_k_capacity_matrix
 ```
+
+The matrix command changes only the workload/cache capacity and evaluates the
+ordinary shared `model_free` case; it does not tune controller parameters per
+cell.
 
 Semantic and ordinary online-cost state is request-scoped: acceptance
 posterior, relative entropy/route references, and request draft/verify
@@ -384,6 +396,10 @@ The unchanged shared profile's approximately 10% cache-capacity paired oracle
 check, continuous-K action distributions, component accuracy, and route-cost
 fallback rates are in
 [`docs/optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md`](docs/optimize_ops/model_free_dynamic_k_low_capacity_active_20260907.md).
+The acceptance route-expert accuracy gate, complete continuous fixed-oracle
+matrix driver, medium/low-capacity paired results, and expert-level calibration
+are in
+[`docs/optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md`](docs/optimize_ops/model_free_dynamic_k_acceptance_route_gate_20260907.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

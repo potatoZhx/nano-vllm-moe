@@ -32,6 +32,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | paired repeats + cost-risk shrink | 双模型 paired gate 通过 | Qwen/DeepSeek vs fixed -3.004%/-0.994% | `model_free_dynamic_k_paired_cost_risk_20260907.md` | route cost 保持 shadow |
 | accuracy-gated active route cost | 双模型 paired gate 通过且组件精度改善 | Qwen/DeepSeek vs fixed **-2.291%/-3.588%** | `model_free_dynamic_k_route_cost_active_20260907.md` | model-free profile 默认 active；生产 auto 不变 |
 | active route cost 低容量复验 | 双模型 aggregate 5% oracle gate 通过 | Qwen/DeepSeek r0.10 vs fixed-K1 **+2.323%/+1.859%** | `model_free_dynamic_k_low_capacity_active_20260907.md` | 同一 profile/参数自动收缩；生产 auto 不变 |
+| acceptance route 双专家门控 + 自动容量矩阵 | Qwen/DeepSeek r0.10/r0.20 aggregate 均通过 | Qwen r0.10/r0.20 **-1.082%/-0.083%**；DeepSeek **+4.943%/+0.955%** | `model_free_dynamic_k_acceptance_route_gate_20260907.md` | route 按在线准确性进入 acceptance/cost；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -649,6 +650,13 @@ MPC correction、双模型统一配置/runner case 和 analyzer action 统计。
 误收集 `archive/tests_adhoc/det_eager_test.py`，普通 `pytest tests` 仍先遇到下述两个历史 missing
 module；这些不是本节点引入。
 
+acceptance-route-gate 节点把无条件的 `online*entropy*route` 拆成 base 与 route 两个接受率 expert，
+按请求内严格前序、可观测 prefix MAE 自动选择；没有新增阈值或模型/容量分支。analyzer 新增两个
+expert 的 bias/MAE/Brier/ECE 与实际 gate action；capacity-matrix runner 自动覆盖每个整数 fixed K、
+paired repeats、bucket warmup 和跨 cell 5% gate。核心定向 suite 为
+`144 passed, 4 subtests passed`；扩展相关 suite 的 309 pass 与既有旧文件/旧构造失败指纹记录在
+独立文档。
+
 本节点 raw broad suite 为
 `727 passed, 7 skipped, 8 failed, 33 errors, 7 subtests passed`。8 个 failure 与 33 个 error 的
 名称与下述既有指纹完全相同；普通 pass 相对 continuous-MPC 账本增加 12 个。
@@ -693,3 +701,10 @@ E120/E121 又在未调参的约 10% cache 容量验证上述 profile：aggregate
 该容量最优 fixed-K1 为 Qwen +2.323%、DeepSeek +1.859%。DeepSeek 一个单轮 pair 为 +6.444%，
 因此下一阶段要自动化容量矩阵并增加 repeats/worst-repeat 报告；不能据 aggregate 结果声称每次
 运行均稳定在 5% 内。
+
+E122/E123 随后首次自动扫描完整连续 fixed-K oracle。Qwen 20% 为 `+2.637%`，但 DeepSeek 为
+`+5.542%`，暴露 route acceptance discount 过度保守。统一的 accuracy gate 在 E124/E125 将
+20% paired aggregate 改为 Qwen `-0.083%`、DeepSeek `+0.955%`；低容量 E130/E129 分别为
+`-1.082%/+4.943%`。四个 cell 都满足用户允许的 aggregate 5% fallback；Qwen 20% 与 DeepSeek
+10% 各有一个单轮超过 5%，已在独立文档保留，不声称逐轮稳定。下一步在干净 commit 上继续
+0.30 完整 oracle matrix 与跨服务器验证，不为失败 cell 单独调参数。
