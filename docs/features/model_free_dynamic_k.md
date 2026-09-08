@@ -404,5 +404,7 @@ expert 不准时自动回到 online+logits base，但 step-aligned route 仍改�
 `+3.793%/+0.256%`，四个单轮 pair 全部通过，route-conditioned verify-cost MAE 改善
 11.55%/9.31%。新 output=64 Qwen 完整 oracle 矩阵进一步取得 `-1.813%`，实际覆盖 K=1..9；
 DeepSeek output=128 首轮因 legacy GPU fallback 的瞬时权重复制 OOM 而无效，现已按实际 expert
-shape/dtype 自动从 KV budget 预留整 block，等待干净提交复跑。算法和 `auto` 不变，详见
-[`../optimize_ops/model_free_dynamic_k_output_memory_reserve_20260907.md`](../optimize_ops/model_free_dynamic_k_output_memory_reserve_20260907.md)。
+shape/dtype 自动从 KV budget 预留整 block。干净提交复跑后 DeepSeek/Qwen 的严格 paired
+oracle delta 为 `-0.855%/+1.359%`，四个单轮 pair 全部通过；两 cell 几何回退仅 `+0.246%`，
+route-conditioned verify-cost MAE 分别改善 16.87%/10.70%。算法和 `auto` 不变，详见
+[`../optimize_ops/model_free_dynamic_k_output_generalization_validation_20260908.md`](../optimize_ops/model_free_dynamic_k_output_generalization_validation_20260908.md)。

@@ -108,3 +108,7 @@ execution 保持旧行为、向上取整、多 block 和非负预算；`py_compi
 接受 E139 作为 Qwen 新 output length 的泛化证据；拒绝 E140 作为性能证据。下一节点必须从
 本修复的干净提交重跑 DeepSeek output=128 完整矩阵，同时对 Qwen 至少做 paired 回归，确认少
 一个 KV block 不改变同一 shared dynamic-K 的 5% 合同。生产 `auto` 暂不改变。
+
+后续闭环：干净提交 `59b0e68` 上的 E141/E142 已按上述要求完成，DeepSeek/Qwen 严格 paired
+oracle delta 为 `-0.855%/+1.359%`，四轮全部通过；详见
+`model_free_dynamic_k_output_generalization_validation_20260908.md`。

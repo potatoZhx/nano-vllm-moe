@@ -308,6 +308,13 @@ its workspace to KV cache or CUDA Graph capture. This is automatic across model
 shape, dtype, GPU capacity, cache ratio, and output length; no per-model memory
 constant is exposed.
 
+On the recorded RTX 4090 server, the clean post-reserve output-length matrices
+passed all four per-repeat oracle gates: DeepSeek 16-request × 128-token output
+was 0.855% faster than its paired fixed oracle, while Qwen 8-request × 64-token
+output was within 1.359%; the equal-cell geometric fallback was 0.246%. Both
+models used the same policy without per-cell tuning, and route-conditioned
+verify-cost MAE improved by 16.87% and 10.70%, respectively.
+
 Semantic and ordinary online-cost state is request-scoped: acceptance
 posterior, relative entropy/route references, and request draft/verify
 cost/error EMAs reset when the sequence identity changes. Profile reset only
