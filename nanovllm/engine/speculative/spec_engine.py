@@ -100,6 +100,13 @@ class SpeculativeEngine(TpotTrackerMixin):
                 "shadow",
             )
         ).strip().lower()
+        self.draft_tpot_model_free_route_cost_feature = str(
+            getattr(
+                config,
+                "draft_tpot_model_free_route_cost_feature",
+                "ratio",
+            )
+        ).strip().lower()
         self.draft_tpot_verify_model_mode = str(
             getattr(config, "draft_tpot_verify_model_mode", "off")
         ).strip().lower()
@@ -155,9 +162,11 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._tpot_verify_underprediction_error_by_len: dict[int, float] = {}
         self._tpot_verify_observation_count_by_len: dict[int, int] = {}
         self._model_free_route_cost_count = 0
+        self._model_free_route_cost_feature_mean = 0.0
         self._model_free_route_cost_proxy_mean = 0.0
+        self._model_free_route_cost_verify_tokens_mean = 0.0
         self._model_free_route_cost_residual_mean = 0.0
-        self._model_free_route_cost_proxy_m2 = 0.0
+        self._model_free_route_cost_feature_m2 = 0.0
         self._model_free_route_cost_residual_m2 = 0.0
         self._model_free_route_cost_covariance = 0.0
         self._model_free_route_cost_loss_count = 0
@@ -165,23 +174,37 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_route_cost_shadow_abs_error_sum = 0.0
 
     def _model_free_route_cost_slope(self) -> float:
-        """Return a request-local, prior-shrunk monotone route-cost slope."""
+        """Return a request-local, prior-shrunk monotone feature-cost slope."""
         count = int(self._model_free_route_cost_count)
-        if count < 2 or self._model_free_route_cost_proxy_m2 <= 1e-12:
+        if count < 2 or self._model_free_route_cost_feature_m2 <= 1e-12:
             return 0.0
         raw_slope = max(
             0.0,
             self._model_free_route_cost_covariance
-            / self._model_free_route_cost_proxy_m2,
+            / self._model_free_route_cost_feature_m2,
         )
         prior_weight = max(
             0.0, float(self.acceptance_model_free_online_prior_weight)
         )
         return raw_slope * count / max(1.0, count + prior_weight)
 
+    def _model_free_route_cost_feature_value(
+        self,
+        proxy: float,
+        verify_tokens: int,
+    ) -> float:
+        """Map a predicted CPU ratio to the configured verify-work feature."""
+        proxy = min(1.0, max(0.0, float(proxy)))
+        if self.draft_tpot_model_free_route_cost_feature == "token_work":
+            return proxy * float(max(1, int(verify_tokens)))
+        return proxy
+
     def _model_free_route_cost_shadow(
-        self, proxy: float, base_prediction_ms: float
-    ) -> dict[str, float | int]:
+        self,
+        proxy: float,
+        base_prediction_ms: float,
+        verify_tokens: int = 1,
+    ) -> dict[str, float | int | str]:
         """Build a prequential route-conditioned cost prediction.
 
         It is fitted online within the current request and uses the same prior
@@ -190,9 +213,13 @@ class SpeculativeEngine(TpotTrackerMixin):
         separate prequential accuracy gate prefers it to the base model.
         """
         proxy = min(1.0, max(0.0, float(proxy)))
+        feature = self._model_free_route_cost_feature_value(
+            proxy,
+            verify_tokens,
+        )
         slope = self._model_free_route_cost_slope()
         route_correction = slope * (
-            proxy - self._model_free_route_cost_proxy_mean
+            feature - self._model_free_route_cost_feature_mean
         )
         count = int(self._model_free_route_cost_count)
         prior_weight = max(
@@ -214,6 +241,9 @@ class SpeculativeEngine(TpotTrackerMixin):
             )
         return {
             "proxy": proxy,
+            "feature": float(feature),
+            "feature_mode": self.draft_tpot_model_free_route_cost_feature,
+            "verify_tokens": int(max(1, int(verify_tokens))),
             "base_prediction_ms": float(base_prediction_ms),
             "correction_ms": float(correction),
             "intercept_correction_ms": float(intercept_correction),
@@ -221,32 +251,56 @@ class SpeculativeEngine(TpotTrackerMixin):
             "prediction_ms": max(
                 0.0, float(base_prediction_ms) + correction
             ),
-            "slope_ms_per_ratio": float(slope),
+            "slope_ms_per_feature": float(slope),
+            # Preserve the legacy derivative name, but keep its units honest
+            # when the fitted feature is ratio * verify_tokens.
+            "slope_ms_per_ratio": float(
+                slope * max(1, int(verify_tokens))
+                if self.draft_tpot_model_free_route_cost_feature
+                == "token_work"
+                else slope
+            ),
             "observation_count": count,
         }
 
     def _record_model_free_route_cost(
-        self, proxy: float, residual_ms: float
+        self,
+        proxy: float,
+        residual_ms: float,
+        verify_tokens: int = 1,
     ) -> None:
         proxy = min(1.0, max(0.0, float(proxy)))
+        verify_tokens = max(1, int(verify_tokens))
+        feature = self._model_free_route_cost_feature_value(
+            proxy,
+            verify_tokens,
+        )
         residual_ms = float(residual_ms)
         old_count = int(self._model_free_route_cost_count)
         new_count = old_count + 1
-        proxy_delta = proxy - self._model_free_route_cost_proxy_mean
+        feature_delta = feature - self._model_free_route_cost_feature_mean
         residual_delta = (
             residual_ms - self._model_free_route_cost_residual_mean
         )
-        self._model_free_route_cost_proxy_mean += proxy_delta / new_count
+        self._model_free_route_cost_feature_mean += (
+            feature_delta / new_count
+        )
+        self._model_free_route_cost_proxy_mean += (
+            proxy - self._model_free_route_cost_proxy_mean
+        ) / new_count
+        self._model_free_route_cost_verify_tokens_mean += (
+            verify_tokens - self._model_free_route_cost_verify_tokens_mean
+        ) / new_count
         self._model_free_route_cost_residual_mean += (
             residual_delta / new_count
         )
-        self._model_free_route_cost_proxy_m2 += proxy_delta * (
-            proxy - self._model_free_route_cost_proxy_mean
+        self._model_free_route_cost_feature_m2 += feature_delta * (
+            feature - self._model_free_route_cost_feature_mean
         )
         self._model_free_route_cost_residual_m2 += residual_delta * (
             residual_ms - self._model_free_route_cost_residual_mean
         )
-        self._model_free_route_cost_covariance += proxy_delta * (
+        self._model_free_route_cost_covariance += feature_delta * (
             residual_ms - self._model_free_route_cost_residual_mean
         )
         self._model_free_route_cost_count = new_count
@@ -702,10 +756,25 @@ class SpeculativeEngine(TpotTrackerMixin):
         out["model_free_route_cost_proxy_mean"] = float(
             self._model_free_route_cost_proxy_mean
         )
+        out["model_free_route_cost_feature"] = (
+            self.draft_tpot_model_free_route_cost_feature
+        )
+        out["model_free_route_cost_feature_mean"] = float(
+            self._model_free_route_cost_feature_mean
+        )
         out["model_free_route_cost_residual_mean_ms"] = float(
             self._model_free_route_cost_residual_mean
         )
         out["model_free_route_cost_slope_ms_per_ratio"] = float(
+            self._model_free_route_cost_slope()
+            * (
+                max(1.0, self._model_free_route_cost_verify_tokens_mean)
+                if self.draft_tpot_model_free_route_cost_feature
+                == "token_work"
+                else 1.0
+            )
+        )
+        out["model_free_route_cost_slope_ms_per_feature"] = float(
             self._model_free_route_cost_slope()
         )
         out["model_free_route_cost_loss_count"] = int(
@@ -1748,6 +1817,8 @@ class SpeculativeEngine(TpotTrackerMixin):
                             horizon = int(lookahead_candidate_len) - candidate_len
                             future_targets = [int(lookahead_candidate_len)]
                             route_cost_action = None
+                            route_cost_proxy = None
+                            route_cost_accuracy_gate = False
                             route_cost_active_correction_ms = 0.0
                             if (
                                 self.draft_tpot_model_free_route_cost_mode
@@ -1768,15 +1839,18 @@ class SpeculativeEngine(TpotTrackerMixin):
                                             self._tpot_verify_cost_ms(
                                                 candidate_len
                                             ),
+                                            verify_tokens=(
+                                                candidate_len + 1
+                                            ) * len(seqs),
                                         )
                                     )
-                                    accuracy_gate = (
+                                    route_cost_accuracy_gate = (
                                         self._model_free_route_cost_accuracy_gate()
                                     )
                                     route_cost_action["accuracy_gate"] = int(
-                                        accuracy_gate
+                                        route_cost_accuracy_gate
                                     )
-                                    if accuracy_gate:
+                                    if route_cost_accuracy_gate:
                                         route_cost_active_correction_ms = float(
                                             route_cost_action[
                                                 "correction_ms"
@@ -1786,10 +1860,21 @@ class SpeculativeEngine(TpotTrackerMixin):
                             def route_conditioned_verify_ms(
                                 draft_len: int,
                             ) -> float:
+                                base_prediction_ms = self._tpot_verify_cost_ms(
+                                    draft_len
+                                )
+                                if (
+                                    route_cost_proxy is None
+                                    or not route_cost_accuracy_gate
+                                ):
+                                    return base_prediction_ms
+                                prediction = self._model_free_route_cost_shadow(
+                                    route_cost_proxy,
+                                    base_prediction_ms,
+                                    verify_tokens=(draft_len + 1) * len(seqs),
+                                )
                                 return max(
-                                    0.0,
-                                    self._tpot_verify_cost_ms(draft_len)
-                                    + route_cost_active_correction_ms,
+                                    0.0, float(prediction["prediction_ms"])
                                 )
 
                             window = tpot_alpha_history[
@@ -2087,9 +2172,30 @@ class SpeculativeEngine(TpotTrackerMixin):
                                     "route_cost_active_correction_ms": float(
                                         route_cost_active_correction_ms
                                     ),
+                                    "route_cost_lookahead_active_correction_ms": float(
+                                        lookahead_verify_ms
+                                        - lookahead_verify_base_ms
+                                    ),
                                     "route_cost_proxy": float(
                                         route_cost_action["proxy"]
                                         if route_cost_action is not None
+                                        else 0.0
+                                    ),
+                                    "route_cost_feature": float(
+                                        route_cost_action["feature"]
+                                        if route_cost_action is not None
+                                        else 0.0
+                                    ),
+                                    "route_cost_lookahead_feature": float(
+                                        self._model_free_route_cost_feature_value(
+                                            route_cost_proxy,
+                                            (
+                                                int(lookahead_candidate_len)
+                                                + 1
+                                            )
+                                            * len(seqs),
+                                        )
+                                        if route_cost_proxy is not None
                                         else 0.0
                                     ),
                                     "route_cost_observation_count": float(
@@ -2675,6 +2781,7 @@ class SpeculativeEngine(TpotTrackerMixin):
             route_cost_shadow = self._model_free_route_cost_shadow(
                 route_cost_proxy,
                 verify_history_cost_prediction_ms,
+                verify_tokens=sum(verify_lengths),
             )
             route_cost_shadow["accuracy_gate_before_outcome"] = int(
                 self._model_free_route_cost_accuracy_gate()
@@ -2689,6 +2796,7 @@ class SpeculativeEngine(TpotTrackerMixin):
             self._record_model_free_route_cost(
                 route_cost_proxy,
                 verify_accept_ready_ms - verify_history_cost_prediction_ms,
+                verify_tokens=sum(verify_lengths),
             )
             route_cost_shadow["accuracy_gate_after_outcome"] = int(
                 self._model_free_route_cost_accuracy_gate()
@@ -2748,6 +2856,15 @@ class SpeculativeEngine(TpotTrackerMixin):
             step_trace["model_free_route_cost_proxy"] = float(
                 route_cost_shadow["proxy"]
             )
+            step_trace["model_free_route_cost_feature"] = float(
+                route_cost_shadow["feature"]
+            )
+            step_trace["model_free_route_cost_feature_mode"] = str(
+                route_cost_shadow["feature_mode"]
+            )
+            step_trace["model_free_route_cost_verify_tokens"] = int(
+                route_cost_shadow["verify_tokens"]
+            )
             step_trace["model_free_route_cost_base_prediction_ms"] = float(
                 route_cost_shadow["base_prediction_ms"]
             )
@@ -2765,6 +2882,9 @@ class SpeculativeEngine(TpotTrackerMixin):
             )
             step_trace["model_free_route_cost_slope_ms_per_ratio"] = float(
                 route_cost_shadow["slope_ms_per_ratio"]
+            )
+            step_trace["model_free_route_cost_slope_ms_per_feature"] = float(
+                route_cost_shadow["slope_ms_per_feature"]
             )
             step_trace["model_free_route_cost_observation_count"] = int(
                 route_cost_shadow["observation_count"]

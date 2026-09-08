@@ -303,6 +303,72 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert prediction["correction_ms"] == 0.0
         assert prediction["prediction_ms"] == 10.0
 
+    def test_model_free_route_cost_token_work_scales_with_verify_shape(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(
+                max_draft_tokens=9,
+                draft_tpot_model_free_route_cost_feature="token_work",
+                acceptance_model_free_online_prior_weight=0.0,
+            ),
+        )
+        for proxy, residual in ((0.2, -1.0), (0.4, 0.0), (0.6, 1.0)):
+            engine._record_model_free_route_cost(
+                proxy,
+                residual,
+                verify_tokens=5,
+            )
+
+        short = engine._model_free_route_cost_shadow(
+            0.5,
+            10.0,
+            verify_tokens=5,
+        )
+        long = engine._model_free_route_cost_shadow(
+            0.5,
+            10.0,
+            verify_tokens=10,
+        )
+
+        assert short["feature_mode"] == "token_work"
+        assert short["feature"] == pytest.approx(2.5)
+        assert long["feature"] == pytest.approx(5.0)
+        assert long["correction_ms"] > short["correction_ms"]
+        assert long["slope_ms_per_ratio"] == pytest.approx(
+            long["slope_ms_per_feature"] * 10
+        )
+
+    def test_model_free_route_cost_ratio_is_length_independent(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(
+                max_draft_tokens=9,
+                draft_tpot_model_free_route_cost_feature="ratio",
+            ),
+        )
+        engine._record_model_free_route_cost(0.2, -1.0)
+        engine._record_model_free_route_cost(0.8, 1.0)
+
+        short = engine._model_free_route_cost_shadow(
+            0.6,
+            10.0,
+            verify_tokens=5,
+        )
+        long = engine._model_free_route_cost_shadow(
+            0.6,
+            10.0,
+            verify_tokens=10,
+        )
+
+        assert short["feature_mode"] == "ratio"
+        assert short["feature"] == pytest.approx(0.6)
+        assert long["feature"] == pytest.approx(0.6)
+        assert long["correction_ms"] == pytest.approx(
+            short["correction_ms"]
+        )
+
     def test_model_free_route_cost_accuracy_gate_selects_lower_mae_expert(self):
         engine = SpeculativeEngine(
             None,
@@ -1091,6 +1157,7 @@ class TestSpecEngineFlow(unittest.TestCase):
             draft_stop_policy="tpot",
             draft_tpot_stop_rule="model_free_boundary",
             draft_tpot_model_free_route_cost_mode="active",
+            draft_tpot_model_free_route_cost_feature="token_work",
             draft_tpot_verify_model_mode="off",
             draft_tpot_cost_model="history",
             draft_tpot_history_alpha=0.2,
@@ -1101,7 +1168,8 @@ class TestSpecEngineFlow(unittest.TestCase):
         )
 
         engine = SpeculativeEngine(model_runner, scheduler, config)
-        engine._record_model_free_route_cost(0.25, 8.0)
+        engine._record_model_free_route_cost(0.25, 8.0, verify_tokens=2)
+        engine._record_model_free_route_cost(0.25, 9.0, verify_tokens=3)
         engine._record_model_free_route_cost_accuracy(
             base_prediction_ms=100.0,
             shadow_prediction_ms=101.0,
@@ -1119,6 +1187,11 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert active
         assert all(row["route_cost_signal_available"] == 1.0 for row in active)
         assert all(row["route_cost_active_correction_ms"] > 0.0 for row in active)
+        assert all(
+            row["route_cost_lookahead_feature"]
+            > row["route_cost_feature"]
+            for row in active
+        )
         profile = engine.get_profile()
         assert profile["model_free_boundary_count"] == 5
         sequence = profile["step_traces"][0]["sequences"][0]

@@ -384,6 +384,10 @@ def validate_tpot_stop(cfg) -> None:
         "transfer_aware_step",
     }
     assert cfg.draft_tpot_model_free_route_cost_mode in {"shadow", "active"}
+    assert cfg.draft_tpot_model_free_route_cost_feature in {
+        "ratio",
+        "token_work",
+    }
     assert cfg.draft_tpot_verify_model_mode in {"off", "shadow", "active"}
     if cfg.draft_tpot_model_free_route_cost_mode == "active":
         assert cfg.draft_stop_policy == "tpot", (

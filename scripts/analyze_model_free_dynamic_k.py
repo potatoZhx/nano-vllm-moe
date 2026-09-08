@@ -184,10 +184,14 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     route_cost_shadow_predictions: list[float] = []
     route_cost_shadow_outcomes: list[float] = []
     route_cost_shadow_corrections: list[float] = []
+    route_cost_features: list[float] = []
+    route_cost_feature_modes: Counter[str] = Counter()
+    route_cost_slopes: list[float] = []
     route_cost_action_decisions = 0
     route_cost_action_signals = 0
     route_cost_action_gate_passes = 0
     route_cost_active_corrections: list[float] = []
+    route_cost_active_lookahead_corrections: list[float] = []
     verify_cost_by_tokens: dict[int, tuple[list[float], list[float]]] = {}
     observed_verify_cost_buckets: Counter[int] = Counter()
     global_alpha: list[float] = []
@@ -691,6 +695,22 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                         ]
                     )
                 )
+                if "model_free_route_cost_feature" in trace:
+                    route_cost_features.append(
+                        float(trace["model_free_route_cost_feature"])
+                    )
+                if "model_free_route_cost_feature_mode" in trace:
+                    route_cost_feature_modes[
+                        str(trace["model_free_route_cost_feature_mode"])
+                    ] += 1
+                if "model_free_route_cost_slope_ms_per_feature" in trace:
+                    route_cost_slopes.append(
+                        float(
+                            trace[
+                                "model_free_route_cost_slope_ms_per_feature"
+                            ]
+                        )
+                    )
             for cost in trace.get("draft_tpot_costs", []):
                 if "lookahead_draft_len" not in cost:
                     continue
@@ -709,6 +729,16 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                         float(
                             cost.get(
                                 "route_cost_active_correction_ms", 0.0
+                            )
+                        )
+                    )
+                    route_cost_active_lookahead_corrections.append(
+                        float(
+                            cost.get(
+                                "route_cost_lookahead_active_correction_ms",
+                                cost.get(
+                                    "route_cost_active_correction_ms", 0.0
+                                ),
                             )
                         )
                     )
@@ -767,6 +797,12 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             warm_verify_cost_predictions, warm_verify_cost_outcomes
         ),
         "route_conditioned_shadow": {
+            "feature_mode_counts": {
+                key: int(value)
+                for key, value in sorted(route_cost_feature_modes.items())
+            },
+            "feature_mean": _mean(route_cost_features),
+            "slope_ms_per_feature_mean": _mean(route_cost_slopes),
             "base": _prediction_metrics(
                 route_cost_base_predictions, route_cost_shadow_outcomes
             ),
@@ -786,6 +822,15 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                 ),
                 "applied_correction_abs_mean_ms": _mean(
                     [abs(value) for value in route_cost_active_corrections]
+                ),
+                "applied_lookahead_correction_mean_ms": _mean(
+                    route_cost_active_lookahead_corrections
+                ),
+                "applied_lookahead_correction_abs_mean_ms": _mean(
+                    [
+                        abs(value)
+                        for value in route_cost_active_lookahead_corrections
+                    ]
                 ),
             },
         },

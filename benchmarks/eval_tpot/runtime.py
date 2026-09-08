@@ -196,6 +196,9 @@ def build_llm_kwargs(
         "draft_tpot_model_free_route_cost_mode": str(
             args.draft_tpot_model_free_route_cost_mode
         ),
+        "draft_tpot_model_free_route_cost_feature": str(
+            args.draft_tpot_model_free_route_cost_feature
+        ),
         "draft_tpot_min_steps": int(args.draft_tpot_min_steps),
         "draft_tpot_stop_margin": float(args.draft_tpot_stop_margin),
         "draft_tpot_continue_min_improve_ms": float(

@@ -137,6 +137,7 @@ def test_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["acceptance_model_free_signal_interval"] == 4
     assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+    assert values["draft_tpot_model_free_route_cost_feature"] == "token_work"
     assert values["draft_tpot_verify_model_mode"] == "off"
     assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
 
@@ -181,6 +182,7 @@ def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["draft_tpot_stop_margin"] == 0.0
     assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+    assert values["draft_tpot_model_free_route_cost_feature"] == "token_work"
     assert values["draft_tpot_verify_model_mode"] == "off"
     assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
 
@@ -212,6 +214,7 @@ def test_model_free_experiment_profiles_build_valid_runtime_config(
     assert config.acceptance_predictor_kind == "model_free"
     assert config.acceptance_model_free_source == source
     assert config.draft_tpot_stop_rule == "model_free_boundary"
+    assert config.draft_tpot_model_free_route_cost_feature == "token_work"
     assert config.draft_tpot_min_steps == min_k
     assert config.max_draft_tokens == max_k
     assert min_k + 1 in config.verify_cuda_graph_bucket_steps

@@ -49,6 +49,9 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                         "model_free_route_cost_base_prediction_ms": 40.0,
                         "model_free_route_cost_shadow_prediction_ms": 45.0,
                         "model_free_route_cost_shadow_correction_ms": 5.0,
+                        "model_free_route_cost_feature": 2.8,
+                        "model_free_route_cost_feature_mode": "token_work",
+                        "model_free_route_cost_slope_ms_per_feature": 0.4,
                         "sequences": [
                             {
                                 "accepted_draft_tokens": 2,
@@ -142,6 +145,7 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                                 "route_cost_signal_available": 1.0,
                                 "route_cost_accuracy_gate": 1.0,
                                 "route_cost_active_correction_ms": 5.0,
+                                "route_cost_lookahead_active_correction_ms": 7.0,
                                 "cost_cold_start": 1,
                                 "stop_decision": 1,
                             }
@@ -236,12 +240,17 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
     assert route_cost["base"]["mae"] == pytest.approx(10.0)
     assert route_cost["route_conditioned"]["mae"] == pytest.approx(5.0)
     assert route_cost["correction_mean_ms"] == pytest.approx(5.0)
+    assert route_cost["feature_mode_counts"] == {"token_work": 1}
+    assert route_cost["feature_mean"] == pytest.approx(2.8)
+    assert route_cost["slope_ms_per_feature_mean"] == pytest.approx(0.4)
     assert route_cost["active_action"] == {
         "decision_count": 1,
         "signal_count": 1,
         "accuracy_gate_pass_count": 1,
         "applied_correction_mean_ms": pytest.approx(5.0),
         "applied_correction_abs_mean_ms": pytest.approx(5.0),
+        "applied_lookahead_correction_mean_ms": pytest.approx(7.0),
+        "applied_lookahead_correction_abs_mean_ms": pytest.approx(7.0),
     }
     assert cost["verify_by_token_count"]["7"]["count"] == 1
     assert cost["observed_verify_bucket_counts"] == {"7": 3}

@@ -50,6 +50,9 @@ def build_cases(args: argparse.Namespace) -> list[dict[str, Any]]:
                                         "draft_tpot_model_free_route_cost_mode": str(
                                             args.draft_tpot_model_free_route_cost_mode
                                         ),
+                                        "draft_tpot_model_free_route_cost_feature": str(
+                                            args.draft_tpot_model_free_route_cost_feature
+                                        ),
                                         "verify_prefetch_max_per_boundary": int(
                                             args.verify_prefetch_max_per_boundary
                                         ),
@@ -79,6 +82,9 @@ def case_name(case: dict[str, Any]) -> str:
     route_cost_mode = str(
         case.get("draft_tpot_model_free_route_cost_mode", "shadow")
     )
+    route_cost_feature = str(
+        case.get("draft_tpot_model_free_route_cost_feature", "ratio")
+    )
     include_tuning_label = (
         opt_config != "none"
         or (draft_stop_policy and draft_stop_policy != "tpot")
@@ -96,6 +102,8 @@ def case_name(case: dict[str, Any]) -> str:
         stop_label += f"_vcost{_safe_name(verify_model_mode)}"
     if route_cost_mode != "shadow":
         stop_label += f"_routecost{_safe_name(route_cost_mode)}"
+    if route_cost_feature != "ratio":
+        stop_label += f"_{_safe_name(route_cost_feature)}"
     max_out = int(case["max_output_tokens"])
     out_label = "eos" if max_out <= 0 else str(max_out)
     ignore_eos_label = "ieos1" if bool(case.get("ignore_eos", False)) else "ieos0"

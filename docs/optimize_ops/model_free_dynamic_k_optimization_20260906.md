@@ -43,6 +43,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | proper-scoring Brier gate | 双模型 10%/20%/30% 单向 gate 6/6 通过，5/6 优于 MAE gate | Qwen **-0.695%/-5.611%/+2.489%**；DeepSeek **+1.730%/-1.611%/+1.869%** | `model_free_dynamic_k_brier_gate_20260908.md` | 六 cell 几何 **-0.344%**；auto 不变 |
 | Brier gate 未见请求切片 | 双模型单向完整 K1..9 oracle 2/2 通过 | Qwen **+1.727%**；DeepSeek **-0.793%**；几何 **+0.459%** | `model_free_dynamic_k_brier_disjoint_validation_20260908.md` | 冻结策略，仅补 DS K7--K9；auto 不变 |
 | fallback 常驻 staging + 独立 block guard | 双模型长输出正序同版本 control 2/2 通过 | Qwen **-4.075%**；DeepSeek **+4.603%**；几何 **+0.170%** | `model_free_dynamic_k_fallback_staging_20260908.md` | Brier K1..9 算法不变；auto 不变 |
+| route ratio × verify-token work | 双模型正序同版本 control 2/2 通过，跨 cell 成本 MAE 改善 | Qwen **-3.254%**；DeepSeek **+4.943%**；几何 **+0.761%** | `model_free_dynamic_k_route_work_cost_20260908.md` | shared K9 profile 使用 token-work；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -843,3 +844,30 @@ staging/2×24 MiB reserve blocks/282 usable blocks，DeepSeek 为
 2026-09-08T05:13:07 UTC 移入系统回收站。实现、全部命令、结果路径和边界详见
 `model_free_dynamic_k_fallback_staging_20260908.md`。定向测试为 `42 passed`，扩展 dynamic-K
 suite 为 `174 passed, 4 subtests passed`；生产 `auto` 继续 fixed K6/K4。
+
+## 14. Route ratio × verify token work（2026-09-08）
+
+后续性能实验按用户要求仅做 forward，不再跑反序。旧 route-cost 只以 CPU route ratio 回归
+verify residual，同一 correction 会同时加到当前与更长 K；新共享特征改为
+`aligned_cpu_ratio * verify_token_count`，并为每个 MPC 候选使用 `(K+1)*batch` 独立算 feature。
+Welford regression、monotone slope、prior shrink、residual-std clipping、请求隔离与 prequential
+accuracy gate 全部不变，没有模型/cache/GPU/server/workload 参数。
+
+新增 `scripts/analyze_model_free_route_cost_features.py`。E170 对 Brier 时代的 48 个 Qwen 请求/
+489 个严格对齐事件与 97 个 DeepSeek 请求/363 个事件做 request-local pre-update replay；active
+MAE 从 `12.481635→12.013740 ms`（-3.749%）和
+`13.546136→13.396800 ms`（-1.102%）。decision replay 只重算旧日志选中的 target，已标注为
+approximate，不作为性能证据。
+
+真实 E171--E174 均只跑 forward，并在同一代码上重跑已由完整历史 K1..9 曲线确定的 oracle
+action。Qwen 8×64 dynamic/K3 为 `36.375465/37.599063 ms`（`-3.254330%`）；DeepSeek
+16×128 dynamic/K1 为 `42.812991/40.796420 ms`（`+4.943011%`）。两项均通过 5%，两 cell
+几何 delta `+0.761014%`，输出 24/24 有效。route-conditioned MAE 相对 base 分别改善
+8.59%/8.96%，selected acceptance bias 为 `-0.049601/-0.044914`。Qwen 正 action 覆盖
+K1/K2/K4/K5/K9，DeepSeek 覆盖 K1/K2/K3/K4/K5/K6/K8/K9；两模型 action space 仍同为
+K1..9。
+
+两个共享 K9 experiment profile 晋级 `token_work`；schema 默认 `ratio`，历史 ratio 与 DeepSeek
+K6 过程 preset 保留为 opt-in。生产 `auto` 不变。完整公式、命令、组件表和结果路径见
+`model_free_dynamic_k_route_work_cost_20260908.md`。扩展 dynamic-K suite 为
+`177 passed, 4 subtests passed in 9.15s`；`py_compile` 与 `git diff --check` 也通过。

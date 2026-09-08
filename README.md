@@ -414,6 +414,15 @@ model gates: Qwen improved 2.291% versus fixed K6 and DeepSeek improved 3.588%
 versus fixed K4. Its fresh component screens reduced verify-cost MAE by
 10.58% on Qwen and 9.49%/11.03% across two DeepSeek repeats.
 
+The shared K1..9 experiment profiles now condition that online route-cost
+expert on `CPU route ratio * verify token count`, so each MPC candidate gets a
+shape-aware correction without offline coefficients. Strict request-local
+replay improves active cost MAE by 3.75% on Qwen and 1.10% on DeepSeek. In the
+latest forward-only same-code checks, Qwen measured 36.375 ms versus fixed K3
+at 37.599 ms (-3.254%), while DeepSeek measured 42.813 ms versus fixed K1 at
+40.796 ms (+4.943%); both satisfy the 5% contract. Production `auto` remains
+unchanged.
+
 The current accuracy-gated acceptance/cost policy has now passed all six
 Qwen/DeepSeek cells at approximately 10%, 20%, and 30% cache without per-cell
 controller tuning. Its paired geometric deltas against each repeat's complete
@@ -512,6 +521,9 @@ The reusable GPU fallback staging buffers, independently rounded memory guard,
 forward-only same-version controls, component accuracy, and invalid-run audit
 are in
 [`docs/optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md`](docs/optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md).
+The shared route-ratio × verify-token cost feature, strict request-local replay,
+forward-only Qwen/DeepSeek controls, and feature-level accuracy metrics are in
+[`docs/optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md`](docs/optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

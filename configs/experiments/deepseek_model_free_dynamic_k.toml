@@ -19,6 +19,7 @@ draft_tpot_stop_margin = 0.0
 draft_tpot_continue_min_improve_ms = 0.0
 draft_tpot_model_free_forecast_window = 3
 draft_tpot_model_free_route_cost_mode = "active"
+draft_tpot_model_free_route_cost_feature = "token_work"
 draft_tpot_verify_model_mode = "off"
 draft_tpot_verify_model_path = ""
 draft_tpot_alpha_calibration_path = ""

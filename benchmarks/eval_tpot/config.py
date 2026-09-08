@@ -211,6 +211,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_continue_min_improve_ms": 0.0,
         "draft_tpot_model_free_forecast_window": 3,
         "draft_tpot_model_free_route_cost_mode": "active",
+        "draft_tpot_model_free_route_cost_feature": "token_work",
         "draft_tpot_verify_model_mode": "off",
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
@@ -388,6 +389,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "draft_tpot_continue_min_improve_ms": 0.0,
         "draft_tpot_model_free_forecast_window": 3,
         "draft_tpot_model_free_route_cost_mode": "active",
+        "draft_tpot_model_free_route_cost_feature": "token_work",
         "draft_tpot_verify_model_mode": "off",
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
@@ -484,6 +486,9 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         ),
         "draft_tpot_model_free_route_cost_mode": (
             "--draft-tpot-model-free-route-cost-mode"
+        ),
+        "draft_tpot_model_free_route_cost_feature": (
+            "--draft-tpot-model-free-route-cost-feature"
         ),
         "draft_tpot_cost_model": "--draft-tpot-cost-model",
         "draft_tpot_lookahead_cache_credit_ms_per_step": (
@@ -744,6 +749,11 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
             "active",
         }:
             errors.append("model-free route cost mode is invalid")
+        if str(args.draft_tpot_model_free_route_cost_feature) not in {
+            "ratio",
+            "token_work",
+        }:
+            errors.append("model-free route cost feature is invalid")
         if not bool(args.acceptance_predictor_enabled):
             errors.append("acceptance predictor must be enabled")
         if str(args.acceptance_predictor_kind) != "model_free":
@@ -1153,6 +1163,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--draft-tpot-model-free-route-cost-mode",
         choices=["shadow", "active"],
         default="shadow",
+    )
+    parser.add_argument(
+        "--draft-tpot-model-free-route-cost-feature",
+        choices=["ratio", "token_work"],
+        default="ratio",
     )
     parser.add_argument("--draft-tpot-min-steps", type=int, default=0)
     parser.add_argument("--draft-tpot-stop-margin", type=float, default=0.0)

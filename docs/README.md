@@ -77,7 +77,8 @@ Brier disjoint-request validation, and reusable fallback-staging node records:
 `model_free_dynamic_k_logits_accuracy_gate_20260908.md`, and
 `model_free_dynamic_k_brier_gate_20260908.md`, and
 `model_free_dynamic_k_brier_disjoint_validation_20260908.md`, and
-`model_free_dynamic_k_fallback_staging_20260908.md`.
+`model_free_dynamic_k_fallback_staging_20260908.md`, and
+`model_free_dynamic_k_route_work_cost_20260908.md`.
 
 ## Archive
 

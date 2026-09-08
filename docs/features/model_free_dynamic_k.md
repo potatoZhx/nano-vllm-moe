@@ -21,7 +21,8 @@ training-free 的信号估计继续 draft 的收益：
 
 online posterior 与 logits/entropy guard 先作为两个 acceptance expert，由当前请求已完成 verify
 的严格前序 Brier loss 自动选择；route guard 再构成第三个更保守的 MAE expert。路由还独立参与
-accuracy-gated verify cost，因而 richer signal 被保留但不再无条件重复惩罚。
+accuracy-gated verify cost；该成本特征进一步乘实际候选 verify token 数，使同一 CPU route
+ratio 能表达不同 K 的 CPU 工作量，因而 richer signal 被保留但不再无条件重复惩罚。
 
 两模型的 predictor、先验、entropy/route 公式、全局 MPC、在线成本风险和每四个边界采样一次
 的规则完全一致；现在两者也都可选每个 K=1..9，对应 verify graph bucket 2..10。两边的固定
@@ -82,6 +83,7 @@ DeepSeek profile 现已进一步扩展为 K1..9，继续排除收益来自手工
 - [`../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md`](../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md)
+- [`../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md`](../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -218,12 +220,15 @@ draft/verify cost bias/MAE/RMSE/MAPE/by-bucket、route CPU execution ratio 误�
 持续每-step route 聚合因 DeepSeek 后台 CPU 竞争被拒绝，最终仍用每四个 boundary 的原稀疏
 采样。
 
-两个 model-free profile 现默认 `draft_tpot_model_free_route_cost_mode=active`。base 与 route
+两个 model-free profile 现默认 `draft_tpot_model_free_route_cost_mode=active`，并把
+`draft_tpot_model_free_route_cost_feature` 设为 `token_work`。base 与 route
 prediction 对已经完成的 verify 累计 pre-update absolute error；只有 route cumulative MAE 不高于
 base 且当前 signal step 已对齐时，route correction 才加入当前/候选 K 的 verify cost。否则自动
 回退到 base history cost。这个 follow-the-lower-loss gate 没有新增阈值，显式设为 `shadow` 可做
-旧行为消融。新 profile 中 route MAE 相对 base 在 Qwen 改善 10.58%，在 DeepSeek 两轮改善
-9.49%/11.03%。
+旧行为消融；显式把 feature 设回 `ratio` 可复现 length-independent correction。`token_work`
+使用 `aligned_cpu_ratio * (K + 1) * batch_size`，回归系数仍完全由当前请求在线学习。跨 Brier
+profiles 的严格因果重放把 active MAE 在 Qwen/DeepSeek 分别降低 3.75%/1.10%；最新正序运行中
+route MAE 相对 base 分别改善 8.59%/8.96%。
 
 ## 4. 连续整数 K 的全局 Graph-bucket MPC
 
@@ -391,6 +396,8 @@ context/batched-token budget 会自动扩展。整张矩阵的确定性端口范
   `deepseek_model_free_dynamic_k.toml`：统一 opt-in profile；
 - `scripts/run_model_free_dynamic_k_optimization.py` 与
   `scripts/analyze_model_free_dynamic_k.py`：实验和诊断入口；
+- `scripts/analyze_model_free_route_cost_features.py`：请求隔离、严格 prequential 的 route feature
+  反事实重放；
 - `scripts/run_model_free_dynamic_k_capacity_matrix.py`：跨模型/容量的完整连续 fixed-oracle 自动矩阵。
 
 测试覆盖 sampler distribution/RNG stream、route id/weight 向量化聚合、分层 censored
@@ -446,3 +453,10 @@ forward-only 同版本 control 中，Qwen 8×64 dynamic
 相对 fixed K1 `40.418031` 回退 4.603%，仍通过 5%；两 cell 几何 delta `+0.170%`。两边分别
 完成 8/8 与 16/16，且实际 action 继续覆盖多个整数 K。详见
 [`../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md`](../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md)。
+
+route-cost 现在还按候选 verify shape 使用 `CPU route ratio * verify token count`，不增加离线参数。
+跨 workload/capacity 旧 profile 的请求隔离重放把 active MAE 在 Qwen/DeepSeek 分别改善
+3.75%/1.10%。最新 forward-only 同代码 control 中，Qwen 8×64 dynamic `36.375465 ms` 相对
+K3 `37.599063 ms` 改善 3.254%；DeepSeek 16×128 dynamic `42.812991 ms` 相对 K1
+`40.796420 ms` 回退 4.943%，两者都通过 5%，两 cell 几何 delta 为 `+0.761%`。详见
+[`../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md`](../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md)。

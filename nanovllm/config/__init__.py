@@ -269,6 +269,10 @@ class Config:
     # history model. ``active`` is additionally protected by a prequential
     # accuracy gate and falls back to the unconditioned history estimate.
     draft_tpot_model_free_route_cost_mode: str = "shadow"  # "shadow" | "active"
+    # ``token_work`` lets the same predicted CPU route ratio express the
+    # increasing CPU work of larger verify shapes. ``ratio`` retains the
+    # original length-independent correction for controlled comparisons.
+    draft_tpot_model_free_route_cost_feature: str = "ratio"  # "ratio" | "token_work"
     draft_tpot_verify_model_mode: str = "off"  # "off" | "shadow" | "active"
     draft_tpot_verify_model_path: str = ""
     draft_tpot_alpha_calibration_path: str = ""

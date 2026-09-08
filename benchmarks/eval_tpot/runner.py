@@ -159,6 +159,12 @@ def run_case(
                         args.draft_tpot_model_free_route_cost_mode,
                     )
                 ),
+                "draft_tpot_model_free_route_cost_feature": str(
+                    case.get(
+                        "draft_tpot_model_free_route_cost_feature",
+                        args.draft_tpot_model_free_route_cost_feature,
+                    )
+                ),
                 "verify_prefetch_max_per_boundary": int(
                     case.get(
                         "verify_prefetch_max_per_boundary",
@@ -655,6 +661,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             ),
             "draft_tpot_model_free_route_cost_mode": str(
                 args.draft_tpot_model_free_route_cost_mode
+            ),
+            "draft_tpot_model_free_route_cost_feature": str(
+                args.draft_tpot_model_free_route_cost_feature
             ),
             "draft_tpot_min_steps": int(args.draft_tpot_min_steps),
             "draft_tpot_stop_margin": float(args.draft_tpot_stop_margin),
