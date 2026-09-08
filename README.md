@@ -254,8 +254,9 @@ Training-free dynamic K is available for both maintained models without an
 acceptance or verify-cost checkpoint. Both presets use the same
 `online_guarded` controller: a request-local acceptance posterior multiplied by
 relative sampler-entropy, then compared with a second asynchronous route-cache
-acceptance expert. Strictly prequential request-local MAE selects the more
-accurate expert before a global verify-graph-bucket MPC evaluates online
+acceptance expert. Strictly prequential request-local Brier loss selects between
+online and logits; causal MAE then gates route acceptance before a global
+verify-graph-bucket MPC evaluates online
 draft/verify costs. A separate request-local route-conditioned residual model
 adjusts verify cost only while its causal prequential MAE is no worse than the
 base history model. Signals are sampled at every fourth decision boundary;
@@ -298,7 +299,7 @@ python scripts/run_model_free_dynamic_k_capacity_matrix.py \
 python scripts/run_model_free_dynamic_k_capacity_matrix.py \
   --model-families qwen,deepseek --cache-ratios 0.20 \
   --qwen-output-tokens 64 --deepseek-output-tokens 128 \
-  --paired-repeats 2 --warmup-verify-buckets \
+  --paired-repeats 1 --warmup-verify-buckets \
   --output-root results/model_free_dynamic_k_output_matrix
 ```
 
@@ -336,12 +337,21 @@ missing K7--K9 points were added; no existing fixed point was rerun and no
 reverse sweep was used. The two-cell geometric fallback was `+0.459%`, while
 route-conditioned verify cost reduced MAE by 14.80%/9.58%.
 
-When CPU expert execution is enabled, the engine also derives a transient GPU
-fallback reserve from the largest loaded expert's actual gate/up/down tensors.
-The reserve is rounded up to whole KV blocks, so a backend fallback cannot lose
-its workspace to KV cache or CUDA Graph capture. This is automatic across model
-shape, dtype, GPU capacity, cache ratio, and output length; no per-model memory
-constant is exposed.
+When CPU expert execution is enabled, the engine derives a reusable one-expert
+GPU staging pair from the largest loaded gate/up/down tensor shapes. Large
+prefills rejected by the CPU backend reuse those stable buffers instead of
+allocating weights on every layer/request. The staging guard and post-sizing
+runtime reserve are rounded to separate whole KV blocks. Both ordinary CPU
+tensors and CPUInfer NUMA-sharded weights participate in sizing and staging, so
+integer division cannot hide one budget inside the other's remainder. This is
+automatic across model shape, dtype, GPU capacity, cache ratio, and output
+length; no per-model memory constant is exposed.
+
+The final forward-only long-output check used current-code fixed controls. Qwen
+8×64 dynamic was `37.016611 ms/token`, 4.075% faster than fixed K3; DeepSeek
+16×128 dynamic was `42.278477 ms/token`, 4.603% slower than fixed K1 and still
+inside the 5% contract. Both completed all requests with continuous K1..9 and
+real bucket warmup; the equal-cell geometric delta was `+0.170%`.
 
 On the recorded RTX 4090 server, the clean post-reserve output-length matrices
 passed all four per-repeat oracle gates: DeepSeek 16-request × 128-token output
@@ -498,6 +508,10 @@ metrics, and historical approximately 20 ms diagnostic are in
 The frozen-policy disjoint-request validation, completed DeepSeek K1..9 curve,
 and component-accuracy results are in
 [`docs/optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md`](docs/optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md).
+The reusable GPU fallback staging buffers, independently rounded memory guard,
+forward-only same-version controls, component accuracy, and invalid-run audit
+are in
+[`docs/optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md`](docs/optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

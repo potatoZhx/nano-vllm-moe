@@ -54,7 +54,7 @@ paired-cost-risk, active-route-cost, low-capacity-active,
 acceptance-route-gate, 10%--30% capacity-matrix, disjoint-workload, automatic
 workload-axis runner, output-memory-reserve, post-reserve output-generalization,
 DeepSeek K1..9/workload-matrix, online/logits accuracy-gate, Brier-gate, and
-Brier disjoint-request validation node records:
+Brier disjoint-request validation, and reusable fallback-staging node records:
 `model_free_dynamic_k_qwen_20260906.md`,
 `model_free_dynamic_k_deepseek_20260906.md`,
 `model_free_dynamic_k_unified_guarded_20260907.md`,
@@ -76,7 +76,8 @@ Brier disjoint-request validation node records:
 `model_free_dynamic_k_deepseek_k9_matrix_20260908.md`, and
 `model_free_dynamic_k_logits_accuracy_gate_20260908.md`, and
 `model_free_dynamic_k_brier_gate_20260908.md`, and
-`model_free_dynamic_k_brier_disjoint_validation_20260908.md`.
+`model_free_dynamic_k_brier_disjoint_validation_20260908.md`, and
+`model_free_dynamic_k_fallback_staging_20260908.md`.
 
 ## Archive
 

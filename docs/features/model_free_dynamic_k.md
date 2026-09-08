@@ -75,10 +75,13 @@ DeepSeek profile 现已进一步扩展为 K1..9，继续排除收益来自手工
 - [`../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_output_memory_reserve_20260907.md`](../optimize_ops/model_free_dynamic_k_output_memory_reserve_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_output_generalization_validation_20260908.md`](../optimize_ops/model_free_dynamic_k_output_generalization_validation_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md`](../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md)
+- [`../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md`](../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -380,8 +383,8 @@ context/batched-token budget 会自动扩展。整张矩阵的确定性端口范
   forecast-error/signed-bias EWMA；
 - `benchmarks/eval_tpot/runtime.py`：真实 verify graph bucket warmup；
 - `nanovllm/engine/model_runner.py`：按 source 控制 estimator/metadata 接线，并从实际 expert
-  张量自动预留 legacy GPU fallback 所需的整 KV block 显存，避免长输出/graph capture 挤占
-  瞬时 workspace；
+  shape/dtype 构造单-expert fallback staging；staging guard 与 graph/runtime reserve 分别向上
+  取整为 KV blocks，避免长输出或整数余数挤占 fallback workspace；
 - `nanovllm/engine/prefetch_wiring.py`：异步 runtime route weighted/count/unique 聚合；
 - `nanovllm/engine/execution/cudagraph/draft.py`：segment metadata 的边界采样标记；
 - `configs/experiments/model_free_dynamic_k.toml` 与
@@ -433,3 +436,13 @@ shape/dtype 自动从 KV budget 预留整 block。干净提交复跑后 DeepSeek
 oracle delta 为 `-0.855%/+1.359%`，四个单轮 pair 全部通过；两 cell 几何回退仅 `+0.246%`，
 route-conditioned verify-cost MAE 分别改善 16.87%/10.70%。算法和 `auto` 不变，详见
 [`../optimize_ops/model_free_dynamic_k_output_generalization_validation_20260908.md`](../optimize_ops/model_free_dynamic_k_output_generalization_validation_20260908.md)。
+
+在最终 Brier 策略不变的基础上，长输出 K1..9 又暴露了 legacy GPU fallback 的逐请求权重分配
+碎片：DeepSeek 在第 8/16 个请求前只剩 9.75 MiB，而下一份 gate/up 权重需要 12 MiB。现在两个
+模型都用同一套、按实际 expert shape/dtype 推导的单-expert 常驻 staging（普通与 CPUInfer
+NUMA 分片权重均覆盖），并将其 guard 与运行 reserve 分别折算为整 KV block。最终
+forward-only 同版本 control 中，Qwen 8×64 dynamic
+`37.016611` 相对 fixed K3 `38.588999` 改善 4.075%；DeepSeek 16×128 dynamic `42.278477`
+相对 fixed K1 `40.418031` 回退 4.603%，仍通过 5%；两 cell 几何 delta `+0.170%`。两边分别
+完成 8/8 与 16/16，且实际 action 继续覆盖多个整数 K。详见
+[`../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md`](../optimize_ops/model_free_dynamic_k_fallback_staging_20260908.md)。

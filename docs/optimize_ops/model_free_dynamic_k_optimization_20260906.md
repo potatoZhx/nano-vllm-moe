@@ -42,6 +42,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | online/logits acceptance 准确性门控 | 双模型 10%/20%/30% 单向 gate 6/6 通过 | Qwen **+0.589%/-5.927%/+4.144%**；DeepSeek **+3.867%/-0.133%/+4.160%** | `model_free_dynamic_k_logits_accuracy_gate_20260908.md` | 三 acceptance expert 同算法自适应；auto 不变 |
 | proper-scoring Brier gate | 双模型 10%/20%/30% 单向 gate 6/6 通过，5/6 优于 MAE gate | Qwen **-0.695%/-5.611%/+2.489%**；DeepSeek **+1.730%/-1.611%/+1.869%** | `model_free_dynamic_k_brier_gate_20260908.md` | 六 cell 几何 **-0.344%**；auto 不变 |
 | Brier gate 未见请求切片 | 双模型单向完整 K1..9 oracle 2/2 通过 | Qwen **+1.727%**；DeepSeek **-0.793%**；几何 **+0.459%** | `model_free_dynamic_k_brier_disjoint_validation_20260908.md` | 冻结策略，仅补 DS K7--K9；auto 不变 |
+| fallback 常驻 staging + 独立 block guard | 双模型长输出正序同版本 control 2/2 通过 | Qwen **-4.075%**；DeepSeek **+4.603%**；几何 **+0.170%** | `model_free_dynamic_k_fallback_staging_20260908.md` | Brier K1..9 算法不变；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -813,3 +814,32 @@ DeepSeek 的旧 E136 只扫到 K6，因此 E157 单独补跑 K7/K8/K9，得到
 两个新切片的 selected acceptance bias 为 -0.053790/-0.039623，route-conditioned verify-cost
 MAE 分别改善 14.80%/9.58%。全部输出有效；该节点不改 runtime，详细命令、全曲线与路径见
 `model_free_dynamic_k_brier_disjoint_validation_20260908.md`。
+
+## 13. Legacy fallback 常驻 staging（2026-09-08）
+
+按用户要求，本节点起所有新增性能验证只跑 forward。冻结 Brier controller 后，DeepSeek
+MMLU-Pro offset 48 的 K1..9、16×128 输出在第 8 个请求的大 prefill 前 OOM：CPU backend 对
+prefill batch 不支持时，legacy fallback 每层用 `.to(cuda)` 临时分配 expert 权重；当时只剩
+9.75 MiB，而 gate/up 需要 12 MiB。单独运行同一请求可以完成，证明是重复动态分配/碎片而非
+固定 prompt 峰值。
+
+两个模型现在共享一个按所有 loaded expert 最大 shape 与真实 dtype 创建的单-expert GPU staging
+pair。CPU backend 拒绝大 batch 时按 expert 顺序复用，不再动态分配大权重。KV sizing 将已分配
+staging 的 guard 与 post-sizing graph/runtime reserve 分别向上取整，防止二者因 block 整数余数
+被合并；shape/reserve/copy 同时覆盖普通与 CPUInfer NUMA 分片权重。Qwen 自动得到 9 MiB
+staging/2×24 MiB reserve blocks/282 usable blocks，DeepSeek 为
+16.5 MiB/2×81 MiB/183 blocks；没有模型名、ratio、输出长度或显存容量常量。
+
+最终代码的 forward-only 同版本 control：Qwen 8×64 dynamic/fixed-K3 为
+`37.016611/38.588999 ms`（`-4.074704%`）；DeepSeek 16×128 dynamic/fixed-K1 为
+`42.278477/40.418031 ms`（`+4.603008%`），2/2 通过 5%，两 cell 几何 delta 为
+`+0.170228%`。输出 24/24 有效，verify buckets 真实 warmup。selected acceptance bias/MAE/Brier
+为 Qwen `-0.061510/0.296526/0.151680`、DeepSeek
+`-0.057347/0.406004/0.215188`；route-conditioned verify-cost MAE 分别改善 13.39%/19.08%。
+
+有效结果保存在 E166--E169，组件聚合为 E166/E167 的 `model_free_analysis.json`；E160/E161
+只作为 restricted-affinity 单请求显存诊断，E162 是 guard 完成前的通过结果，E165 是无 Qwen
+历史 affinity 的有效但不可比结果。没有完整 summary 的 E159/E163/E164 已在
+2026-09-08T05:13:07 UTC 移入系统回收站。实现、全部命令、结果路径和边界详见
+`model_free_dynamic_k_fallback_staging_20260908.md`。定向测试为 `42 passed`，扩展 dynamic-K
+suite 为 `174 passed, 4 subtests passed`；生产 `auto` 继续 fixed K6/K4。

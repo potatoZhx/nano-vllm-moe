@@ -8,7 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from nanovllm.expert.cache import LayerExpertCache
-from nanovllm.expert.cpu_weights import copy_expert_tensor
+from nanovllm.expert.cpu_weights import ExpertTensor, copy_expert_tensor
 from nanovllm.expert.placement import MoEExecutionPlan, build_moe_execution_plan
 from nanovllm.layers.activation import SiluAndMul
 from nanovllm.layers.fuse_moe.cpu_backend import TorchPackedCpuMoeBackend, get_cpu_expert_weights
@@ -47,12 +47,59 @@ class GpuFallbackWorkspace:
         self._expert_to_slot.clear()
 
 
+class GpuFallbackStagingWorkspace:
+    """Reusable single-expert weights for the legacy GPU fallback path.
+
+    CPU backends can reject a large prefill batch even when normal decode is
+    supported.  Keeping one expert's weights resident avoids repeatedly
+    allocating large CUDA tensors in that infrequent sequential fallback.
+    """
+
+    def __init__(self, gate_up_shape, down_shape, device, dtype):
+        self.gate_up = torch.empty(gate_up_shape, device=device, dtype=dtype)
+        self.down = torch.empty(down_shape, device=device, dtype=dtype)
+
+    @property
+    def nbytes(self) -> int:
+        return int(
+            self.gate_up.numel() * self.gate_up.element_size()
+            + self.down.numel() * self.down.element_size()
+        )
+
+    @staticmethod
+    def _view_for(weight: torch.Tensor, source: ExpertTensor) -> torch.Tensor:
+        if weight.ndim != len(source.shape):
+            raise ValueError(
+                "fallback staging/source rank mismatch: "
+                f"workspace={tuple(weight.shape)} source={tuple(source.shape)}"
+            )
+        if any(
+            source_size > workspace_size
+            for source_size, workspace_size in zip(source.shape, weight.shape)
+        ):
+            raise ValueError(
+                "fallback staging workspace is too small: "
+                f"workspace={tuple(weight.shape)} source={tuple(source.shape)}"
+            )
+        return weight[tuple(slice(0, int(size)) for size in source.shape)]
+
+    def stage(
+        self,
+        params: dict[str, ExpertTensor],
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        gate_up = self._view_for(self.gate_up, params["gate_up"])
+        down = self._view_for(self.down, params["down"])
+        copy_expert_tensor(gate_up, params["gate_up"], non_blocking=True)
+        copy_expert_tensor(down, params["down"], non_blocking=True)
+        return gate_up, down
+
+
 def heterogeneous_moe_forward(
     hidden_states: torch.Tensor,
     selected_experts: torch.Tensor,
     routing_weights: torch.Tensor,
     expert_cache: LayerExpertCache,
-    cpu_expert_pool: dict[int, dict[str, torch.Tensor]] | None,
+    cpu_expert_pool: dict[int, dict[str, ExpertTensor]] | None,
     act_fn: SiluAndMul,
     plan: MoEExecutionPlan | None = None,
     cpu_expert_execution_enabled: bool = False,
@@ -63,7 +110,7 @@ def heterogeneous_moe_forward(
     cpu_gpu_parallel_stream: torch.cuda.Stream | None = None,
     cpu_backend: object | None = None,
     cpu_backend_min_routes: int = 32,
-    gpu_fallback_workspace: GpuFallbackWorkspace | None = None,
+    gpu_fallback_workspace: GpuFallbackWorkspace | GpuFallbackStagingWorkspace | None = None,
     profile: dict | None = None,
 ) -> torch.Tensor:
     """Run MoE with GPU cached experts + fallback path for uncached experts."""
@@ -672,7 +719,7 @@ def _compute_real_cpu_expert_outputs(
     cpu_task_expert_ids: torch.Tensor | None,
     cpu_task_offsets: torch.Tensor | None,
     flat_selected_original: torch.Tensor,
-    cpu_expert_pool: dict[int, dict[str, torch.Tensor]],
+    cpu_expert_pool: dict[int, dict[str, ExpertTensor]],
     act_fn: SiluAndMul,
     cpu_expert_parallel_mode: str,
     cpu_expert_num_threads: int,
@@ -809,7 +856,7 @@ def _run_real_cpu_expert_execution(
     cpu_task_expert_ids: torch.Tensor | None,
     cpu_task_offsets: torch.Tensor | None,
     flat_selected_original: torch.Tensor,
-    cpu_expert_pool: dict[int, dict[str, torch.Tensor]],
+    cpu_expert_pool: dict[int, dict[str, ExpertTensor]],
     act_fn: SiluAndMul,
     cpu_expert_parallel_mode: str = "serial",
     cpu_expert_num_threads: int = 4,
@@ -882,7 +929,7 @@ def _run_legacy_gpu_fallback(
     top_k: int,
     cpu_indices: torch.Tensor,
     flat_selected_original: torch.Tensor,
-    cpu_expert_pool: dict[int, dict[str, torch.Tensor]],
+    cpu_expert_pool: dict[int, dict[str, ExpertTensor]],
     act_fn: SiluAndMul,
 ) -> None:
     cpu_token_indices = torch.div(cpu_indices, top_k, rounding_mode="floor")
@@ -908,9 +955,9 @@ def _compute_gpu_fallback_outputs(
     top_k: int,
     cpu_indices: torch.Tensor,
     flat_selected_original: torch.Tensor,
-    cpu_expert_pool: dict[int, dict[str, torch.Tensor]],
+    cpu_expert_pool: dict[int, dict[str, ExpertTensor]],
     act_fn: SiluAndMul,
-    gpu_fallback_workspace: GpuFallbackWorkspace | None = None,
+    gpu_fallback_workspace: GpuFallbackWorkspace | GpuFallbackStagingWorkspace | None = None,
 ) -> tuple[torch.Tensor, float, float]:
     """Compute GPU fallback outputs using the same fused_moe_linear path
     as the cached expert path, avoiding F.linear vs Triton precision skew."""
@@ -926,7 +973,22 @@ def _compute_gpu_fallback_outputs(
     result = torch.zeros(cpu_indices.numel(), hidden_states.shape[-1], dtype=hidden_states.dtype, device=hidden_states.device)
     compute_t0 = perf_counter()
 
-    if gpu_fallback_workspace is not None and num_uniq > 0:
+    if isinstance(gpu_fallback_workspace, GpuFallbackStagingWorkspace) and num_uniq > 0:
+        # The CPU backend rejects only exceptional large batches.  Process
+        # their uncached experts sequentially through stable device buffers so
+        # request-to-request allocator fragmentation cannot consume the
+        # fallback weights' memory budget.
+        for expert_idx in unique_experts.tolist():
+            expert_mask = cpu_experts == expert_idx
+            h = cpu_hidden[expert_mask]
+            gate_up_weight, down_weight = gpu_fallback_workspace.stage(
+                cpu_expert_pool[expert_idx]
+            )
+            gate_up = F.linear(h, gate_up_weight)
+            out = F.linear(act_fn(gate_up), down_weight)
+            out = out * cpu_weights[expert_mask].unsqueeze(-1)
+            result[expert_mask] = out
+    elif gpu_fallback_workspace is not None and num_uniq > 0:
         # Use Triton grouped GEMM (same as cached path) via workspace buffers.
         slot_map = gpu_fallback_workspace.acquire_slots(
             unique_experts.tolist(), cpu_expert_pool

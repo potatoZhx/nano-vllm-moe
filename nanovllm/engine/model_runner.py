@@ -29,6 +29,7 @@ from nanovllm.expert.placement import (
     apply_verify_cache_fill_policy,
     collect_cache_fill_no_cpu_expert_ids,
 )
+from nanovllm.expert.cpu_weights import ExpertTensor, NumaShardedExpertTensor
 from nanovllm.expert.prefetcher import (
     DualQueuePrefetchRuntime,
     PredictivePrefetchRuntime,
@@ -38,7 +39,10 @@ from nanovllm.expert.runtime_meta import ModelRuntimeMetaRecorder
 from nanovllm.utils.context import set_context, get_context, reset_context
 from nanovllm.utils.loader import load_model
 from nanovllm.utils.heterogeneous_loader import HeterogeneousModelLoader
-from nanovllm.layers.fuse_moe.heterogeneous import GpuFallbackWorkspace
+from nanovllm.layers.fuse_moe.heterogeneous import (
+    GpuFallbackStagingWorkspace,
+    GpuFallbackWorkspace,
+)
 
 
 def _create_cache_strategy_from_config(config: Config):
@@ -53,7 +57,7 @@ def _create_cache_strategy_from_config(config: Config):
 
 
 def _create_gpu_fallback_workspace(
-    cpu_expert_pool: dict[int, dict[int, dict[str, torch.Tensor]]],
+    cpu_expert_pool: dict[int, dict[int, dict[str, ExpertTensor]]],
     hf_config,
 ) -> GpuFallbackWorkspace | None:
     """Create a single shared GPU fallback workspace sized for all experts."""
@@ -79,8 +83,41 @@ def _create_gpu_fallback_workspace(
     )
 
 
+def _create_gpu_fallback_staging_workspace(
+    cpu_expert_pool: dict[int, dict[int, dict[str, ExpertTensor]]],
+    hf_config,
+) -> GpuFallbackStagingWorkspace | None:
+    """Allocate one shape-derived expert buffer for rare large-batch fallback."""
+    gate_up_shapes: list[tuple[int, ...]] = []
+    down_shapes: list[tuple[int, ...]] = []
+    for layer_pool in cpu_expert_pool.values():
+        for params in layer_pool.values():
+            gate_up = params.get("gate_up")
+            down = params.get("down")
+            if isinstance(
+                gate_up, (torch.Tensor, NumaShardedExpertTensor)
+            ) and isinstance(down, (torch.Tensor, NumaShardedExpertTensor)):
+                gate_up_shapes.append(tuple(int(value) for value in gate_up.shape))
+                down_shapes.append(tuple(int(value) for value in down.shape))
+    if not gate_up_shapes or not down_shapes:
+        return None
+
+    def maximum_shape(shapes: list[tuple[int, ...]]) -> tuple[int, ...]:
+        rank = len(shapes[0])
+        if any(len(shape) != rank for shape in shapes):
+            raise ValueError(f"fallback expert tensor ranks differ: {shapes}")
+        return tuple(max(shape[dim] for shape in shapes) for dim in range(rank))
+
+    return GpuFallbackStagingWorkspace(
+        gate_up_shape=maximum_shape(gate_up_shapes),
+        down_shape=maximum_shape(down_shapes),
+        device=torch.device("cuda"),
+        dtype=hf_config.torch_dtype,
+    )
+
+
 def _gpu_fallback_runtime_reserve_bytes(
-    cpu_expert_pool: dict[int, dict[int, dict[str, torch.Tensor]]],
+    cpu_expert_pool: dict[int, dict[int, dict[str, ExpertTensor]]],
     *,
     cpu_expert_execution_enabled: bool,
     gpu_fallback_workspace: GpuFallbackWorkspace | None,
@@ -98,7 +135,10 @@ def _gpu_fallback_runtime_reserve_bytes(
     for layer_pool in cpu_expert_pool.values():
         for params in layer_pool.values():
             weights = (params.get("gate_up"), params.get("down"))
-            if not all(isinstance(weight, torch.Tensor) for weight in weights):
+            if not all(
+                isinstance(weight, (torch.Tensor, NumaShardedExpertTensor))
+                for weight in weights
+            ):
                 continue
             reserve_bytes = max(
                 reserve_bytes,
@@ -111,13 +151,24 @@ def _kv_cache_block_budget(
     available_bytes: int,
     block_bytes: int,
     runtime_reserve_bytes: int,
+    preallocated_guard_bytes: int = 0,
 ) -> tuple[int, int, int]:
-    """Return usable, raw, and explicitly reserved KV block counts."""
+    """Return usable, raw, and explicitly reserved KV block counts.
+
+    ``available_bytes`` already reflects persistent allocations.  A small
+    preallocated staging buffer can nevertheless fit entirely in the division
+    remainder and leave the same raw block count.  Round its guard separately
+    so it cannot silently consume the post-sizing runtime reserve.
+    """
     if block_bytes <= 0:
         raise ValueError(f"block_bytes must be positive, got {block_bytes}")
     raw_blocks = max(0, int(available_bytes)) // int(block_bytes)
     reserve_bytes = max(0, int(runtime_reserve_bytes))
-    reserve_blocks = (reserve_bytes + block_bytes - 1) // block_bytes
+    guard_bytes = max(0, int(preallocated_guard_bytes))
+    reserve_blocks = (
+        (reserve_bytes + block_bytes - 1) // block_bytes
+        + (guard_bytes + block_bytes - 1) // block_bytes
+    )
     return max(0, raw_blocks - reserve_blocks), raw_blocks, reserve_blocks
 
 
@@ -160,6 +211,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         self.layer_caches = {}
         self.cpu_expert_pool = {}
         self.gpu_fallback_runtime_reserve_bytes = 0
+        self.gpu_fallback_staging_bytes = 0
         self.cache_strategy = _create_cache_strategy_from_config(config)
         self.prefetch_strategy = create_prefetch_strategy(config.prefetch_strategy, config)
         self.runtime_meta_recorder: ModelRuntimeMetaRecorder | None = None
@@ -275,22 +327,44 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     layer_indices=sorted(self.layer_caches),
                     top_k=int(getattr(hf_config, "num_experts_per_tok", getattr(hf_config, "top_k", 1))),
                 )
-            # GPU fallback workspace: only needed when CPU expert execution is
-            # disabled and uncached experts run on GPU for kernel alignment.
-            if not getattr(config, "cpu_expert_execution_enabled", False):
+            cpu_expert_execution_enabled = bool(
+                getattr(config, "cpu_expert_execution_enabled", False)
+            )
+            # Without CPU execution, all misses may need grouped GPU slots.
+            # With CPU execution, only unsupported large batches fall back, so
+            # a reusable single-expert staging pair is sufficient.
+            if not cpu_expert_execution_enabled:
                 gpu_fallback_workspace = _create_gpu_fallback_workspace(
                     cpu_expert_pool, hf_config
                 )
             else:
-                gpu_fallback_workspace = None
+                gpu_fallback_workspace = _create_gpu_fallback_staging_workspace(
+                    cpu_expert_pool, hf_config
+                )
             self.gpu_fallback_runtime_reserve_bytes = (
                 _gpu_fallback_runtime_reserve_bytes(
                     cpu_expert_pool,
-                    cpu_expert_execution_enabled=bool(
-                        getattr(config, "cpu_expert_execution_enabled", False)
+                    cpu_expert_execution_enabled=cpu_expert_execution_enabled,
+                    # The single-expert staging pair prevents dynamic weight
+                    # allocation, while this whole-block reserve still covers
+                    # post-sizing CUDA-graph/runtime allocations.
+                    gpu_fallback_workspace=(
+                        None
+                        if isinstance(
+                            gpu_fallback_workspace,
+                            GpuFallbackStagingWorkspace,
+                        )
+                        else gpu_fallback_workspace
                     ),
-                    gpu_fallback_workspace=gpu_fallback_workspace,
                 )
+            )
+            self.gpu_fallback_staging_bytes = (
+                gpu_fallback_workspace.nbytes
+                if isinstance(
+                    gpu_fallback_workspace,
+                    GpuFallbackStagingWorkspace,
+                )
+                else 0
             )
             self.model.enable_heterogeneous_mode(
                 layer_caches,
@@ -653,6 +727,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             available_bytes,
             block_bytes,
             self.gpu_fallback_runtime_reserve_bytes,
+            self.gpu_fallback_staging_bytes,
         )
         # Keep the sizing inputs on the rank-0 Config object.  Workload drivers
         # can then reject an impossible prompt/output pair before decode reaches
@@ -663,6 +738,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             self.gpu_fallback_runtime_reserve_bytes
         )
         config.gpu_fallback_runtime_reserve_blocks = int(runtime_reserve_blocks)
+        config.gpu_fallback_staging_bytes = int(self.gpu_fallback_staging_bytes)
         if config.num_kvcache_blocks <= 0:
             raise RuntimeError(
                 "KV cache allocation has no usable blocks: "
@@ -681,6 +757,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 f"block_mib={block_bytes / (1024 ** 2):.2f} "
                 f"raw_blocks={raw_kvcache_blocks} "
                 f"fallback_reserve_mib={self.gpu_fallback_runtime_reserve_bytes / (1024 ** 2):.2f} "
+                f"fallback_staging_mib={self.gpu_fallback_staging_bytes / (1024 ** 2):.2f} "
                 f"fallback_reserve_blocks={runtime_reserve_blocks} "
                 f"gpu_memory_utilization={config.gpu_memory_utilization:.4f}",
                 flush=True,
