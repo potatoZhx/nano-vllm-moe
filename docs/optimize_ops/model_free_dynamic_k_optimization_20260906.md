@@ -44,6 +44,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | Brier gate 未见请求切片 | 双模型单向完整 K1..9 oracle 2/2 通过 | Qwen **+1.727%**；DeepSeek **-0.793%**；几何 **+0.459%** | `model_free_dynamic_k_brier_disjoint_validation_20260908.md` | 冻结策略，仅补 DS K7--K9；auto 不变 |
 | fallback 常驻 staging + 独立 block guard | 双模型长输出正序同版本 control 2/2 通过 | Qwen **-4.075%**；DeepSeek **+4.603%**；几何 **+0.170%** | `model_free_dynamic_k_fallback_staging_20260908.md` | Brier K1..9 算法不变；auto 不变 |
 | route ratio × verify-token work | 双模型正序同版本 control 2/2 通过，跨 cell 成本 MAE 改善 | Qwen **-3.254%**；DeepSeek **+4.943%**；几何 **+0.761%** | `model_free_dynamic_k_route_work_cost_20260908.md` | shared K9 profile 使用 token-work；auto 不变 |
+| route-work K1..9 晋级生产默认 | 配置等价测试通过，复用已冻结性能证据 | 完整容量 6/6 通过；route-work 长输出 2/2 通过 | `model_free_dynamic_k_default_promotion_20260908.md` | 两模型 `auto` 统一切换 |
 
 ## 2. 初始证据与设计选择
 
@@ -871,3 +872,23 @@ K1..9。
 K6 过程 preset 保留为 opt-in。生产 `auto` 不变。完整公式、命令、组件表和结果路径见
 `model_free_dynamic_k_route_work_cost_20260908.md`。扩展 dynamic-K suite 为
 `177 passed, 4 subtests passed in 9.15s`；`py_compile` 与 `git diff --check` 也通过。
+
+## 15. Route-work K1..9 晋级 `auto` 默认（2026-09-08）
+
+按用户决定，已通过双模型 5% gate 的 `04ad004` route-work controller 固定为 Qwen 与
+DeepSeek 的 model-aware `auto` 默认。两个模型 TOML 都使用 K1..9、verify bucket 2..10、
+`online_guarded` acceptance、Brier expert selector、`runtime_cache` route signal、active
+route-cost 和 `token_work` 特征，且所有 predictor/verify-cost artifact path 为空。模型既有的
+expert placement、prefetch、CPU backend 和 affinity 合同没有改变。
+
+这次是配置晋级，不修改已测 runtime 算法，也不以未验证的新候选混入提交。完整容量证据仍是
+Brier gate 的 10%/20%/30% forward 矩阵：Qwen
+`-0.695%/-5.611%/+2.489%`，DeepSeek
+`+1.730%/-1.611%/+1.869%`，6/6 通过；route-work 的真实长输出 forward 复测为 Qwen
+`-3.254%`、DeepSeek `+4.943%`，2/2 通过。前者与最终版本只差 route-cost feature，后者是
+最终版本但只覆盖 20%，因此文档不把两组不同 workload 合并成新的六-cell结论。
+
+固定 K6/K4 和两个显式 model-free experiment profile 都保留为复现入口。配置解析测试验证两边
+`auto` 构造得到同一 controller 字段和值，实验 profile 仍可显式选择。独立记录、结果路径、
+限制和测试命令见 `model_free_dynamic_k_default_promotion_20260908.md`。扩展 suite 为
+`172 passed, 4 subtests passed in 4.39s`，`git diff --check` 通过。

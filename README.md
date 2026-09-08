@@ -29,8 +29,8 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | `kt_direct` AVX2 BF16 CPUInfer backend | Yes | Yes |
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
-| Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + dual accuracy-gated route MPC | Opt-in continuous K=1..9 with the same algorithm |
+| Fixed draft length | Explicit reproduction profiles | Explicit reproduction profiles |
+| Training-free dynamic draft length | Default continuous K=1..9 online + logits + dual accuracy-gated route MPC | Default continuous K=1..9 with the same algorithm |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -47,7 +47,7 @@ bounded expert transfers ahead of draft and verify segment boundaries.
 See [`docs/architecture.md`](docs/architecture.md) for the call flow and
 [`docs/README.md`](docs/README.md) for the complete documentation index.
 
-## Fastest validated defaults
+## Validated automatic defaults
 
 `LLM(model, config="auto")` selects a model profile only when the Hugging Face
 `model_type` and visible hardware match. The current profiles require one
@@ -55,17 +55,19 @@ RTX 4090 with at least 23 GiB. A hardware mismatch fails explicitly; select
 `generic` and provide overrides rather than silently using a machine-specific
 profile.
 
-| Model | Selected production path | Final validation | Gate |
+| Model | Selected `auto` path | Latest same-code route-work validation | Gate |
 |---|---|---:|---:|
-| Qwen3-30B-A3B | fixed K=6, profile-weighted 40-slot average, B4 fused LUT, B7a recent-verify phase-1 budget 2 | 26.602455 ms/token, 24/24 MMLU-Pro requests, 512 tokens | <= 27.498895 |
-| DeepSeek-V2-Lite | fixed K=4, uniform 42/64 slots, B4 fused LUT, predictive prefetch | 21.544278 ms/token, 1/1 request, 64 tokens | <= 22.561380 |
+| Qwen3-30B-A3B | training-free continuous K=1..9, online/logits/route acceptance and route-work verify cost | 36.375465 vs fixed-K3 37.599063 ms/token (`-3.254%`), ratio 0.20, 8×64 | <= 5% versus matching fixed oracle |
+| DeepSeek-V2-Lite | the same controller and K=1..9 action space | 42.812991 vs fixed-K1 40.796420 ms/token (`+4.943%`), ratio 0.20, 16×128 | <= 5% versus matching fixed oracle |
 
-These are single-round results on clean, noninterfering RTX 4090 resources, not
-general hardware claims. Qwen used physical GPU 2 and logical CPUs 64--96;
-DeepSeek used physical GPU 0 and CPUInfer's own unrestricted 16-thread NUMA
-binding. Qwen's greedy candidate/control token IDs matched exactly. Two
-independent DeepSeek default runs reproduced the documented official greedy
-prefix and the same 64-token digest.
+These are forward-only results on clean, noninterfering RTX 4090 resources,
+not general hardware claims. Qwen used physical GPU 2 and logical CPUs 64--96;
+DeepSeek used physical GPU 1 and CPUInfer's unrestricted 16-thread NUMA
+binding. The complete predecessor-policy 10%--30% capacity matrix passed all
+six matching-oracle cells without per-ratio tuning; the latest route-work
+change was additionally checked end to end at 20% and causally replayed across
+the recorded multi-capacity profiles. Fixed K=6/K=4 profiles remain available
+for historical reproduction but are no longer selected by `auto`.
 
 The complete matrices, commands, semantic checks, compact reroute-artifact
 provenance, and raw-result paths are in
@@ -234,8 +236,8 @@ CUDA_VISIBLE_DEVICES=0 python scripts/bench_eval_workload_tpot.py \
   --output-dir results/deepseek_default_recheck
 ```
 
-The failure-isolated workload suite supports the selected Qwen default, the
-retained dynamic-K Qwen alternative, and DeepSeek fixed K=4:
+The failure-isolated workload suite retains the historical Qwen and DeepSeek
+fixed/dynamic presets for explicit reproduction:
 
 ```bash
 python scripts/run_eval_workload_tpot_suite.py --suite-config k6_vpb4
@@ -375,9 +377,10 @@ order/prompt-range runs (24 paired measurements), DeepSeek measured 23.464417
 versus 23.408342 ms/token (`+0.240%`, statistical parity); 13/24 requests were
 faster. On physical GPU 1, two
 order-balanced DeepSeek runs measured 22.272302 versus 23.232423 ms/token
-(`-4.133%`). These are two physical cards per model but still one server and
-one GPU class, so the profiles remain opt-in and production `auto` remains
-fixed K6/K4.
+(`-4.133%`). At that checkpoint these were two physical cards per model but
+still one server and one GPU class, so the profiles remained opt-in and
+production `auto` remained fixed K6/K4. The later promotion decision is
+summarized above.
 
 After making controller state request-scoped, the Qwen 24×512 gate measured
 25.560834 ms/token (`-2.031%` versus fixed K6). Two order-balanced DeepSeek
@@ -414,14 +417,14 @@ model gates: Qwen improved 2.291% versus fixed K6 and DeepSeek improved 3.588%
 versus fixed K4. Its fresh component screens reduced verify-cost MAE by
 10.58% on Qwen and 9.49%/11.03% across two DeepSeek repeats.
 
-The shared K1..9 experiment profiles now condition that online route-cost
+The shared K1..9 profiles now condition that online route-cost
 expert on `CPU route ratio * verify token count`, so each MPC candidate gets a
 shape-aware correction without offline coefficients. Strict request-local
 replay improves active cost MAE by 3.75% on Qwen and 1.10% on DeepSeek. In the
 latest forward-only same-code checks, Qwen measured 36.375 ms versus fixed K3
 at 37.599 ms (-3.254%), while DeepSeek measured 42.813 ms versus fixed K1 at
-40.796 ms (+4.943%); both satisfy the 5% contract. Production `auto` remains
-unchanged.
+40.796 ms (+4.943%); both satisfy the 5% contract. This shared policy is now
+the model-aware `auto` default for both maintained models.
 
 The current accuracy-gated acceptance/cost policy has now passed all six
 Qwen/DeepSeek cells at approximately 10%, 20%, and 30% cache without per-cell
@@ -524,6 +527,9 @@ are in
 The shared route-ratio × verify-token cost feature, strict request-local replay,
 forward-only Qwen/DeepSeek controls, and feature-level accuracy metrics are in
 [`docs/optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md`](docs/optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md).
+The automatic-default promotion, exact configuration, evidence boundary, and
+config tests are in
+[`docs/optimize_ops/model_free_dynamic_k_default_promotion_20260908.md`](docs/optimize_ops/model_free_dynamic_k_default_promotion_20260908.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).
@@ -599,11 +605,11 @@ benchmark dependency.
 
 ## Known limits
 
-- The fastest automatic profiles are validated only for a single 24 GiB
+- The automatic profiles are validated only for a single 24 GiB
   RTX 4090. Other hardware requires an explicit `generic` or custom profile.
-- DeepSeek-V2-Lite's production default stays at fixed K=4. Its opt-in dynamic
-  profile is training-free; a Qwen-trained acceptance predictor must not be
-  reused for its 26 MoE layers and different routing distribution.
+- DeepSeek-V2-Lite and Qwen now default to the same training-free continuous
+  K1..9 controller. A Qwen-trained acceptance predictor is never reused for
+  DeepSeek's 26 MoE layers and different routing distribution.
 - Complete CACHED experiment semantics are Qwen-only; DeepSeek can use only
   the explicitly model-agnostic collectors and plotting components.
 - The production offload path requires a compatible KTransformers extension

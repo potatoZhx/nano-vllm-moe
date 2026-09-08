@@ -4,7 +4,7 @@ kind = "experiment"
 base = "auto"
 model_types = ["qwen3_moe"]
 
-# Opt-in training-free policy over every K in [1, 9]. It combines online verify history with
+# Explicit reproduction alias for the training-free auto policy over every K in [1, 9]. It combines online verify history with
 # relative logit-entropy confidence, an accuracy-gated route acceptance expert,
 # and an independently gated route-conditioned verify cost. It loads no
 # checkpoint and uses every integer graph bucket.

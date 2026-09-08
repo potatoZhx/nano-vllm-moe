@@ -11,8 +11,9 @@ predicted CPU verify work = aligned CPU route ratio * verify token count
 
 它没有离线拟合参数，也没有模型名、cache ratio、GPU、服务器或 workload 常量。回归仍在每个
 请求内从零开始，严格用已经完成的 verify 更新；原有 cumulative prequential-MAE gate 在
-route expert 不优于 base history cost 时自动回退。全局默认仍是 `ratio`，因此旧行为可复现；
-两个共享 K9 experiment profile 显式选择 `token_work`。生产 `auto` 不变。
+route expert 不优于 base history cost 时自动回退。schema 默认仍是 `ratio`，因此旧行为可复现；
+本节点提交时两个共享 K9 experiment profile 显式选择 `token_work`。随后按用户决定，该版本已
+晋级两模型 `auto`，见 `model_free_dynamic_k_default_promotion_20260908.md`。
 
 只做 forward 的同代码性能验证为：
 
@@ -169,8 +170,8 @@ analyzer 与严格因果离线 replay。扩展 dynamic-K suite 为
 
 ## 7. 决策与下一步
 
-本节点接受 `token_work` 作为两个 opt-in K9 profile 的共同 route-cost 特征：它在跨 cell 因果
+本节点接受 `token_work` 作为两个 K9 profile 的共同 route-cost 特征：它在跨 cell 因果
 重放中同时提高两个模型的组件精度，端到端两模型都满足 5% matching-fixed gate，Qwen 还有
-明确收益。它不是生产默认，DeepSeek 当前只有 `0.057` 个百分点的 gate 余量；下一阶段应继续
-在不同容量/请求上做 forward 验证，并研究由在线数据自动学习 sublinear CPU work scaling，
-不能据当前单 cell 把 token 数指数或阈值调成模型特例。
+明确收益。该节点完成后又按用户决定晋级生产 `auto`，但 DeepSeek 当前只有 `0.057` 个百分点
+的 gate 余量；下一阶段应继续在不同容量/请求上做 forward 验证，并研究由在线数据自动学习
+sublinear CPU work scaling，不能据当前单 cell 把 token 数指数或阈值调成模型特例。

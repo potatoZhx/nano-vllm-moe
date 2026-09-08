@@ -12,7 +12,7 @@ linear-integration audit trail.
 | `architecture.md` | Layered architecture, request flow, MoE forward path, prefetch runtimes, config map |
 | `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
 | `features/file_driven_config.md` | Unified TOML schema, model/experiment profiles, CLI/Python precedence, and measured compatibility |
-| `features/model_default_selection.md` | Final Qwen/DeepSeek automatic defaults, production A/B matrices, semantic checks, compact artifact provenance, and performance gates |
+| `features/model_default_selection.md` | Current shared dynamic-K automatic defaults plus historical fixed-default A/B matrices, semantic checks, compact artifact provenance, and performance gates |
 | `features/model_free_dynamic_k.md` | Shared Qwen/DeepSeek online + relative-logit-entropy + route-cache training-free policy with continuous graph-bucket MPC, acceptance/cost expert gates, automatic continuous fixed-oracle matrix, and capacity/device/workload gates |
 | `unified_mainline_execution_log.md` | Chronological commits, real validation results, resource use, decisions, and invalid-result cleanup for the unified-mainline integration |
 | `features/explicit_per_layer_slots.md` | Opt-in physical-layer expert-cache capacities and validation constraints |
@@ -78,7 +78,8 @@ Brier disjoint-request validation, and reusable fallback-staging node records:
 `model_free_dynamic_k_brier_gate_20260908.md`, and
 `model_free_dynamic_k_brier_disjoint_validation_20260908.md`, and
 `model_free_dynamic_k_fallback_staging_20260908.md`, and
-`model_free_dynamic_k_route_work_cost_20260908.md`.
+`model_free_dynamic_k_route_work_cost_20260908.md`, and
+`model_free_dynamic_k_default_promotion_20260908.md`.
 
 ## Archive
 

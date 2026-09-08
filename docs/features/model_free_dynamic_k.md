@@ -1,9 +1,9 @@
 # Training-Free Dynamic-K
 
-状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 已使用同一套 opt-in `online_guarded` 连续整数 K
+状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 的 `auto` 已统一为 `online_guarded` 连续整数 K
 算法；全局 graph-bucket MPC、真实 verify warmup、在线风险、online/logits/route acceptance
-expert gate 与 route-cost expert gate 已通过双模型容量回归。生产
-`auto` 仍保持 fixed K=6 / K=4。
+expert gate 与 route-work cost expert gate 已通过双模型容量回归。两模型均不加载 predictor
+或 verify-cost checkpoint，均可选择 K1..9。
 
 分支：`research/model-free-dynamic-k`（基于 `integration/unified-mainline`）
 
@@ -237,8 +237,8 @@ route MAE 相对 base 分别改善 8.59%/8.96%。
 
 | profile | K range | graph bucket steps | continue improve | stop margin |
 |---|---:|---|---:|---:|
-| Qwen `model_free_dynamic_k` | 1..9 | 2..10 | 0.0 | 0.0 |
-| DeepSeek `deepseek_model_free_dynamic_k` | 1..9 | 2..10 | 0.0 | 0.0 |
+| Qwen `auto` / `model_free_dynamic_k` | 1..9 | 2..10 | 0.0 | 0.0 |
+| DeepSeek `auto` / `deepseek_model_free_dynamic_k` | 1..9 | 2..10 | 0.0 | 0.0 |
 
 控制器先用 nominal acceptance/cost 选择全局最小 expected-TPOT target，再对该 action 加因果
 风险，并在每个整数边界重新规划。这样既能跨越相邻 bucket 的局部 TPOT 峰值，也不会被强制
@@ -307,11 +307,8 @@ Python API：
 ```python
 from nanovllm import LLM
 
-qwen = LLM("/data1/models/Qwen3-30B-A3B", config="model_free_dynamic_k")
-deepseek = LLM(
-    "/data1/models/DeepSeek-V2-Lite",
-    config="deepseek_model_free_dynamic_k",
-)
+qwen = LLM("/data1/models/Qwen3-30B-A3B", config="auto")
+deepseek = LLM("/data1/models/DeepSeek-V2-Lite", config="auto")
 ```
 
 benchmark preset：
@@ -392,8 +389,9 @@ context/batched-token budget 会自动扩展。整张矩阵的确定性端口范
   取整为 KV blocks，避免长输出或整数余数挤占 fallback workspace；
 - `nanovllm/engine/prefetch_wiring.py`：异步 runtime route weighted/count/unique 聚合；
 - `nanovllm/engine/execution/cudagraph/draft.py`：segment metadata 的边界采样标记；
-- `configs/experiments/model_free_dynamic_k.toml` 与
-  `deepseek_model_free_dynamic_k.toml`：统一 opt-in profile；
+- `configs/models/qwen3-30b-a3b.toml` 与 `deepseek-v2-lite.toml`：统一的生产
+  `auto` 默认；`configs/experiments/model_free_dynamic_k.toml` 与
+  `deepseek_model_free_dynamic_k.toml` 保留为显式复现 alias；
 - `scripts/run_model_free_dynamic_k_optimization.py` 与
   `scripts/analyze_model_free_dynamic_k.py`：实验和诊断入口；
 - `scripts/analyze_model_free_route_cost_features.py`：请求隔离、严格 prequential 的 route feature
@@ -415,8 +413,9 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 - `runtime_cache` 是异步、稀疏采样的风险 guard；它刻意避免同步精确 route readback。显式
   temporal alignment 已证明 route-count 有效，但只有部分 decision 有同轮信号；active cost 在
   无信号或在线精度落后时自动回退 base history。
-- 晋级 `auto` 前应在多台服务器/不同 cache 容量用 paired runner 运行，继续扩大请求与 seed，
-  并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
+- 当前已按用户决定先晋级 `auto`；仍应在多台服务器/不同 GPU 架构继续扩大请求与 seed，
+  并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。硬件不匹配
+  时配置系统会拒绝自动套用 RTX 4090 profile。
 
 最新 Brier online/logits gate 在不调参的 Qwen/DeepSeek 10%--30% 单向容量 sweep 中 6/6 通过
 5%：Qwen 为 `-0.695%/-5.611%/+2.489%`，DeepSeek 为
@@ -460,3 +459,6 @@ route-cost 现在还按候选 verify shape 使用 `CPU route ratio * verify toke
 K3 `37.599063 ms` 改善 3.254%；DeepSeek 16×128 dynamic `42.812991 ms` 相对 K1
 `40.796420 ms` 回退 4.943%，两者都通过 5%，两 cell 几何 delta 为 `+0.761%`。详见
 [`../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md`](../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md)。
+该 route-work 版本现已固定为两个 RTX 4090 模型 profile 的 `auto` 默认；晋级范围、完整容量
+证据与仍需扩展的外部泛化边界见
+[`../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md`](../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md)。

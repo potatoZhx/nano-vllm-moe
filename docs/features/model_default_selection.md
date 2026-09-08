@@ -1,11 +1,34 @@
-# Fastest validated model defaults
+# Model default selection and dynamic-K promotion
 
-Date: 2026-09-05
+Original fixed-default record: 2026-09-05
+Superseding dynamic-K decision: 2026-09-08
 
-This record closes plan item 17. It promotes the fastest semantically valid
+## Current superseding `auto` decision
+
+The 2026-09-05 fixed K=6/K=4 selection below remains the historical baseline.
+On 2026-09-08 both RTX 4090 model profiles were promoted to the same
+training-free continuous K1..9 controller: request-local online/logits/route
+acceptance experts, a Brier-loss selector, global verify-bucket MPC, and an
+accuracy-gated `CPU route ratio * verify token count` cost correction. No
+acceptance or verify-cost checkpoint is loaded. Fixed K profiles remain
+explicit benchmark reproduction paths.
+
+The complete forward-only 10%/20%/30% predecessor-policy matrix was 6/6 inside
+the 5% matching-fixed-oracle contract, with Qwen deltas
+`-0.695%/-5.611%/+2.489%` and DeepSeek deltas
+`+1.730%/-1.611%/+1.869%`. The final route-work feature was then validated on
+the longer 20% workloads: Qwen `-3.254%` against K3 and DeepSeek `+4.943%`
+against K1. Its strictly causal multi-capacity replay improved active verify
+cost MAE by 3.75% and 1.10%, respectively. See
+[`../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md`](../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md)
+for the exact fields, paths, and evidence boundary.
+
+## Historical fixed-default record
+
+This record closed plan item 17. It promoted the fastest semantically valid
 single-RTX-4090 production configuration measured for Qwen3-30B-A3B and
-DeepSeek-V2-Lite. Both `LLM(model, config="auto")` model profiles and the
-evaluation defaults now describe the selected paths.
+DeepSeek-V2-Lite. At that time both `LLM(model, config="auto")` model profiles
+and the evaluation defaults described the selected fixed paths.
 
 ## Provenance and pre-implementation audit
 
@@ -28,11 +51,11 @@ profiling, device-scalar publication, batched publication, compact/all-CPU
 verify, segment overrides, post-replay submission, and the CACHED workflow are
 opt-in experiment facilities and were excluded from production selection.
 
-## Selected defaults
+## Historical selected fixed defaults
 
 ### Qwen3-30B-A3B
 
-The RTX 4090 automatic profile uses speculative fixed K=6, 40 GPU experts per
+The historical RTX 4090 automatic profile used speculative fixed K=6, 40 GPU experts per
 layer allocated from the tracked slot profile, entropy/cache-biased rerouting,
 predictive prefetch, B4 fused LUT publication, B7a recent-verify phase-1 with a
 budget of two, complete verify buckets `[3, 5, 7, 10, 13]`, and the retained
@@ -59,7 +82,7 @@ conditional-similarity tensors.
 
 ### DeepSeek-V2-Lite
 
-The RTX 4090 automatic profile keeps fixed K=4, 42/64 GPU experts per MoE
+The historical RTX 4090 automatic profile used fixed K=4, 42/64 GPU experts per MoE
 layer, round-robin draft substitution, predictive expert prefetch, B4 fused LUT
 publication, verify bucket `[5]`, and the retained 16-thread AVX2 BF16
 single-weight CPU backend. B7a recent-verify phase-1 is not selected for this
@@ -68,8 +91,10 @@ acceptance predictor is available.
 
 ### Default state and applicability
 
-The values above live in `configs/models/qwen3-30b-a3b.toml` and
-`configs/models/deepseek-v2-lite.toml`. They apply only when `auto` detects the
+At this historical checkpoint the values above lived in
+`configs/models/qwen3-30b-a3b.toml` and
+`configs/models/deepseek-v2-lite.toml`; the fixed profiles now remain explicit
+reproduction paths. Current `auto` applies only when it detects the
 matching HF `model_type`, one RTX 4090, and at least 23 GiB of device memory.
 Other hardware must use `generic` or an explicit profile. CLI flags and Python
 keyword arguments still override the profile.

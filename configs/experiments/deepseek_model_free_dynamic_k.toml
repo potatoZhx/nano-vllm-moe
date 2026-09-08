@@ -4,7 +4,7 @@ kind = "experiment"
 base = "auto"
 model_types = ["deepseek_v2"]
 
-# Opt-in training-free policy over every K in [1, 9]. It inherits DeepSeek-V2-Lite's validated
+# Explicit reproduction alias for the training-free auto policy over every K in [1, 9]. It inherits DeepSeek-V2-Lite's validated
 # single-4090 runtime and makes decisions only at exact verify CUDA Graph
 # boundaries. It uses the same online-history + relative entropy + dual
 # accuracy-gated route acceptance/cost algorithm as Qwen and loads no trained

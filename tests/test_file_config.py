@@ -34,6 +34,34 @@ EXPERIMENT_ONLY_FIELDS = (
     "dual_queue_timing_block",
 )
 
+SHARED_DYNAMIC_K_FIELDS = (
+    "max_draft_tokens",
+    "draft_stop_policy",
+    "draft_tpot_cost_model",
+    "draft_tpot_stop_rule",
+    "draft_tpot_min_steps",
+    "draft_tpot_stop_margin",
+    "draft_tpot_continue_min_improve_ms",
+    "draft_tpot_model_free_forecast_window",
+    "draft_tpot_model_free_route_cost_mode",
+    "draft_tpot_model_free_route_cost_feature",
+    "draft_tpot_verify_model_mode",
+    "draft_tpot_verify_model_path",
+    "draft_tpot_alpha_calibration_path",
+    "acceptance_predictor_enabled",
+    "acceptance_predictor_kind",
+    "acceptance_predictor_path",
+    "acceptance_model_free_source",
+    "acceptance_model_free_entropy_gamma",
+    "acceptance_model_free_route_discount",
+    "acceptance_model_free_route_floor",
+    "acceptance_model_free_route_source",
+    "acceptance_model_free_signal_interval",
+    "acceptance_model_free_online_prior_alpha",
+    "acceptance_model_free_online_prior_weight",
+    "verify_cuda_graph_bucket_steps",
+)
+
 
 def test_schema_config_and_cli_user_fields_are_identical():
     specs = load_option_specs()
@@ -60,7 +88,7 @@ def test_schema_base_defaults_are_exact_dataclass_defaults():
         assert specs[field.name].default == default, field.name
 
 
-def test_qwen_auto_profile_selects_validated_fixed_k6_defaults():
+def test_qwen_auto_profile_selects_validated_model_free_dynamic_k_defaults():
     values, resolution, _ = resolve_config(QWEN, "auto", hardware=RTX_4090)
     assert resolution.profiles == ("qwen3-30b-a3b",)
     expected = {
@@ -71,13 +99,23 @@ def test_qwen_auto_profile_selects_validated_fixed_k6_defaults():
         "heterogeneous_slot_profile_csv": (
             "artifacts/slot_profiles/unique_count_plot_summary_n1024.csv"
         ),
-        "max_draft_tokens": 6,
+        "max_draft_tokens": 9,
         "draft_reroute_policy": "entropy_cache_bias",
         "draft_reroute_artifact": (
             "artifacts/reroute/qwen3-30b-a3b-act-frequency.safetensors"
         ),
-        "draft_stop_policy": "none",
-        "acceptance_predictor_enabled": False,
+        "draft_stop_policy": "tpot",
+        "draft_tpot_cost_model": "history",
+        "draft_tpot_stop_rule": "model_free_boundary",
+        "draft_tpot_min_steps": 1,
+        "draft_tpot_model_free_route_cost_mode": "active",
+        "draft_tpot_model_free_route_cost_feature": "token_work",
+        "draft_tpot_verify_model_mode": "off",
+        "acceptance_predictor_enabled": True,
+        "acceptance_predictor_kind": "model_free",
+        "acceptance_predictor_path": "",
+        "acceptance_model_free_source": "online_guarded",
+        "acceptance_model_free_route_source": "runtime_cache",
         "spec_verify_miss_policy": "cpu",
         "spec_enable_prefetch": True,
         "prefetch_runtime_kind": "predictive",
@@ -86,7 +124,7 @@ def test_qwen_auto_profile_selects_validated_fixed_k6_defaults():
         "predictive_phase1_recent_verify": True,
         "fused_cache_lut_updates": True,
         "verify_cuda_graph": True,
-        "verify_cuda_graph_bucket_steps": [3, 5, 7, 10, 13],
+        "verify_cuda_graph_bucket_steps": list(range(2, 11)),
         "cpu_expert_backend": "kt_direct",
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
@@ -114,7 +152,7 @@ def test_qwen_auto_profile_selects_validated_fixed_k6_defaults():
     )
 
 
-def test_model_free_dynamic_k_experiment_profile_is_opt_in():
+def test_model_free_dynamic_k_experiment_profile_is_explicit_alias():
     values, resolution, _ = resolve_config(
         QWEN, "model_free_dynamic_k", hardware=RTX_4090
     )
@@ -142,22 +180,41 @@ def test_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
 
 
-def test_deepseek_auto_profile_selects_validated_fixed_k4_defaults():
+def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults():
     values, resolution, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
     assert resolution.profiles == ("deepseek-v2-lite",)
-    assert values["max_draft_tokens"] == 4
-    assert values["draft_stop_policy"] == "none"
-    assert values["acceptance_predictor_enabled"] is False
+    assert values["max_draft_tokens"] == 9
+    assert values["draft_stop_policy"] == "tpot"
+    assert values["draft_tpot_stop_rule"] == "model_free_boundary"
+    assert values["draft_tpot_cost_model"] == "history"
+    assert values["draft_tpot_min_steps"] == 1
+    assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+    assert values["draft_tpot_model_free_route_cost_feature"] == "token_work"
+    assert values["draft_tpot_verify_model_mode"] == "off"
+    assert values["acceptance_predictor_enabled"] is True
+    assert values["acceptance_predictor_kind"] == "model_free"
+    assert values["acceptance_predictor_path"] == ""
+    assert values["acceptance_model_free_source"] == "online_guarded"
+    assert values["acceptance_model_free_route_source"] == "runtime_cache"
     assert values["fused_cache_lut_updates"] is True
     assert values["predictive_phase1_recent_verify"] is False
     assert values["predictive_phase1_budget"] == 4
-    assert values["verify_cuda_graph_bucket_steps"] == [5]
+    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
     assert values["cpu_expert_backend"] == "kt_direct"
     assert values["kt_single_weight"] is True
     assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
 
 
-def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
+def test_qwen_and_deepseek_auto_profiles_share_one_dynamic_k_controller():
+    qwen, _, _ = resolve_config(QWEN, "auto", hardware=RTX_4090)
+    deepseek, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
+
+    assert {name: qwen[name] for name in SHARED_DYNAMIC_K_FIELDS} == {
+        name: deepseek[name] for name in SHARED_DYNAMIC_K_FIELDS
+    }
+
+
+def test_deepseek_model_free_dynamic_k_experiment_profile_is_explicit_alias():
     values, resolution, _ = resolve_config(
         DEEPSEEK, "deepseek_model_free_dynamic_k", hardware=RTX_4090
     )
@@ -223,7 +280,7 @@ def test_model_free_experiment_profiles_build_valid_runtime_config(
 
 @pytest.mark.parametrize(
     ("model", "max_draft_tokens", "required_verify_bucket"),
-    ((QWEN, 6, 7), (DEEPSEEK, 4, 5)),
+    ((QWEN, 9, 10), (DEEPSEEK, 9, 10)),
 )
 def test_validated_auto_profiles_build_flat_runtime_config(
     model, max_draft_tokens, required_verify_bucket, monkeypatch
@@ -237,6 +294,13 @@ def test_validated_auto_profiles_build_flat_runtime_config(
     assert config.enable_heterogeneous is True
     assert config.enable_speculative is True
     assert config.max_draft_tokens == max_draft_tokens
+    assert config.draft_stop_policy == "tpot"
+    assert config.draft_tpot_stop_rule == "model_free_boundary"
+    assert config.acceptance_predictor_enabled is True
+    assert config.acceptance_predictor_kind == "model_free"
+    assert config.acceptance_predictor_path == ""
+    assert config.draft_tpot_model_free_route_cost_feature == "token_work"
+    assert config.verify_cuda_graph_bucket_steps == list(range(2, 11))
     assert required_verify_bucket in config.verify_cuda_graph_bucket_steps
     assert required_verify_bucket in config.kt_capture_bs
     assert resolution.sources["verify_cuda_graph_bucket_steps"].startswith(
