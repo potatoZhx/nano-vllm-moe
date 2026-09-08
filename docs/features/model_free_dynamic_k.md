@@ -78,6 +78,7 @@ DeepSeek profile 现已进一步扩展为 K1..9，继续排除收益来自手工
 - [`../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md`](../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md)
+- [`../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -413,6 +414,12 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 `-0.344%`。六个 cell 的最终 selected acceptance bias 都为负；logits 使用率在 Qwen 为
 83.3%/67.4%/66.2%，在 DeepSeek 为 68.9%/83.0%/64.4%。详见
 [`../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md)。
+
+冻结该策略后，未见 MMLU-Pro 请求切片的约 20% cache forward 验证也通过：Qwen 相对完整
+K1..9 oracle K3 为 `+1.727%`，DeepSeek 相对完整 K1..9 oracle K1 为 `-0.793%`，两 cell
+几何回退 `+0.459%`。route-conditioned verify-cost MAE 分别改善 14.80%/9.58%，且 selected
+acceptance bias 均为负。详见
+[`../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md)。
 
 最新双 route-expert gate 在约 10%/20%/30% cache 的 Qwen paired geomean 为
 `-1.082%/-0.083%/+2.776%`，DeepSeek 为 `+4.943%/+0.955%/+4.612%`，六个 cell 均相对同

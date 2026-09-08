@@ -329,6 +329,13 @@ and the equal-cell geometric delta was `-0.344%`. No model-, ratio-, workload-,
 or GPU-specific threshold was added, and the route signal remains active in
 both acceptance and verify-cost modeling.
 
+With that policy frozen, disjoint MMLU-Pro slices at approximately 20% cache
+measured Qwen at `+1.727%` versus its complete K1..9 oracle K3 and DeepSeek at
+`-0.793%` versus its complete K1..9 oracle K1. Only DeepSeek's previously
+missing K7--K9 points were added; no existing fixed point was rerun and no
+reverse sweep was used. The two-cell geometric fallback was `+0.459%`, while
+route-conditioned verify cost reduced MAE by 14.80%/9.58%.
+
 When CPU expert execution is enabled, the engine also derives a transient GPU
 fallback reserve from the largest loaded expert's actual gate/up/down tensors.
 The reserve is rounded up to whole KV blocks, so a backend fallback cannot lose
@@ -488,6 +495,9 @@ ablations are in
 The proper-scoring Brier gate, improved six-cell results, probability-calibration
 metrics, and historical approximately 20 ms diagnostic are in
 [`docs/optimize_ops/model_free_dynamic_k_brier_gate_20260908.md`](docs/optimize_ops/model_free_dynamic_k_brier_gate_20260908.md).
+The frozen-policy disjoint-request validation, completed DeepSeek K1..9 curve,
+and component-accuracy results are in
+[`docs/optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md`](docs/optimize_ops/model_free_dynamic_k_brier_disjoint_validation_20260908.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

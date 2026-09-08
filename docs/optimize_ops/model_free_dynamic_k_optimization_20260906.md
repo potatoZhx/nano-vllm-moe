@@ -41,6 +41,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | DeepSeek K1..9 + workload 轴 | MMLU 10%/20%/30% 单向完整 oracle 3/3 通过 | **+1.724%/+3.891%/-0.616%**；30% oracle=K2 | `model_free_dynamic_k_deepseek_k9_matrix_20260908.md` | 双模型统一 K1..9；auto 不变 |
 | online/logits acceptance 准确性门控 | 双模型 10%/20%/30% 单向 gate 6/6 通过 | Qwen **+0.589%/-5.927%/+4.144%**；DeepSeek **+3.867%/-0.133%/+4.160%** | `model_free_dynamic_k_logits_accuracy_gate_20260908.md` | 三 acceptance expert 同算法自适应；auto 不变 |
 | proper-scoring Brier gate | 双模型 10%/20%/30% 单向 gate 6/6 通过，5/6 优于 MAE gate | Qwen **-0.695%/-5.611%/+2.489%**；DeepSeek **+1.730%/-1.611%/+1.869%** | `model_free_dynamic_k_brier_gate_20260908.md` | 六 cell 几何 **-0.344%**；auto 不变 |
+| Brier gate 未见请求切片 | 双模型单向完整 K1..9 oracle 2/2 通过 | Qwen **+1.727%**；DeepSeek **-0.793%**；几何 **+0.459%** | `model_free_dynamic_k_brier_disjoint_validation_20260908.md` | 冻结策略，仅补 DS K7--K9；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -799,3 +800,16 @@ E154 的历史 `per_layer_slots` 单请求结果也从 MAE gate 的 23.114 ms �
 完整实验命令、准确性表、结果路径与 action 覆盖见
 `model_free_dynamic_k_brier_gate_20260908.md`。扩展定向 suite 为
 `132 passed, 4 subtests passed`；生产 `auto` 仍保持 fixed K6/K4。
+
+## 12. Brier gate 未见请求切片验证（2026-09-08）
+
+冻结 `d05c728` 后，把 Qwen 请求换为 MMLU-Pro offset 16--23、DeepSeek 换为 offset 32--47，
+不修改 controller 参数且只跑 forward。E155 Qwen 8×128 为 34.852330 ms，相对完整 K1..9
+oracle K3=34.260810 ms 回退 `+1.726522%`；E156 DeepSeek 16×64 为 41.152833 ms，相对完整
+oracle K1=41.481699 ms 改善 `-0.792798%`，两 cell 几何回退 `+0.458965%`。
+
+DeepSeek 的旧 E136 只扫到 K6，因此 E157 单独补跑 K7/K8/K9，得到
+61.619882/70.140070/74.113932 ms；合并 K1--K6 后确认 K1 仍为完整 K1..9 oracle，而非预设。
+两个新切片的 selected acceptance bias 为 -0.053790/-0.039623，route-conditioned verify-cost
+MAE 分别改善 14.80%/9.58%。全部输出有效；该节点不改 runtime，详细命令、全曲线与路径见
+`model_free_dynamic_k_brier_disjoint_validation_20260908.md`。
