@@ -117,6 +117,28 @@ def test_component_accuracy_aggregation_is_count_weighted(tmp_path):
                 "expected_calibration_error": 0.1,
             },
             "acceptance_expert_accuracy": {
+                "online": {
+                    "count": count,
+                    "prediction_mean": 0.7,
+                    "outcome_mean": 0.7,
+                    "bias": 0.0,
+                    "mae": 0.2 + index * 0.1,
+                    "brier_score": 0.1,
+                    "expected_calibration_error": 0.05,
+                },
+                "logits": {
+                    "count": count,
+                    "prediction_mean": 0.6,
+                    "outcome_mean": 0.7,
+                    "bias": -0.1,
+                    "mae": 0.3 + index * 0.1,
+                    "brier_score": 0.15,
+                    "expected_calibration_error": 0.1,
+                },
+                "logits_active_action": {
+                    "signal_count": count,
+                    "accuracy_gate_pass_count": index + 1,
+                },
                 "base": {
                     "count": count,
                     "prediction_mean": 0.6,
@@ -182,6 +204,14 @@ def test_component_accuracy_aggregation_is_count_weighted(tmp_path):
     assert result is not None
     assert result["acceptance"]["count"] == 8
     assert result["acceptance"]["bias"] == pytest.approx(-0.25)
+    assert result["acceptance_online"]["count"] == 8
+    assert result["acceptance_online"]["mae"] == pytest.approx(0.275)
+    assert result["acceptance_logits"]["mae"] == pytest.approx(0.375)
+    assert result["acceptance_logits_active_action"] == {
+        "signal_count": 8,
+        "accuracy_gate_pass_count": 3,
+        "gate_pass_rate": pytest.approx(3 / 8),
+    }
     assert result["acceptance_base"]["count"] == 8
     assert result["acceptance_base"]["mae"] == pytest.approx(0.375)
     assert result["acceptance_route"]["mae"] == pytest.approx(0.475)

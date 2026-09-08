@@ -39,6 +39,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | 输出长度实测 + fallback 显存自适应 | Q64 完整 oracle 通过；DS128 OOM 定位并修复 | Qwen vs oracle **-1.813%**；reserve 单测 `24 passed` | `model_free_dynamic_k_output_memory_reserve_20260907.md` | DS128 从修复提交复跑；auto 不变 |
 | 双模型 output/reserve 完整复验 | 两模型、四个单轮 pair 全部通过 | DeepSeek/Qwen **-0.855%/+1.359%**；两 cell 几何 **+0.246%** | `model_free_dynamic_k_output_generalization_validation_20260908.md` | shared continuous 算法与 auto 不变 |
 | DeepSeek K1..9 + workload 轴 | MMLU 10%/20%/30% 单向完整 oracle 3/3 通过 | **+1.724%/+3.891%/-0.616%**；30% oracle=K2 | `model_free_dynamic_k_deepseek_k9_matrix_20260908.md` | 双模型统一 K1..9；auto 不变 |
+| online/logits acceptance 准确性门控 | 双模型 10%/20%/30% 单向 gate 6/6 通过 | Qwen **+0.589%/-5.927%/+4.144%**；DeepSeek **+3.867%/-0.133%/+4.160%** | `model_free_dynamic_k_logits_accuracy_gate_20260908.md` | 三 acceptance expert 同算法自适应；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -751,3 +752,29 @@ acceptance bias 均为负，route-conditioned verify-cost MAE 分别改善 19.25
 hindsight oracle 的高方差；保留为负面诊断，不添加 prompt/model/ratio 特例。实现、全曲线、
 命令、准确性和路径见 `model_free_dynamic_k_deepseek_k9_matrix_20260908.md`。matrix 默认改为
 单次 forward；显式 repeats 仍可做顺序审计。定向测试 `88 passed in 3.17s`，生产 `auto` 不变。
+
+## 10. Online/logits acceptance 准确性门控（2026-09-08）
+
+此前 `online × entropy` 固定组成 base，无法在 entropy/logits 信号对当前请求不准时自动退回
+纯 online posterior。本节点把它们拆成两个 request-local expert，再保留 route acceptance expert
+作为下一层：`online → prequential-MAE(online, logits) → prequential-MAE(base, route)`。两个
+gate 都只用已经完成 verify 的可观测 prefix、忽略首次拒绝后的 censored suffix，并允许累计
+loss 反转后重新启用；没有新增模型、GPU、cache ratio 或 workload 阈值。
+
+按要求只跑一次 forward。E150 的 Qwen MMLU-Pro 8×128 在实际 ratio
+0.1015625/0.203125/0.296875 相对对应 forward K1/K2/K3 oracle 为
+`+0.588990%/-5.926913%/+4.144056%`；E148 的 DeepSeek MMLU-Pro 16×64 相对 K1/K1/K2 为
+`+3.867484%/-0.132709%/+4.160030%`。六个 cell 全部满足 5% fallback，两个 cell 快于 oracle。
+
+Qwen 的 logits gate 使用率为 53.8%/60.5%/40.7%，DeepSeek 为 74.3%/51.6%/56.5%，显示同一
+规则会随在线误差变化而不是读取静态 ratio→policy 表。六个 cell 的最终 selected acceptance
+bias 均为负。route signal 仍同时进入 acceptance 与 verify-cost gate；step-aligned route-cost
+修正在六档中的五档降低 shadow MAE，唯一 Qwen 10% 的 0.39% 反例由 active cost gate 自动
+回退。
+
+历史约 20 ms 单请求 workload 中，最终 gate 的 E147 为 23.114 ms，改善 E143 forward dynamic
+的 24.891 ms，但仍未通过 K8=17.829 ms 的高方差 hindsight oracle。gamma=0 的 E146 为
+19.696 ms，但删除 logits signal，未采用；logits 冷启动改为 online 的 E149 为 24.399 ms，也已
+拒绝。完整公式、命令、组件准确性、结果路径和消融见
+`model_free_dynamic_k_logits_accuracy_gate_20260908.md`。扩展定向 suite 为
+`132 passed, 4 subtests passed`；生产 `auto` 继续保持 fixed K6/K4。

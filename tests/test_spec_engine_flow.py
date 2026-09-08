@@ -356,6 +356,49 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert engine._model_free_acceptance_route_loss_count == 0
         assert engine._model_free_acceptance_route_accuracy_gate() is True
 
+    def test_model_free_acceptance_logits_gate_is_causal_and_reactivates(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(max_draft_tokens=2),
+        )
+
+        # Cold start preserves the existing logits/entropy guard.
+        assert engine._model_free_acceptance_logits_accuracy_gate() is True
+        engine._record_model_free_acceptance_logits_accuracy(
+            drafted=2,
+            accepted=1,
+            online_predictions=[0.95, 0.95],
+            logits_predictions=[0.5, 0.1],
+        )
+        assert engine._model_free_acceptance_logits_loss_count == 2
+        assert engine._model_free_acceptance_online_abs_error_sum == (
+            pytest.approx(1.0)
+        )
+        assert engine._model_free_acceptance_logits_abs_error_sum == (
+            pytest.approx(0.6)
+        )
+        assert engine._model_free_acceptance_logits_accuracy_gate() is True
+
+        engine._record_model_free_acceptance_logits_accuracy(
+            drafted=1,
+            accepted=1,
+            online_predictions=[0.95],
+            logits_predictions=[0.1],
+        )
+        assert engine._model_free_acceptance_logits_accuracy_gate() is False
+        profile = engine.get_profile()
+        assert profile["model_free_acceptance_online_mae"] == pytest.approx(
+            1.05 / 3
+        )
+        assert profile["model_free_acceptance_logits_mae"] == pytest.approx(
+            1.5 / 3
+        )
+
+        engine._reset_model_free_online_history()
+        assert engine._model_free_acceptance_logits_loss_count == 0
+        assert engine._model_free_acceptance_logits_accuracy_gate() is True
+
     def test_model_free_acceptance_route_gate_can_reactivate(self):
         engine = SpeculativeEngine(
             None,
@@ -902,6 +945,13 @@ class TestSpecEngineFlow(unittest.TestCase):
         engine = SpeculativeEngine(model_runner, scheduler, config)
         for depth in range(1, 10):
             engine._record_model_free_entropy(depth, 0.8)
+        engine._record_model_free_acceptance_logits_accuracy(
+            drafted=1,
+            accepted=0,
+            online_predictions=[0.9],
+            logits_predictions=[0.1],
+        )
+        assert engine._model_free_acceptance_logits_accuracy_gate() is True
         engine._tpot_draft_ms_ema = 19.0
         engine.speculative_step([seq])
 

@@ -273,6 +273,12 @@ def _aggregate_component_accuracy(
     acceptance_experts = [
         payload.get("acceptance_expert_accuracy", {}) for payload in payloads
     ]
+    acceptance_online = [
+        expert["online"] for expert in acceptance_experts if "online" in expert
+    ]
+    acceptance_logits = [
+        expert["logits"] for expert in acceptance_experts if "logits" in expert
+    ]
     acceptance_base = [
         expert["base"] for expert in acceptance_experts if "base" in expert
     ]
@@ -283,6 +289,11 @@ def _aggregate_component_accuracy(
         expert["active_action"]
         for expert in acceptance_experts
         if "active_action" in expert
+    ]
+    acceptance_logits_actions = [
+        expert["logits_active_action"]
+        for expert in acceptance_experts
+        if "logits_active_action" in expert
     ]
     verify_warm = [
         payload["cost_model_accuracy"]["verify_warm"]
@@ -335,6 +346,28 @@ def _aggregate_component_accuracy(
         if acceptance_signals
         else 0.0
     )
+    acceptance_logits_action_totals = {
+        field: sum(
+            int(action.get(field, 0))
+            for action in acceptance_logits_actions
+        )
+        for field in ("signal_count", "accuracy_gate_pass_count")
+    }
+    acceptance_logits_signals = acceptance_logits_action_totals["signal_count"]
+    acceptance_logits_action_totals["gate_pass_rate"] = (
+        acceptance_logits_action_totals["accuracy_gate_pass_count"]
+        / acceptance_logits_signals
+        if acceptance_logits_signals
+        else 0.0
+    )
+    acceptance_fields = (
+        "prediction_mean",
+        "outcome_mean",
+        "bias",
+        "mae",
+        "brier_score",
+        "expected_calibration_error",
+    )
     return {
         "analysis_paths": [str(path) for path in analysis_paths],
         "draft_k_histogram": {
@@ -349,37 +382,25 @@ def _aggregate_component_accuracy(
         },
         "acceptance": _weighted_metrics(
             acceptance,
-            (
-                "prediction_mean",
-                "outcome_mean",
-                "bias",
-                "mae",
-                "brier_score",
-                "expected_calibration_error",
-            ),
+            acceptance_fields,
+        ),
+        "acceptance_online": _weighted_metrics(
+            acceptance_online,
+            acceptance_fields,
+        ),
+        "acceptance_logits": _weighted_metrics(
+            acceptance_logits,
+            acceptance_fields,
         ),
         "acceptance_base": _weighted_metrics(
             acceptance_base,
-            (
-                "prediction_mean",
-                "outcome_mean",
-                "bias",
-                "mae",
-                "brier_score",
-                "expected_calibration_error",
-            ),
+            acceptance_fields,
         ),
         "acceptance_route": _weighted_metrics(
             acceptance_route,
-            (
-                "prediction_mean",
-                "outcome_mean",
-                "bias",
-                "mae",
-                "brier_score",
-                "expected_calibration_error",
-            ),
+            acceptance_fields,
         ),
+        "acceptance_logits_active_action": acceptance_logits_action_totals,
         "acceptance_route_active_action": acceptance_action_totals,
         "verify_warm": _weighted_metrics(
             verify_warm,

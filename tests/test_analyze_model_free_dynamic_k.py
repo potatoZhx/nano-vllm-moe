@@ -59,6 +59,24 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                                 "model_free_route_overlap": [0.6] * 4,
                                 "model_free_route_factor": [1.0] * 4,
                                 "model_free_online_alpha": [0.85] * 4,
+                                "model_free_acceptance_online_alpha": [
+                                    0.85,
+                                    0.85,
+                                    0.85,
+                                    0.85,
+                                ],
+                                "model_free_acceptance_logits_alpha": [
+                                    0.95,
+                                    0.9,
+                                    0.8,
+                                    0.7,
+                                ],
+                                "model_free_acceptance_logits_accuracy_gate": [
+                                    True,
+                                    False,
+                                    True,
+                                    True,
+                                ],
                                 "model_free_acceptance_base_alpha": [
                                     0.95,
                                     0.9,
@@ -189,6 +207,14 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
     assert acceptance["expected_calibration_error"] == pytest.approx(1 / 3)
     assert acceptance["by_depth"]["3"]["bias"] == pytest.approx(0.7)
     acceptance_experts = result["acceptance_expert_accuracy"]
+    assert acceptance_experts["online"]["count"] == 2
+    assert acceptance_experts["online"]["mae"] == pytest.approx(0.5)
+    assert acceptance_experts["logits"]["mae"] == pytest.approx(0.425)
+    assert acceptance_experts["logits_active_action"] == {
+        "signal_count": 3,
+        "accuracy_gate_pass_count": 3,
+        "gate_pass_rate": pytest.approx(1.0),
+    }
     assert acceptance_experts["base"]["count"] == 2
     assert acceptance_experts["base"]["mae"] == pytest.approx(0.425)
     assert acceptance_experts["route"]["mae"] == pytest.approx(0.425)

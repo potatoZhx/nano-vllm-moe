@@ -317,6 +317,16 @@ dynamic policy required no ratio-specific configuration. The historical
 one-request workload is also exposed by the matrix runner; its high-variance
 K8 result is retained as a negative diagnostic rather than a tuning target.
 
+The latest controller separates the online posterior and logits/entropy guard
+into two request-local experts, then applies the existing route expert to the
+selected base. Both gates use only completed verify outcomes and can reactivate
+when cumulative error reverses. A forward-only 10%/20%/30% sweep passed the 5%
+fixed-oracle fallback in all six cells: Qwen measured
+`+0.589%/-5.927%/+4.144%`, and DeepSeek measured
+`+3.867%/-0.133%/+4.160%`. No model-, ratio-, workload-, or GPU-specific
+threshold was added, and the route signal remains active in both acceptance
+and verify-cost modeling.
+
 When CPU expert execution is enabled, the engine also derives a transient GPU
 fallback reserve from the largest loaded expert's actual gate/up/down tensors.
 The reserve is rounded up to whole KV blocks, so a backend fallback cannot lose
@@ -469,6 +479,10 @@ The shared DeepSeek K1..9 action space, forward-only 10%--30% fixed curves,
 workload selector, component accuracy, and historical approximately 20 ms
 diagnostic are in
 [`docs/optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md`](docs/optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md).
+The request-local online/logits accuracy gate, six-cell forward validation,
+component calibration, retained route signals, and rejected cold-start
+ablations are in
+[`docs/optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md`](docs/optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

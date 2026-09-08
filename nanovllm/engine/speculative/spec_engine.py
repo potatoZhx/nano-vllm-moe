@@ -364,6 +364,11 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_entropy_count = [0] * size
         self._model_free_prediction_error_sum = 0.0
         self._model_free_prediction_error_count = 0
+        self._model_free_acceptance_online_abs_error_sum = 0.0
+        self._model_free_acceptance_logits_abs_error_sum = 0.0
+        self._model_free_acceptance_logits_loss_count = 0
+        self._model_free_acceptance_logits_signal_count = 0
+        self._model_free_acceptance_logits_gate_pass_count = 0
         self._model_free_acceptance_base_abs_error_sum = 0.0
         self._model_free_acceptance_route_abs_error_sum = 0.0
         self._model_free_acceptance_route_loss_count = 0
@@ -524,6 +529,54 @@ class SpeculativeEngine(TpotTrackerMixin):
                 route - outcome
             )
             self._model_free_acceptance_route_loss_count += 1
+
+    def _record_model_free_acceptance_logits_accuracy(
+        self,
+        *,
+        drafted: int,
+        accepted: int,
+        online_predictions: list[float] | None,
+        logits_predictions: list[float] | None,
+        signal_mask: list[bool] | None = None,
+    ) -> None:
+        """Record causal losses for online-only and logits acceptance experts."""
+        if not online_predictions or not logits_predictions:
+            return
+        drafted = min(max(0, int(drafted)), self.max_draft_tokens)
+        accepted = min(max(0, int(accepted)), drafted)
+        last_observed = min(
+            drafted,
+            accepted + (1 if accepted < drafted else 0),
+            len(online_predictions),
+            len(logits_predictions),
+        )
+        for index in range(last_observed):
+            if signal_mask is not None and (
+                index >= len(signal_mask) or not bool(signal_mask[index])
+            ):
+                continue
+            outcome = 1.0 if index < accepted else 0.0
+            online = min(
+                1.0, max(0.0, float(online_predictions[index]))
+            )
+            logits = min(
+                1.0, max(0.0, float(logits_predictions[index]))
+            )
+            self._model_free_acceptance_online_abs_error_sum += abs(
+                online - outcome
+            )
+            self._model_free_acceptance_logits_abs_error_sum += abs(
+                logits - outcome
+            )
+            self._model_free_acceptance_logits_loss_count += 1
+
+    def _model_free_acceptance_logits_accuracy_gate(self) -> bool:
+        """Use the entropy/logits expert iff its prequential MAE is no worse."""
+        return bool(
+            self._model_free_acceptance_logits_loss_count == 0
+            or self._model_free_acceptance_logits_abs_error_sum
+            <= self._model_free_acceptance_online_abs_error_sum
+        )
 
     def _model_free_acceptance_route_accuracy_gate(self) -> bool:
         """Use route acceptance evidence iff its prequential MAE is no worse.
@@ -709,6 +762,30 @@ class SpeculativeEngine(TpotTrackerMixin):
         out["model_free_prediction_error_count"] = int(
             self._model_free_prediction_error_count
         )
+        out["model_free_acceptance_logits_loss_count"] = int(
+            self._model_free_acceptance_logits_loss_count
+        )
+        out["model_free_acceptance_online_mae"] = (
+            self._model_free_acceptance_online_abs_error_sum
+            / self._model_free_acceptance_logits_loss_count
+            if self._model_free_acceptance_logits_loss_count
+            else 0.0
+        )
+        out["model_free_acceptance_logits_mae"] = (
+            self._model_free_acceptance_logits_abs_error_sum
+            / self._model_free_acceptance_logits_loss_count
+            if self._model_free_acceptance_logits_loss_count
+            else 0.0
+        )
+        out["model_free_acceptance_logits_accuracy_gate"] = bool(
+            self._model_free_acceptance_logits_accuracy_gate()
+        )
+        out["model_free_acceptance_logits_signal_count"] = int(
+            self._model_free_acceptance_logits_signal_count
+        )
+        out["model_free_acceptance_logits_gate_pass_count"] = int(
+            self._model_free_acceptance_logits_gate_pass_count
+        )
         out["model_free_acceptance_route_loss_count"] = int(
             self._model_free_acceptance_route_loss_count
         )
@@ -865,6 +942,9 @@ class SpeculativeEngine(TpotTrackerMixin):
         draft_tokens_map = {seq.seq_id: [] for seq in seqs}
         draft_logits_map = {seq.seq_id: [] for seq in seqs}
         draft_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_acceptance_online_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_acceptance_logits_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_acceptance_logits_gate_map = {seq.seq_id: [] for seq in seqs}
         draft_acceptance_base_alpha_map = {seq.seq_id: [] for seq in seqs}
         draft_acceptance_route_alpha_map = {seq.seq_id: [] for seq in seqs}
         draft_acceptance_route_gate_map = {seq.seq_id: [] for seq in seqs}
@@ -1092,6 +1172,9 @@ class SpeculativeEngine(TpotTrackerMixin):
             runtime_route_signal_step = None
             runtime_route_observation_step = None
             online_alpha_values = None
+            acceptance_online_alpha_values = None
+            acceptance_logits_alpha_values = None
+            acceptance_logits_gate_values = None
             acceptance_base_alpha_values = None
             acceptance_route_alpha_values = None
             acceptance_route_gate_values = None
@@ -1170,6 +1253,12 @@ class SpeculativeEngine(TpotTrackerMixin):
                 step_alpha = [online_alpha * signal_guard for _ in seqs]
                 calibrated_step_alpha = list(step_alpha)
                 online_alpha_values = [online_alpha for _ in seqs]
+                acceptance_online_alpha_values = list(online_alpha_values)
+                acceptance_logits_alpha_values = list(step_alpha)
+                acceptance_logits_gate_values = [
+                    self._model_free_acceptance_logits_accuracy_gate()
+                    for _ in seqs
+                ]
                 # No fresh route/logit sample exists at this depth. Recording
                 # equal shadow predictions keeps this outcome neutral for the
                 # two-expert accuracy comparison.
@@ -1189,6 +1278,9 @@ class SpeculativeEngine(TpotTrackerMixin):
                 route_gate_values = []
                 entropy_factor = []
                 online_alpha_values = []
+                acceptance_online_alpha_values = []
+                acceptance_logits_alpha_values = []
+                acceptance_logits_gate_values = []
                 for row_idx in range(len(seqs)):
                     online_alpha = self._model_free_online_alpha(candidate_len)
                     entropy_score = (
@@ -1208,6 +1300,11 @@ class SpeculativeEngine(TpotTrackerMixin):
                         1.0,
                         max(0.0, online_alpha * entropy_guard),
                     )
+                    logits_alpha = base_alpha
+                    use_logits = (
+                        self._model_free_acceptance_logits_accuracy_gate()
+                    )
+                    base_alpha = logits_alpha if use_logits else online_alpha
                     route_alpha = min(
                         1.0,
                         max(0.0, base_alpha * route_guard),
@@ -1221,12 +1318,19 @@ class SpeculativeEngine(TpotTrackerMixin):
                     base_alpha_values.append(base_alpha)
                     route_alpha_values.append(route_alpha)
                     route_gate_values.append(use_route)
+                    self._model_free_acceptance_logits_signal_count += 1
+                    self._model_free_acceptance_logits_gate_pass_count += int(
+                        use_logits
+                    )
                     self._model_free_acceptance_route_signal_count += 1
                     self._model_free_acceptance_route_gate_pass_count += int(
                         use_route
                     )
                     entropy_factor.append(entropy_guard)
                     online_alpha_values.append(online_alpha)
+                    acceptance_online_alpha_values.append(online_alpha)
+                    acceptance_logits_alpha_values.append(logits_alpha)
+                    acceptance_logits_gate_values.append(use_logits)
                     self._record_model_free_entropy(
                         candidate_len, entropy_score
                     )
@@ -1256,6 +1360,27 @@ class SpeculativeEngine(TpotTrackerMixin):
                     draft_logits_map[seq.seq_id].append(draft_logits[row_idx])
                 if step_alpha is not None and row_idx < len(step_alpha):
                     draft_alpha_map[seq.seq_id].append(float(step_alpha[row_idx]))
+                if (
+                    acceptance_online_alpha_values is not None
+                    and row_idx < len(acceptance_online_alpha_values)
+                ):
+                    draft_acceptance_online_alpha_map[seq.seq_id].append(
+                        float(acceptance_online_alpha_values[row_idx])
+                    )
+                if (
+                    acceptance_logits_alpha_values is not None
+                    and row_idx < len(acceptance_logits_alpha_values)
+                ):
+                    draft_acceptance_logits_alpha_map[seq.seq_id].append(
+                        float(acceptance_logits_alpha_values[row_idx])
+                    )
+                if (
+                    acceptance_logits_gate_values is not None
+                    and row_idx < len(acceptance_logits_gate_values)
+                ):
+                    draft_acceptance_logits_gate_map[seq.seq_id].append(
+                        bool(acceptance_logits_gate_values[row_idx])
+                    )
                 if (
                     acceptance_base_alpha_values is not None
                     and row_idx < len(acceptance_base_alpha_values)
@@ -2292,6 +2417,19 @@ class SpeculativeEngine(TpotTrackerMixin):
             )
             num_accepted = int(accept_result["num_accepted"])
             if use_online_feedback:
+                self._record_model_free_acceptance_logits_accuracy(
+                    drafted=len(draft_tokens),
+                    accepted=num_accepted,
+                    online_predictions=draft_acceptance_online_alpha_map.get(
+                        seq.seq_id
+                    ),
+                    logits_predictions=draft_acceptance_logits_alpha_map.get(
+                        seq.seq_id
+                    ),
+                    signal_mask=draft_acceptance_route_signal_map.get(
+                        seq.seq_id
+                    ),
+                )
                 self._record_model_free_acceptance_route_accuracy(
                     drafted=len(draft_tokens),
                     accepted=num_accepted,
@@ -2347,6 +2485,27 @@ class SpeculativeEngine(TpotTrackerMixin):
                     predicted_alpha = draft_alpha_map.get(seq.seq_id)
                     if predicted_alpha:
                         seq_trace["predicted_alpha"] = list(predicted_alpha)
+                    acceptance_online_alpha = (
+                        draft_acceptance_online_alpha_map.get(seq.seq_id)
+                    )
+                    if acceptance_online_alpha:
+                        seq_trace["model_free_acceptance_online_alpha"] = list(
+                            acceptance_online_alpha
+                        )
+                    acceptance_logits_alpha = (
+                        draft_acceptance_logits_alpha_map.get(seq.seq_id)
+                    )
+                    if acceptance_logits_alpha:
+                        seq_trace["model_free_acceptance_logits_alpha"] = list(
+                            acceptance_logits_alpha
+                        )
+                    acceptance_logits_gate = (
+                        draft_acceptance_logits_gate_map.get(seq.seq_id)
+                    )
+                    if acceptance_logits_gate:
+                        seq_trace[
+                            "model_free_acceptance_logits_accuracy_gate"
+                        ] = list(acceptance_logits_gate)
                     acceptance_base_alpha = (
                         draft_acceptance_base_alpha_map.get(seq.seq_id)
                     )

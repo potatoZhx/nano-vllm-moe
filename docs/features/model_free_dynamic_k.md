@@ -1,8 +1,8 @@
 # Training-Free Dynamic-K
 
 状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 已使用同一套 opt-in `online_guarded` 连续整数 K
-算法；全局 graph-bucket MPC、真实 verify warmup、在线风险与 acceptance/cost 双 route expert gate
-已通过双模型 paired 回归。生产
+算法；全局 graph-bucket MPC、真实 verify warmup、在线风险、online/logits/route acceptance
+expert gate 与 route-cost expert gate 已通过双模型容量回归。生产
 `auto` 仍保持 fixed K=6 / K=4。
 
 分支：`research/model-free-dynamic-k`（基于 `integration/unified-mainline`）
@@ -19,17 +19,18 @@ training-free 的信号估计继续 draft 的收益：
 3. 复用 predictive prefetch 已有的异步 route metadata，计算选中 route 的 GPU cache resident
    weight，作为 cache/reroute-risk guard。
 
-logits+online 构成 base acceptance expert，route guard 构成第二个更保守的 expert；当前请求已
-完成 verify 的严格前序 MAE 自动决定使用哪个。路由还独立参与 accuracy-gated verify cost，因而
-信号被保留但不再无条件重复惩罚。
+online posterior 与 logits/entropy guard 先作为两个 acceptance expert，由当前请求已完成 verify
+的严格前序 MAE 自动选择；route guard 再构成第三个更保守的 expert。路由还独立参与
+accuracy-gated verify cost，因而 richer signal 被保留但不再无条件重复惩罚。
 
 两模型的 predictor、先验、entropy/route 公式、全局 MPC、在线成本风险和每四个边界采样一次
 的规则完全一致；现在两者也都可选每个 K=1..9，对应 verify graph bucket 2..10。两边的固定
 latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost checkpoint。
 
-最新 DeepSeek K1..9 单向矩阵在实际 ratio 0.09375/0.203125/0.296875 相对完整 fixed oracle
-分别为 `+1.724%/+3.891%/-0.616%`，3/3 通过 5% gate；oracle 在 30% 从 K1 变为 K2，证明
-评估没有假定各容量都以 K1 最优。该轮按要求不跑反序，因此属于 single-forward 证据。
+最新 online/logits accuracy-gate 单向矩阵在实际 10%/20%/30% cache 下，Qwen 相对对应
+forward fixed oracle 为 `+0.589%/-5.927%/+4.144%`，DeepSeek 为
+`+3.867%/-0.133%/+4.160%`；6/6 通过 5% fallback。DeepSeek oracle 在 30% 从 K1 变为 K2，
+证明评估没有假定各容量都以 K1 最优。按要求不跑反序，因此属于 single-forward 证据。
 
 最新 acceptance route-gate 回归覆盖两模型约 10%/20%/30% cache，未按 cell 修改参数；六个
 paired aggregate 都满足相对同设置 fixed oracle 的 5% fallback，所有输出有效。
@@ -75,6 +76,7 @@ DeepSeek profile 现已进一步扩展为 K1..9，继续排除收益来自手工
 - [`../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md`](../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md)
+- [`../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -171,18 +173,19 @@ segment 累加。metadata 完成后更新状态，后续采样边界才读取，
 
 ### 3.4 组合与稀疏采样
 
-每个新信号点形成两个名义预测：
+每个新信号点形成三个名义预测：
 
 ```text
-alpha_base[d] = alpha_online[d] * G_entropy
+alpha_logits[d] = alpha_online[d] * G_entropy
+alpha_base[d] = prequential_lower_MAE(alpha_online, alpha_logits)
 alpha_route[d] = alpha_base[d] * G_route
 alpha_hat[d] = prequential_lower_MAE(alpha_base, alpha_route)
 ```
 
-首次使用保守的 route expert；之后只比较当前请求已 verify、且真正采样了 route/logits 的可观测
-prefix absolute error。选择先于当前 outcome，首次拒绝后的 suffix 不参与，状态在新请求重置。
-该 follow-the-lower-loss 规则没有模型、GPU、cache ratio 阈值；route 累计误差重新追平时可以
-恢复启用。
+冷启动先保留 logits 与 route richer-signal expert；之后两个 gate 都只比较当前请求已 verify、
+且真正采样了 logits/route 的可观测 prefix absolute error。选择先于当前 outcome，首次拒绝后的
+suffix 不参与，状态在新请求重置。两个 follow-the-lower-loss 规则都没有模型、GPU、cache
+ratio 阈值；expert 累计误差重新追平时可以恢复启用。
 
 只有需要刷新信号的决策边界会取 logits/route signal；每四次决策边界采一次，其他三次使用
 新的 online posterior 乘最近 guard。这样保留 richer signal，同时把 DeepSeek 上每轮取信号
@@ -191,6 +194,7 @@ prefix absolute error。选择先于当前 outcome，首次拒绝后的 suffix �
 profile trace 会输出：
 
 - `predicted_alpha`、`model_free_online_alpha`；
+- `model_free_acceptance_online_alpha`、`model_free_acceptance_logits_alpha`、logits gate；
 - `model_free_acceptance_base_alpha`、`model_free_acceptance_route_alpha`、route gate/signal；
 - `model_free_entropy_lower_bound`、`model_free_entropy_factor`；
 - `model_free_route_overlap`、`model_free_route_factor`；
@@ -384,7 +388,7 @@ context/batched-token budget 会自动扩展。整张矩阵的确定性端口范
 - `scripts/run_model_free_dynamic_k_capacity_matrix.py`：跨模型/容量的完整连续 fixed-oracle 自动矩阵。
 
 测试覆盖 sampler distribution/RNG stream、route id/weight 向量化聚合、分层 censored
-posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、接受率双 expert gate、四边界
+posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、接受率三 expert gate、四边界
 采样复用、连续 graph bucket、真实 warmup、全局跨峰 MPC、route step 对齐、online cost shadow、
 driver fixed oracle/5% gate 与组件 analyzer。准确命令与最终计数见 continuous-MPC、
 route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进度文档。
@@ -400,6 +404,13 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
   无信号或在线精度落后时自动回退 base history。
 - 晋级 `auto` 前应在多台服务器/不同 cache 容量用 paired runner 运行，继续扩大请求与 seed，
   并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
+
+最新 online/logits prequential gate 在不调参的 Qwen/DeepSeek 10%--30% 单向容量 sweep 中
+6/6 通过 5%：Qwen 为 `+0.589%/-5.927%/+4.144%`，DeepSeek 为
+`+3.867%/-0.133%/+4.160%`。六个 cell 的最终 selected acceptance bias 都为负；logits 使用率
+随实际在线 loss 在 Qwen 变化为 53.8%/60.5%/40.7%，在 DeepSeek 变化为
+74.3%/51.6%/56.5%。详见
+[`../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md)。
 
 最新双 route-expert gate 在约 10%/20%/30% cache 的 Qwen paired geomean 为
 `-1.082%/-0.083%/+2.776%`，DeepSeek 为 `+4.943%/+0.955%/+4.612%`，六个 cell 均相对同
