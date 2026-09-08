@@ -40,6 +40,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | 双模型 output/reserve 完整复验 | 两模型、四个单轮 pair 全部通过 | DeepSeek/Qwen **-0.855%/+1.359%**；两 cell 几何 **+0.246%** | `model_free_dynamic_k_output_generalization_validation_20260908.md` | shared continuous 算法与 auto 不变 |
 | DeepSeek K1..9 + workload 轴 | MMLU 10%/20%/30% 单向完整 oracle 3/3 通过 | **+1.724%/+3.891%/-0.616%**；30% oracle=K2 | `model_free_dynamic_k_deepseek_k9_matrix_20260908.md` | 双模型统一 K1..9；auto 不变 |
 | online/logits acceptance 准确性门控 | 双模型 10%/20%/30% 单向 gate 6/6 通过 | Qwen **+0.589%/-5.927%/+4.144%**；DeepSeek **+3.867%/-0.133%/+4.160%** | `model_free_dynamic_k_logits_accuracy_gate_20260908.md` | 三 acceptance expert 同算法自适应；auto 不变 |
+| proper-scoring Brier gate | 双模型 10%/20%/30% 单向 gate 6/6 通过，5/6 优于 MAE gate | Qwen **-0.695%/-5.611%/+2.489%**；DeepSeek **+1.730%/-1.611%/+1.869%** | `model_free_dynamic_k_brier_gate_20260908.md` | 六 cell 几何 **-0.344%**；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -778,3 +779,23 @@ bias 均为负。route signal 仍同时进入 acceptance 与 verify-cost gate；
 拒绝。完整公式、命令、组件准确性、结果路径和消融见
 `model_free_dynamic_k_logits_accuracy_gate_20260908.md`。扩展定向 suite 为
 `132 passed, 4 subtests passed`；生产 `auto` 继续保持 fixed K6/K4。
+
+## 11. Proper-scoring Brier gate（2026-09-08）
+
+离线因果回放先否决了按 verify depth 分层的 expert gate：收益很小且 DeepSeek 20% 变差。
+随后把 online/logits 的 cumulative absolute loss 改为 cumulative Brier loss。Brier 是接受概率的
+proper scoring rule，与 expected-TPOT 消费概率的语义一致；比较双方观测数相同，不需要学习率、
+阈值或模型常量。route acceptance 与 route verify-cost 分别仍用概率 MAE 和 latency MAE，避免
+在无证据时扩大改动范围。
+
+单向 E151/E153 的 Qwen 10%/20%/30% 相对 forward K1/K2/K3 oracle 为
+`-0.694810%/-5.610564%/+2.488790%`；E152 的 DeepSeek 相对 K1/K1/K2 为
+`+1.730343%/-1.610605%/+1.868964%`。六项全部通过，5/6 比上一节点 MAE gate 更快，六 cell
+等权几何 delta 为 `-0.344318%`。全部 selected acceptance bias 仍为负，且两模型在中高容量
+继续覆盖多个整数 K，而非退化为固定 action。
+
+E154 的历史 `per_layer_slots` 单请求结果也从 MAE gate 的 23.114 ms 改善到 21.859521 ms，但
+仍未通过单轮 K8=17.829 ms 的高方差 hindsight oracle，因此继续作为负面诊断，不调专属常量。
+完整实验命令、准确性表、结果路径与 action 覆盖见
+`model_free_dynamic_k_brier_gate_20260908.md`。扩展定向 suite 为
+`132 passed, 4 subtests passed`；生产 `auto` 仍保持 fixed K6/K4。

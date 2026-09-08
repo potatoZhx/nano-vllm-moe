@@ -20,16 +20,16 @@ training-free 的信号估计继续 draft 的收益：
    weight，作为 cache/reroute-risk guard。
 
 online posterior 与 logits/entropy guard 先作为两个 acceptance expert，由当前请求已完成 verify
-的严格前序 MAE 自动选择；route guard 再构成第三个更保守的 expert。路由还独立参与
+的严格前序 Brier loss 自动选择；route guard 再构成第三个更保守的 MAE expert。路由还独立参与
 accuracy-gated verify cost，因而 richer signal 被保留但不再无条件重复惩罚。
 
 两模型的 predictor、先验、entropy/route 公式、全局 MPC、在线成本风险和每四个边界采样一次
 的规则完全一致；现在两者也都可选每个 K=1..9，对应 verify graph bucket 2..10。两边的固定
 latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost checkpoint。
 
-最新 online/logits accuracy-gate 单向矩阵在实际 10%/20%/30% cache 下，Qwen 相对对应
-forward fixed oracle 为 `+0.589%/-5.927%/+4.144%`，DeepSeek 为
-`+3.867%/-0.133%/+4.160%`；6/6 通过 5% fallback。DeepSeek oracle 在 30% 从 K1 变为 K2，
+最新 Brier online/logits gate 单向矩阵在实际 10%/20%/30% cache 下，Qwen 相对对应
+forward fixed oracle 为 `-0.695%/-5.611%/+2.489%`，DeepSeek 为
+`+1.730%/-1.611%/+1.869%`；6/6 通过 5% fallback。DeepSeek oracle 在 30% 从 K1 变为 K2，
 证明评估没有假定各容量都以 K1 最优。按要求不跑反序，因此属于 single-forward 证据。
 
 最新 acceptance route-gate 回归覆盖两模型约 10%/20%/30% cache，未按 cell 修改参数；六个
@@ -77,6 +77,7 @@ DeepSeek profile 现已进一步扩展为 K1..9，继续排除收益来自手工
 - [`../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md`](../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md)
 - [`../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md)
+- [`../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -177,15 +178,16 @@ segment 累加。metadata 完成后更新状态，后续采样边界才读取，
 
 ```text
 alpha_logits[d] = alpha_online[d] * G_entropy
-alpha_base[d] = prequential_lower_MAE(alpha_online, alpha_logits)
+alpha_base[d] = prequential_lower_Brier(alpha_online, alpha_logits)
 alpha_route[d] = alpha_base[d] * G_route
 alpha_hat[d] = prequential_lower_MAE(alpha_base, alpha_route)
 ```
 
 冷启动先保留 logits 与 route richer-signal expert；之后两个 gate 都只比较当前请求已 verify、
-且真正采样了 logits/route 的可观测 prefix absolute error。选择先于当前 outcome，首次拒绝后的
-suffix 不参与，状态在新请求重置。两个 follow-the-lower-loss 规则都没有模型、GPU、cache
-ratio 阈值；expert 累计误差重新追平时可以恢复启用。
+且真正采样了 logits/route 的可观测 prefix。online/logits 用适合概率预测的 Brier loss，route
+guard 保留 absolute loss。选择先于当前 outcome，首次拒绝后的 suffix 不参与，状态在新请求
+重置。两个 follow-the-lower-loss 规则都没有模型、GPU、cache ratio 阈值；expert 累计误差
+重新追平时可以恢复启用。
 
 只有需要刷新信号的决策边界会取 logits/route signal；每四次决策边界采一次，其他三次使用
 新的 online posterior 乘最近 guard。这样保留 richer signal，同时把 DeepSeek 上每轮取信号
@@ -405,12 +407,12 @@ route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进�
 - 晋级 `auto` 前应在多台服务器/不同 cache 容量用 paired runner 运行，继续扩大请求与 seed，
   并报告均值、分位数、chosen K、wasted draft work 与 positive-overprediction tail。
 
-最新 online/logits prequential gate 在不调参的 Qwen/DeepSeek 10%--30% 单向容量 sweep 中
-6/6 通过 5%：Qwen 为 `+0.589%/-5.927%/+4.144%`，DeepSeek 为
-`+3.867%/-0.133%/+4.160%`。六个 cell 的最终 selected acceptance bias 都为负；logits 使用率
-随实际在线 loss 在 Qwen 变化为 53.8%/60.5%/40.7%，在 DeepSeek 变化为
-74.3%/51.6%/56.5%。详见
-[`../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_logits_accuracy_gate_20260908.md)。
+最新 Brier online/logits gate 在不调参的 Qwen/DeepSeek 10%--30% 单向容量 sweep 中 6/6 通过
+5%：Qwen 为 `-0.695%/-5.611%/+2.489%`，DeepSeek 为
+`+1.730%/-1.611%/+1.869%`。相对 MAE gate 有 5/6 cell 更快，六 cell 等权几何 delta 为
+`-0.344%`。六个 cell 的最终 selected acceptance bias 都为负；logits 使用率在 Qwen 为
+83.3%/67.4%/66.2%，在 DeepSeek 为 68.9%/83.0%/64.4%。详见
+[`../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md`](../optimize_ops/model_free_dynamic_k_brier_gate_20260908.md)。
 
 最新双 route-expert gate 在约 10%/20%/30% cache 的 Qwen paired geomean 为
 `-1.082%/-0.083%/+2.776%`，DeepSeek 为 `+4.943%/+0.955%/+4.612%`，六个 cell 均相对同

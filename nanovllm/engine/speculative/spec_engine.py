@@ -366,6 +366,8 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_prediction_error_count = 0
         self._model_free_acceptance_online_abs_error_sum = 0.0
         self._model_free_acceptance_logits_abs_error_sum = 0.0
+        self._model_free_acceptance_online_brier_sum = 0.0
+        self._model_free_acceptance_logits_brier_sum = 0.0
         self._model_free_acceptance_logits_loss_count = 0
         self._model_free_acceptance_logits_signal_count = 0
         self._model_free_acceptance_logits_gate_pass_count = 0
@@ -568,14 +570,26 @@ class SpeculativeEngine(TpotTrackerMixin):
             self._model_free_acceptance_logits_abs_error_sum += abs(
                 logits - outcome
             )
+            self._model_free_acceptance_online_brier_sum += (
+                online - outcome
+            ) ** 2
+            self._model_free_acceptance_logits_brier_sum += (
+                logits - outcome
+            ) ** 2
             self._model_free_acceptance_logits_loss_count += 1
 
     def _model_free_acceptance_logits_accuracy_gate(self) -> bool:
-        """Use the entropy/logits expert iff its prequential MAE is no worse."""
+        """Use logits iff its prequential Brier score is no worse.
+
+        Brier loss is a proper scoring rule for the acceptance probabilities
+        consumed by expected-TPOT, unlike absolute loss's preference for
+        extreme binary forecasts.  The comparison remains threshold-free and
+        uses only completed verify outcomes from the current request.
+        """
         return bool(
             self._model_free_acceptance_logits_loss_count == 0
-            or self._model_free_acceptance_logits_abs_error_sum
-            <= self._model_free_acceptance_online_abs_error_sum
+            or self._model_free_acceptance_logits_brier_sum
+            <= self._model_free_acceptance_online_brier_sum
         )
 
     def _model_free_acceptance_route_accuracy_gate(self) -> bool:
@@ -777,6 +791,19 @@ class SpeculativeEngine(TpotTrackerMixin):
             if self._model_free_acceptance_logits_loss_count
             else 0.0
         )
+        out["model_free_acceptance_online_brier_score"] = (
+            self._model_free_acceptance_online_brier_sum
+            / self._model_free_acceptance_logits_loss_count
+            if self._model_free_acceptance_logits_loss_count
+            else 0.0
+        )
+        out["model_free_acceptance_logits_brier_score"] = (
+            self._model_free_acceptance_logits_brier_sum
+            / self._model_free_acceptance_logits_loss_count
+            if self._model_free_acceptance_logits_loss_count
+            else 0.0
+        )
+        out["model_free_acceptance_logits_gate_loss"] = "brier"
         out["model_free_acceptance_logits_accuracy_gate"] = bool(
             self._model_free_acceptance_logits_accuracy_gate()
         )

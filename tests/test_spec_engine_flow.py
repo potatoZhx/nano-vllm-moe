@@ -394,9 +394,18 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert profile["model_free_acceptance_logits_mae"] == pytest.approx(
             1.5 / 3
         )
+        assert profile[
+            "model_free_acceptance_online_brier_score"
+        ] == pytest.approx((0.05**2 + 0.95**2 + 0.05**2) / 3)
+        assert profile[
+            "model_free_acceptance_logits_brier_score"
+        ] == pytest.approx((0.5**2 + 0.1**2 + 0.9**2) / 3)
+        assert profile["model_free_acceptance_logits_gate_loss"] == "brier"
 
         engine._reset_model_free_online_history()
         assert engine._model_free_acceptance_logits_loss_count == 0
+        assert engine._model_free_acceptance_online_brier_sum == 0.0
+        assert engine._model_free_acceptance_logits_brier_sum == 0.0
         assert engine._model_free_acceptance_logits_accuracy_gate() is True
 
     def test_model_free_acceptance_route_gate_can_reactivate(self):
