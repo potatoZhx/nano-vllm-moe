@@ -49,6 +49,7 @@ OPTIMIZED_CONFIG_CHOICES = (
     "k12_transfer_step",
     "deepseek_v2_lite_fixed_k4",
     "deepseek_v2_lite_model_free_k6",
+    "deepseek_v2_lite_model_free_k9",
 )
 
 OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
@@ -320,9 +321,9 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
-    # Training-free DeepSeek K=4/6 policy. It uses the same online-history +
-    # relative entropy + route guard + accuracy-gated route cost as Qwen,
-    # without a trained checkpoint.
+    # Retained opt-in Kmax=6 snapshot for reproducing the original DeepSeek
+    # experiments. New cross-model/capacity validation uses the Kmax=9 preset
+    # below so the candidate space is identical to Qwen.
     "deepseek_v2_lite_model_free_k6": {
         "allocation_modes": "uniform",
         "cache_ratios": "0.65625",
@@ -357,6 +358,51 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "kt_num_threads": 16,
         "kt_direct_backend": "avx2_bf16",
         "verify_cuda_graph_bucket_steps": "2,3,4,5,6,7",
+        "fused_cache_lut_updates": True,
+        "gpu_memory_utilization": 0.99,
+        "warmup_model_tokens": 128,
+        "temperature": 0.8,
+        "acceptance_strategy": "standard_sampling",
+        "decode_driver": "generate",
+        "reset_seed_after_warmup": True,
+    },
+    # Training-free DeepSeek K=1..9 policy. It uses the same online-history +
+    # relative entropy + route guard + accuracy-gated route cost as Qwen,
+    # without a trained checkpoint or model/capacity-specific thresholds.
+    "deepseek_v2_lite_model_free_k9": {
+        "allocation_modes": "uniform",
+        "cache_ratios": "0.65625",
+        "max_draft_tokens_values": "9",
+        "segment_sizes": "12",
+        "profile_artifact": "",
+        "slot_profile_csv": "",
+        "spec_enable_prefetch": True,
+        "prefetch_staging_slots_per_layer": 0,
+        "verify_prefetch_max_per_boundary": 4,
+        "draft_reroute_policy": "round_robin",
+        "draft_stop_policy": "tpot",
+        "draft_tpot_cost_model": "history",
+        "draft_tpot_stop_rule": "model_free_boundary",
+        "draft_tpot_min_steps": 1,
+        "draft_tpot_stop_margin": 0.0,
+        "draft_tpot_continue_min_improve_ms": 0.0,
+        "draft_tpot_model_free_forecast_window": 3,
+        "draft_tpot_model_free_route_cost_mode": "active",
+        "draft_tpot_verify_model_mode": "off",
+        "acceptance_predictor_enabled": True,
+        "acceptance_predictor_kind": "model_free",
+        "acceptance_predictor_path": "",
+        "acceptance_model_free_source": "online_guarded",
+        "acceptance_model_free_entropy_gamma": 0.2,
+        "acceptance_model_free_route_discount": True,
+        "acceptance_model_free_route_floor": 0.5,
+        "acceptance_model_free_route_source": "runtime_cache",
+        "acceptance_model_free_signal_interval": 4,
+        "acceptance_model_free_online_prior_alpha": 0.9,
+        "acceptance_model_free_online_prior_weight": 8.0,
+        "kt_num_threads": 16,
+        "kt_direct_backend": "avx2_bf16",
+        "verify_cuda_graph_bucket_steps": "2,3,4,5,6,7,8,9,10",
         "fused_cache_lut_updates": True,
         "gpu_memory_utilization": 0.99,
         "warmup_model_tokens": 128,
@@ -801,6 +847,7 @@ def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
             "k12_transfer_step",
             "deepseek_v2_lite_fixed_k4",
             "deepseek_v2_lite_model_free_k6",
+            "deepseek_v2_lite_model_free_k9",
         }:
             env_overrides["NANOVLLM_GROUPED_GEMM_FIXED_QWEN3"] = "1"
         else:
@@ -875,8 +922,9 @@ def build_parser() -> argparse.ArgumentParser:
             "the checkpoint-free K=6/9 dynamic policy. k12_transfer_step retains the "
             "dynamic Kmax=12 predictor/verify-cost alternative. "
             "deepseek_v2_lite_fixed_k4 is the single-4090 fixed-K=4 "
-            "DeepSeek-V2-Lite preset; deepseek_v2_lite_model_free_k6 is its "
-            "checkpoint-free K=4/6 dynamic alternative. "
+            "DeepSeek-V2-Lite preset; deepseek_v2_lite_model_free_k9 is its "
+            "checkpoint-free continuous K=1..9 dynamic alternative. The old "
+            "deepseek_v2_lite_model_free_k6 remains opt-in for reproduction. "
             "k2_dynamic_f16_3080 / k2_dynamic_f16_3080_active14 / k1_f16_3080 / "
             "k3_3080 are RTX 3080 presets and must be selected explicitly. "
             "Pass none to use raw CLI defaults. Explicit CLI options override "

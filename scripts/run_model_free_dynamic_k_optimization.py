@@ -102,9 +102,9 @@ MODEL_SPECS = {
         "cpus": f"0-{max(0, (os.cpu_count() or 1) - 1)}",
         "cases": {
             "fixed_k4": "deepseek_v2_lite_fixed_k4",
-            "model_free": "deepseek_v2_lite_model_free_k6",
+            "model_free": "deepseek_v2_lite_model_free_k9",
             "model_free_route_cost": {
-                "optimized_config": "deepseek_v2_lite_model_free_k6",
+                "optimized_config": "deepseek_v2_lite_model_free_k9",
                 "draft_tpot_model_free_route_cost_mode": "active",
             },
             "fixed_k1": {
@@ -131,6 +131,21 @@ MODEL_SPECS = {
                 "optimized_config": "deepseek_v2_lite_fixed_k4",
                 "max_draft_tokens": 6,
                 "verify_cuda_graph_bucket_steps": "7",
+            },
+            "fixed_k7": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 7,
+                "verify_cuda_graph_bucket_steps": "8",
+            },
+            "fixed_k8": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 8,
+                "verify_cuda_graph_bucket_steps": "9",
+            },
+            "fixed_k9": {
+                "optimized_config": "deepseek_v2_lite_fixed_k4",
+                "max_draft_tokens": 9,
+                "verify_cuda_graph_bucket_steps": "10",
             },
         },
         "default_cases": ("fixed_k4", "model_free"),

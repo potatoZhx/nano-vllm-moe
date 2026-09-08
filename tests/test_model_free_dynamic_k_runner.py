@@ -143,7 +143,7 @@ def test_fixed_k_oracle_case_space_is_continuous():
         int(name.removeprefix("fixed_k"))
         for name in runner.MODEL_SPECS["deepseek"]["cases"]
         if name.startswith("fixed_k")
-    } == set(range(1, 7))
+    } == set(range(1, 10))
 
 
 def test_paired_schedule_reverses_case_order_on_odd_repeats():
@@ -243,10 +243,10 @@ def test_paired_comparison_gates_on_geomean_of_within_repeat_ratios(
         ),
         (
             "deepseek",
-            "fixed_k6",
+            "fixed_k9",
             "deepseek_v2_lite_fixed_k4",
-            "6",
-            "7",
+            "9",
+            "10",
         ),
     ],
 )
@@ -337,7 +337,7 @@ def test_deepseek_command_uses_unrestricted_cpuinfer_affinity(tmp_path):
     joined = " ".join(command)
     assert command[0] == "/env/python"
     assert "taskset" not in command
-    assert "--optimized-config deepseek_v2_lite_model_free_k6" in joined
+    assert "--optimized-config deepseek_v2_lite_model_free_k9" in joined
     assert "--request-mode per_layer_slots" in joined
     assert "--num-samples 1" in joined
     assert "--output-lens 64" in joined

@@ -30,7 +30,7 @@ The unified branch described here is `integration/unified-mainline`. Its full
 | Eager, draft, decode, and verify CUDA graphs | Yes | Yes |
 | Predictive expert prefetch | Yes | Yes |
 | Fixed draft length | Default K=6 | Default K=4 |
-| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + dual accuracy-gated route MPC | Opt-in continuous K=1..6 with the same algorithm |
+| Training-free dynamic draft length | Opt-in continuous K=1..9 online + logits + dual accuracy-gated route MPC | Opt-in continuous K=1..9 with the same algorithm |
 | Trained predictor/verify-cost dynamic length | Available as a retained explicit alternative | Rejected; the Qwen artifact is model-specific |
 | Profile-weighted expert placement | Default | Infrastructure available; default is uniform |
 | Explicit per-layer slot counts | Opt-in | Opt-in |
@@ -258,9 +258,9 @@ acceptance expert. Strictly prequential request-local MAE selects the more
 accurate expert before a global verify-graph-bucket MPC evaluates online
 draft/verify costs. A separate request-local route-conditioned residual model
 adjusts verify cost only while its causal prequential MAE is no worse than the
-base history model. Signals are
-sampled at every fourth decision boundary; Qwen can choose every K=1..9 and
-DeepSeek every K=1..6. Positive observed acceptance optimism and persistent
+base history model. Signals are sampled at every fourth decision boundary;
+both Qwen and DeepSeek can choose every K=1..9. Positive observed acceptance
+optimism and persistent
 cost underestimation are corrected causally; there are no model-, GPU-, or
 cache-ratio-specific millisecond hysteresis constants:
 
@@ -284,8 +284,15 @@ python scripts/run_model_free_dynamic_k_optimization.py \
 # Complete integer fixed-K oracle sweep across both models and capacities.
 python scripts/run_model_free_dynamic_k_capacity_matrix.py \
   --model-families qwen,deepseek --cache-ratios 0.10,0.20,0.30 \
-  --paired-repeats 2 --warmup-verify-buckets \
+  --paired-repeats 1 --warmup-verify-buckets \
   --output-root results/model_free_dynamic_k_capacity_matrix
+
+# Reproduce the historical DeepSeek one-request, approximately 20 ms workload.
+python scripts/run_model_free_dynamic_k_capacity_matrix.py \
+  --model-families deepseek --cache-ratios 0.65625 \
+  --deepseek-workload per_layer_slots --paired-repeats 1 \
+  --warmup-verify-buckets \
+  --output-root results/model_free_deepseek_per_layer_matrix
 
 # The same complete oracle matrix with a new output-length workload axis.
 python scripts/run_model_free_dynamic_k_capacity_matrix.py \
@@ -299,7 +306,16 @@ The matrix command changes only the workload/cache capacity and evaluates the
 ordinary shared `model_free` case; it does not tune controller parameters per
 cell. DeepSeek's context and batched-token budgets expand automatically for a
 longer output, and the full deterministic port range is validated before any
-cell launches.
+cell launches. A repeat count of one is a forward-only sweep; larger counts
+retain alternating-order support for explicit variance audits.
+
+With DeepSeek's candidate space expanded to K1..9, forward-only 16-request
+MMLU-Pro sweeps at 6/64, 13/64, and 19/64 expert-cache slots measured dynamic
+deltas of `+1.724%/+3.891%/-0.616%` against the full fixed oracle. The oracle
+changed from K1 at the first two capacities to K2 at 19/64, while the shared
+dynamic policy required no ratio-specific configuration. The historical
+one-request workload is also exposed by the matrix runner; its high-variance
+K8 result is retained as a negative diagnostic rather than a tuning target.
 
 When CPU expert execution is enabled, the engine also derives a transient GPU
 fallback reserve from the largest loaded expert's actual gate/up/down tensors.
@@ -449,6 +465,10 @@ K coverage, component accuracy, and invalid-port startup audit are in
 The automatic output-length axis, DeepSeek token-budget derivation, port-range
 fail-fast, and dry-run verification are in
 [`docs/optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md`](docs/optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md).
+The shared DeepSeek K1..9 action space, forward-only 10%--30% fixed curves,
+workload selector, component accuracy, and historical approximately 20 ms
+diagnostic are in
+[`docs/optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md`](docs/optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

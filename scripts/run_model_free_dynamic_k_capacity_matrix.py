@@ -138,6 +138,12 @@ def _model_value(args: argparse.Namespace, model_family: str, field: str) -> str
     return str(MODEL_SPECS[model_family][spec_field])
 
 
+def _workload(args: argparse.Namespace, model_family: str) -> str:
+    if model_family == "qwen":
+        return "mmlu_pro"
+    return str(args.deepseek_workload)
+
+
 def _cell_command(
     args: argparse.Namespace,
     *,
@@ -189,16 +195,16 @@ def _cell_command(
                 ["--qwen-output-tokens", str(args.qwen_output_tokens)]
             )
     else:
-        command.extend(
-            [
-                "--deepseek-workload",
-                "mmlu_pro",
-                "--deepseek-dataset-samples",
-                str(args.deepseek_dataset_samples),
-                "--deepseek-dataset-offset",
-                str(args.deepseek_dataset_offset),
-            ]
-        )
+        command.extend(["--deepseek-workload", _workload(args, model_family)])
+        if args.deepseek_workload == "mmlu_pro":
+            command.extend(
+                [
+                    "--deepseek-dataset-samples",
+                    str(args.deepseek_dataset_samples),
+                    "--deepseek-dataset-offset",
+                    str(args.deepseek_dataset_offset),
+                ]
+            )
         if args.deepseek_output_tokens > 0:
             command.extend(
                 [
@@ -399,6 +405,7 @@ def _dynamic_row(comparison: dict[str, Any]) -> dict[str, Any]:
 def _cell_summary(
     *,
     model_family: str,
+    workload: str,
     ratio: dict[str, Any],
     output_root: Path,
 ) -> dict[str, Any]:
@@ -414,6 +421,7 @@ def _cell_summary(
             analysis_paths = [direct]
     return {
         "model_family": model_family,
+        "workload": workload,
         **ratio,
         "output_root": str(output_root),
         "comparison_path": str(comparison_path),
@@ -481,6 +489,10 @@ def _matrix_manifest(args: argparse.Namespace) -> dict[str, Any]:
         },
         "algorithm_case": "model_free",
         "model_families": args.model_families,
+        "workloads": {
+            model_family: _workload(args, model_family)
+            for model_family in args.model_families
+        },
         "cache_ratios": args.cache_ratios,
         "paired_repeats": args.paired_repeats,
         "performance_fallback_pct": PERFORMANCE_FALLBACK_PCT,
@@ -498,13 +510,32 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", required=True)
     parser.add_argument("--model-families", default="qwen,deepseek")
     parser.add_argument("--cache-ratios", default="0.10,0.20,0.30")
-    parser.add_argument("--paired-repeats", type=int, default=2)
+    parser.add_argument(
+        "--paired-repeats",
+        type=int,
+        default=1,
+        help=(
+            "Number of complete case sweeps per cell. The default runs only "
+            "the forward order; values above one retain alternating order for "
+            "explicit variance audits."
+        ),
+    )
     parser.add_argument("--qwen-dataset-samples", type=int, default=8)
     parser.add_argument("--qwen-dataset-offset", type=int, default=0)
     parser.add_argument("--qwen-output-tokens", type=int, default=0)
     parser.add_argument("--deepseek-dataset-samples", type=int, default=16)
     parser.add_argument("--deepseek-dataset-offset", type=int, default=0)
     parser.add_argument("--deepseek-output-tokens", type=int, default=0)
+    parser.add_argument(
+        "--deepseek-workload",
+        choices=("mmlu_pro", "per_layer_slots"),
+        default="mmlu_pro",
+        help=(
+            "DeepSeek workload evaluated at every requested cache ratio. "
+            "per_layer_slots reproduces the historical one-request/64-token "
+            "approximately 20 ms contract."
+        ),
+    )
     parser.add_argument("--python", default=str(DEFAULT_PYTHON))
     parser.add_argument("--mmlu-pro-path", default=str(DEFAULT_MMLU_PRO))
     parser.add_argument("--qwen-model-path", default="")
@@ -553,7 +584,12 @@ def main(argv: list[str] | None = None) -> int:
         paired_repeats=args.paired_repeats,
     )
 
-    required = [Path(args.python), Path(args.mmlu_pro_path)]
+    required = [Path(args.python)]
+    if "qwen" in args.model_families or (
+        "deepseek" in args.model_families
+        and args.deepseek_workload == "mmlu_pro"
+    ):
+        required.append(Path(args.mmlu_pro_path))
     for model_family in args.model_families:
         required.append(Path(_model_value(args, model_family, "model_path")))
     missing = [str(path) for path in required if not path.exists()]
@@ -605,6 +641,7 @@ def main(argv: list[str] | None = None) -> int:
                 "cell_index": index,
                 "cell_count": len(cells),
                 "model_family": model_family,
+                "workload": _workload(args, model_family),
                 "ratio": ratio,
                 "updated_at": _utc_now(),
             },
@@ -617,6 +654,7 @@ def main(argv: list[str] | None = None) -> int:
                     "state": "failed",
                     "cell_index": index,
                     "model_family": model_family,
+                    "workload": _workload(args, model_family),
                     "ratio": ratio,
                     "returncode": returncode,
                     "updated_at": _utc_now(),
@@ -626,6 +664,7 @@ def main(argv: list[str] | None = None) -> int:
         summaries.append(
             _cell_summary(
                 model_family=model_family,
+                workload=_workload(args, model_family),
                 ratio=ratio,
                 output_root=cell_root,
             )

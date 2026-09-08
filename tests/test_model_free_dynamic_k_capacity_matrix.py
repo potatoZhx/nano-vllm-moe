@@ -23,6 +23,7 @@ def _args(tmp_path):
         deepseek_dataset_samples=16,
         deepseek_dataset_offset=5,
         deepseek_output_tokens=128,
+        deepseek_workload="mmlu_pro",
         seed=7,
         dist_port_base=44000,
         warmup_verify_buckets=True,
@@ -30,9 +31,17 @@ def _args(tmp_path):
     )
 
 
+def test_matrix_defaults_to_one_forward_sweep(tmp_path):
+    args = matrix.build_parser().parse_args(
+        ["--output-root", str(tmp_path / "matrix")]
+    )
+
+    assert args.paired_repeats == 1
+
+
 @pytest.mark.parametrize(
     ("model_family", "expected"),
-    [("qwen", list(range(1, 10))), ("deepseek", list(range(1, 7)))],
+    [("qwen", list(range(1, 10))), ("deepseek", list(range(1, 10)))],
 )
 def test_matrix_searches_complete_continuous_fixed_k_space(
     model_family, expected
@@ -220,10 +229,14 @@ def test_cell_summary_reports_geomean_worst_repeat_and_accuracy(tmp_path):
     ratio = matrix._ratio_identity("deepseek", 0.1)
 
     result = matrix._cell_summary(
-        model_family="deepseek", ratio=ratio, output_root=root
+        model_family="deepseek",
+        workload="mmlu_pro",
+        ratio=ratio,
+        output_root=root,
     )
 
     assert result["rounded_slots_per_layer"] == 6
+    assert result["workload"] == "mmlu_pro"
     assert result["fixed_oracle_cases_by_repeat"] == ["fixed_k1", "fixed_k2"]
     assert result["paired_delta_vs_fixed_oracle_pct_geomean"] == 2.5
     assert result["paired_delta_vs_fixed_oracle_pct_worst"] == 4.0
@@ -271,5 +284,51 @@ def test_dry_run_materializes_cross_model_capacity_plan(tmp_path):
         "complete_continuous_integer_space"
     )
     assert manifest["warmup_verify_buckets"] is True
+    assert manifest["workloads"] == {
+        "qwen": "mmlu_pro",
+        "deepseek": "mmlu_pro",
+    }
     status = json.loads((output_root / "runner.status.json").read_text())
     assert status["state"] == "dry_run_complete"
+
+
+def test_deepseek_per_layer_matrix_does_not_require_dataset(tmp_path):
+    python_path = tmp_path / "python"
+    model_path = tmp_path / "deepseek"
+    python_path.touch()
+    model_path.mkdir()
+    output_root = tmp_path / "matrix"
+
+    assert matrix.main(
+        [
+            "--output-root",
+            str(output_root),
+            "--model-families",
+            "deepseek",
+            "--cache-ratios",
+            "0.65625",
+            "--deepseek-workload",
+            "per_layer_slots",
+            "--python",
+            str(python_path),
+            "--mmlu-pro-path",
+            str(tmp_path / "missing.jsonl"),
+            "--deepseek-model-path",
+            str(model_path),
+            "--dry-run",
+        ]
+    ) == 0
+
+    commands = json.loads((output_root / "commands.json").read_text())
+    command = next(iter(commands.values()))
+    cases = command[command.index("--cases") + 1].split(",")
+    assert cases == [
+        *(f"fixed_k{k}" for k in range(1, 10)),
+        "model_free",
+    ]
+    assert command[command.index("--deepseek-workload") + 1] == (
+        "per_layer_slots"
+    )
+    assert "--deepseek-dataset-samples" not in command
+    manifest = json.loads((output_root / "environment.json").read_text())
+    assert manifest["workloads"] == {"deepseek": "per_layer_slots"}

@@ -165,7 +165,7 @@ def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
         "deepseek-v2-lite",
         "deepseek_model_free_dynamic_k",
     )
-    assert values["max_draft_tokens"] == 6
+    assert values["max_draft_tokens"] == 9
     assert values["draft_tpot_min_steps"] == 1
     assert values["draft_tpot_stop_rule"] == "model_free_boundary"
     assert values["draft_tpot_cost_model"] == "history"
@@ -182,7 +182,7 @@ def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
     assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
     assert values["draft_tpot_verify_model_mode"] == "off"
-    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 8))
+    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
 
 
 @pytest.mark.parametrize(
@@ -194,7 +194,7 @@ def test_deepseek_model_free_dynamic_k_experiment_profile_is_opt_in():
             "deepseek_model_free_dynamic_k",
             "online_guarded",
             1,
-            6,
+            9,
         ),
     ),
 )

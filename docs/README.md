@@ -51,9 +51,9 @@ training-free implementation, experiment, cleanup, and validation ledger, plus
 the per-commit Qwen, DeepSeek, unified guarded, adaptive-risk, capacity,
 physical-device, request-isolation, continuous-MPC, route-cost-shadow,
 paired-cost-risk, active-route-cost, low-capacity-active,
-acceptance-route-gate, 10%--30% capacity-matrix, disjoint-workload, and
-automatic workload-axis runner, output-memory-reserve, and post-reserve
-output-generalization validation node records:
+acceptance-route-gate, 10%--30% capacity-matrix, disjoint-workload, automatic
+workload-axis runner, output-memory-reserve, post-reserve output-generalization,
+and DeepSeek K1..9/workload-matrix node records:
 `model_free_dynamic_k_qwen_20260906.md`,
 `model_free_dynamic_k_deepseek_20260906.md`,
 `model_free_dynamic_k_unified_guarded_20260907.md`,
@@ -71,7 +71,8 @@ output-generalization validation node records:
 `model_free_dynamic_k_workload_generalization_20260907.md`, and
 `model_free_dynamic_k_workload_axis_runner_20260907.md`, and
 `model_free_dynamic_k_output_memory_reserve_20260907.md`, and
-`model_free_dynamic_k_output_generalization_validation_20260908.md`.
+`model_free_dynamic_k_output_generalization_validation_20260908.md`, and
+`model_free_dynamic_k_deepseek_k9_matrix_20260908.md`.
 
 ## Archive
 

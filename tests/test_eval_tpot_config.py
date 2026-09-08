@@ -285,6 +285,26 @@ def test_deepseek_model_free_k6_preset_uses_all_exact_boundaries(tmp_path):
     assert not set(kwargs) - {field.name for field in fields(Config)}
 
 
+def test_deepseek_model_free_k9_preset_matches_shared_action_space(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "deepseek_v2_lite_model_free_k9",
+        ]
+    )
+
+    assert args.max_draft_tokens_values == "9"
+    assert args.verify_cuda_graph_bucket_steps == "2,3,4,5,6,7,8,9,10"
+    assert args.acceptance_model_free_source == "online_guarded"
+    assert args.draft_tpot_model_free_route_cost_mode == "active"
+    kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=64)
+    assert kwargs["max_draft_tokens"] == 9
+    assert kwargs["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
+    assert not set(kwargs) - {field.name for field in fields(Config)}
+
+
 def test_qwen_transfer_aware_draft_accepts_existing_explicit_artifact(tmp_path):
     model_dir = tmp_path / "qwen"
     model_dir.mkdir()

@@ -7,7 +7,7 @@
 
 分支：`research/model-free-dynamic-k`（基于 `integration/unified-mainline`）
 
-更新日期：2026-09-07
+更新日期：2026-09-08
 
 ## 1. 结论
 
@@ -24,9 +24,12 @@ logits+online 构成 base acceptance expert，route guard 构成第二个更保�
 信号被保留但不再无条件重复惩罚。
 
 两模型的 predictor、先验、entropy/route 公式、全局 MPC、在线成本风险和每四个边界采样一次
-的规则完全一致；差异只在模型已经编译验证的最大 K：Qwen 可选每个 K=1..9，DeepSeek 可选
-每个 K=1..6。两边的固定 latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost
-checkpoint。
+的规则完全一致；现在两者也都可选每个 K=1..9，对应 verify graph bucket 2..10。两边的固定
+latency hysteresis 都为零，也都不加载 acceptance 或 verify-cost checkpoint。
+
+最新 DeepSeek K1..9 单向矩阵在实际 ratio 0.09375/0.203125/0.296875 相对完整 fixed oracle
+分别为 `+1.724%/+3.891%/-0.616%`，3/3 通过 5% gate；oracle 在 30% 从 K1 变为 K2，证明
+评估没有假定各容量都以 K1 最优。该轮按要求不跑反序，因此属于 single-forward 证据。
 
 最新 acceptance route-gate 回归覆盖两模型约 10%/20%/30% cache，未按 cell 修改参数；六个
 paired aggregate 都满足相对同设置 fixed oracle 的 5% fallback，所有输出有效。
@@ -48,8 +51,8 @@ DeepSeek 10%/30% 各有一个单轮超过 5%，所以结论仅针对约定的 pa
 在上述结果完全冻结后，未调参的 disjoint workload 节点又把 Qwen 请求换为 offset 16--23、
 DeepSeek 换为 offset 32--47，并重新扫描完整整数 oracle。Qwen 两轮相对 oracle 为
 `+4.034%/+3.552%`（几何 `+3.793%`），DeepSeek 为 `+1.634%/-1.102%`（几何
-`+0.256%`）；四个单轮 pair 全部通过。两模型的实际 action 分别覆盖完整 K1..9/K1..6，进一步
-排除收益来自手工 length 候选框定。
+`+0.256%`）；四个单轮 pair 全部通过。当时两模型的实际 action 分别覆盖 K1..9/K1..6；
+DeepSeek profile 现已进一步扩展为 K1..9，继续排除收益来自手工 length 候选框定。
 
 完整命令、逐轮消融、清理和结果路径见
 [`../optimize_ops/model_free_dynamic_k_optimization_20260906.md`](../optimize_ops/model_free_dynamic_k_optimization_20260906.md)。
@@ -71,6 +74,7 @@ DeepSeek 换为 offset 32--47，并重新扫描完整整数 oracle。Qwen 两轮
 - [`../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md`](../optimize_ops/model_free_dynamic_k_capacity_matrix_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_generalization_20260907.md)
 - [`../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md`](../optimize_ops/model_free_dynamic_k_workload_axis_runner_20260907.md)
+- [`../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md`](../optimize_ops/model_free_dynamic_k_deepseek_k9_matrix_20260908.md)
 
 ## 2. 为什么替换 trained predictor
 
@@ -219,7 +223,7 @@ base 且当前 signal step 已对齐时，route correction 才加入当前/候�
 | profile | K range | graph bucket steps | continue improve | stop margin |
 |---|---:|---|---:|---:|
 | Qwen `model_free_dynamic_k` | 1..9 | 2..10 | 0.0 | 0.0 |
-| DeepSeek `deepseek_model_free_dynamic_k` | 1..6 | 2..7 | 0.0 | 0.0 |
+| DeepSeek `deepseek_model_free_dynamic_k` | 1..9 | 2..10 | 0.0 | 0.0 |
 
 控制器先用 nominal acceptance/cost 选择全局最小 expected-TPOT target，再对该 action 加因果
 风险，并在每个整数边界重新规划。这样既能跨越相邻 bucket 的局部 TPOT 峰值，也不会被强制
@@ -305,7 +309,7 @@ python scripts/bench_eval_workload_tpot.py \
 python scripts/bench_eval_workload_tpot.py \
   --model-path /data1/models/DeepSeek-V2-Lite \
   --engine-config auto \
-  --optimized-config deepseek_v2_lite_model_free_k6 ...
+  --optimized-config deepseek_v2_lite_model_free_k9 ...
 ```
 
 screen/gate driver：
@@ -346,15 +350,16 @@ count；因此无需人工挑选相邻 baseline。
 ```bash
 python scripts/run_model_free_dynamic_k_capacity_matrix.py \
   --model-families qwen,deepseek --cache-ratios 0.10,0.20,0.30 \
-  --paired-repeats 2 --warmup-verify-buckets \
+  --paired-repeats 1 --warmup-verify-buckets \
   --output-root results/model_free_dynamic_k_capacity_matrix
 ```
 
-该入口对每个 cell 扫描 Qwen K1..9 或 DeepSeek K1..6 的全部整数 fixed K，自动选择每轮 oracle、
-聚合组件准确性，并以一个 5% matrix gate 退出；它评估同一算法，不按 cell 搜 controller 参数。
+该入口对每个 cell 扫描两模型 K1..9 的全部整数 fixed K，自动选择每轮 oracle、聚合组件准确性，
+并以一个 5% matrix gate 退出；它评估同一算法，不按 cell 搜 controller 参数。默认
+`--paired-repeats 1` 只跑正向；显式增加 repeat 仍可用于执行顺序/方差审计。
 可用 `--qwen-output-tokens` / `--deepseek-output-tokens` 给每个模型的全部 paired case 设置同一
-输出长度；DeepSeek 的 context/batched-token budget 会自动扩展。整张矩阵的确定性端口范围也会
-在任何 cell 启动前验证。
+输出长度；`--deepseek-workload per_layer_slots` 可复现历史单请求负载。DeepSeek 的
+context/batched-token budget 会自动扩展。整张矩阵的确定性端口范围也会在任何 cell 启动前验证。
 
 ## 7. 实现与测试范围
 

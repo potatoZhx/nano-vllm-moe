@@ -38,6 +38,7 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | 自动输出长度矩阵入口 | runner 定向验证通过；runtime 不变 | `42 passed`；Q64/DS128 双层 dry-run | `model_free_dynamic_k_workload_axis_runner_20260907.md` | 下一节点跑 custom-output oracle；auto 不变 |
 | 输出长度实测 + fallback 显存自适应 | Q64 完整 oracle 通过；DS128 OOM 定位并修复 | Qwen vs oracle **-1.813%**；reserve 单测 `24 passed` | `model_free_dynamic_k_output_memory_reserve_20260907.md` | DS128 从修复提交复跑；auto 不变 |
 | 双模型 output/reserve 完整复验 | 两模型、四个单轮 pair 全部通过 | DeepSeek/Qwen **-0.855%/+1.359%**；两 cell 几何 **+0.246%** | `model_free_dynamic_k_output_generalization_validation_20260908.md` | shared continuous 算法与 auto 不变 |
+| DeepSeek K1..9 + workload 轴 | MMLU 10%/20%/30% 单向完整 oracle 3/3 通过 | **+1.724%/+3.891%/-0.616%**；30% oracle=K2 | `model_free_dynamic_k_deepseek_k9_matrix_20260908.md` | 双模型统一 K1..9；auto 不变 |
 
 ## 2. 初始证据与设计选择
 
@@ -731,3 +732,22 @@ E135 因无效端口 67000 在模型加载前失败，不作性能证据；只�
 也会在启动前验证全部确定性端口不超过 65535，避免重现 E135 的晚失败。定向测试 `42 passed`；
 E137/E138 dry-run 已生成 Qwen 64-token K1..9 与 DeepSeek 128-token K1..6 的完整 paired 计划。
 该节点不改 runtime，下一节点从干净提交执行真实 custom-output fixed-oracle 矩阵。
+
+## 9. DeepSeek 连续 K1..9 与 workload 轴（2026-09-08）
+
+DeepSeek 的 `num_experts_per_tok=6` 与 speculative draft length 无关，因此删除此前 Kmax=6 的
+人工差异：新增 `deepseek_v2_lite_model_free_k9`，普通 model-free profile 与 Qwen 一样覆盖
+K1..9 / verify bucket 2..10，旧 K6 preset 只作为复现入口保留。capacity matrix 同时新增
+`--deepseek-workload mmlu_pro|per_layer_slots`，并把 workload 写入 manifest/status/summary。
+
+按用户要求后续只跑单次 forward，不再跑反序。DeepSeek MMLU-Pro 16×64 的 E144 repeat 00
+与 E145 在实际 cache ratio 0.09375/0.203125/0.296875 相对完整 K1..9 oracle 分别为
+`+1.724457%/+3.891421%/-0.616383%`，3/3 通过 5% gate；oracle 分别为 K1/K1/K2，直接证明
+最优 fixed K 会随容量变化。30% dynamic 35.442909 ms 还快于 K2 的 35.662728 ms。三组 selected
+acceptance bias 均为负，route-conditioned verify-cost MAE 分别改善 19.25%/11.74%/17.78%。
+
+历史 `per_layer_slots` 单请求负载也在 E143 完整扫描：K8 两轮为 17.829/22.324 ms，dynamic
+24.891/21.129 ms，严格 oracle gate 未通过。该负载显示旧 K1..6 会漏掉 K8，也显示单请求
+hindsight oracle 的高方差；保留为负面诊断，不添加 prompt/model/ratio 特例。实现、全曲线、
+命令、准确性和路径见 `model_free_dynamic_k_deepseek_k9_matrix_20260908.md`。matrix 默认改为
+单次 forward；显式 repeats 仍可做顺序审计。定向测试 `88 passed in 3.17s`，生产 `auto` 不变。
