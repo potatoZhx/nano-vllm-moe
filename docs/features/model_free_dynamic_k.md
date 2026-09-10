@@ -1,13 +1,13 @@
 # Training-Free Dynamic-K
 
-状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 的 `auto` 已统一为 `online_guarded` 连续整数 K
-算法；全局 graph-bucket MPC、真实 verify warmup、在线风险、online/logits/route acceptance
-expert gate 与 route-work cost expert gate 已通过双模型容量回归。两模型均不加载 predictor
-或 verify-cost checkpoint，均可选择 K1..9。
+状态：Qwen3-30B-A3B 与 DeepSeek-V2-Lite 的 `auto` 已统一为 paired-safe joint
+`online/logits/route` 连续整数 K 算法；acceptance 和 verify cost 均显式使用 draft
+route/reroute 信号，并在 request-local paired one-SE 准确性不足时分别回退 online/history。
+两模型均不加载 predictor 或 verify-cost checkpoint，均可选择 K1..9。
 
 分支：`research/model-free-dynamic-k`（基于 `integration/unified-mainline`）
 
-更新日期：2026-09-08
+更新日期：2026-09-10
 
 ## 1. 结论
 
@@ -399,6 +399,8 @@ context/batched-token budget 会自动扩展。整张矩阵的确定性端口范
 - `scripts/run_model_free_dynamic_k_capacity_matrix.py`：跨模型/容量的完整连续 fixed-oracle 自动矩阵。
 - `scripts/calibrate_model_free_dynamic_k.py`：从短 pilot 的可观测 acceptance prefix 自动生成
   model/cache-specific empirical-Bayes controller JSON/TOML，不训练 predictor。
+- `scripts/calibrate_model_free_dynamic_k_matrix.py`：按 model/实际 rounded cache slots 自动生成
+  capacity artifact tree，供 matrix runner 无手调地逐 cell 注入。
 
 测试覆盖 sampler distribution/RNG stream、route id/weight 向量化聚合、分层 censored
 posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、接受率三 expert gate、四边界
@@ -416,8 +418,13 @@ loss，并以 paired mean + one-standard-error action gate 在证据不足时回
 `39.858481 ms`（-3.373%），两项通过 5%。完整设计和准确率见
 [`../optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md`](../optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md)。
 
-容量矩阵现在默认运行该 joint 候选，并自动在 0.10/0.20/0.30 之外加入 Qwen 0.3125、DeepSeek
-0.65625 两个 production 最大 ratio；完整实测仍是下一节点，因而 joint 尚未替换 `auto`。
+容量矩阵默认运行 joint controller，并自动在 0.10/0.20/0.30 之外加入 Qwen 0.3125、DeepSeek
+0.65625 两个 production 最大 ratio。自动校准后的 disjoint gate 已完成 8/8：Qwen 为
+`+3.153%/-0.068%/-4.177%/+2.560%`，DeepSeek 为
+`+2.107%/+3.371%/+4.372%/+0.254%`，八 cell 等权几何 fallback 1.414%，最差 4.372%。
+joint-safe 已替换 `auto`；默认最大 ratio 使用 pilot 自动生成的 Qwen/DeepSeek alpha
+0.899154/0.928665、weight 32、interval 3。低容量或其他部署可运行 matrix calibrator 生成同
+schema artifact，不需要训练 predictor 或手调 TPOT。
 
 - 数据仍只覆盖记录的一台服务器和 RTX 4090；Qwen/DeepSeek 已各自在第二张物理卡复验，
   DeepSeek 也已扩展为真实数据集多请求 paired gate，但跨 GPU 架构/服务器仍需实测。
@@ -472,6 +479,6 @@ route-cost 现在还按候选 verify shape 使用 `CPU route ratio * verify toke
 K3 `37.599063 ms` 改善 3.254%；DeepSeek 16×128 dynamic `42.812991 ms` 相对 K1
 `40.796420 ms` 回退 4.943%，两者都通过 5%，两 cell 几何 delta 为 `+0.761%`。详见
 [`../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md`](../optimize_ops/model_free_dynamic_k_route_work_cost_20260908.md)。
-该 route-work 版本现已固定为两个 RTX 4090 模型 profile 的 `auto` 默认；晋级范围、完整容量
-证据与仍需扩展的外部泛化边界见
-[`../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md`](../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md)。
+该 route-work 版本现在作为显式 opt-in predecessor 保留。`auto` 已晋级 paired-safe joint
+route/reroute 版本；完整容量证据与默认配置见
+[`../optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md`](../optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md)。

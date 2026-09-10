@@ -4,8 +4,7 @@ kind = "experiment"
 base = "auto"
 model_types = ["deepseek_v2"]
 
-# Same controller as the Qwen joint profile; only the model-aware auto base
-# supplies placement and runtime details.
+# Explicit alias for the same controller selected by the model-aware auto base.
 [values]
 max_draft_tokens = 9
 verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]

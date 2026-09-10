@@ -55,19 +55,19 @@ RTX 4090 with at least 23 GiB. A hardware mismatch fails explicitly; select
 `generic` and provide overrides rather than silently using a machine-specific
 profile.
 
-| Model | Selected `auto` path | Latest same-code route-work validation | Gate |
+| Model | Selected `auto` path | Default-ratio joint-safe validation | Gate |
 |---|---|---:|---:|
-| Qwen3-30B-A3B | training-free continuous K=1..9, online/logits/route acceptance and route-work verify cost | 36.375465 vs fixed-K3 37.599063 ms/token (`-3.254%`), ratio 0.20, 8×64 | <= 5% versus matching fixed oracle |
-| DeepSeek-V2-Lite | the same controller and K=1..9 action space | 42.812991 vs fixed-K1 40.796420 ms/token (`+4.943%`), ratio 0.20, 16×128 | <= 5% versus matching fixed oracle |
+| Qwen3-30B-A3B | training-free continuous K=1..9, paired-safe online/logits/route acceptance and joint route/reroute verify cost | 27.700802 vs fixed-K4 27.009273 ms/token (`+2.560%`), ratio 0.3125, 8×128 | <= 5% versus matching fixed control |
+| DeepSeek-V2-Lite | the same algorithm and K=1..9 action space | 23.538785 vs fixed-K2 23.479238 ms/token (`+0.254%`), ratio 0.65625, 16×64 | <= 5% versus matching fixed control |
 
 These are forward-only results on clean, noninterfering RTX 4090 resources,
 not general hardware claims. Qwen used physical GPU 2 and logical CPUs 64--96;
-DeepSeek used physical GPU 1 and CPUInfer's unrestricted 16-thread NUMA
-binding. The complete predecessor-policy 10%--30% capacity matrix passed all
-six matching-oracle cells without per-ratio tuning; the latest route-work
-change was additionally checked end to end at 20% and causally replayed across
-the recorded multi-capacity profiles. Fixed K=6/K=4 profiles remain available
-for historical reproduction but are no longer selected by `auto`.
+DeepSeek used physical GPU 0 and CPUInfer's unrestricted 16-thread NUMA
+binding. The selected joint-safe algorithm passed all eight disjoint-request
+capacity cells, including both production maxima, with a 1.414% equal-cell
+geometric fallback and 4.372% worst cell. Fixed K=6/K=4 and the predecessor
+route-work profiles remain available for historical reproduction but are no
+longer selected by `auto`.
 
 The complete matrices, commands, semantic checks, compact reroute-artifact
 provenance, and raw-result paths are in
@@ -75,16 +75,15 @@ provenance, and raw-result paths are in
 Profiling and CACHED experiment switches remain disabled in production
 profiles and did not participate in default selection.
 
-The next opt-in `model_free_joint` controller combines per-depth
+The selected `model_free_joint` controller combines per-depth
 online/logit/route acceptance experts with per-bucket route/reroute verify-cost
 experts. Both chains now use paired one-standard-error fallback: the
 acceptance path starts from online-only and admits logits/route only after
-aligned prequential Brier evidence. At the default maximum ratios, a disjoint
-Qwen 8x128 run was 2.56% behind same-run fixed K4, while DeepSeek's historical
-1x64 workload was 6.13% faster than same-run fixed K3; both pass the 5%
-contract. It remains opt-in until the complete capacity gate finishes. A short
-pilot can generate model/cache-specific prior parameters without training a
-predictor:
+aligned prequential Brier evidence. At the default maximum ratios, disjoint
+Qwen/DeepSeek multi-request runs were 2.56%/0.25% behind the best same-run
+fixed controls; DeepSeek's historical 1x64 workload was also 6.13% faster than
+same-run fixed K3. A short pilot can generate model/cache-specific prior
+parameters without training a predictor:
 
 ```bash
 python scripts/calibrate_model_free_dynamic_k.py results/pilot/model_free_joint \
@@ -95,6 +94,9 @@ python scripts/calibrate_model_free_dynamic_k.py results/pilot/model_free_joint 
 The implementation, accuracy metrics, commands, and result paths are recorded
 in [`docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md`](docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md)
 and [`docs/optimize_ops/model_free_dynamic_k_acceptance_safe_fallback_20260910.md`](docs/optimize_ops/model_free_dynamic_k_acceptance_safe_fallback_20260910.md).
+The production promotion and exact automatically calibrated default parameters
+are recorded in
+[`docs/optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md`](docs/optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md).
 
 ## Requirements and installation
 
@@ -478,8 +480,9 @@ shape-aware correction without offline coefficients. Strict request-local
 replay improves active cost MAE by 3.75% on Qwen and 1.10% on DeepSeek. In the
 latest forward-only same-code checks, Qwen measured 36.375 ms versus fixed K3
 at 37.599 ms (-3.254%), while DeepSeek measured 42.813 ms versus fixed K1 at
-40.796 ms (+4.943%); both satisfy the 5% contract. This shared policy is now
-the model-aware `auto` default for both maintained models.
+40.796 ms (+4.943%); both satisfy the 5% contract. This predecessor policy is
+retained as the explicit `model_free_dynamic_k` experiment alias; `auto` now
+selects its paired-safe joint route/reroute successor.
 
 The current accuracy-gated acceptance/cost policy has now passed all six
 Qwen/DeepSeek cells at approximately 10%, 20%, and 30% cache without per-cell
@@ -588,6 +591,9 @@ config tests are in
 The per-capacity training-free calibration pipeline, disjoint 10%--30% plus
 default-maximum validation, component accuracy, and exact result paths are in
 [`docs/optimize_ops/model_free_dynamic_k_auto_calibrated_capacity_20260910.md`](docs/optimize_ops/model_free_dynamic_k_auto_calibrated_capacity_20260910.md).
+The subsequent `auto` promotion, model-specific default-capacity priors, legacy
+opt-in preservation, and configuration equivalence checks are in
+[`docs/optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md`](docs/optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

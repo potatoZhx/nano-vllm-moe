@@ -4,8 +4,7 @@ kind = "experiment"
 base = "auto"
 model_types = ["qwen3_moe"]
 
-# Opt-in route/reroute ensemble candidate. The production auto profile remains
-# on token_work until the complete capacity/default-ratio matrix is accepted.
+# Explicit alias for the route/reroute ensemble selected by production auto.
 [values]
 max_draft_tokens = 9
 verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]

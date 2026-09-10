@@ -45,6 +45,10 @@ predictor，同时优化仓库已适配的 Qwen3-30B-A3B 与 DeepSeek-V2-Lite TP
 | fallback 常驻 staging + 独立 block guard | 双模型长输出正序同版本 control 2/2 通过 | Qwen **-4.075%**；DeepSeek **+4.603%**；几何 **+0.170%** | `model_free_dynamic_k_fallback_staging_20260908.md` | Brier K1..9 算法不变；auto 不变 |
 | route ratio × verify-token work | 双模型正序同版本 control 2/2 通过，跨 cell 成本 MAE 改善 | Qwen **-3.254%**；DeepSeek **+4.943%**；几何 **+0.761%** | `model_free_dynamic_k_route_work_cost_20260908.md` | shared K9 profile 使用 token-work；auto 不变 |
 | route-work K1..9 晋级生产默认 | 配置等价测试通过，复用已冻结性能证据 | 完整容量 6/6 通过；route-work 长输出 2/2 通过 | `model_free_dynamic_k_default_promotion_20260908.md` | 两模型 `auto` 统一切换 |
+| joint route/reroute controller | 双模型 20% 候选准入 | Qwen **+0.786%**；DeepSeek **-3.373%** | `model_free_dynamic_k_joint_route_controller_20260910.md` | joint 保持 opt-in |
+| acceptance 配对安全冷启动 | 两模型默认最大 ratio 2/2 通过 | Qwen **+2.560%**；DeepSeek `per_layer_slots` **-6.134%** | `model_free_dynamic_k_acceptance_safe_fallback_20260910.md` | safe joint 保持 opt-in |
+| 自动 model/cache 校准与八容量准入 | 两模型 10%--30% + 默认最大 ratio 8/8 通过 | 八 cell 几何 **+1.414%**；最差 **+4.372%** | `model_free_dynamic_k_auto_calibrated_capacity_20260910.md` | 为默认晋级提供完整证据 |
+| paired-safe joint 晋级生产默认 | 配置/产物逐字段等价 | Qwen default **+2.560%**；DeepSeek default **+0.254%** | `model_free_dynamic_k_joint_default_promotion_20260910.md` | 两模型 `auto` 使用同一算法、各自自动 prior |
 
 ## 2. 初始证据与设计选择
 
@@ -979,3 +983,28 @@ fixed 证据边界和结果路径见
 production `auto` 的晋级留给下一独立性能提交。提交前相关扩展 suite 为
 `150 passed, 4 subtests passed in 4.62s`，专项为 `17 passed in 0.09s`，compile/diff check 通过；
 无筛选 collection 的既有 archive import-time/缺失 benchmark module 问题单独记录，不伪记通过。
+
+## 19. Paired-safe joint 晋级 `auto`（2026-09-10）
+
+八容量 gate 冻结后，只做配置晋级，不修改 runtime：Qwen/DeepSeek `auto` 共同使用 K1..9、
+verify bucket 2..10、`depth_safe_hedge`、active `joint_work`、空 predictor/cost artifact 与零毫秒
+margin。acceptance 显式使用 draft route expert，verify cost 显式使用 route/weight/unique-miss/
+effective-reroute-gap experts；两边仍由 paired one-SE gate 安全回退。
+
+两模型的算法字段逐项相同，但默认最大 ratio 的 observable-prefix calibrator 允许 prior 不同：
+Qwen 40/128 slots 使用 alpha 0.8991537377，DeepSeek 42/64 slots 使用 0.9286649215；两边
+weight 32、interval 3。effective `auto` 与 E190 对应 JSON 的六个 recommended 字段逐项
+0 mismatch。对其他 cache ratio，E190 已生成相同 schema 的自动 artifact tree，capacity runner
+按 rounded slots 注入，无需手调 TPOT。
+
+性能不重新包装跨版本数字：直接复用刚冻结的同算法 forward-only E189/E191--E197 八 cell，
+8/8 通过、几何 fallback 1.413689%、最差 4.371797%。默认 ratio 上 Qwen dynamic/fixed-K4 为
+27.700802/27.009273 ms（+2.560337%），DeepSeek MMLU-Pro dynamic/fixed-K2 为
+23.538785/23.479238 ms（+0.253614%）；DeepSeek E188 `per_layer_slots` 另为 -6.133842%。旧
+`model_free_dynamic_k` profile 显式固定 global-gate、alpha 0.9/weight 8/interval 4/token-work，
+joint experiment alias 也继续可用，保证过程方法不被新 auto base 静默改写。
+
+独立决策、精确字段、结果路径、测试与外部泛化边界见
+`model_free_dynamic_k_joint_default_promotion_20260910.md`。提交前扩展 suite 为
+`187 passed, 4 subtests passed in 4.59s`，effective auto 与 E190 artifact 对比均为 0 mismatch，
+`git diff --check` 通过。

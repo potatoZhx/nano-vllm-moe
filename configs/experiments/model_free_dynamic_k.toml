@@ -4,8 +4,9 @@ kind = "experiment"
 base = "auto"
 model_types = ["qwen3_moe"]
 
-# Explicit reproduction alias for the training-free auto policy over every K in [1, 9]. It combines online verify history with
-# relative logit-entropy confidence, an accuracy-gated route acceptance expert,
+# Explicit reproduction alias for the predecessor route-work policy over every
+# K in [1, 9]. It combines online verify history with relative logit-entropy
+# confidence, an accuracy-gated route acceptance expert,
 # and an independently gated route-conditioned verify cost. It loads no
 # checkpoint and uses every integer graph bucket.
 [values]
@@ -31,4 +32,7 @@ acceptance_model_free_route_discount = true
 acceptance_model_free_route_floor = 0.5
 acceptance_model_free_route_source = "runtime_cache"
 acceptance_model_free_signal_interval = 4
+acceptance_model_free_online_prior_alpha = 0.9
+acceptance_model_free_online_prior_weight = 8.0
+acceptance_model_free_expert_policy = "global_gate"
 verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]

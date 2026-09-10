@@ -34,7 +34,7 @@ EXPERIMENT_ONLY_FIELDS = (
     "dual_queue_timing_block",
 )
 
-SHARED_DYNAMIC_K_FIELDS = (
+SHARED_DYNAMIC_K_ALGORITHM_FIELDS = (
     "max_draft_tokens",
     "draft_stop_policy",
     "draft_tpot_cost_model",
@@ -56,10 +56,14 @@ SHARED_DYNAMIC_K_FIELDS = (
     "acceptance_model_free_route_discount",
     "acceptance_model_free_route_floor",
     "acceptance_model_free_route_source",
+    "acceptance_model_free_expert_policy",
+    "verify_cuda_graph_bucket_steps",
+)
+
+CAPACITY_CALIBRATED_FIELDS = (
     "acceptance_model_free_signal_interval",
     "acceptance_model_free_online_prior_alpha",
     "acceptance_model_free_online_prior_weight",
-    "verify_cuda_graph_bucket_steps",
 )
 
 
@@ -109,13 +113,17 @@ def test_qwen_auto_profile_selects_validated_model_free_dynamic_k_defaults():
         "draft_tpot_stop_rule": "model_free_boundary",
         "draft_tpot_min_steps": 1,
         "draft_tpot_model_free_route_cost_mode": "active",
-        "draft_tpot_model_free_route_cost_feature": "token_work",
+        "draft_tpot_model_free_route_cost_feature": "joint_work",
         "draft_tpot_verify_model_mode": "off",
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
         "acceptance_predictor_path": "",
         "acceptance_model_free_source": "online_guarded",
         "acceptance_model_free_route_source": "runtime_cache",
+        "acceptance_model_free_expert_policy": "depth_safe_hedge",
+        "acceptance_model_free_signal_interval": 3,
+        "acceptance_model_free_online_prior_alpha": 0.8991537376586742,
+        "acceptance_model_free_online_prior_weight": 32.0,
         "spec_verify_miss_policy": "cpu",
         "spec_enable_prefetch": True,
         "prefetch_runtime_kind": "predictive",
@@ -176,6 +184,7 @@ def test_model_free_dynamic_k_experiment_profile_is_explicit_alias():
     assert values["draft_tpot_continue_min_improve_ms"] == 0.0
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
     assert values["draft_tpot_model_free_route_cost_feature"] == "token_work"
+    assert values["acceptance_model_free_expert_policy"] == "global_gate"
     assert values["draft_tpot_verify_model_mode"] == "off"
     assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
 
@@ -189,13 +198,19 @@ def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults()
     assert values["draft_tpot_cost_model"] == "history"
     assert values["draft_tpot_min_steps"] == 1
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
-    assert values["draft_tpot_model_free_route_cost_feature"] == "token_work"
+    assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
     assert values["draft_tpot_verify_model_mode"] == "off"
     assert values["acceptance_predictor_enabled"] is True
     assert values["acceptance_predictor_kind"] == "model_free"
     assert values["acceptance_predictor_path"] == ""
     assert values["acceptance_model_free_source"] == "online_guarded"
     assert values["acceptance_model_free_route_source"] == "runtime_cache"
+    assert values["acceptance_model_free_expert_policy"] == "depth_safe_hedge"
+    assert values["acceptance_model_free_signal_interval"] == 3
+    assert values["acceptance_model_free_online_prior_alpha"] == pytest.approx(
+        0.9286649214659686
+    )
+    assert values["acceptance_model_free_online_prior_weight"] == 32.0
     assert values["fused_cache_lut_updates"] is True
     assert values["predictive_phase1_recent_verify"] is False
     assert values["predictive_phase1_budget"] == 4
@@ -205,12 +220,32 @@ def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults()
     assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
 
 
-def test_qwen_and_deepseek_auto_profiles_share_one_dynamic_k_controller():
+def test_qwen_and_deepseek_auto_profiles_share_one_dynamic_k_algorithm():
     qwen, _, _ = resolve_config(QWEN, "auto", hardware=RTX_4090)
     deepseek, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
 
-    assert {name: qwen[name] for name in SHARED_DYNAMIC_K_FIELDS} == {
-        name: deepseek[name] for name in SHARED_DYNAMIC_K_FIELDS
+    assert {
+        name: qwen[name] for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS
+    } == {
+        name: deepseek[name] for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS
+    }
+    assert {
+        name: qwen[name] for name in CAPACITY_CALIBRATED_FIELDS
+    } == {
+        "acceptance_model_free_signal_interval": 3,
+        "acceptance_model_free_online_prior_alpha": pytest.approx(
+            0.8991537376586742
+        ),
+        "acceptance_model_free_online_prior_weight": 32.0,
+    }
+    assert {
+        name: deepseek[name] for name in CAPACITY_CALIBRATED_FIELDS
+    } == {
+        "acceptance_model_free_signal_interval": 3,
+        "acceptance_model_free_online_prior_alpha": pytest.approx(
+            0.9286649214659686
+        ),
+        "acceptance_model_free_online_prior_weight": 32.0,
     }
 
 
@@ -221,7 +256,7 @@ def test_qwen_and_deepseek_auto_profiles_share_one_dynamic_k_controller():
         (DEEPSEEK, "deepseek_model_free_dynamic_k_joint"),
     ),
 )
-def test_joint_route_controller_profiles_are_opt_in(model, profile):
+def test_joint_route_controller_profiles_remain_explicit_aliases(model, profile):
     values, resolution, _ = resolve_config(
         model, profile, hardware=RTX_4090
     )
@@ -294,6 +329,7 @@ def test_model_free_experiment_profiles_build_valid_runtime_config(
     assert config.acceptance_model_free_source == source
     assert config.draft_tpot_stop_rule == "model_free_boundary"
     assert config.draft_tpot_model_free_route_cost_feature == "token_work"
+    assert config.acceptance_model_free_expert_policy == "global_gate"
     assert config.draft_tpot_min_steps == min_k
     assert config.max_draft_tokens == max_k
     assert min_k + 1 in config.verify_cuda_graph_bucket_steps
@@ -321,7 +357,8 @@ def test_validated_auto_profiles_build_flat_runtime_config(
     assert config.acceptance_predictor_enabled is True
     assert config.acceptance_predictor_kind == "model_free"
     assert config.acceptance_predictor_path == ""
-    assert config.draft_tpot_model_free_route_cost_feature == "token_work"
+    assert config.draft_tpot_model_free_route_cost_feature == "joint_work"
+    assert config.acceptance_model_free_expert_policy == "depth_safe_hedge"
     assert config.verify_cuda_graph_bucket_steps == list(range(2, 11))
     assert required_verify_bucket in config.verify_cuda_graph_bucket_steps
     assert required_verify_bucket in config.kt_capture_bs

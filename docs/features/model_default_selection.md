@@ -2,26 +2,30 @@
 
 Original fixed-default record: 2026-09-05
 Superseding dynamic-K decision: 2026-09-08
+Superseding joint-safe decision: 2026-09-10
 
 ## Current superseding `auto` decision
 
-The 2026-09-05 fixed K=6/K=4 selection below remains the historical baseline.
-On 2026-09-08 both RTX 4090 model profiles were promoted to the same
-training-free continuous K1..9 controller: request-local online/logits/route
-acceptance experts, a Brier-loss selector, global verify-bucket MPC, and an
-accuracy-gated `CPU route ratio * verify token count` cost correction. No
-acceptance or verify-cost checkpoint is loaded. Fixed K profiles remain
-explicit benchmark reproduction paths.
+The 2026-09-05 fixed K=6/K=4 selection and 2026-09-08 route-work controller
+remain historical baselines. On 2026-09-10 both RTX 4090 model profiles were
+promoted to the same training-free continuous K1..9 joint-safe algorithm:
+request-local depth `online/logits/route` acceptance experts, per-bucket
+route/reroute verify-cost experts, global verify-bucket MPC, and paired
+one-standard-error fallback for both prediction chains. No acceptance or
+verify-cost checkpoint is loaded. Fixed K and predecessor route-work profiles
+remain explicit benchmark reproduction paths.
 
-The complete forward-only 10%/20%/30% predecessor-policy matrix was 6/6 inside
-the 5% matching-fixed-oracle contract, with Qwen deltas
-`-0.695%/-5.611%/+2.489%` and DeepSeek deltas
-`+1.730%/-1.611%/+1.869%`. The final route-work feature was then validated on
-the longer 20% workloads: Qwen `-3.254%` against K3 and DeepSeek `+4.943%`
-against K1. Its strictly causal multi-capacity replay improved active verify
-cost MAE by 3.75% and 1.10%, respectively. See
-[`../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md`](../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md)
-for the exact fields, paths, and evidence boundary.
+The joint-safe forward-only disjoint-request capacity gate was 8/8 inside the
+5% contract. Qwen at actual ratios
+0.1015625/0.203125/0.296875/0.3125 measured
+`+3.153%/-0.068%/-4.177%/+2.560%`; DeepSeek at
+0.09375/0.203125/0.296875/0.65625 measured
+`+2.107%/+3.371%/+4.372%/+0.254%` against the best current fixed controls.
+The equal-cell geometric fallback was 1.414%. Default-capacity priors were
+generated from disjoint observable-prefix pilots: Qwen alpha 0.899154 and
+DeepSeek alpha 0.928665, both with weight 32/interval 3. See
+[`../optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md`](../optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md)
+for exact fields, paths, opt-in compatibility, and evidence boundaries.
 
 ## Historical fixed-default record
 
