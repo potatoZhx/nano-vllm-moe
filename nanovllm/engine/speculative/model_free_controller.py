@@ -23,6 +23,36 @@ _COST_EXPERTS = (
 )
 
 
+@dataclass
+class _PairedLossMoments:
+    """Online moments of candidate loss minus fallback loss."""
+
+    count: int = 0
+    mean: float = 0.0
+    m2: float = 0.0
+
+    def observe(self, value: float) -> None:
+        value = float(value)
+        self.count += 1
+        delta = value - self.mean
+        self.mean += delta / float(self.count)
+        self.m2 += delta * (value - self.mean)
+
+    def standard_error(self) -> float:
+        if self.count < 2:
+            return math.inf
+        variance = max(0.0, self.m2 / float(self.count - 1))
+        return math.sqrt(variance / float(self.count))
+
+    def safe(self) -> bool:
+        """Use the candidate only when one-SE paired regret is non-positive."""
+
+        return bool(
+            self.count >= 2
+            and self.mean + self.standard_error() <= 0.0
+        )
+
+
 def _softmax_losses(
     losses: Mapping[str, float],
     *,
@@ -54,11 +84,24 @@ def _softmax_losses(
 
 
 class DepthAcceptanceMixer:
-    """Per-depth sleeping-expert mixture scored with prequential Brier loss."""
+    """Per-depth sleeping-expert mixture scored with prequential Brier loss.
 
-    def __init__(self, max_depth: int, *, hierarchy_weight: float) -> None:
+    In safe-fallback mode, logits and route are paired against the online
+    acceptance estimate.  They sleep until their already-observed Brier loss
+    is no worse under a one-standard-error rule.  This gives short requests a
+    hardware-independent cold-start path without discarding either signal.
+    """
+
+    def __init__(
+        self,
+        max_depth: int,
+        *,
+        hierarchy_weight: float,
+        safe_fallback: bool = False,
+    ) -> None:
         self.max_depth = max(1, int(max_depth))
         self.hierarchy_weight = max(0.0, float(hierarchy_weight))
+        self.safe_fallback = bool(safe_fallback)
         self.reset()
 
     def reset(self) -> None:
@@ -71,6 +114,16 @@ class DepthAcceptanceMixer:
         }
         self._global_loss = {name: 0.0 for name in _ACCEPTANCE_EXPERTS}
         self._global_count = {name: 0 for name in _ACCEPTANCE_EXPERTS}
+        self._paired = {
+            name: [_PairedLossMoments() for _ in range(size)]
+            for name in _ACCEPTANCE_EXPERTS
+            if name != "online"
+        }
+        self._global_paired = {
+            name: _PairedLossMoments()
+            for name in _ACCEPTANCE_EXPERTS
+            if name != "online"
+        }
         self._last_weights = {
             depth: {name: 0.0 for name in _ACCEPTANCE_EXPERTS}
             for depth in range(1, size)
@@ -87,15 +140,33 @@ class DepthAcceptanceMixer:
     ) -> None:
         index = self._index(depth)
         target = min(1.0, max(0.0, float(outcome)))
+        losses: dict[str, float] = {}
         for name, raw_prediction in predictions.items():
             if name not in self._loss:
                 continue
             prediction = min(1.0, max(0.0, float(raw_prediction)))
             loss = (prediction - target) ** 2
+            losses[name] = loss
             self._loss[name][index] += loss
             self._count[name][index] += 1
             self._global_loss[name] += loss
             self._global_count[name] += 1
+        if "online" in losses:
+            fallback_loss = losses["online"]
+            for name in _ACCEPTANCE_EXPERTS:
+                if name == "online" or name not in losses:
+                    continue
+                regret = losses[name] - fallback_loss
+                self._paired[name][index].observe(regret)
+                self._global_paired[name].observe(regret)
+
+    def _expert_is_safe(self, name: str, index: int) -> bool:
+        if name == "online" or not self.safe_fallback:
+            return True
+        local = self._paired[name][index]
+        if local.count >= 2:
+            return local.safe()
+        return self._global_paired[name].safe()
 
     def weights(
         self,
@@ -103,7 +174,13 @@ class DepthAcceptanceMixer:
         available: tuple[str, ...] | list[str],
     ) -> dict[str, float]:
         index = self._index(depth)
-        names = tuple(name for name in available if name in self._loss)
+        names = tuple(
+            name
+            for name in available
+            if name in self._loss and self._expert_is_safe(name, index)
+        )
+        if not names and "online" in available:
+            names = ("online",)
         if not names:
             return {}
         means: dict[str, float] = {}
@@ -169,7 +246,9 @@ class DepthAcceptanceMixer:
                 for name in _ACCEPTANCE_EXPERTS
             }
         return {
-            "policy": "depth_hedge",
+            "policy": (
+                "depth_safe_hedge" if self.safe_fallback else "depth_hedge"
+            ),
             "brier_by_depth": brier_by_depth,
             "count_by_depth": count_by_depth,
             "last_weights_by_depth": {
@@ -185,6 +264,41 @@ class DepthAcceptanceMixer:
                 for name in _ACCEPTANCE_EXPERTS
             },
             "global_count": dict(self._global_count),
+            "paired_fallback": {
+                "global": {
+                    name: {
+                        "count": int(stats.count),
+                        "mean_regret": float(stats.mean),
+                        "standard_error": (
+                            float(stats.standard_error())
+                            if stats.count >= 2
+                            else None
+                        ),
+                        "safe": bool(stats.safe()),
+                    }
+                    for name, stats in self._global_paired.items()
+                },
+                "by_depth": {
+                    str(depth): {
+                        name: {
+                            "count": int(self._paired[name][depth].count),
+                            "mean_regret": float(
+                                self._paired[name][depth].mean
+                            ),
+                            "standard_error": (
+                                float(self._paired[name][depth].standard_error())
+                                if self._paired[name][depth].count >= 2
+                                else None
+                            ),
+                            "safe": bool(
+                                self._paired[name][depth].safe()
+                            ),
+                        }
+                        for name in self._paired
+                    }
+                    for depth in range(1, self.max_depth + 1)
+                },
+            },
         }
 
 
@@ -251,36 +365,6 @@ class _CostLosses:
             # latency can differ by an order of magnitude.
             self.relative[name] += min(1.0, error_ms / scale)
             self.count[name] += 1
-
-
-@dataclass
-class _PairedLossMoments:
-    """Online moments of candidate loss minus fallback loss."""
-
-    count: int = 0
-    mean: float = 0.0
-    m2: float = 0.0
-
-    def observe(self, value: float) -> None:
-        value = float(value)
-        self.count += 1
-        delta = value - self.mean
-        self.mean += delta / float(self.count)
-        self.m2 += delta * (value - self.mean)
-
-    def standard_error(self) -> float:
-        if self.count < 2:
-            return math.inf
-        variance = max(0.0, self.m2 / float(self.count - 1))
-        return math.sqrt(variance / float(self.count))
-
-    def safe(self) -> bool:
-        """Use the candidate only when one-SE paired regret is non-positive."""
-
-        return bool(
-            self.count >= 2
-            and self.mean + self.standard_error() <= 0.0
-        )
 
 
 class BucketRouteCostEnsemble:

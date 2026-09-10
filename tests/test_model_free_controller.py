@@ -35,6 +35,46 @@ def test_depth_mixer_is_sleeping_and_depth_local():
     assert other_depth["route"] < learned["route"]
 
 
+def test_depth_safe_mixer_falls_back_until_paired_expert_is_no_worse():
+    mixer = DepthAcceptanceMixer(
+        4,
+        hierarchy_weight=2.0,
+        safe_fallback=True,
+    )
+
+    cold_prediction, cold_weights = mixer.predict(
+        3,
+        {"online": 0.9, "logits": 0.7, "route": 0.1},
+    )
+    assert cold_weights == {"online": 1.0}
+    assert cold_prediction == pytest.approx(0.9)
+
+    # The logits expert is better on these paired targets, whereas route is
+    # substantially worse.  Two outcomes are the minimum evidence for the
+    # scale-free one-standard-error admission rule.
+    for _ in range(2):
+        mixer.observe(
+            3,
+            1.0,
+            {"online": 0.6, "logits": 0.9, "route": 0.1},
+        )
+    _, learned = mixer.predict(
+        3,
+        {"online": 0.6, "logits": 0.9, "route": 0.1},
+    )
+    assert learned["logits"] > learned["online"]
+    assert "route" not in learned
+
+    profile = mixer.profile()
+    assert profile["policy"] == "depth_safe_hedge"
+    assert profile["paired_fallback"]["by_depth"]["3"]["logits"][
+        "safe"
+    ] is True
+    assert profile["paired_fallback"]["by_depth"]["3"]["route"][
+        "safe"
+    ] is False
+
+
 def test_bucket_route_cost_ensemble_uses_route_and_reroute_signals():
     ensemble = BucketRouteCostEnsemble(hierarchy_weight=2.0)
     light = {

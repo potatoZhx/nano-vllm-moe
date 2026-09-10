@@ -228,7 +228,10 @@ def test_joint_route_controller_profiles_are_opt_in(model, profile):
     assert resolution.profiles[-1] == profile
     assert values["max_draft_tokens"] == 9
     assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
-    assert values["acceptance_model_free_expert_policy"] == "depth_hedge"
+    assert (
+        values["acceptance_model_free_expert_policy"]
+        == "depth_safe_hedge"
+    )
     assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
 

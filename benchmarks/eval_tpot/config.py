@@ -778,6 +778,7 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
         if str(args.acceptance_model_free_expert_policy) not in {
             "global_gate",
             "depth_hedge",
+            "depth_safe_hedge",
         }:
             errors.append("model-free acceptance expert policy is invalid")
         if len(max_draft_values) != 1:
@@ -1153,7 +1154,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--acceptance-model-free-expert-policy",
-        choices=["global_gate", "depth_hedge"],
+        choices=["global_gate", "depth_hedge", "depth_safe_hedge"],
         default="global_gate",
     )
     parser.add_argument("--draft-alpha-stop-threshold", type=float, default=0.89)

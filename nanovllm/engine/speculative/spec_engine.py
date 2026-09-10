@@ -157,6 +157,10 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_acceptance_mixer = DepthAcceptanceMixer(
             self.max_draft_tokens,
             hierarchy_weight=self.acceptance_model_free_online_prior_weight,
+            safe_fallback=(
+                self.acceptance_model_free_expert_policy
+                == "depth_safe_hedge"
+            ),
         )
         self._model_free_route_cost_ensemble = BucketRouteCostEnsemble(
             hierarchy_weight=self.acceptance_model_free_online_prior_weight,
@@ -776,12 +780,6 @@ class SpeculativeEngine(TpotTrackerMixin):
                 route - outcome
             )
             self._model_free_acceptance_route_loss_count += 1
-            if self.acceptance_model_free_expert_policy == "depth_hedge":
-                self._model_free_acceptance_mixer.observe(
-                    index + 1,
-                    outcome,
-                    {"route": route},
-                )
 
     def _record_model_free_acceptance_logits_accuracy(
         self,
@@ -828,12 +826,82 @@ class SpeculativeEngine(TpotTrackerMixin):
                 logits - outcome
             ) ** 2
             self._model_free_acceptance_logits_loss_count += 1
-            if self.acceptance_model_free_expert_policy == "depth_hedge":
-                self._model_free_acceptance_mixer.observe(
-                    index + 1,
-                    outcome,
-                    {"online": online, "logits": logits},
+
+    def _record_model_free_acceptance_expert_accuracy(
+        self,
+        *,
+        drafted: int,
+        accepted: int,
+        online_predictions: list[float] | None,
+        logits_predictions: list[float] | None,
+        logits_signal_mask: list[bool] | None,
+        route_predictions: list[float] | None,
+        route_signal_mask: list[bool] | None,
+    ) -> None:
+        """Score aligned sleeping experts after the verify target is known.
+
+        Alignment is required by ``depth_safe_hedge``: route and logits are
+        admitted using paired Brier regret against the exact online forecast
+        made for the same token depth, never by unrelated aggregate samples.
+        """
+
+        if self.acceptance_model_free_expert_policy not in {
+            "depth_hedge",
+            "depth_safe_hedge",
+        }:
+            return
+        if not online_predictions:
+            return
+        drafted = min(max(0, int(drafted)), self.max_draft_tokens)
+        accepted = min(max(0, int(accepted)), drafted)
+        last_observed = min(
+            drafted,
+            accepted + (1 if accepted < drafted else 0),
+            len(online_predictions),
+        )
+        for index in range(last_observed):
+            outcome = 1.0 if index < accepted else 0.0
+            predictions = {
+                "online": min(
+                    1.0,
+                    max(0.0, float(online_predictions[index])),
                 )
+            }
+            if (
+                logits_predictions is not None
+                and index < len(logits_predictions)
+                and (
+                    logits_signal_mask is None
+                    or (
+                        index < len(logits_signal_mask)
+                        and bool(logits_signal_mask[index])
+                    )
+                )
+            ):
+                predictions["logits"] = min(
+                    1.0,
+                    max(0.0, float(logits_predictions[index])),
+                )
+            if (
+                route_predictions is not None
+                and index < len(route_predictions)
+                and (
+                    route_signal_mask is None
+                    or (
+                        index < len(route_signal_mask)
+                        and bool(route_signal_mask[index])
+                    )
+                )
+            ):
+                predictions["route"] = min(
+                    1.0,
+                    max(0.0, float(route_predictions[index])),
+                )
+            self._model_free_acceptance_mixer.observe(
+                index + 1,
+                outcome,
+                predictions,
+            )
 
     def _model_free_acceptance_logits_accuracy_gate(self) -> bool:
         """Use logits iff its prequential Brier score is no worse.
@@ -1651,7 +1719,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                     use_logits = (
                         self._model_free_acceptance_logits_accuracy_gate()
                     )
-                    if self.acceptance_model_free_expert_policy == "depth_hedge":
+                    if self.acceptance_model_free_expert_policy in {
+                        "depth_hedge",
+                        "depth_safe_hedge",
+                    }:
                         # Geometric composition makes both original-vs-
                         # effective reroute fidelity and target-route cache
                         # residency active without charging either anomaly at
@@ -1779,7 +1850,7 @@ class SpeculativeEngine(TpotTrackerMixin):
                         row_idx < len(route_values)
                         and (
                             self.acceptance_model_free_expert_policy
-                            != "depth_hedge"
+                            not in {"depth_hedge", "depth_safe_hedge"}
                             or cache_route_is_causal
                         )
                     )
@@ -2978,6 +3049,25 @@ class SpeculativeEngine(TpotTrackerMixin):
                     ),
                     signal_mask=draft_acceptance_route_signal_map.get(
                         seq.seq_id
+                    ),
+                )
+                self._record_model_free_acceptance_expert_accuracy(
+                    drafted=len(draft_tokens),
+                    accepted=num_accepted,
+                    online_predictions=(
+                        draft_acceptance_online_alpha_map.get(seq.seq_id)
+                    ),
+                    logits_predictions=(
+                        draft_acceptance_logits_alpha_map.get(seq.seq_id)
+                    ),
+                    logits_signal_mask=(
+                        draft_acceptance_logits_signal_map.get(seq.seq_id)
+                    ),
+                    route_predictions=(
+                        draft_acceptance_route_alpha_map.get(seq.seq_id)
+                    ),
+                    route_signal_mask=(
+                        draft_acceptance_route_signal_map.get(seq.seq_id)
                     ),
                 )
                 self._record_model_free_online_acceptance(

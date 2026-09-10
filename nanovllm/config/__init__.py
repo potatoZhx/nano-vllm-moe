@@ -98,8 +98,9 @@ class Config:
     acceptance_model_free_online_prior_alpha: float = 0.9
     acceptance_model_free_online_prior_weight: float = 8.0
     # ``depth_hedge`` mixes online/logit/route experts independently at each
-    # draft depth using causal Brier loss; ``global_gate`` is retained for
-    # exact reproduction of the first model-free mainline.
+    # draft depth using causal Brier loss. ``depth_safe_hedge`` adds a paired
+    # one-SE gate against the online expert for portable cold-start fallback;
+    # ``global_gate`` reproduces the first model-free mainline.
     acceptance_model_free_expert_policy: str = "global_gate"
     # Profile-only truth collection for the v3 route/cache/transfer pipeline.
     # This does not enable an active policy or require a fitted v3 artifact.

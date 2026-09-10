@@ -75,13 +75,16 @@ provenance, and raw-result paths are in
 Profiling and CACHED experiment switches remain disabled in production
 profiles and did not participate in default selection.
 
-The next opt-in `model_free_joint` controller now combines per-depth
+The next opt-in `model_free_joint` controller combines per-depth
 online/logit/route acceptance experts with per-bucket route/reroute verify-cost
-experts and a scale-free paired safety fallback. At the matching 20% cache
-screen it measured 36.206 ms/token on Qwen (0.79% behind the current default)
-and 39.858 ms/token on DeepSeek (3.37% faster); both satisfy the 5% contract.
-It remains opt-in until the complete capacity gate finishes. A short pilot can
-generate model/cache-specific prior parameters without training a predictor:
+experts. Both chains now use paired one-standard-error fallback: the
+acceptance path starts from online-only and admits logits/route only after
+aligned prequential Brier evidence. At the default maximum ratios, a disjoint
+Qwen 8x128 run was 2.56% behind same-run fixed K4, while DeepSeek's historical
+1x64 workload was 6.13% faster than same-run fixed K3; both pass the 5%
+contract. It remains opt-in until the complete capacity gate finishes. A short
+pilot can generate model/cache-specific prior parameters without training a
+predictor:
 
 ```bash
 python scripts/calibrate_model_free_dynamic_k.py results/pilot/model_free_joint \
@@ -90,7 +93,8 @@ python scripts/calibrate_model_free_dynamic_k.py results/pilot/model_free_joint 
 ```
 
 The implementation, accuracy metrics, commands, and result paths are recorded
-in [`docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md`](docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md).
+in [`docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md`](docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md)
+and [`docs/optimize_ops/model_free_dynamic_k_acceptance_safe_fallback_20260910.md`](docs/optimize_ops/model_free_dynamic_k_acceptance_safe_fallback_20260910.md).
 
 ## Requirements and installation
 
@@ -326,12 +330,15 @@ This matrix now defaults to `model_free_joint` and automatically appends each
 model's production maximum cache ratio: Qwen 0.3125 and DeepSeek 0.65625. Use
 `--no-include-model-default-max-ratio` only for an explicitly narrower run.
 
-The matrix command changes only the workload/cache capacity and evaluates the
-ordinary shared `model_free` case; it does not tune controller parameters per
-cell. DeepSeek's context and batched-token budgets expand automatically for a
-longer output, and the full deterministic port range is validated before any
-cell launches. A repeat count of one is a forward-only sweep; larger counts
-retain alternating-order support for explicit variance audits.
+The matrix command changes only the workload/cache capacity and defaults to
+the shared `model_free_joint` case; it does not silently tune controller
+parameters per cell. Explicit `--controller-calibration-template` artifacts
+can supply auditable model/cache-specific parameters produced by the training-
+free calibrator. DeepSeek's context and batched-token budgets expand
+automatically for a longer output, and the full deterministic port range is
+validated before any cell launches. A repeat count of one is a forward-only
+sweep; larger counts retain alternating-order support for explicit variance
+audits.
 
 With DeepSeek's candidate space expanded to K1..9, forward-only 16-request
 MMLU-Pro sweeps at 6/64, 13/64, and 19/64 expert-cache slots measured dynamic

@@ -64,7 +64,7 @@ def test_calibrator_uses_observable_prefix_and_emits_profile(tmp_path):
     assert parsed["profile"]["base"] == "auto"
     assert parsed["profile"]["model_types"] == ["qwen3_moe"]
     assert parsed["values"]["acceptance_model_free_expert_policy"] == (
-        "depth_hedge"
+        "depth_safe_hedge"
     )
 
 

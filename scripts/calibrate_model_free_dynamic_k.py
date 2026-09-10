@@ -230,7 +230,7 @@ def calibrate(
             "acceptance_model_free_online_prior_alpha": final_alpha,
             "acceptance_model_free_online_prior_weight": selected_weight,
             "acceptance_model_free_signal_interval": signal_interval,
-            "acceptance_model_free_expert_policy": "depth_hedge",
+            "acceptance_model_free_expert_policy": "depth_safe_hedge",
             "draft_tpot_model_free_route_cost_mode": "active",
             "draft_tpot_model_free_route_cost_feature": "joint_work",
         },

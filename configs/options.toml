@@ -43,7 +43,7 @@ acceptance_model_free_route_source = { type = "str", default = "overlap", choice
 acceptance_model_free_signal_interval = { type = "int", default = 1, min = 1, models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-signal-interval" }
 acceptance_model_free_online_prior_alpha = { type = "float", default = 0.9, min = 0.0, max = 1.0, models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-online-prior-alpha" }
 acceptance_model_free_online_prior_weight = { type = "float", default = 8.0, min = 0.0, models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-online-prior-weight" }
-acceptance_model_free_expert_policy = { type = "str", default = "global_gate", choices = ["global_gate", "depth_hedge"], models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-expert-policy" }
+acceptance_model_free_expert_policy = { type = "str", default = "global_gate", choices = ["global_gate", "depth_hedge", "depth_safe_hedge"], models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-expert-policy" }
 transfer_aware_profile = { type = "bool", default = false, models = ["qwen3_moe"], cli = "--transfer-aware-profile" }
 draft_alpha_stop_threshold = { type = "float", default = 0.85, min = 0.0, max = 1.0, models = ["*"], cli = "--draft-alpha-stop-threshold" }
 draft_stop_policy = { type = "str", default = "tpot", choices = ["none", "alpha_threshold", "tpot"], models = ["*"], cli = "--draft-stop-policy" }

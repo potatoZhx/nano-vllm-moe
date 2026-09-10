@@ -51,7 +51,7 @@ MODEL_SPECS = {
                 "optimized_config": "k9_model_free_boundary",
                 "draft_tpot_model_free_route_cost_mode": "active",
                 "draft_tpot_model_free_route_cost_feature": "joint_work",
-                "acceptance_model_free_expert_policy": "depth_hedge",
+                "acceptance_model_free_expert_policy": "depth_safe_hedge",
             },
             "fixed_k1": {
                 "optimized_config": "k6_decode",
@@ -117,7 +117,7 @@ MODEL_SPECS = {
                 "optimized_config": "deepseek_v2_lite_model_free_k9",
                 "draft_tpot_model_free_route_cost_mode": "active",
                 "draft_tpot_model_free_route_cost_feature": "joint_work",
-                "acceptance_model_free_expert_policy": "depth_hedge",
+                "acceptance_model_free_expert_policy": "depth_safe_hedge",
             },
             "fixed_k1": {
                 "optimized_config": "deepseek_v2_lite_fixed_k4",

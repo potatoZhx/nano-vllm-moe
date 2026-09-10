@@ -923,3 +923,33 @@ ratio 与 DeepSeek 历史约 20 ms workload 留到下一提交，不能提前视
 opt-in，现有 `auto` 默认不变。提交前定向 suite 为
 `207 passed, 4 subtests passed in 9.18s`，`compileall`、`git diff --check` 与 calibration
 command dry-run 均通过；E181b 已确认推荐参数不会被 runner 重复注入。
+
+## 17. Acceptance 配对安全冷启动与默认最大 ratio（2026-09-10）
+
+joint controller 的旧 depth Hedge 在无证据时等权混合 online/logits/route。DeepSeek
+`per_layer_slots` 只有一个请求，低估 acceptance 的 logits/route 会在最需要探索的冷启动阶段把
+K 压到 1。新 `depth_safe_hedge` 以 online 为 fallback，按同 token/depth 的 Brier loss 维护
+logits/route 配对 regret；只有 `mean + one standard error <= 0` 且至少两个观测时才允许对应
+expert 进入 Hedge。depth 证据不足时使用 request-local global 证据。没有模型、ratio、GPU、
+服务器或 latency 阈值，旧 `depth_hedge/global_gate` 均保留为 opt-in。
+
+为使配对统计严格成立，runtime 将原先分开更新的 online/logits 与 route observation 合成一次
+aligned update，并继续遵守各自 signal mask 与 censored suffix。自动 empirical-Bayes calibrator
+改为推荐 safe policy；Qwen 与 DeepSeek 仍运行同一算法，pilot 只自动选择 prior alpha/weight 和
+signal interval。
+
+forward-only 默认最大 ratio 验证中，Qwen 0.3125 使用与校准 offset 8--15 不重叠的 MMLU-Pro
+offset 16--23、8x128，dynamic 27.700802 ms，相对同轮 fixed K4 27.009273 ms 回退
+`+2.560337%`；DeepSeek 0.65625 历史 `per_layer_slots` 1x64 中 dynamic 23.213689 ms，相对同轮
+fixed K3 24.730626 ms 改善 `-6.133842%`。两项通过 5%，输出 9/9 有效，均为固定 16 CPUInfer
+expert threads 与真实 bucket 2..10 warmup。DeepSeek 跨轮 K3 曾为 22.099127 ms，证明单请求
+方差很高，因此这里只采用同轮 control 作性能结论。
+
+Qwen/DeepSeek selected acceptance bias/Brier 分别为
+`-0.021601/0.076657`、`+0.016230/0.108961`；verify base→joint MAE 为
+`7.291512→6.985215 ms`、`4.844160→4.100140 ms`。route acceptance 与 route/reroute cost
+在两个模型上均实际改变部分 action，而非只做 profile。结果位于 E187--E189，完整算法、命令、
+组件表、action histogram、校准 provenance 和边界见
+`model_free_dynamic_k_acceptance_safe_fallback_20260910.md`。相关 suite 为
+`209 passed, 4 subtests passed in 9.52s`；production `auto` 暂不修改，等待 safe policy 的完整
+10%/20%/30% K1..9 与 DeepSeek 最大 ratio 多请求 gate。

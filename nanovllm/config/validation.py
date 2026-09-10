@@ -105,7 +105,7 @@ def validate_speculative(cfg) -> None:
     ) >= 0.0
     assert getattr(
         cfg, "acceptance_model_free_expert_policy", "global_gate"
-    ) in {"global_gate", "depth_hedge"}
+    ) in {"global_gate", "depth_hedge", "depth_safe_hedge"}
     if cfg.acceptance_predictor_enabled:
         assert cfg.inference_mode == "spec", "acceptance predictor requires spec mode"
         if cfg.acceptance_predictor_kind == "trained":

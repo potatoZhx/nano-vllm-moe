@@ -431,6 +431,7 @@ class TestSpecEngineFlow(unittest.TestCase):
 
         # Cold start preserves the existing logits/entropy guard.
         assert engine._model_free_acceptance_logits_accuracy_gate() is True
+
         engine._record_model_free_acceptance_logits_accuracy(
             drafted=2,
             accepted=1,
@@ -473,6 +474,39 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert engine._model_free_acceptance_online_brier_sum == 0.0
         assert engine._model_free_acceptance_logits_brier_sum == 0.0
         assert engine._model_free_acceptance_logits_accuracy_gate() is True
+
+    def test_model_free_safe_acceptance_experts_use_aligned_route_outcomes(self):
+        engine = SpeculativeEngine(
+            None,
+            None,
+            SimpleNamespace(
+                max_draft_tokens=3,
+                acceptance_model_free_expert_policy="depth_safe_hedge",
+                acceptance_model_free_online_prior_weight=2.0,
+            ),
+        )
+
+        # Depths after the first rejection are censored.  Route also sleeps at
+        # depth two because its causal signal mask is false there.
+        for _ in range(2):
+            engine._record_model_free_acceptance_expert_accuracy(
+                drafted=3,
+                accepted=1,
+                online_predictions=[0.6, 0.6, 0.6],
+                logits_predictions=[0.9, 0.1, 0.9],
+                logits_signal_mask=[True, True, True],
+                route_predictions=[0.9, 0.1, 0.9],
+                route_signal_mask=[True, False, True],
+            )
+
+        profile = engine._model_free_acceptance_mixer.profile()
+        counts = profile["count_by_depth"]
+        assert counts["1"] == {"online": 2, "logits": 2, "route": 2}
+        assert counts["2"] == {"online": 2, "logits": 2, "route": 0}
+        assert counts["3"] == {"online": 0, "logits": 0, "route": 0}
+        paired = profile["paired_fallback"]["by_depth"]
+        assert paired["1"]["route"]["safe"] is True
+        assert paired["2"]["route"]["count"] == 0
 
     def test_model_free_acceptance_route_gate_can_reactivate(self):
         engine = SpeculativeEngine(
