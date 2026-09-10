@@ -23,13 +23,6 @@ cost MAE by 3.75% and 1.10%, respectively. See
 [`../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md`](../optimize_ops/model_free_dynamic_k_default_promotion_20260908.md)
 for the exact fields, paths, and evidence boundary.
 
-On 2026-09-10, DeepSeek's `auto` model profile and maintained dynamic-K9
-benchmark preset increased `kt_num_threads` from 16 to 32 after a same-affinity
-ABBA comparison reduced mean TPOT by 7.11% at cache ratio 0.65625. This is a
-CPU-resource update; the earlier capacity matrix below was not rerun. See
-[the CPU thread tuning report](../optimize_ops/deepseek_cpu_threads_20260910.md)
-for the hardware requirement, fixed-route equality checks and complete results.
-
 ## Historical fixed-default record
 
 This record closed plan item 17. It promoted the fastest semantically valid

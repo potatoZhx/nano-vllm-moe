@@ -1,6 +1,8 @@
-# DeepSeek-V2-Lite CPU expert 线程调优（2026-09-10）
+# DeepSeek-V2-Lite CPU expert 线程实验（已撤销，2026-09-10）
 
-在 RTX 4090 + AMD EPYC 9554 上，将 BF16 CPU expert 从 16 调至 32 线程，默认动态 K9 的 8×64-token MMLU workload 经 ABBA 复测，平均 TPOT 从 **21.897 降到 20.341 ms（降低 7.11%）**。`configs/models/deepseek-v2-lite.toml` 的自动配置和 `deepseek_v2_lite_model_free_k9` benchmark preset 均采用 `kt_num_threads=32`。
+用户明确要求禁止提升 CPU 计算线程数。因此撤销 `f7bdbce` 的默认配置推广，DeepSeek 自动配置和动态 K9 benchmark preset 均恢复 `kt_num_threads=16`。后续优化固定 16 线程，不再通过增加线程数获取收益。
+
+以下保留已完成实验的历史数据，不代表当前默认配置或符合约束的优化成果。在 RTX 4090 + AMD EPYC 9554 上，16→32 线程的 ABBA 实验曾测得 TPOT 21.897→20.341 ms，但该方案不采用。
 
 ## 测试条件与结果
 
@@ -19,9 +21,9 @@
 
 接受率从 87.007% 到 84.726%，动态控制器产生更多、更短的 verify。因此，不能把 verify 每轮约 22.4% 的下降全部解释为相同工作量下的算子提速。下面的固定路由实验提供等工作量证据。
 
-## 默认采样方式补测
+## 当时的候选默认采样方式补测（配置已撤销）
 
-取消外层进程 affinity 限制，保留 GPU 0 / NUMA 0 内存分配，使用默认 temperature=0.8。对照显式设置 16 线程，候选不传 `--kt-num-threads`，直接读取更新后的默认 K9 preset。
+取消外层进程 affinity 限制，保留 GPU 0 / NUMA 0 内存分配，使用默认 temperature=0.8。对照显式设置 16 线程，候选不传 `--kt-num-threads`，直接读取当时临时更新的 K9 preset（现已恢复 16 线程）。
 
 | 配置 | TPOT ms | Verify ready ms/轮 | Draft ms/次 |
 |---|---:|---:|---:|
@@ -55,7 +57,7 @@ CPU 原生调用降低 40.89%，GPU 调用基本相同。每个 CPU graph 输出
 
 32 条 ABBA 请求均通过长度和输出结构校验。这不等于回答质量评估。两个线程数的端到端 greedy output digest 每组均为 0/8 相同；16 线程自身复测为 1/8 相同，32 线程自身复测为 0/8 相同。当前动态/cache/prefetch 路径的端到端复现性仍是独立问题；此次只在固定输入 CPU 算子层建立了跨线程数逐位等价证据，没有确定生成差异的根因。
 
-历史 fixed-K4、model-free K6 和 Qwen preset 保留原参数。自动配置与 maintained K9 preset 的现有配置测试增加 32 线程断言，45 项相关测试通过。
+历史 fixed-K4、model-free K6 和 Qwen preset 保留原参数。推广时增加的 32 线程断言已一并撤销；配置测试按恢复后的 16 线程默认值验证。
 
 ## 原始证据与复现
 
@@ -68,7 +70,7 @@ CPU 原生调用降低 40.89%，GPU 调用基本相同。每个 CPU graph 输出
 - `paired_graph_results.json`、`paired_graphs.py`、`shared_overlap_reverted.patch`：shared 固定输入诊断和已回退候选。
 - `REPORT.md`：本次实验完整记录；此前 CPU 关键路径因果实验见相邻 `verify_critical_path_20260910/REPORT.md`。
 
-在实验目录内重跑 CPU ABBA 的单项（使用新的输出目录名）：
+以下仅为历史实验命令留档；后续任务禁止执行增加 CPU 线程数的实验：
 
 ```bash
 /home/linke/miniconda3/envs/nano_moe_refactor/bin/python run_threads.py reproduce_cpu32 --auto --extra --kt-num-threads 32

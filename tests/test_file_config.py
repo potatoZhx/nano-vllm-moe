@@ -183,7 +183,6 @@ def test_model_free_dynamic_k_experiment_profile_is_explicit_alias():
 def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults():
     values, resolution, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
     assert resolution.profiles == ("deepseek-v2-lite",)
-    assert values["kt_num_threads"] == 32
     assert values["max_draft_tokens"] == 9
     assert values["draft_stop_policy"] == "tpot"
     assert values["draft_tpot_stop_rule"] == "model_free_boundary"
