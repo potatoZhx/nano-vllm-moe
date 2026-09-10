@@ -184,6 +184,9 @@ def build_llm_kwargs(
         "acceptance_model_free_online_prior_weight": float(
             args.acceptance_model_free_online_prior_weight
         ),
+        "acceptance_model_free_expert_policy": str(
+            args.acceptance_model_free_expert_policy
+        ),
         "draft_alpha_stop_threshold": float(args.draft_alpha_stop_threshold),
         "draft_stop_policy": str(args.draft_stop_policy),
         "draft_tpot_td_ms": float(args.draft_tpot_td_ms),

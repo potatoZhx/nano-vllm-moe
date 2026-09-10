@@ -648,6 +648,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "acceptance_model_free_online_prior_weight": float(
                 args.acceptance_model_free_online_prior_weight
             ),
+            "acceptance_model_free_expert_policy": str(
+                args.acceptance_model_free_expert_policy
+            ),
             "acceptance_trace_probs": bool(
                 os.getenv("NANOVLLM_ACCEPTANCE_TRACE_PROBS", "").strip()
             ),

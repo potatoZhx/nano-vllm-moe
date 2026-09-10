@@ -133,6 +133,35 @@ def test_runner_route_cost_case_enables_same_active_algorithm(
     )
 
 
+def test_runner_applies_calibration_only_to_model_free_case(tmp_path):
+    args = _args(tmp_path, "screen")
+    args.controller_calibration_values = {
+        "acceptance_model_free_online_prior_alpha": 0.84,
+        "acceptance_model_free_online_prior_weight": 16.0,
+        "acceptance_model_free_signal_interval": 3,
+    }
+    dynamic = " ".join(
+        _benchmark_command(
+            args,
+            case="model_free_joint",
+            output_dir=tmp_path / "dynamic",
+            case_index=0,
+        )
+    )
+    fixed = " ".join(
+        _benchmark_command(
+            args,
+            case="fixed_k3",
+            output_dir=tmp_path / "fixed",
+            case_index=1,
+        )
+    )
+    assert "--acceptance-model-free-online-prior-alpha 0.84" in dynamic
+    assert "--acceptance-model-free-online-prior-weight 16.0" in dynamic
+    assert "--acceptance-model-free-signal-interval 3" in dynamic
+    assert "--acceptance-model-free-online-prior-alpha" not in fixed
+
+
 def test_fixed_k_oracle_case_space_is_continuous():
     assert {
         int(name.removeprefix("fixed_k"))

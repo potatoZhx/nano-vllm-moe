@@ -103,6 +103,9 @@ def validate_speculative(cfg) -> None:
     assert float(
         getattr(cfg, "acceptance_model_free_online_prior_weight", 8.0)
     ) >= 0.0
+    assert getattr(
+        cfg, "acceptance_model_free_expert_policy", "global_gate"
+    ) in {"global_gate", "depth_hedge"}
     if cfg.acceptance_predictor_enabled:
         assert cfg.inference_mode == "spec", "acceptance predictor requires spec mode"
         if cfg.acceptance_predictor_kind == "trained":
@@ -387,6 +390,7 @@ def validate_tpot_stop(cfg) -> None:
     assert cfg.draft_tpot_model_free_route_cost_feature in {
         "ratio",
         "token_work",
+        "joint_work",
     }
     assert cfg.draft_tpot_verify_model_mode in {"off", "shadow", "active"}
     if cfg.draft_tpot_model_free_route_cost_mode == "active":

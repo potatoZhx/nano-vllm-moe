@@ -79,7 +79,8 @@ Brier disjoint-request validation, and reusable fallback-staging node records:
 `model_free_dynamic_k_brier_disjoint_validation_20260908.md`, and
 `model_free_dynamic_k_fallback_staging_20260908.md`, and
 `model_free_dynamic_k_route_work_cost_20260908.md`, and
-`model_free_dynamic_k_default_promotion_20260908.md`.
+`model_free_dynamic_k_default_promotion_20260908.md`, and
+`model_free_dynamic_k_joint_route_controller_20260910.md`.
 
 ## Archive
 

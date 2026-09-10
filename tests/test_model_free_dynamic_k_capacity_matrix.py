@@ -37,6 +37,8 @@ def test_matrix_defaults_to_one_forward_sweep(tmp_path):
     )
 
     assert args.paired_repeats == 1
+    assert args.dynamic_case == "model_free_joint"
+    assert args.include_model_default_max_ratio is True
 
 
 @pytest.mark.parametrize(
@@ -64,7 +66,7 @@ def test_cell_command_uses_same_model_free_case_and_full_oracle(
         cell_index=1,
     )
     cases = command[command.index("--cases") + 1].split(",")
-    assert cases == [*matrix._fixed_cases(model_family), "model_free"]
+    assert cases == [*matrix._fixed_cases(model_family), "model_free_joint"]
     assert command[command.index("--cache-ratio") + 1] == "0.2"
     assert command[command.index("--paired-repeats") + 1] == "2"
     assert command[command.index("--dist-port-base") + 1] == "45000"
@@ -94,6 +96,30 @@ def test_matrix_rejects_port_range_before_any_cell_launch():
 def test_duplicate_ratios_that_round_to_same_capacity_are_rejected():
     with pytest.raises(ValueError, match="duplicate slot capacities"):
         matrix._validate_unique_capacities(["deepseek"], [0.1, 0.101])
+
+
+def test_default_matrix_adds_each_models_own_max_ratio(tmp_path, monkeypatch):
+    monkeypatch.setattr(matrix, "_atomic_json", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(matrix.Path, "exists", lambda _path: True)
+    commands = []
+    monkeypatch.setattr(
+        matrix,
+        "_cell_command",
+        lambda _args, *, model_family, cache_ratio, output_root, cell_index: (
+            commands.append((model_family, cache_ratio)) or ["true"]
+        ),
+    )
+    assert matrix.main(
+        [
+            "--output-root",
+            str(tmp_path / "matrix"),
+            "--cache-ratios",
+            "0.10,0.20,0.30",
+            "--dry-run",
+        ]
+    ) == 0
+    assert ("qwen", 0.3125) in commands
+    assert ("deepseek", 0.65625) in commands
 
 
 def test_component_accuracy_aggregation_is_count_weighted(tmp_path):
@@ -304,9 +330,10 @@ def test_dry_run_materializes_cross_model_capacity_plan(tmp_path):
     ) == 0
 
     commands = json.loads((output_root / "commands.json").read_text())
-    assert len(commands) == 4
+    assert len(commands) == 6
     assert all(
-        "model_free" in command[command.index("--cases") + 1].split(",")
+        "model_free_joint"
+        in command[command.index("--cases") + 1].split(",")
         for command in commands.values()
     )
     manifest = json.loads((output_root / "environment.json").read_text())
@@ -354,7 +381,7 @@ def test_deepseek_per_layer_matrix_does_not_require_dataset(tmp_path):
     cases = command[command.index("--cases") + 1].split(",")
     assert cases == [
         *(f"fixed_k{k}" for k in range(1, 10)),
-        "model_free",
+        "model_free_joint",
     ]
     assert command[command.index("--deepseek-workload") + 1] == (
         "per_layer_slots"

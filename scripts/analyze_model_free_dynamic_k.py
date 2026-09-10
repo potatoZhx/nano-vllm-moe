@@ -187,6 +187,18 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
     route_cost_features: list[float] = []
     route_cost_feature_modes: Counter[str] = Counter()
     route_cost_slopes: list[float] = []
+    route_cost_snapshot_values: dict[str, list[float]] = {
+        "cpu_ratio": [],
+        "weighted_cpu_ratio": [],
+        "unique_miss_ratio": [],
+        "reroute_overlap": [],
+        "signal_age": [],
+        "reroute_age": [],
+    }
+    route_cost_ensemble_predictions: dict[str, list[float]] = {}
+    route_cost_ensemble_weights: dict[str, list[float]] = {}
+    route_cost_shadow_gate_before_count = 0
+    route_cost_shadow_gate_after_count = 0
     route_cost_action_decisions = 0
     route_cost_action_signals = 0
     route_cost_action_gate_passes = 0
@@ -711,6 +723,43 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
                             ]
                         )
                     )
+                snapshot = trace.get("model_free_route_cost_snapshot", {})
+                if isinstance(snapshot, dict):
+                    for name, values in route_cost_snapshot_values.items():
+                        if name in snapshot:
+                            values.append(float(snapshot[name]))
+                expert_predictions = trace.get(
+                    "model_free_route_cost_ensemble_predictions_ms", {}
+                )
+                if isinstance(expert_predictions, dict):
+                    for name, value in expert_predictions.items():
+                        route_cost_ensemble_predictions.setdefault(
+                            str(name), []
+                        ).append(float(value))
+                expert_weights = trace.get(
+                    "model_free_route_cost_ensemble_weights", {}
+                )
+                if isinstance(expert_weights, dict):
+                    for name, value in expert_weights.items():
+                        route_cost_ensemble_weights.setdefault(
+                            str(name), []
+                        ).append(float(value))
+                route_cost_shadow_gate_before_count += int(
+                    bool(
+                        trace.get(
+                            "model_free_route_cost_accuracy_gate_before_outcome",
+                            False,
+                        )
+                    )
+                )
+                route_cost_shadow_gate_after_count += int(
+                    bool(
+                        trace.get(
+                            "model_free_route_cost_accuracy_gate_after_outcome",
+                            False,
+                        )
+                    )
+                )
             for cost in trace.get("draft_tpot_costs", []):
                 if "lookahead_draft_len" not in cost:
                     continue
@@ -813,6 +862,41 @@ def analyze_profile_files(paths: Iterable[Path]) -> dict[str, Any]:
             "correction_abs_mean_ms": _mean(
                 [abs(value) for value in route_cost_shadow_corrections]
             ),
+            "paired_fallback": {
+                "gate_before_count": route_cost_shadow_gate_before_count,
+                "gate_after_count": route_cost_shadow_gate_after_count,
+                "observation_count": len(route_cost_shadow_outcomes),
+                "gate_before_rate": (
+                    route_cost_shadow_gate_before_count
+                    / len(route_cost_shadow_outcomes)
+                    if route_cost_shadow_outcomes
+                    else None
+                ),
+                "gate_after_rate": (
+                    route_cost_shadow_gate_after_count
+                    / len(route_cost_shadow_outcomes)
+                    if route_cost_shadow_outcomes
+                    else None
+                ),
+            },
+            "joint_signal_mean": {
+                name: _mean(values)
+                for name, values in route_cost_snapshot_values.items()
+            },
+            "ensemble_expert_accuracy": {
+                name: {
+                    **_prediction_metrics(
+                        values[: len(route_cost_shadow_outcomes)],
+                        route_cost_shadow_outcomes[: len(values)],
+                    ),
+                    "weight_mean": _mean(
+                        route_cost_ensemble_weights.get(name, [])
+                    ),
+                }
+                for name, values in sorted(
+                    route_cost_ensemble_predictions.items()
+                )
+            },
             "active_action": {
                 "decision_count": route_cost_action_decisions,
                 "signal_count": route_cost_action_signals,

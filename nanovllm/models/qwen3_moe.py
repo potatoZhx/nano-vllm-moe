@@ -593,19 +593,6 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                         selected_weights,
                         hidden_states.dtype,
                     )
-            if self.draft_feature_recorder is not None:
-                # Capture-safe per-layer routing for the acceptance predictor:
-                # original (target) vs draft-modified (reroute) top-k experts/weights.
-                with verify_op_event("moe.draft_feature_record", layer_idx):
-                    self.draft_feature_recorder.record_layer(
-                        getattr(
-                            self, "draft_feature_layer_idx", self.layer_idx
-                        ),
-                        selected_experts,
-                        routing_weights,
-                        execution_experts,
-                        execution_weights,
-                    )
             graph_safe_cpu = (
                 self.draft_cpu_graph_mode
                 and self.draft_top_c > 0
@@ -646,6 +633,29 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                         graph_safe_cpu=use_graph_cpu_plan,
                         graph_async_cpu=(self.draft_cuda_graph_cpu_backend == "fused" and async_sidecar_enabled),
                         active_token_mask=active_token_mask if use_graph_cpu_plan else None,
+                    )
+            if self.draft_feature_recorder is not None:
+                # Record the route that really executes, not merely the output
+                # of an optional explicit reroute policy.  In the common
+                # top-c=0 path ``build_draft_plan_gpu`` substitutes cache misses
+                # through its LUT; that is DeepSeek's effective reroute and was
+                # previously invisible to the model-free controller.
+                effective_experts = (
+                    execution_experts
+                    if self.draft_reroute_policy is not None
+                    else plan.flat_selected_effective.reshape_as(
+                        selected_experts
+                    )
+                )
+                with verify_op_event("moe.draft_feature_record", layer_idx):
+                    self.draft_feature_recorder.record_layer(
+                        getattr(
+                            self, "draft_feature_layer_idx", self.layer_idx
+                        ),
+                        selected_experts,
+                        routing_weights,
+                        effective_experts,
+                        execution_weights,
                     )
         elif self.execution_mode == "verify":
             # ── pre-transfer measurement (shared across all verify miss policies) ──

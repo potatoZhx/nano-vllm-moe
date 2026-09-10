@@ -1235,14 +1235,19 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     acceptance_diagnostics = dict(
                         acceptance_diagnostics or {}
                     )
+                    # Keep the estimator's original-vs-effective-reroute
+                    # overlap intact.  Runtime-cache overlap is a different
+                    # signal (target route vs current GPU residency); folding
+                    # the two into the same key previously discarded reroute
+                    # information before the controller could consume it.
                     acceptance_diagnostics[
-                        "acceptance_model_free_route_overlap"
+                        "acceptance_model_free_runtime_cache_overlap"
                     ] = [overlap for _ in seqs]
                     acceptance_diagnostics[
-                        "acceptance_model_free_route_factor"
+                        "acceptance_model_free_runtime_cache_factor"
                     ] = [route_factor for _ in seqs]
                     acceptance_diagnostics[
-                        "acceptance_model_free_route_signal_step"
+                        "acceptance_model_free_runtime_cache_signal_step"
                     ] = int(route_step)
                 self._pending_acceptance = False
             core_run_ms = (perf_counter() - core_run_t0) * 1000.0

@@ -214,6 +214,25 @@ def test_qwen_and_deepseek_auto_profiles_share_one_dynamic_k_controller():
     }
 
 
+@pytest.mark.parametrize(
+    ("model", "profile"),
+    (
+        (QWEN, "model_free_dynamic_k_joint"),
+        (DEEPSEEK, "deepseek_model_free_dynamic_k_joint"),
+    ),
+)
+def test_joint_route_controller_profiles_are_opt_in(model, profile):
+    values, resolution, _ = resolve_config(
+        model, profile, hardware=RTX_4090
+    )
+    assert resolution.profiles[-1] == profile
+    assert values["max_draft_tokens"] == 9
+    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
+    assert values["acceptance_model_free_expert_policy"] == "depth_hedge"
+    assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
+    assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+
+
 def test_deepseek_model_free_dynamic_k_experiment_profile_is_explicit_alias():
     values, resolution, _ = resolve_config(
         DEEPSEEK, "deepseek_model_free_dynamic_k", hardware=RTX_4090

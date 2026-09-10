@@ -397,6 +397,8 @@ context/batched-token budget 会自动扩展。整张矩阵的确定性端口范
 - `scripts/analyze_model_free_route_cost_features.py`：请求隔离、严格 prequential 的 route feature
   反事实重放；
 - `scripts/run_model_free_dynamic_k_capacity_matrix.py`：跨模型/容量的完整连续 fixed-oracle 自动矩阵。
+- `scripts/calibrate_model_free_dynamic_k.py`：从短 pilot 的可观测 acceptance prefix 自动生成
+  model/cache-specific empirical-Bayes controller JSON/TOML，不训练 predictor。
 
 测试覆盖 sampler distribution/RNG stream、route id/weight 向量化聚合、分层 censored
 posterior/lower bound、可观测 optimism、cost error/signed bias/cold start、接受率三 expert gate、四边界
@@ -405,6 +407,17 @@ driver fixed oracle/5% gate 与组件 analyzer。准确命令与最终计数见 
 route-cost-shadow、paired-cost-risk、active-route-cost 节点文档和总进度文档。
 
 ## 8. 当前边界与下一步
+
+2026-09-10 新增的 opt-in `model_free_joint` 将 acceptance 改为分 depth sleeping-expert Brier
+Hedge，将 verify cost 改为分 bucket 的 route count、route weight、unique miss、actual effective
+reroute gap ensemble；两边都显式使用 draft route/reroute 信号。cost expert 用 bounded relative
+loss，并以 paired mean + one-standard-error action gate 在证据不足时回退 history。约 20% cache
+的 forward-only 同设置结果为 Qwen `36.205879 ms`（相对当前默认 +0.786%）、DeepSeek
+`39.858481 ms`（-3.373%），两项通过 5%。完整设计和准确率见
+[`../optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md`](../optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md)。
+
+容量矩阵现在默认运行该 joint 候选，并自动在 0.10/0.20/0.30 之外加入 Qwen 0.3125、DeepSeek
+0.65625 两个 production 最大 ratio；完整实测仍是下一节点，因而 joint 尚未替换 `auto`。
 
 - 数据仍只覆盖记录的一台服务器和 RTX 4090；Qwen/DeepSeek 已各自在第二张物理卡复验，
   DeepSeek 也已扩展为真实数据集多请求 paired gate，但跨 GPU 架构/服务器仍需实测。

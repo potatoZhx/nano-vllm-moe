@@ -522,6 +522,9 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "acceptance_model_free_online_prior_weight": (
             "--acceptance-model-free-online-prior-weight"
         ),
+        "acceptance_model_free_expert_policy": (
+            "--acceptance-model-free-expert-policy"
+        ),
         "cpu_expert_pin_memory": "--cpu-expert-pin-memory",
         "kt_num_threads": "--kt-num-threads",
         "kt_threadpool_count": "--kt-threadpool-count",
@@ -752,6 +755,7 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
         if str(args.draft_tpot_model_free_route_cost_feature) not in {
             "ratio",
             "token_work",
+            "joint_work",
         }:
             errors.append("model-free route cost feature is invalid")
         if not bool(args.acceptance_predictor_enabled):
@@ -771,6 +775,11 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
             errors.append("online prior alpha must be in [0, 1]")
         if float(args.acceptance_model_free_online_prior_weight) < 0.0:
             errors.append("online prior weight must be non-negative")
+        if str(args.acceptance_model_free_expert_policy) not in {
+            "global_gate",
+            "depth_hedge",
+        }:
+            errors.append("model-free acceptance expert policy is invalid")
         if len(max_draft_values) != 1:
             errors.append("max_draft_tokens_values must contain one value")
         elif (
@@ -1142,6 +1151,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--acceptance-model-free-online-prior-weight", type=float, default=8.0
     )
+    parser.add_argument(
+        "--acceptance-model-free-expert-policy",
+        choices=["global_gate", "depth_hedge"],
+        default="global_gate",
+    )
     parser.add_argument("--draft-alpha-stop-threshold", type=float, default=0.89)
     parser.add_argument(
         "--draft-stop-policy",
@@ -1166,7 +1180,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--draft-tpot-model-free-route-cost-feature",
-        choices=["ratio", "token_work"],
+        choices=["ratio", "token_work", "joint_work"],
         default="ratio",
     )
     parser.add_argument("--draft-tpot-min-steps", type=int, default=0)

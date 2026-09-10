@@ -97,6 +97,10 @@ class Config:
     acceptance_model_free_signal_interval: int = 1
     acceptance_model_free_online_prior_alpha: float = 0.9
     acceptance_model_free_online_prior_weight: float = 8.0
+    # ``depth_hedge`` mixes online/logit/route experts independently at each
+    # draft depth using causal Brier loss; ``global_gate`` is retained for
+    # exact reproduction of the first model-free mainline.
+    acceptance_model_free_expert_policy: str = "global_gate"
     # Profile-only truth collection for the v3 route/cache/transfer pipeline.
     # This does not enable an active policy or require a fitted v3 artifact.
     transfer_aware_profile: bool = False
@@ -272,7 +276,7 @@ class Config:
     # ``token_work`` lets the same predicted CPU route ratio express the
     # increasing CPU work of larger verify shapes. ``ratio`` retains the
     # original length-independent correction for controlled comparisons.
-    draft_tpot_model_free_route_cost_feature: str = "ratio"  # "ratio" | "token_work"
+    draft_tpot_model_free_route_cost_feature: str = "ratio"  # ratio | token_work | joint_work
     draft_tpot_verify_model_mode: str = "off"  # "off" | "shadow" | "active"
     draft_tpot_verify_model_path: str = ""
     draft_tpot_alpha_calibration_path: str = ""

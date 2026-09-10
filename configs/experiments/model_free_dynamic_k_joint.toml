@@ -1,0 +1,25 @@
+[profile]
+name = "model_free_dynamic_k_joint"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe"]
+
+# Opt-in route/reroute ensemble candidate. The production auto profile remains
+# on token_work until the complete capacity/default-ratio matrix is accepted.
+[values]
+max_draft_tokens = 9
+verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+acceptance_predictor_enabled = true
+acceptance_predictor_kind = "model_free"
+acceptance_predictor_path = ""
+acceptance_model_free_source = "online_guarded"
+acceptance_model_free_expert_policy = "depth_hedge"
+acceptance_model_free_route_discount = true
+acceptance_model_free_route_source = "runtime_cache"
+draft_stop_policy = "tpot"
+draft_tpot_cost_model = "history"
+draft_tpot_stop_rule = "model_free_boundary"
+draft_tpot_model_free_route_cost_mode = "active"
+draft_tpot_model_free_route_cost_feature = "joint_work"
+draft_tpot_verify_model_mode = "off"
+draft_tpot_verify_model_path = ""

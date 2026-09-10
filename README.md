@@ -75,6 +75,23 @@ provenance, and raw-result paths are in
 Profiling and CACHED experiment switches remain disabled in production
 profiles and did not participate in default selection.
 
+The next opt-in `model_free_joint` controller now combines per-depth
+online/logit/route acceptance experts with per-bucket route/reroute verify-cost
+experts and a scale-free paired safety fallback. At the matching 20% cache
+screen it measured 36.206 ms/token on Qwen (0.79% behind the current default)
+and 39.858 ms/token on DeepSeek (3.37% faster); both satisfy the 5% contract.
+It remains opt-in until the complete capacity gate finishes. A short pilot can
+generate model/cache-specific prior parameters without training a predictor:
+
+```bash
+python scripts/calibrate_model_free_dynamic_k.py results/pilot/model_free_joint \
+  --model-family qwen --output results/pilot/controller.json \
+  --output-toml results/pilot/controller.toml
+```
+
+The implementation, accuracy metrics, commands, and result paths are recorded
+in [`docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md`](docs/optimize_ops/model_free_dynamic_k_joint_route_controller_20260910.md).
+
 ## Requirements and installation
 
 Runtime requirements declared by the package are:
@@ -304,6 +321,10 @@ python scripts/run_model_free_dynamic_k_capacity_matrix.py \
   --paired-repeats 1 --warmup-verify-buckets \
   --output-root results/model_free_dynamic_k_output_matrix
 ```
+
+This matrix now defaults to `model_free_joint` and automatically appends each
+model's production maximum cache ratio: Qwen 0.3125 and DeepSeek 0.65625. Use
+`--no-include-model-default-max-ratio` only for an explicitly narrower run.
 
 The matrix command changes only the workload/cache capacity and evaluates the
 ordinary shared `model_free` case; it does not tune controller parameters per

@@ -47,6 +47,12 @@ MODEL_SPECS = {
                 "optimized_config": "k9_model_free_boundary",
                 "draft_tpot_model_free_route_cost_mode": "active",
             },
+            "model_free_joint": {
+                "optimized_config": "k9_model_free_boundary",
+                "draft_tpot_model_free_route_cost_mode": "active",
+                "draft_tpot_model_free_route_cost_feature": "joint_work",
+                "acceptance_model_free_expert_policy": "depth_hedge",
+            },
             "fixed_k1": {
                 "optimized_config": "k6_decode",
                 "max_draft_tokens": 1,
@@ -107,6 +113,12 @@ MODEL_SPECS = {
                 "optimized_config": "deepseek_v2_lite_model_free_k9",
                 "draft_tpot_model_free_route_cost_mode": "active",
             },
+            "model_free_joint": {
+                "optimized_config": "deepseek_v2_lite_model_free_k9",
+                "draft_tpot_model_free_route_cost_mode": "active",
+                "draft_tpot_model_free_route_cost_feature": "joint_work",
+                "acceptance_model_free_expert_policy": "depth_hedge",
+            },
             "fixed_k1": {
                 "optimized_config": "deepseek_v2_lite_fixed_k4",
                 "max_draft_tokens": 1,
@@ -159,6 +171,26 @@ MODEL_SPECS = {
 }
 PERFORMANCE_FALLBACK_PCT = 5.0
 MAX_DIST_PORT = 65535
+CONTROLLER_OPTION_CLI = {
+    "acceptance_model_free_online_prior_alpha": (
+        "--acceptance-model-free-online-prior-alpha"
+    ),
+    "acceptance_model_free_online_prior_weight": (
+        "--acceptance-model-free-online-prior-weight"
+    ),
+    "acceptance_model_free_signal_interval": (
+        "--acceptance-model-free-signal-interval"
+    ),
+    "acceptance_model_free_expert_policy": (
+        "--acceptance-model-free-expert-policy"
+    ),
+    "draft_tpot_model_free_route_cost_mode": (
+        "--draft-tpot-model-free-route-cost-mode"
+    ),
+    "draft_tpot_model_free_route_cost_feature": (
+        "--draft-tpot-model-free-route-cost-feature"
+    ),
+}
 COMPARABLE_SUMMARY_FIELDS = (
     "dataset",
     "sample_count",
@@ -393,6 +425,11 @@ def _benchmark_command(
     else:
         case_overrides = dict(case_spec)
         optimized_config = str(case_overrides.pop("optimized_config"))
+    calibration_values = (
+        getattr(args, "controller_calibration_values", {})
+        if case.startswith("model_free")
+        else {}
+    )
     prefix = (
         ["taskset", "--cpu-list", str(args.cpus)]
         if model_family == "qwen"
@@ -422,13 +459,39 @@ def _benchmark_command(
                 str(case_overrides["verify_cuda_graph_bucket_steps"]),
             ]
         )
-    if "draft_tpot_model_free_route_cost_mode" in case_overrides:
+    if (
+        "draft_tpot_model_free_route_cost_mode" in case_overrides
+        and "draft_tpot_model_free_route_cost_mode" not in calibration_values
+    ):
         command.extend(
             [
                 "--draft-tpot-model-free-route-cost-mode",
                 str(case_overrides["draft_tpot_model_free_route_cost_mode"]),
             ]
         )
+    if (
+        "draft_tpot_model_free_route_cost_feature" in case_overrides
+        and "draft_tpot_model_free_route_cost_feature" not in calibration_values
+    ):
+        command.extend(
+            [
+                "--draft-tpot-model-free-route-cost-feature",
+                str(case_overrides["draft_tpot_model_free_route_cost_feature"]),
+            ]
+        )
+    if (
+        "acceptance_model_free_expert_policy" in case_overrides
+        and "acceptance_model_free_expert_policy" not in calibration_values
+    ):
+        command.extend(
+            [
+                "--acceptance-model-free-expert-policy",
+                str(case_overrides["acceptance_model_free_expert_policy"]),
+            ]
+        )
+    if case.startswith("model_free"):
+        for name, value in calibration_values.items():
+            command.extend([CONTROLLER_OPTION_CLI[name], str(value)])
     if model_family == "qwen":
         output_tokens = _output_tokens(args, model_family, screen=screen)
         qwen_samples = int(getattr(args, "qwen_dataset_samples", 0))
@@ -846,6 +909,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cases", default="")
     parser.add_argument("--output-root", required=True)
     parser.add_argument("--baseline-summary", default="")
+    parser.add_argument(
+        "--controller-calibration",
+        default="",
+        help=(
+            "Optional JSON emitted by calibrate_model_free_dynamic_k.py; "
+            "its model/cache identity is validated and its recommended "
+            "values are applied only to model-free cases."
+        ),
+    )
     parser.add_argument("--model-path", default="")
     parser.add_argument("--mmlu-pro-path", default=str(DEFAULT_MMLU_PRO))
     parser.add_argument(
@@ -985,9 +1057,42 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.baseline_summary:
         required.append(Path(args.baseline_summary).expanduser())
+    if args.controller_calibration:
+        required.append(Path(args.controller_calibration).expanduser())
     missing = [str(path) for path in required if not path.exists()]
     if missing:
         raise FileNotFoundError("missing experiment inputs: " + ", ".join(missing))
+
+    args.controller_calibration_values = {}
+    if args.controller_calibration:
+        calibration_path = Path(args.controller_calibration).expanduser().resolve()
+        calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
+        if calibration.get("model_family") != args.model_family:
+            raise ValueError(
+                "controller calibration model_family does not match run: "
+                f"{calibration.get('model_family')!r} != {args.model_family!r}"
+            )
+        expected_ratio = float(
+            args.cache_ratio or model_spec["gate_cache_ratio"]
+        )
+        if not math.isclose(
+            float(calibration.get("cache_ratio", -1.0)),
+            expected_ratio,
+            rel_tol=0.0,
+            abs_tol=1e-8,
+        ):
+            raise ValueError(
+                "controller calibration cache_ratio does not match run: "
+                f"{calibration.get('cache_ratio')!r} != {expected_ratio!r}"
+            )
+        recommended = calibration.get("recommended", {})
+        unknown_options = sorted(set(recommended) - set(CONTROLLER_OPTION_CLI))
+        if unknown_options:
+            raise ValueError(
+                "controller calibration contains unsupported options: "
+                + ", ".join(unknown_options)
+            )
+        args.controller_calibration_values = dict(recommended)
 
     execution_schedule = _execution_schedule(cases, args.paired_repeats)
     _validate_dist_port_range(args.dist_port_base, len(execution_schedule))
@@ -1178,6 +1283,11 @@ def main(argv: list[str] | None = None) -> int:
             model_family=args.model_family,
         )
     comparison["environment_path"] = str(environment_path)
+    comparison["controller_calibration_path"] = (
+        str(Path(args.controller_calibration).expanduser().resolve())
+        if args.controller_calibration
+        else None
+    )
     _atomic_json(root / "comparison.json", comparison)
     gate_failed = bool(
         args.phase == "gate"

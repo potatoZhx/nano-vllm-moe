@@ -52,6 +52,24 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
                         "model_free_route_cost_feature": 2.8,
                         "model_free_route_cost_feature_mode": "token_work",
                         "model_free_route_cost_slope_ms_per_feature": 0.4,
+                        "model_free_route_cost_accuracy_gate_before_outcome": True,
+                        "model_free_route_cost_accuracy_gate_after_outcome": False,
+                        "model_free_route_cost_snapshot": {
+                            "cpu_ratio": 0.35,
+                            "weighted_cpu_ratio": 0.4,
+                            "unique_miss_ratio": 0.5,
+                            "reroute_overlap": 0.6,
+                            "signal_age": 1.0,
+                            "reroute_age": 2.0,
+                        },
+                        "model_free_route_cost_ensemble_predictions_ms": {
+                            "base": 40.0,
+                            "weighted_cpu_work": 45.0,
+                        },
+                        "model_free_route_cost_ensemble_weights": {
+                            "base": 0.25,
+                            "weighted_cpu_work": 0.75,
+                        },
                         "sequences": [
                             {
                                 "accepted_draft_tokens": 2,
@@ -243,6 +261,15 @@ def test_analyzer_uses_only_observable_acceptance_trials(tmp_path):
     assert route_cost["feature_mode_counts"] == {"token_work": 1}
     assert route_cost["feature_mean"] == pytest.approx(2.8)
     assert route_cost["slope_ms_per_feature_mean"] == pytest.approx(0.4)
+    assert route_cost["joint_signal_mean"]["reroute_overlap"] == pytest.approx(0.6)
+    assert route_cost["paired_fallback"]["gate_before_rate"] == pytest.approx(1.0)
+    assert route_cost["paired_fallback"]["gate_after_rate"] == pytest.approx(0.0)
+    assert route_cost["ensemble_expert_accuracy"]["weighted_cpu_work"][
+        "mae"
+    ] == pytest.approx(5.0)
+    assert route_cost["ensemble_expert_accuracy"]["weighted_cpu_work"][
+        "weight_mean"
+    ] == pytest.approx(0.75)
     assert route_cost["active_action"] == {
         "decision_count": 1,
         "signal_count": 1,

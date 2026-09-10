@@ -892,3 +892,34 @@ Brier gate 的 10%/20%/30% forward 矩阵：Qwen
 `auto` 构造得到同一 controller 字段和值，实验 profile 仍可显式选择。独立记录、结果路径、
 限制和测试命令见 `model_free_dynamic_k_default_promotion_20260908.md`。扩展 suite 为
 `172 passed, 4 subtests passed in 4.39s`，`git diff --check` 通过。
+
+## 16. Joint route/reroute controller 与统计安全回退（2026-09-10）
+
+在 production route-work 默认不变的前提下，新增 `model_free_joint` 候选：acceptance 使用分
+depth `online/logits/route` sleeping-expert Brier Hedge；verify cost 使用分 bucket 的
+CPU route work、weighted route work、unique miss work、effective reroute gap work 与 history
+base ensemble。两条预测链都显式消费 draft 原始 route 与 actual effective reroute 输出，runtime
+cache 信号不再覆盖 reroute overlap。DeepSeek `top_c=0` 从实际 execution plan 记录 effective
+experts。
+
+cost Hedge 改用 bounded relative absolute loss，消除不同 GPU/服务器毫秒量级差异；每个 action
+只有在 request-local paired relative regret 的 mean + one standard error 不大于零时才能修改
+MPC，否则回退 history base。forward-only E179/E180 在约 20% cache 的 Qwen 8×128 / DeepSeek
+16×64 分别为 `36.205879/39.858481 ms`，相对同设置旧默认
+`35.923576/41.249914 ms` 为 `+0.786%/-3.373%`，2/2 通过 5%。相对无安全门控消融又分别改善
+1.870%/2.744%。selected acceptance Brier 从旧版 Qwen/DeepSeek 的 0.145084/0.214902 降为
+0.133649/0.175482；同次新运行 verify base→joint MAE 为
+7.530856→7.078389 ms、8.886110→6.856714 ms。
+
+新增 training-free empirical-Bayes calibrator：只读取每个请求的 observable accepted prefix，
+以 request leave-one-out Brier 选择 prior weight，并输出带 model/cache identity 的 JSON 与 TOML；
+optimization runner 可校验并只对 dynamic case应用。capacity matrix 默认测试
+`model_free_joint`，在共享 0.10/0.20/0.30 外自动加入 Qwen 0.3125 与 DeepSeek 0.65625 两个
+production 最大 ratio，仍逐 cell 扫完整 fixed K1..9。当前只完成 20% 性能准入，两个默认最大
+ratio 与 DeepSeek 历史约 20 ms workload 留到下一提交，不能提前视为通过。
+
+设计、命令、准确性、校准产物和全部结果路径见
+`model_free_dynamic_k_joint_route_controller_20260910.md`。该候选在完整容量 gate 完成前保持
+opt-in，现有 `auto` 默认不变。提交前定向 suite 为
+`207 passed, 4 subtests passed in 9.18s`，`compileall`、`git diff --check` 与 calibration
+command dry-run 均通过；E181b 已确认推荐参数不会被 runner 重复注入。

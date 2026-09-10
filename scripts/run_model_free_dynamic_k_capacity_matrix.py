@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one continuous-K dynamic policy against an automatic fixed-K oracle.
 
-Every model/capacity cell uses the ordinary ``model_free`` case and sweeps the
+Every model/capacity cell uses the selected dynamic case and sweeps the
 model's complete executable integer fixed-K space.  Interleaved repeats are
 delegated to ``run_model_free_dynamic_k_optimization.py``; this driver adds the
 cross-capacity/model manifest, component-accuracy aggregation, and a single 5%
@@ -80,12 +80,20 @@ def _ratio_identity(model_family: str, requested_ratio: float) -> dict[str, Any]
     }
 
 
+def _ratios_for_model(
+    ratios: list[float] | dict[str, list[float]], model_family: str
+) -> list[float]:
+    return ratios[model_family] if isinstance(ratios, dict) else ratios
+
+
 def _validate_unique_capacities(
-    model_families: list[str], ratios: list[float]
+    model_families: list[str],
+    ratios: list[float] | dict[str, list[float]],
 ) -> None:
     for model_family in model_families:
         identities = [
-            _ratio_identity(model_family, ratio) for ratio in ratios
+            _ratio_identity(model_family, ratio)
+            for ratio in _ratios_for_model(ratios, model_family)
         ]
         slots = [item["rounded_slots_per_layer"] for item in identities]
         if 0 in slots:
@@ -103,7 +111,7 @@ def _validate_dist_port_range(
     *,
     base: int,
     model_families: list[str],
-    ratios: list[float],
+    ratios: list[float] | dict[str, list[float]],
     paired_repeats: int,
 ) -> None:
     """Validate every deterministic cell/case port before launching work."""
@@ -115,7 +123,7 @@ def _validate_dist_port_range(
         execution_count = (
             len(_fixed_cases(model_family)) + 1
         ) * paired_repeats
-        for _ratio in ratios:
+        for _ratio in _ratios_for_model(ratios, model_family):
             last = max(
                 last,
                 base
@@ -152,7 +160,8 @@ def _cell_command(
     output_root: Path,
     cell_index: int,
 ) -> list[str]:
-    cases = [*_fixed_cases(model_family), "model_free"]
+    dynamic_case = str(getattr(args, "dynamic_case", "model_free_joint"))
+    cases = [*_fixed_cases(model_family), dynamic_case]
     command = [
         str(Path(args.python)),
         str(RUNNER),
@@ -434,12 +443,14 @@ def _cell_summary(
     comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
     row = _dynamic_row(comparison)
     analysis_paths = sorted(
-        output_root.glob("repeat_*/model_free/model_free_analysis.json")
+        output_root.glob(
+            "repeat_*/model_free*/model_free_analysis.json"
+        )
     )
     if not analysis_paths:
-        direct = output_root / "model_free" / "model_free_analysis.json"
-        if direct.is_file():
-            analysis_paths = [direct]
+        analysis_paths = sorted(
+            output_root.glob("model_free*/model_free_analysis.json")
+        )
     return {
         "model_family": model_family,
         "workload": workload,
@@ -508,13 +519,17 @@ def _matrix_manifest(args: argparse.Namespace) -> dict[str, Any]:
             "tracked_worktree_dirty": bool(status),
             "status_error": status_error,
         },
-        "algorithm_case": "model_free",
+        "algorithm_case": str(args.dynamic_case),
         "model_families": args.model_families,
         "workloads": {
             model_family: _workload(args, model_family)
             for model_family in args.model_families
         },
         "cache_ratios": args.cache_ratios,
+        "cache_ratios_by_model": args.cache_ratios_by_model,
+        "includes_model_default_max_ratio": bool(
+            args.include_model_default_max_ratio
+        ),
         "paired_repeats": args.paired_repeats,
         "performance_fallback_pct": PERFORMANCE_FALLBACK_PCT,
         "warmup_verify_buckets": args.warmup_verify_buckets,
@@ -531,6 +546,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", required=True)
     parser.add_argument("--model-families", default="qwen,deepseek")
     parser.add_argument("--cache-ratios", default="0.10,0.20,0.30")
+    parser.add_argument(
+        "--include-model-default-max-ratio",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "Append each model's production default/maximum cache ratio "
+            "(Qwen 0.3125, DeepSeek 0.65625) to its matrix."
+        ),
+    )
+    parser.add_argument(
+        "--dynamic-case",
+        choices=("model_free", "model_free_joint"),
+        default="model_free_joint",
+    )
     parser.add_argument(
         "--paired-repeats",
         type=int,
@@ -597,11 +626,20 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("dataset offsets must be non-negative")
     if args.qwen_output_tokens < 0 or args.deepseek_output_tokens < 0:
         raise ValueError("output token overrides must be non-negative")
-    _validate_unique_capacities(args.model_families, args.cache_ratios)
+    args.cache_ratios_by_model = {}
+    for model_family in args.model_families:
+        values = list(args.cache_ratios)
+        default_ratio = float(MODEL_SPECS[model_family]["gate_cache_ratio"])
+        if args.include_model_default_max_ratio and default_ratio not in values:
+            values.append(default_ratio)
+        args.cache_ratios_by_model[model_family] = values
+    _validate_unique_capacities(
+        args.model_families, args.cache_ratios_by_model
+    )
     _validate_dist_port_range(
         base=args.dist_port_base,
         model_families=args.model_families,
-        ratios=args.cache_ratios,
+        ratios=args.cache_ratios_by_model,
         paired_repeats=args.paired_repeats,
     )
 
@@ -625,7 +663,7 @@ def main(argv: list[str] | None = None) -> int:
     cells: list[tuple[str, dict[str, Any], Path, list[str]]] = []
     cell_index = 0
     for model_family in args.model_families:
-        for requested_ratio in args.cache_ratios:
+        for requested_ratio in args.cache_ratios_by_model[model_family]:
             ratio = _ratio_identity(model_family, requested_ratio)
             cell_root = root / model_family / str(ratio["label"])
             command = _cell_command(
