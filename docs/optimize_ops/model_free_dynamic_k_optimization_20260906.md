@@ -953,3 +953,29 @@ Qwen/DeepSeek selected acceptance bias/Brier 分别为
 `model_free_dynamic_k_acceptance_safe_fallback_20260910.md`。相关 suite 为
 `209 passed, 4 subtests passed in 9.52s`；production `auto` 暂不修改，等待 safe policy 的完整
 10%/20%/30% K1..9 与 DeepSeek 最大 ratio 多请求 gate。
+
+## 18. 自动 model/cache 校准与八容量准入（2026-09-10）
+
+新增 matrix calibrator：递归过滤 dynamic profile，按实际 rounded expert slots 分组，对每组运行
+request-leave-one-out empirical Bayes，并输出
+`<root>/<model>/slots_NNN_ratio_0pXXXXXX/controller_calibration.{json,toml}`。capacity matrix 的
+`--controller-calibration-root` 按同一 identity 自动注入每个 cell；缺文件在 GPU 启动前失败，
+child runner 继续校验 model/cache/K/schema。单-cell calibrator 也拒绝少于两个请求，消除
+leave-one-out 自身泄漏。
+
+E190 从与验证切片不重叠的 observable-prefix pilots 为 Qwen/DeepSeek 各四个容量生成 alpha、
+weight、interval；同一 `depth_safe_hedge + joint_work` 算法不作为搜索参数。forward-only E191--
+E197 加上 E189 覆盖两模型 10%/20%/30% 与默认最大 ratio：Qwen delta 为
+`+3.152799%/-0.068403%/-4.177063%/+2.560337%`，DeepSeek 为
+`+2.107266%/+3.371316%/+4.371797%/+0.253614%`。8/8 通过 5%，等权几何 delta
+`+1.413689%`；默认 DeepSeek 的 K1/K2/K4 同轮结果确认 K2 最优，dynamic 只回退 0.253614%。
+
+八个 cell 的 acceptance bias 绝对值均不超过 0.025320，joint route/reroute verify-cost MAE
+相对 history base 全部改善 1.02%--17.09%。acceptance 与 cost 两条链继续显式消费 draft
+route/reroute 输出，并由 paired one-SE accuracy gate 决定是否改变 fallback。DeepSeek 默认
+ratio 还保留 E188 `per_layer_slots` 的 -6.133842% 结果。完整参数、准确性表、数据隔离、命令、
+fixed 证据边界和结果路径见
+`model_free_dynamic_k_auto_calibrated_capacity_20260910.md`。本节点只提交校准/runner 基础设施，
+production `auto` 的晋级留给下一独立性能提交。提交前相关扩展 suite 为
+`150 passed, 4 subtests passed in 4.62s`，专项为 `17 passed in 0.09s`，compile/diff check 通过；
+无筛选 collection 的既有 archive import-time/缺失 benchmark module 问题单独记录，不伪记通过。

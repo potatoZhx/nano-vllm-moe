@@ -5,7 +5,8 @@ Every model/capacity cell uses the selected dynamic case and sweeps the
 model's complete executable integer fixed-K space.  Interleaved repeats are
 delegated to ``run_model_free_dynamic_k_optimization.py``; this driver adds the
 cross-capacity/model manifest, component-accuracy aggregation, and a single 5%
-oracle gate.  It does not tune controller parameters per model or capacity.
+oracle gate.  Optional calibration artifacts are generated separately from
+observable-prefix pilots and are validated by the child runner per cell.
 """
 
 from __future__ import annotations
@@ -225,6 +226,20 @@ def _cell_command(
         command.append("--warmup-verify-buckets")
     if args.skip_resource_guard:
         command.append("--skip-resource-guard")
+    calibration_root = str(
+        getattr(args, "controller_calibration_root", "") or ""
+    )
+    if calibration_root:
+        identity = _ratio_identity(model_family, cache_ratio)
+        calibration_path = (
+            Path(calibration_root).expanduser().resolve()
+            / model_family
+            / str(identity["label"])
+            / "controller_calibration.json"
+        )
+        command.extend(
+            ["--controller-calibration", str(calibration_path)]
+        )
     return command
 
 
@@ -538,6 +553,11 @@ def _matrix_manifest(args: argparse.Namespace) -> dict[str, Any]:
             "deepseek": args.deepseek_output_tokens or 64,
         },
         "fixed_oracle_search": "complete_continuous_integer_space",
+        "controller_calibration_root": (
+            str(Path(args.controller_calibration_root).expanduser().resolve())
+            if args.controller_calibration_root
+            else None
+        ),
     }
 
 
@@ -559,6 +579,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--dynamic-case",
         choices=("model_free", "model_free_joint"),
         default="model_free_joint",
+    )
+    parser.add_argument(
+        "--controller-calibration-root",
+        default="",
+        help=(
+            "Optional output root from calibrate_model_free_dynamic_k_matrix.py; "
+            "each model/rounded-capacity artifact is identity-validated and "
+            "applied only to the dynamic case."
+        ),
     )
     parser.add_argument(
         "--paired-repeats",
@@ -651,6 +680,15 @@ def main(argv: list[str] | None = None) -> int:
         required.append(Path(args.mmlu_pro_path))
     for model_family in args.model_families:
         required.append(Path(_model_value(args, model_family, "model_path")))
+        if args.controller_calibration_root:
+            for ratio in args.cache_ratios_by_model[model_family]:
+                identity = _ratio_identity(model_family, ratio)
+                required.append(
+                    Path(args.controller_calibration_root).expanduser()
+                    / model_family
+                    / str(identity["label"])
+                    / "controller_calibration.json"
+                )
     missing = [str(path) for path in required if not path.exists()]
     if missing:
         raise FileNotFoundError("missing matrix inputs: " + ", ".join(missing))

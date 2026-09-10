@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -28,6 +29,7 @@ def _args(tmp_path):
         dist_port_base=44000,
         warmup_verify_buckets=True,
         skip_resource_guard=False,
+        controller_calibration_root="",
     )
 
 
@@ -81,6 +83,29 @@ def test_cell_command_uses_same_model_free_case_and_full_oracle(
         assert "--deepseek-dataset-samples" in command
         assert "--deepseek-dataset-offset" in command
         assert command[command.index("--deepseek-output-tokens") + 1] == "128"
+
+
+def test_cell_command_resolves_calibration_by_rounded_capacity(tmp_path):
+    args = _args(tmp_path)
+    args.controller_calibration_root = str(tmp_path / "calibrations")
+    command = matrix._cell_command(
+        args,
+        model_family="qwen",
+        cache_ratio=0.3125,
+        output_root=tmp_path / "cell",
+        cell_index=0,
+    )
+
+    calibration = Path(
+        command[command.index("--controller-calibration") + 1]
+    )
+    assert calibration == (
+        tmp_path
+        / "calibrations"
+        / "qwen"
+        / "slots_040_ratio_0p312500"
+        / "controller_calibration.json"
+    )
 
 
 def test_matrix_rejects_port_range_before_any_cell_launch():

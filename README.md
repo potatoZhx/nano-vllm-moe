@@ -324,6 +324,19 @@ python scripts/run_model_free_dynamic_k_capacity_matrix.py \
   --qwen-output-tokens 64 --deepseek-output-tokens 128 \
   --paired-repeats 1 --warmup-verify-buckets \
   --output-root results/model_free_dynamic_k_output_matrix
+
+# Build auditable per-model/per-capacity priors from observable-prefix pilots.
+python scripts/calibrate_model_free_dynamic_k_matrix.py \
+  --model-family qwen \
+  --output-root results/model_free_dynamic_k_calibrations \
+  results/qwen_capacity_pilot_1 results/qwen_capacity_pilot_2
+
+# Apply the matching rounded-slot artifact to every dynamic matrix cell.
+python scripts/run_model_free_dynamic_k_capacity_matrix.py \
+  --model-families qwen,deepseek --cache-ratios 0.10,0.20,0.30 \
+  --controller-calibration-root results/model_free_dynamic_k_calibrations \
+  --paired-repeats 1 --warmup-verify-buckets \
+  --output-root results/model_free_dynamic_k_calibrated_matrix
 ```
 
 This matrix now defaults to `model_free_joint` and automatically appends each
@@ -331,14 +344,28 @@ model's production maximum cache ratio: Qwen 0.3125 and DeepSeek 0.65625. Use
 `--no-include-model-default-max-ratio` only for an explicitly narrower run.
 
 The matrix command changes only the workload/cache capacity and defaults to
-the shared `model_free_joint` case; it does not silently tune controller
-parameters per cell. Explicit `--controller-calibration-template` artifacts
-can supply auditable model/cache-specific parameters produced by the training-
-free calibrator. DeepSeek's context and batched-token budgets expand
+the shared `model_free_joint` case. It never tunes against the measured test
+requests. Explicit `--controller-calibration-root` artifacts can supply
+auditable model/cache-specific priors produced beforehand by the training-free
+matrix calibrator. Artifacts are keyed by model family plus actual rounded
+expert slots and identity-validated by the child runner before use. DeepSeek's
+context and batched-token budgets expand
 automatically for a longer output, and the full deterministic port range is
 validated before any cell launches. A repeat count of one is a forward-only
 sweep; larger counts retain alternating-order support for explicit variance
 audits.
+
+The paired-safe joint controller plus automatically calibrated observable-prefix
+priors passed forward-only disjoint-request checks at all maintained capacity
+points, including the two production maxima. Qwen at actual cache ratios
+0.1015625/0.203125/0.296875/0.3125 measured
+`+3.153%/-0.068%/-4.177%/+2.560%`; DeepSeek at
+0.09375/0.203125/0.296875/0.65625 measured
+`+2.107%/+3.371%/+4.372%/+0.254%` against the best current fixed controls.
+All eight cells pass the 5% contract; the equal-cell geometric fallback is
+1.414%. Both acceptance and verify-cost decisions retain causal draft
+route/reroute signals, while their paired accuracy gates fall back to safer
+online/history predictions when those signals have not earned admission.
 
 With DeepSeek's candidate space expanded to K1..9, forward-only 16-request
 MMLU-Pro sweeps at 6/64, 13/64, and 19/64 expert-cache slots measured dynamic
@@ -558,6 +585,9 @@ forward-only Qwen/DeepSeek controls, and feature-level accuracy metrics are in
 The automatic-default promotion, exact configuration, evidence boundary, and
 config tests are in
 [`docs/optimize_ops/model_free_dynamic_k_default_promotion_20260908.md`](docs/optimize_ops/model_free_dynamic_k_default_promotion_20260908.md).
+The per-capacity training-free calibration pipeline, disjoint 10%--30% plus
+default-maximum validation, component accuracy, and exact result paths are in
+[`docs/optimize_ops/model_free_dynamic_k_auto_calibrated_capacity_20260910.md`](docs/optimize_ops/model_free_dynamic_k_auto_calibrated_capacity_20260910.md).
 
 The commit-local record for the shared logits + route implementation is
 [`docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md`](docs/optimize_ops/model_free_dynamic_k_unified_guarded_20260907.md).

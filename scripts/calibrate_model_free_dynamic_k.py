@@ -125,6 +125,11 @@ def calibrate(
     prior_weight_candidates: Iterable[float],
 ) -> dict:
     files = _profile_paths(paths)
+    if len(files) < 2:
+        raise ValueError(
+            "request-leave-one-out calibration requires at least two "
+            "request profiles"
+        )
     profiles = [json.loads(path.read_text(encoding="utf-8")) for path in files]
     request_rounds = [_rounds(profile) for profile in profiles]
     if any(not rows for rows in request_rounds):

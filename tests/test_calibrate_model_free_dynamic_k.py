@@ -77,3 +77,13 @@ def test_calibrator_rejects_mixed_cache_ratios(tmp_path):
             model_family="deepseek",
             prior_weight_candidates=[1.0],
         )
+
+
+def test_calibrator_rejects_single_request_leakage(tmp_path):
+    _profile(tmp_path / "sample0000.json", [(2, 1)], ratio=0.2)
+    with pytest.raises(ValueError, match="at least two request profiles"):
+        calibrate(
+            [tmp_path],
+            model_family="qwen",
+            prior_weight_candidates=[1.0],
+        )
