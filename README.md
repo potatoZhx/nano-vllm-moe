@@ -75,6 +75,14 @@ provenance, and raw-result paths are in
 Profiling and CACHED experiment switches remain disabled in production
 profiles and did not participate in default selection.
 
+On 2026-09-10, the DeepSeek `auto` profile and maintained dynamic-K9
+benchmark preset moved to 32 CPU expert threads. On EPYC 9554 / RTX 4090,
+cache ratio 0.65625 and an 8×64-token workload, a 16/32/32/16-thread comparison
+reduced mean TPOT from 21.897 to 20.341 ms (7.11%). This setting requires
+32 available physical cores on the selected NUMA node. See the
+[CPU thread tuning report](docs/optimize_ops/deepseek_cpu_threads_20260910.md)
+for reproduction and validation limits.
+
 ## Requirements and installation
 
 Runtime requirements declared by the package are:

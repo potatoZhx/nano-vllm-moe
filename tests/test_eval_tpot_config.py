@@ -301,12 +301,14 @@ def test_deepseek_model_free_k9_preset_matches_shared_action_space(tmp_path):
         ]
     )
 
+    assert args.kt_num_threads == 32
     assert args.max_draft_tokens_values == "9"
     assert args.verify_cuda_graph_bucket_steps == "2,3,4,5,6,7,8,9,10"
     assert args.acceptance_model_free_source == "online_guarded"
     assert args.draft_tpot_model_free_route_cost_mode == "active"
     assert args.draft_tpot_model_free_route_cost_feature == "token_work"
     kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=64)
+    assert kwargs["kt_num_threads"] == 32
     assert kwargs["max_draft_tokens"] == 9
     assert kwargs["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
     assert not set(kwargs) - {field.name for field in fields(Config)}

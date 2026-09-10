@@ -402,7 +402,7 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "acceptance_model_free_signal_interval": 4,
         "acceptance_model_free_online_prior_alpha": 0.9,
         "acceptance_model_free_online_prior_weight": 8.0,
-        "kt_num_threads": 16,
+        "kt_num_threads": 32,
         "kt_direct_backend": "avx2_bf16",
         "verify_cuda_graph_bucket_steps": "2,3,4,5,6,7,8,9,10",
         "fused_cache_lut_updates": True,

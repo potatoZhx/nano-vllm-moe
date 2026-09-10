@@ -56,6 +56,7 @@ cpu_expert_pin_memory = true
 cpu_expert_backend = "kt_direct"
 cpu_expert_workspace_max_routes = 327680
 cpu_expert_packed_min_routes = 1
-kt_num_threads = 16
+# Validated on EPYC 9554 / RTX 4090; see docs/optimize_ops/deepseek_cpu_threads_20260910.md.
+kt_num_threads = 32
 kt_direct_backend = "avx2_bf16"
 kt_single_weight = true
