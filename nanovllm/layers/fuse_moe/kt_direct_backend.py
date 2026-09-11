@@ -8,13 +8,16 @@ import os
 import sys
 import warnings
 from time import perf_counter
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
 import torch
 
 from nanovllm.expert.cpu_weights import NumaShardedExpertTensor
 from nanovllm.layers.fuse_moe.cpu_backend import CpuMoeResult
 from nanovllm.utils.verify_op_events import verify_op_event
+
+if TYPE_CHECKING:
+    from nanovllm.layers.fuse_moe.mapped_output import MappedOutputCopy
 
 
 def _trim_cpu_allocator() -> None:
@@ -672,6 +675,7 @@ class KtDirectCpuMoeBackend:
         kt_threadpool_count: int = 1,
         kt_chunked_prefill_size: int = 4096,
         kt_direct_backend: str = "auto",
+        kt_graph_output_copy: str = "dma",
         kt_llamafile_extension_path: str = "",
         kt_numa_nodes: list[int] | None = None,
         kt_capture_bs: list[int] | None = None,
@@ -687,6 +691,10 @@ class KtDirectCpuMoeBackend:
         self.num_experts_per_tok = int(num_experts_per_tok)
         self.strict_dtype = bool(strict_dtype)
         self.kt_single_weight = bool(kt_single_weight)
+        if kt_graph_output_copy not in {"dma", "mapped"}:
+            raise ValueError(f"Unsupported kt_graph_output_copy={kt_graph_output_copy!r}")
+        self.kt_graph_output_copy = kt_graph_output_copy
+        self._mapped_output_copies: dict[tuple[int, int], MappedOutputCopy | None] = {}
         self.min_routes = 1
         self.load_count = 0
         self.forward_count = 0
@@ -1147,5 +1155,17 @@ class KtDirectCpuMoeBackend:
         with verify_op_event("kt.cpuinfer_sync", self.layer_idx):
             self.runtime.cpu_infer.sync_with_cuda_stream(stream, 0)
         with verify_op_event("kt.output_cpu_to_gpu_copy", self.layer_idx):
-            output_device[slot].copy_(output_cpu[slot], non_blocking=True)
+            source, target = output_cpu[slot], output_device[slot]
+            mapped_copy = None
+            if self.kt_graph_output_copy == "mapped":
+                from nanovllm.layers.fuse_moe.mapped_output import make_mapped_output_copy
+
+                key = (source.data_ptr(), target.data_ptr())
+                if key not in self._mapped_output_copies:
+                    self._mapped_output_copies[key] = make_mapped_output_copy(source, target)
+                mapped_copy = self._mapped_output_copies[key]
+            if mapped_copy is None:
+                target.copy_(source, non_blocking=True)
+            else:
+                mapped_copy.copy()
         return output_device[slot]

@@ -40,7 +40,10 @@ class SpeculativeEngine(TpotTrackerMixin):
         strategy_name = getattr(config, "acceptance_strategy", "greedy")
         self.acceptance_strategy_name = str(strategy_name).strip().lower()
         threshold = getattr(config, "acceptance_threshold", 0.7)
-        self.acceptance_strategy = create_acceptance_strategy(strategy_name, threshold=threshold)
+        self.acceptance_strategy = create_acceptance_strategy(
+            strategy_name, threshold=threshold,
+            pinned_readback=getattr(config, "cuda_readback_mode", "pageable") == "pinned",
+        )
         self.draft_alpha_stop_threshold = float(getattr(config, "draft_alpha_stop_threshold", -1.0))
         self.draft_stop_policy = str(getattr(config, "draft_stop_policy", "none")).strip().lower()
         self.draft_tpot_td_ms = float(getattr(config, "draft_tpot_td_ms", 19.0))

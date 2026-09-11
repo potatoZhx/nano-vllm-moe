@@ -98,6 +98,22 @@ The production promotion and exact automatically calibrated default parameters
 are recorded in
 [`docs/optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md`](docs/optimize_ops/model_free_dynamic_k_joint_default_promotion_20260910.md).
 
+The Qwen RTX 4090 profile uses `kt_graph_output_copy="mapped"` to read small
+CPU expert results through GPU kernels during verify, avoiding the queue of
+expert-weight H2D copies. Set it to `"dma"` to restore the original transfer
+path. Unsupported buffers automatically use DMA. See
+[`docs/optimize_ops/mapped_cpu_output.md`](docs/optimize_ops/mapped_cpu_output.md)
+for the ordering constraints and validation.
+
+Qwen also defaults to pinned small-result readback (`cuda_readback_mode="pinned"`).
+Replaying the original dynamic-K evaluation protocol gives 24.99 ms/token for
+mapped output with pageable readback and 24.26 ms/token with pinned readback
+(two independent 8×128 runs per mode, cache ratio 0.3125). The optional
+`qwen_prefetch_pipeline` profile makes verify history available earlier;
+its additional TPOT benefit has not been established. See
+[`docs/optimize_ops/qwen_pinned_readback.md`](docs/optimize_ops/qwen_pinned_readback.md)
+for the corrected baseline protocol, configuration and validation limits.
+
 ## Requirements and installation
 
 Runtime requirements declared by the package are:

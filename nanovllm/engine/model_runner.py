@@ -13,6 +13,7 @@ from multiprocessing.synchronize import Event
 from multiprocessing.shared_memory import SharedMemory
 
 from nanovllm.config import Config
+from nanovllm.utils.cuda_readback import readback_list
 from nanovllm.engine.sequence import Sequence
 from nanovllm.models import DeepseekV2ForCausalLM, Qwen3ForCausalLM, Qwen3MoeForCausalLM
 from nanovllm.layers.sampler import Sampler
@@ -388,6 +389,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 kt_threadpool_count=getattr(config, "kt_threadpool_count", 1),
                 kt_chunked_prefill_size=getattr(config, "kt_chunked_prefill_size", 4096),
                 kt_direct_backend=getattr(config, "kt_direct_backend", "auto"),
+                kt_graph_output_copy=getattr(config, "kt_graph_output_copy", "dma"),
                 kt_llamafile_extension_path=getattr(
                     config, "kt_llamafile_extension_path", ""
                 ),
@@ -656,6 +658,19 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         seqs = [Sequence([0] * seq_len) for _ in range(num_seqs)]
         self.run(seqs, True)
         self._warmup_verify_layer_timings()
+        if (
+            getattr(self.config, "kt_graph_output_copy", "dma") == "mapped"
+            and getattr(self.config, "verify_cuda_graph_kt_hybrid", False)
+            and not self.enforce_eager
+        ):
+            from nanovllm.layers.fuse_moe.mapped_output import warmup_mapped_output_copies
+
+            warmup_mapped_output_copies(
+                self.config.verify_cuda_graph_bucket_steps,
+                int(self.config.hf_config.hidden_size),
+                self.model.lm_head.weight.dtype,
+                self.model.lm_head.weight.device,
+            )
         torch.cuda.empty_cache()
 
     @torch.inference_mode()
@@ -943,7 +958,13 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         else:
             sampled = sample_result
         self._finish_latency_cuda_timing("draft_sample", sample_timing)
-        token_ids = sampled.tolist() if sampled is not None else None
+        token_ids = (
+            readback_list(
+                sampled,
+                pinned=getattr(self.config, "cuda_readback_mode", "pageable") == "pinned",
+            )
+            if sampled is not None else None
+        )
         self._poll_latency_cuda_timings(block=False)
         if self.profile_enabled and self.profile_cuda_sync:
             torch.cuda.synchronize()
@@ -1406,6 +1427,9 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         runtime_meta_recorder = getattr(self, "runtime_meta_recorder", None)
         if prefetch_runtime is not None and runtime_meta_recorder is not None:
             self._flush_pending_prefetch_metadata(block=False)
+        note_verify_step = getattr(prefetch_runtime, "note_verify_step", None)
+        if note_verify_step is not None:
+            note_verify_step(step_id)
         verify_delta_keys = (
             "verify_cpu_routes_sum",
             "verify_realized_cpu_expert_count_sum",
@@ -1831,7 +1855,10 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             if return_logits:
                 verify_outputs.append(seq_logits)
             else:
-                verify_outputs.append(seq_logits.argmax(dim=-1).tolist())
+                verify_outputs.append(readback_list(
+                    seq_logits.argmax(dim=-1),
+                    pinned=getattr(self.config, "cuda_readback_mode", "pageable") == "pinned",
+                ))
 
         if prefetch_runtime is not None and runtime_meta_recorder is not None:
             with self._prefetch_runtime_lock:

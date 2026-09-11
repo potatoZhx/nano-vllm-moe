@@ -60,6 +60,7 @@ class Config:
     num_kvcache_blocks: int = -1  # derived: set during KV allocation
     enable_heterogeneous: bool = False  # FIXED: derived from inference_mode
     enable_speculative: bool = False  # FIXED: derived from inference_mode
+    cuda_readback_mode: str = "pageable"  # pageable | pinned; synchronous Python results
     # engine-level profiling switches
     spec_profile: bool = False
     engine_profile: bool = False
@@ -153,6 +154,8 @@ class Config:
     # Prefer recent verify-route candidates over lifetime access frequency for
     # predictive phase-1. Opt-in so existing deployments keep their policy.
     predictive_phase1_recent_verify: bool = False
+    predictive_verify_history_early_publish: bool = False
+    prefetch_metadata_cpu_backend: str = "torch"  # torch | numpy
     # Fuse each CUDA cache mapping commit into one prewarmed tiny kernel.
     # Opt-in so existing deployments retain their mapping update path.
     fused_cache_lut_updates: bool = False
@@ -214,6 +217,7 @@ class Config:
     kt_threadpool_count: int = 1           # kt-kernel NUMA sub-pools
     kt_chunked_prefill_size: int = 4096    # kt-kernel prefill chunk size
     kt_direct_backend: str = "auto"         # auto | amx_bf16 | avx2_bf16 | llamafile_bf16 | llamafile_f16
+    kt_graph_output_copy: str = "dma"       # dma | mapped: small pinned graph results via SMs
     # Optional path to KTransformers' fixed legacy cpuinfer_ext.  The
     # llamafile backends can also import cpuinfer_ext normally when it is
     # installed in the active environment.
@@ -242,6 +246,7 @@ class Config:
     verify_graph_segment_size_override: int = 0
     # Logical metadata publication segment size; 0 follows graph boundaries.
     verify_metadata_segment_size: int = 0
+    verify_defer_segment_metadata: bool = True
     verify_cuda_graph_kt_hybrid: bool = False  # FIXED: derived from backend + miss policy
     verify_prefetch_segment_size: int = 12
     verify_prefetch_visible_budget_ms: float = 12.0

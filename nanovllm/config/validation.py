@@ -51,6 +51,8 @@ def validate_engine(cfg) -> None:
         cfg.enable_heterogeneous = True
         cfg.enable_speculative = True
 
+    assert cfg.cuda_readback_mode in {"pageable", "pinned"}
+    assert cfg.prefetch_metadata_cpu_backend in {"torch", "numpy"}
     assert cfg.perf_profile_level in {"basic", "detailed"}
     if cfg.profile_nvtx_ranges or cfg.draft_torch_profile_dir or cfg.verify_torch_profile_dir:
         assert cfg.engine_profile, (
@@ -280,6 +282,7 @@ def validate_cpu_expert(cfg) -> None:
     assert cfg.kt_num_threads >= 0
     assert cfg.kt_threadpool_count >= 1
     assert cfg.kt_chunked_prefill_size >= 1
+    assert cfg.kt_graph_output_copy in {"dma", "mapped"}
     assert cfg.kt_direct_backend in {
         "auto",
         "amx_bf16",

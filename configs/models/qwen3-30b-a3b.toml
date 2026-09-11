@@ -9,6 +9,7 @@ min_gpu_count = 1
 
 [values]
 inference_mode = "spec"
+cuda_readback_mode = "pinned"
 gpu_memory_utilization = 0.99
 heterogeneous_slots_per_layer = 40
 heterogeneous_slot_allocation = "profile_weighted"
@@ -64,4 +65,5 @@ cpu_expert_workspace_max_routes = 327680
 cpu_expert_packed_min_routes = 1
 kt_num_threads = 16
 kt_direct_backend = "avx2_bf16"
+kt_graph_output_copy = "mapped"
 kt_single_weight = true

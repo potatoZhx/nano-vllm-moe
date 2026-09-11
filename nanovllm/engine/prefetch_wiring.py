@@ -1136,6 +1136,19 @@ class PrefetchWiringMixin:
         collect_t0 = perf_counter()
         runtime_meta = runtime_meta_recorder.collect(handle, wait=False)
         collect_ms = (perf_counter() - collect_t0) * 1000.0
+        history_publish_ms = 0.0
+        # Make the small history index available before optional per-layer
+        # profiling/ground-truth accounting. CUDA copies still belong to the
+        # existing submit path, and pooled host storage stays leased here.
+        if (str(item["mode"]) in {"verify", "verify_kt_hybrid"}
+                and not getattr(self, "_skip_metadata_observe", False)
+                and bool(getattr(self.config, "predictive_verify_history_early_publish", False))):
+            publish = getattr(prefetch_runtime, "publish_verify_history", None)
+            if publish is not None:
+                publish_t0 = perf_counter()
+                with self._prefetch_runtime_lock:
+                    publish(runtime_meta, step_id=int(item["step_id"]))
+                history_publish_ms = (perf_counter() - publish_t0) * 1000.0
         self._observe_perfect_match_metadata(
             mode=str(item["mode"]),
             step_id=int(item["step_id"]),
@@ -1236,7 +1249,7 @@ class PrefetchWiringMixin:
             elif self.profile_enabled and self.rank == 0:
                 with self._prefetch_profile_lock:
                     self._profile["metadata_observe_skipped_count"] += 1
-            observe_ms = (perf_counter() - observe_t0) * 1000.0
+            observe_ms = (perf_counter() - observe_t0) * 1000.0 + history_publish_ms
 
             submit_after_phase = item["submit_after_phase"]
             if submit_after_phase is not None:
@@ -1287,6 +1300,7 @@ class PrefetchWiringMixin:
                 self._profile[f"{prefix}_enqueue_ms"] += float(item["enqueue_ms"])
                 self._profile[f"{prefix}_wait_ms"] += transfer_wait_ms
                 self._profile[f"{prefix}_collect_ms"] += collect_ms
+                self._profile[f"{prefix}_history_publish_ms"] += history_publish_ms
                 self._profile[f"{prefix}_observe_ms"] += observe_ms
                 self._profile[f"{prefix}_observe_call_ms"] += observe_call_ms
                 self._profile[f"{prefix}_record_consumed_ms"] += record_consumed_ms

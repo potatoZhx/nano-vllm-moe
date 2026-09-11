@@ -314,6 +314,8 @@ class TestKtDirectGraphMethods(unittest.TestCase):
                 "num_experts": num_experts,
                 "moe": FakeMoe(),
                 "runtime": FakeRuntime(),
+                "kt_graph_output_copy": "dma",
+                "_mapped_output_copies": {},
                 "_gpu_expert_mask_source": torch.zeros(num_experts, dtype=torch.bool),
                 "gpu_expert_mask_cpu": torch.zeros(num_experts, dtype=torch.bool, pin_memory=False),
             })
@@ -385,6 +387,25 @@ class TestKtDirectGraphMethods(unittest.TestCase):
         )
         self.assertEqual(slot0, 0)
         self.assertEqual(slot1, 1)
+
+    def test_finish_mapped_matches_dma_and_preserves_sync(self):
+        from nanovllm.layers.fuse_moe.kt_direct_backend import (
+            KtDirectCPUBuffer,
+            KtDirectCpuMoeBackend,
+        )
+
+        hidden = torch.randn(2, 8, dtype=torch.bfloat16, device="cuda")
+        backend = self._make_fake_backend()
+        buffers = KtDirectCPUBuffer.get_buffer(hidden, backend.num_experts_per_tok)
+        source = buffers[3][0]
+        source.copy_(torch.randn_like(source))
+        for mode in ("dma", "mapped"):
+            backend.kt_graph_output_copy = mode
+            output = KtDirectCpuMoeBackend.finish_forward_graph_verify(backend, hidden)
+            torch.cuda.synchronize()
+            self.assertTrue(torch.equal(output.cpu(), source))
+        self.assertEqual(len(backend.runtime.cpu_infer.sync_calls), 2)
+        self.assertTrue(all(plan is not None for plan in backend._mapped_output_copies.values()))
 
 
 # ===================================================================

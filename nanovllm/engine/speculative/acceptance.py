@@ -7,9 +7,13 @@ import os
 import torch
 
 from nanovllm.layers.sampler import filtered_sampling_probs
+from nanovllm.utils.cuda_readback import readback_item, readback_list
 
 
 class AcceptanceStrategy(ABC):
+    def __init__(self, *, pinned_readback: bool = False):
+        self.pinned_readback = pinned_readback
+
     @abstractmethod
     def accept(
         self,
@@ -23,9 +27,9 @@ class AcceptanceStrategy(ABC):
         raise NotImplementedError
 
 
-def _to_verify_trace(verify_data: torch.Tensor | Sequence[int]) -> list[int]:
+def _to_verify_trace(verify_data: torch.Tensor | Sequence[int], *, pinned_readback: bool = False) -> list[int]:
     if isinstance(verify_data, torch.Tensor):
-        return verify_data.argmax(dim=-1).tolist()
+        return readback_list(verify_data.argmax(dim=-1), pinned=pinned_readback)
     return [int(x) for x in verify_data]
 
 
@@ -40,7 +44,7 @@ class GreedyAcceptance(AcceptanceStrategy):
         top_p: float = 1.0,
     ) -> dict:
         _ = draft_data, top_k, top_p
-        verify_argmax = _to_verify_trace(verify_data)
+        verify_argmax = _to_verify_trace(verify_data, pinned_readback=self.pinned_readback)
         num_accepted = 0
         for i, tok in enumerate(draft_tokens):
             if i >= len(verify_argmax):
@@ -54,14 +58,14 @@ class GreedyAcceptance(AcceptanceStrategy):
         return {"num_accepted": num_accepted, "next_token": next_token}
 
 
-def _sample_from_probs(probs: torch.Tensor) -> int:
+def _sample_from_probs(probs: torch.Tensor, *, pinned_readback: bool = False) -> int:
     probs = probs.float()
     total = probs.sum()
-    total_value = float(total.item())
-    if not torch.isfinite(total).item() or total_value <= 0.0:
-        return int(torch.argmax(probs).item())
+    total_value = float(readback_item(total, pinned=pinned_readback))
+    if not readback_item(torch.isfinite(total), pinned=pinned_readback) or total_value <= 0.0:
+        return int(readback_item(torch.argmax(probs), pinned=pinned_readback))
     probs = probs / total
-    return int(torch.multinomial(probs, num_samples=1).item())
+    return int(readback_item(torch.multinomial(probs, num_samples=1), pinned=pinned_readback))
 
 
 def _temperature_probs(
@@ -76,7 +80,8 @@ def _temperature_probs(
 
 
 class StandardAcceptance(AcceptanceStrategy):
-    def __init__(self, threshold: float = 0.7):
+    def __init__(self, threshold: float = 0.7, *, pinned_readback: bool = False):
+        super().__init__(pinned_readback=pinned_readback)
         self.threshold = threshold
 
     def accept(
@@ -90,7 +95,7 @@ class StandardAcceptance(AcceptanceStrategy):
     ) -> dict:
         _ = draft_data, top_k, top_p
         if not isinstance(verify_data, torch.Tensor):
-            trace = _to_verify_trace(verify_data)
+            trace = _to_verify_trace(verify_data, pinned_readback=self.pinned_readback)
             num_accepted = 0
             for i, tok in enumerate(draft_tokens):
                 if i >= len(trace) or tok != trace[i]:
@@ -109,12 +114,12 @@ class StandardAcceptance(AcceptanceStrategy):
         for i, tok in enumerate(draft_tokens):
             if i >= probs.size(0):
                 break
-            if probs[i, tok].item() < self.threshold:
+            if readback_item(probs[i, tok], pinned=self.pinned_readback) < self.threshold:
                 break
             num_accepted += 1
 
         next_pos = min(num_accepted, probs.size(0) - 1)
-        next_token = int(torch.argmax(probs[next_pos]).item())
+        next_token = int(readback_item(torch.argmax(probs[next_pos]), pinned=self.pinned_readback))
         return {
             "num_accepted": num_accepted,
             "next_token": next_token,
@@ -135,7 +140,7 @@ class StandardSamplingAcceptance(AcceptanceStrategy):
         top_p: float = 1.0,
     ) -> dict:
         if float(temperature) <= 1e-10 or not isinstance(verify_data, torch.Tensor):
-            return GreedyAcceptance().accept(
+            return GreedyAcceptance(pinned_readback=self.pinned_readback).accept(
                 draft_tokens, verify_data, temperature, draft_data, top_k, top_p
             )
 
@@ -148,7 +153,7 @@ class StandardSamplingAcceptance(AcceptanceStrategy):
         if not draft_tokens:
             return {
                 "num_accepted": 0,
-                "next_token": _sample_from_probs(target_probs[0]),
+                "next_token": _sample_from_probs(target_probs[0], pinned_readback=self.pinned_readback),
                 "mode": "standard_sampling",
                 "rejected": False,
                 "reject_position": None,
@@ -174,7 +179,7 @@ class StandardSamplingAcceptance(AcceptanceStrategy):
                 target_p = target_probs[i, tok].clamp_min(0.0)
                 draft_q = draft_probs[i, tok].clamp_min(1e-20)
                 accept_prob = torch.minimum(target_p / draft_q, torch.ones_like(target_p))
-                accept_probs_trace.append(float(accept_prob.item()))
+                accept_probs_trace.append(float(readback_item(accept_prob, pinned=self.pinned_readback)))
 
         num_accepted = 0
         for i, tok in enumerate(draft_tokens):
@@ -183,15 +188,18 @@ class StandardSamplingAcceptance(AcceptanceStrategy):
             target_p = target_probs[i, tok].clamp_min(0.0)
             draft_q = draft_probs[i, tok].clamp_min(1e-20)
             accept_prob = torch.minimum(target_p / draft_q, torch.ones_like(target_p))
-            if torch.rand((), device=target_probs.device) > accept_prob:
+            if readback_item(
+                torch.rand((), device=target_probs.device) > accept_prob,
+                pinned=self.pinned_readback,
+            ):
                 residual = (target_probs[i] - draft_probs[i]).clamp_min_(0.0)
                 out = {
                     "num_accepted": num_accepted,
-                    "next_token": _sample_from_probs(residual),
+                    "next_token": _sample_from_probs(residual, pinned_readback=self.pinned_readback),
                     "mode": "standard_sampling",
                     "rejected": True,
                     "reject_position": i,
-                    "accept_prob": float(accept_prob.item()),
+                    "accept_prob": float(readback_item(accept_prob, pinned=self.pinned_readback)),
                 }
                 if accept_probs_trace is not None:
                     out["accept_probs"] = accept_probs_trace
@@ -202,7 +210,7 @@ class StandardSamplingAcceptance(AcceptanceStrategy):
             next_pos = min(num_accepted, target_probs.size(0) - 1)
             out = {
                 "num_accepted": num_accepted,
-                "next_token": _sample_from_probs(target_probs[next_pos]),
+                "next_token": _sample_from_probs(target_probs[next_pos], pinned_readback=self.pinned_readback),
                 "mode": "standard_sampling",
                 "rejected": False,
                 "reject_position": None,
@@ -214,7 +222,7 @@ class StandardSamplingAcceptance(AcceptanceStrategy):
         next_pos = min(num_accepted, target_probs.size(0) - 1)
         out = {
             "num_accepted": num_accepted,
-            "next_token": _sample_from_probs(target_probs[next_pos]),
+            "next_token": _sample_from_probs(target_probs[next_pos], pinned_readback=self.pinned_readback),
             "mode": "standard_sampling",
             "rejected": False,
             "reject_position": None,
@@ -224,12 +232,14 @@ class StandardSamplingAcceptance(AcceptanceStrategy):
         return out
 
 
-def create_acceptance_strategy(name: str, threshold: float = 0.7) -> AcceptanceStrategy:
+def create_acceptance_strategy(
+    name: str, threshold: float = 0.7, *, pinned_readback: bool = False
+) -> AcceptanceStrategy:
     normalized = name.strip().lower()
     if normalized == "greedy":
-        return GreedyAcceptance()
+        return GreedyAcceptance(pinned_readback=pinned_readback)
     if normalized == "standard":
-        return StandardAcceptance(threshold=threshold)
+        return StandardAcceptance(threshold=threshold, pinned_readback=pinned_readback)
     if normalized in {"standard_sampling", "sampling", "spec_sampling"}:
-        return StandardSamplingAcceptance()
+        return StandardSamplingAcceptance(pinned_readback=pinned_readback)
     raise ValueError(f"Unsupported acceptance strategy: {name}")

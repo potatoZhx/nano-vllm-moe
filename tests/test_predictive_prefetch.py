@@ -119,6 +119,32 @@ class TestPredictiveDataSeparation(unittest.TestCase):
         self.assertEqual(self._queue_size(rt), 0)
         self.assertEqual(len(rt.global_queue.entries), 0)
 
+    def test_early_history_is_idempotent_and_ground_truth_is_observed_once(self):
+        rt, cache = self._single_layer()
+        meta = _meta(0, [2, 2], step_id=3, mode="verify")
+        rt.publish_verify_history(meta, step_id=3)
+        entries = rt.verify_segment_index.entries_by_segment[0]
+        entry = entries[(0, 2)]
+        score, count = entry.score_sum, entry.activation_count
+        self.assertEqual(cache.access_count[2], 0)
+        rt.observe_verify(meta, step_id=3)
+        self.assertEqual(cache.access_count[2], 1)
+        self.assertEqual((entry.score_sum, entry.activation_count), (score, count))
+        rt.publish_verify_history(_meta(0, [3], step_id=2), step_id=2)
+        self.assertNotIn((0, 3), entries)
+        self.assertEqual(rt._verify_history_step_by_layer, {0: 3})
+        self.assertEqual(self._queue_size(rt), 0)
+
+    def test_history_publishes_disjoint_segments_of_same_verify_step(self):
+        pools = {i: {2: _weights()} for i in range(2)}
+        caches = {i: _make_cache(cpu_pool=pools[i]) for i in pools}
+        rt = _build_runtime(caches, pools)
+        rt.publish_verify_history(_meta(0, [2], step_id=7), step_id=7)
+        rt.publish_verify_history(_meta(1, [2], step_id=7), step_id=7)
+        self.assertEqual(rt._verify_history_step_by_layer, {0: 7, 1: 7})
+        self.assertIn((0, 2), rt.verify_segment_index.entries_by_segment[0])
+        self.assertIn((1, 2), rt.verify_segment_index.entries_by_segment[0])
+
     def test_observe_draft_updates_queue_not_access(self):
         rt, cache = self._single_layer()
         rt.begin_draft_iteration(step_id=3)
@@ -271,6 +297,34 @@ class TestPredictivePhase1(unittest.TestCase):
         published = rt.publish_direct_active_ready(step_id=1)
         self.assertEqual(published, 1)
         self.assertTrue(caches[1].is_cached_cpu(2))  # non-deferred -> commit_active
+
+    def test_latest_history_is_consumed_before_draft_with_victim_unmapped(self):
+        rt, caches = self._two_layer_runtime(budget=1, freqs={2: 50, 3: 1})
+        rt.config.predictive_phase1_recent_verify = True
+        rt.note_verify_step(7)
+        rt.publish_verify_history(_meta(1, [3], step_id=7, mode="verify"), step_id=7)
+        begin_transfer = rt._begin_prefetch_transfer
+        caches[1].put_to_slot(1, 1, _weights()["gate_up"], _weights()["down"])
+        old_experts = set(caches[1].slot_to_expert)
+
+        def checked_transfer(**kwargs):
+            cache = kwargs["cache"]
+            reservation = kwargs["reservation"]
+            victim = int(reservation.prev_expert)
+            self.assertIn(victim, old_experts)
+            self.assertFalse(cache.is_cached_cpu(victim))
+            self.assertEqual(int(cache.expert_to_slot_lut[victim]), -1)
+            self.assertTrue(cache.is_pending_cpu(3))
+            return begin_transfer(**kwargs)
+
+        rt.begin_draft_iteration(step_id=8)
+        with patch.object(rt, "_begin_prefetch_transfer", side_effect=checked_transfer):
+            self.assertEqual(rt.maybe_submit_phase1(step_id=8), 1)
+        self.assertIn((1, 3), rt.inflight)
+        profile = rt.get_profile()
+        self.assertEqual(profile["predictive_phase1_history_fresh_round_count"], 1)
+        self.assertEqual(profile["predictive_phase1_history_fresh_submit_count"], 1)
+        self.assertEqual(rt.maybe_submit_phase1(step_id=9), 0)
 
     def test_phase1_picks_highest_freq_uncached(self):
         rt, _caches = self._two_layer_runtime(budget=1, freqs={2: 5, 3: 1})

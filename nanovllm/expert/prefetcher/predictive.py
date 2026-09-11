@@ -60,6 +60,8 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         # Phase-1 fires once per round; begin_draft_iteration arms this and
         # maybe_submit_phase1 (called after the run_draft drain) consumes it.
         self._phase1_pending: bool = False
+        self._verify_history_step_by_layer: dict[int, int] = {}
+        self._latest_verify_step: int = -1
 
     # Always use the segment-indexed plumbing regardless of the config string.
     def _segment_indexed_enabled(self) -> bool:
@@ -76,11 +78,30 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             segment_index=None,
         )
 
-    def observe_verify(self, runtime_meta, step_id: int) -> dict[str, float]:
-        if runtime_meta is not None:
+    def note_verify_step(self, step_id: int) -> None:
+        # Written and read by the model-runner thread; does not touch the cache.
+        self._latest_verify_step = int(step_id)
+
+    def publish_verify_history(self, runtime_meta, step_id: int) -> None:
+        """Publish once per layer/generation, under the caller's runtime lock.
+
+        Segments can arrive separately. Re-observation must not apply history
+        decay twice, and a delayed older segment must not roll history back.
+        Ground-truth frequency and rank-guard updates remain in observe_verify.
+        """
+        fresh = {
+            int(layer): meta for layer, meta in (runtime_meta or {}).items()
+            if int(step_id) > self._verify_history_step_by_layer.get(int(layer), -1)
+        }
+        if fresh:
             self.verify_segment_index.update_from_runtime_meta(
-                runtime_meta, "verify_history", step_id, self.layer_caches,
+                fresh, "verify_history", step_id, self.layer_caches,
             )
+            for layer in fresh:
+                self._verify_history_step_by_layer[layer] = int(step_id)
+
+    def observe_verify(self, runtime_meta, step_id: int) -> dict[str, float]:
+        self.publish_verify_history(runtime_meta, step_id)
         out = self.observe_runtime_meta(
             runtime_meta,
             source="verify_history",
@@ -219,7 +240,19 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         if not target_layers:
             return 0
 
+        if self._latest_verify_step >= 0:
+            fresh_layers = sum(
+                self._verify_history_step_by_layer.get(layer, -1) == self._latest_verify_step
+                for layer in target_layers
+            )
+            self._profile["predictive_phase1_history_target_layer_count"] += len(target_layers)
+            self._profile["predictive_phase1_history_fresh_layer_count"] += fresh_layers
+            self._profile["predictive_phase1_history_checked_round_count"] += 1
+            self._profile["predictive_phase1_history_fresh_round_count"] += int(
+                fresh_layers == len(target_layers))
+
         candidates: list[tuple[float, int, int]] = []
+        history_generations: dict[tuple[int, int], int] = {}
         use_recent_verify = bool(
             getattr(self.config, "predictive_phase1_recent_verify", False)
         )
@@ -232,6 +265,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 inflight_keys=set(self.inflight),
                 max_candidates=budget,
             )
+            history_generations = {
+                (int(candidate.layer_idx), int(candidate.expert_idx)): int(candidate.last_seen_step)
+                for candidate in recent
+            }
             candidates = [
                 (
                     float(candidate.priority),
@@ -329,6 +366,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             self._profile["prefetch_submit_count"] += 1
             self._profile["direct_active_prefetch_submit_count"] += 1
             self._profile["predictive_phase1_prefetch_submit_count"] += 1
+            if key in history_generations:
+                self._profile["predictive_phase1_history_submit_count"] += 1
+                if history_generations[key] == self._latest_verify_step:
+                    self._profile["predictive_phase1_history_fresh_submit_count"] += 1
         return submitted
 
     # ----- verify prefetch from draft queue, attention-window budget (B.4/E.13)
@@ -457,6 +498,11 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 )
             ),
         }
+        for suffix in ("target_layer_count", "fresh_layer_count",
+                       "checked_round_count", "fresh_round_count",
+                       "submit_count", "fresh_submit_count"):
+            key = f"predictive_phase1_history_{suffix}"
+            extra[key] = int(self._profile.get(key, 0))
         out = super().get_profile(reset=reset)
         out.update(extra)
         return out

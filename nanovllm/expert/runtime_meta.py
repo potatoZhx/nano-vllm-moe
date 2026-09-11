@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+import numpy as np
 import torch
 
 from nanovllm.config import Config
@@ -676,6 +677,10 @@ class ModelRuntimeMetaRecorder:
         layer_start = min(layer_start, self.num_layers)
         layer_end = max(layer_start, layer_end)
 
+        if (getattr(self.config, "prefetch_metadata_cpu_backend", "torch") == "numpy"
+                and handle.metadata_format in {"histogram", "histogram_kt_hybrid"}):
+            return self._collect_histogram_numpy(handle, host, layer_start, layer_end)
+
         for layer_idx in range(layer_start, layer_end):
             token_count = int(token_counts[layer_idx].item())
             token_count = min(token_count, int(handle.logical_token_count))
@@ -803,6 +808,43 @@ class ModelRuntimeMetaRecorder:
                 active_routes = route_status > 0
                 meta.active_count = float(active_routes.sum().item())
                 meta.miss_count = float((route_status == 2).sum().item())
+            out[layer_idx] = meta
+        return out
+
+    def _collect_histogram_numpy(self, handle, host, layer_start, layer_end):
+        # The event has completed and this host slot remains leased until
+        # collect/observe finishes. Views are inputs only; every returned tensor
+        # owns separate storage so later D2H reuse cannot change published data.
+        arrays = {key: value.numpy() for key, value in host.items()}
+        out = {}
+        for layer_idx in range(layer_start, layer_end):
+            token_count = min(int(arrays["token_count"][layer_idx]),
+                              int(handle.logical_token_count))
+            if token_count <= 0:
+                continue
+            row = arrays["activation_count"][layer_idx]
+            ids = np.flatnonzero(row).astype(np.int64, copy=False)
+            if not ids.size:
+                continue
+            counts = row[ids].astype(np.int64, copy=False)
+            scores = (arrays["score_sum"][layer_idx][ids]
+                      if "score_sum" in arrays else counts).astype(np.float32, copy=False)
+            meta = LayerRuntimeMetaCPU(
+                step_id=handle.step_id, mode=handle.mode, layer_idx=layer_idx,
+                token_count=token_count,
+                aggregated_expert_ids=torch.from_numpy(ids),
+                aggregated_score_sum=torch.from_numpy(scores),
+                aggregated_activation_count=torch.from_numpy(counts),
+            )
+            if handle.metadata_format == "histogram_kt_hybrid" and "expert_status" in arrays:
+                status = arrays["expert_status"][layer_idx]
+                active = row > 0
+                meta.expert_status = torch.from_numpy(status.copy())
+                meta.active_count = float(np.count_nonzero(active))
+                meta.miss_count = float(np.count_nonzero((status == 2) & active))
+                if "execution_activation_count" in arrays:
+                    meta.execution_activation_count = torch.from_numpy(
+                        arrays["execution_activation_count"][layer_idx].copy())
             out[layer_idx] = meta
         return out
 

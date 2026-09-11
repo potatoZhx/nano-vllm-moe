@@ -961,7 +961,10 @@ class VerifyGraphMixin:
             "1", "true", "yes", "y", "on"
         }
         latency_op_event_profile = self._latency_breakdown_enabled()
-        defer_segment_metadata = os.getenv(
+        # An explicit segmented config takes precedence over the legacy env.
+        defer_segment_metadata = bool(getattr(
+            self.config, "verify_defer_segment_metadata", True
+        )) and os.getenv(
             "NANOVLLM_VERIFY_DEFER_SEGMENT_METADATA",
             "1",
         ).strip().lower() not in {"0", "false", "no", "n", "off"}

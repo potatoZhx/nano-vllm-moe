@@ -92,12 +92,44 @@ def test_schema_base_defaults_are_exact_dataclass_defaults():
         assert specs[field.name].default == default, field.name
 
 
+def test_qwen_mapped_output_can_be_rolled_back_without_changing_other_defaults(monkeypatch):
+    monkeypatch.setattr("nanovllm.config.file_config.detect_hardware", lambda: RTX_4090)
+    config, resolution = build_config(QWEN, config="auto", kt_graph_output_copy="dma")
+    assert config.kt_graph_output_copy == "dma"
+    assert config.max_draft_tokens == 9
+    assert config.spec_enable_prefetch is True
+    assert resolution.values["kt_graph_output_copy"] == "dma"
+    generic, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
+    assert generic["kt_graph_output_copy"] == "dma"
+
+
+def test_qwen_readback_and_metadata_profiles_are_explicit(monkeypatch):
+    monkeypatch.setattr("nanovllm.config.file_config.detect_hardware", lambda: RTX_4090)
+    default, _ = build_config(QWEN, config="auto")
+    assert default.cuda_readback_mode == "pinned"
+    assert default.prefetch_metadata_cpu_backend == "torch"
+    assert default.predictive_verify_history_early_publish is False
+    assert default.verify_defer_segment_metadata is True
+    rollback, _ = build_config(QWEN, config="auto", cuda_readback_mode="pageable")
+    assert rollback.cuda_readback_mode == "pageable"
+    pipeline, _ = build_config(QWEN, config="qwen_prefetch_pipeline")
+    assert pipeline.cuda_readback_mode == "pinned"
+    assert pipeline.prefetch_metadata_cpu_backend == "numpy"
+    assert pipeline.predictive_verify_history_early_publish is True
+    assert pipeline.verify_defer_segment_metadata is False
+    assert pipeline.max_draft_tokens == default.max_draft_tokens == 9
+    assert pipeline.heterogeneous_slots_per_layer == default.heterogeneous_slots_per_layer == 40
+    deepseek, _ = build_config(DEEPSEEK, config="auto")
+    assert deepseek.cuda_readback_mode == "pageable"
+
+
 def test_qwen_auto_profile_selects_validated_model_free_dynamic_k_defaults():
     values, resolution, _ = resolve_config(QWEN, "auto", hardware=RTX_4090)
     assert resolution.profiles == ("qwen3-30b-a3b",)
     expected = {
         "inference_mode": "spec",
         "gpu_memory_utilization": 0.99,
+        "kt_graph_output_copy": "mapped",
         "heterogeneous_slots_per_layer": 40,
         "heterogeneous_slot_allocation": "profile_weighted",
         "heterogeneous_slot_profile_csv": (
