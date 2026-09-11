@@ -79,6 +79,16 @@ CUDA Graph replay 后修改 mask。命令及日志保存在
 `experiments/cache_update_optimization_20260911/gpu0_final_validation_r1/`。
 真实 Qwen 权重/LUT 诊断与同期 ABBA 另行记录，不用单元测试耗时证明模型性能。
 
+完整 Qwen 的 GPU0 补测 `gpu0_full_lut_target_r2`（ratio0.3125、2×32、KV blocks=8）
+在两条请求中实际排队 **503** 个尚未 ready 的目标段 ticket，入口 drain 为 0。
+每次 grouped GEMM 前后的检查累计 51,174,144 个 BF16 抽样值与 12,515,328 个完整
+LUT/mask 检查项，两类错误均为 0；检查总量包含 verify bucket warmup。
+这验证实际模型路径中的提前排队发布，但 503 不是实测 GPU stall 次数，插桩耗时
+也不用于 TPOT。原始结果和逐文件 hash 已压缩归档。
+
+首轮完整模型 probe 的内部 target-wait 计数遗漏于 `get_profile()` 导出。`6221e49`
+补齐公共字段，测试验证 export/reset 后按请求计数；原始缺字段结果保留，未改写为 0。
+
 ```bash
 PY=/home/linke/miniconda3/envs/nano_moe_refactor/bin/python
 $PY experiments/cache_update_optimization_20260911/run_comparison.py \

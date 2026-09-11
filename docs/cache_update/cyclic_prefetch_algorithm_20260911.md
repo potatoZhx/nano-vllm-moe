@@ -240,6 +240,7 @@ NumPy 的置信度字段通过 partial offload/host reuse 测试，仍需空闲 
 |---|---:|---:|---:|
 | signal + overlap + NumPy，使用直接查表评分 | 48,408,064 | 11,870,208 | 0 / 0 |
 | target wait | 48,025,600 | 11,644,416 | 0 / 0 |
+| target wait，补齐公共 profile 导出后 | 51,174,144 | 12,515,328 | 0 / 0 |
 
 两组使用相同占位 context，KV blocks=8，2×32 请求且包含 verify bucket warmup；
 其 TPOT 不参与比较。组合组在请求中实际执行 935 次 signal admission 检查。
@@ -248,8 +249,11 @@ NumPy 的置信度字段通过 partial offload/host reuse 测试，仍需空闲 
 
 首轮 target wait 的内部计数遗漏于 `get_profile()` 导出，因此原 profile 缺少该字段，
 不能解释为零次等待或据此声称覆盖了提前发布分支。导出修复在隔离 worktree 通过了
-公共 profile/reset API 回归，待整批性能实验退出后合入并补测。
+公共 profile/reset API 回归，在整批性能实验退出后以 `6221e49` 合入。补测
+`gpu0_full_lut_target_r2` 在两条请求中记录 **503 次**未 ready ticket 的目标段排队
+发布，入口 drain 为 0；该计数证明分支实际执行，不等于 GPU 真实 stall 次数。
 原始诊断字节见归档 `archives/gpu0_full_lut_probes_r1.tar.gz` 及 SHA-256 manifest。
+补测对应 `archives/gpu0_full_lut_target_r2.tar.gz` 与独立 manifest。
 
 
 ## 9. 正式对照命令
