@@ -217,3 +217,31 @@ $PY experiments/cache_update_optimization_20260911/run_comparison.py \
 无插桩基线的 8×128 参数模板保存在
 `experiments/cache_update_optimization_20260911/correctness_baseline_r1/invocation.json`。
 模板源于修复后的首次基线尝试；那次因外部 GPU 占用导致 KV 分配失败，不是成功性能结果。
+
+
+## 10. GPU0 同期对照协议（用户指定资源后的更新）
+
+GPU0 已获准使用，CPU 绑定对应 NUMA0 的 0–32，KT 仍为16线程。由于其他 GPU 上仍有
+作业共享 CPU/内存资源，不能将 GPU2 上早先约24ms的结果当作本轮对照。每个优化配置
+使用同 GPU、同 CPU 绑定、同模型与 cache ratio 的同期控制组，按 A→B→B→A 执行。
+每5秒记录全部 GPU 的利用率、显存、时钟、其他 GPU 进程及主机 CPU 计数器。
+
+先建立 `baseline`（e2526df）与循环算法的对照；后续消融用循环算法作为 control，
+逐个配置安排独立 ABBA 组。前后控制组平均 TPOT 的相对极差大于5%时，重跑该组；
+同时检查其他任务变化和逐请求差异。5%是预先指定的稳定性筛选阈值，不是统计显著性
+证明，也不能保证排除全部共享负载噪声。
+
+```bash
+$PY experiments/cache_update_optimization_20260911/run_comparison.py \
+  --gpu 0 --cpu-list 0-32 --control baseline --profiles qwen_cache_update --repeats 2
+$PY experiments/cache_update_optimization_20260911/run_comparison.py \
+  --gpu 0 --cpu-list 0-32 --control qwen_cache_update --repeats 2 \
+  --profiles qwen_cache_update_signal qwen_cache_update_overlap \
+  qwen_cache_update_signal_overlap qwen_cache_update_budget1 \
+  qwen_cache_update_signal_overlap_numpy
+```
+
+`analyze_comparison.py` 检查8条固定长度输出、offset16–23、真实 warmup buckets2–10、
+配置差异白名单及 GPU/CPU 绑定一致性，并计算控制组漂移与按 prompt 配对的 bootstrap
+区间。Bootstrap 只重采样 prompt，不证明背景负载彼此独立。多消融批次需要按每个
+variant 对应的独立 ABBA 组分析。

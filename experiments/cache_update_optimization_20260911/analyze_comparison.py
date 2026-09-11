@@ -1,0 +1,125 @@
+"""Audit paired TPOT results; require fresh controls under the same host load."""
+import argparse
+import csv
+import json
+import random
+import statistics
+from pathlib import Path
+
+
+CONFIG_ALLOWED = {
+    'dist_port', 'num_kvcache_blocks',
+    'predictive_next_segment', 'predictive_reroute_confidence',
+    'predictive_admission_policy', 'predictive_draft_drain',
+    'prefetch_metadata_cpu_backend', 'draft_prefetch_max_per_boundary',
+}
+CONFIG_DEFAULTS = dict(predictive_next_segment=False, predictive_reroute_confidence=False,
+                       predictive_admission_policy='lru', predictive_draft_drain=True)
+
+
+def load_run(item):
+    path = Path(item['output'])
+    if not (path/'exit.json').exists():
+        return None
+    status = json.loads((path/'exit.json').read_text())
+    if not status['valid_performance_run']:
+        raise ValueError(f'Invalid run: {path}: {status}')
+    summary = json.loads((path/'result/summary.json').read_text())
+    rows = list(csv.DictReader((path/'result/rows.csv').open()))
+    assert len(rows) == 8 and not summary['failures'], path
+    for row in rows:
+        assert row['status'] == 'ok' and row['output_fixed_length_ok'].lower() == 'true', (path, row)
+        assert int(row['generated_output_tokens']) == 128, path
+    assert sorted(int(row['source_index']) for row in rows) == list(range(16, 24)), path
+    tpot = {int(row['source_index']): float(row['tpot_ms']) for row in rows}
+    config = {**CONFIG_DEFAULTS, **json.loads((path/'result/resolved_config.json').read_text())}
+    priors = json.loads((path/'result/warmup_cost_prior.json').read_text())
+    assert all(str(i) in priors['verify_ms_by_len'] for i in range(2, 11)), path
+    invocation = json.loads((path/'invocation.json').read_text())
+    return dict(profile=item['profile'], repeat=item['repeat'], output=str(path),
+                comparison_variant=item.get('comparison_variant'),
+                tpot_by_prompt=tpot, tpot_ms=statistics.mean(tpot.values()), config=config,
+                warmup=priors, gpu=invocation['gpu_before']['uuid'],
+                cpu_list=invocation['argv'][invocation['argv'].index('--cpu-list')+1],
+                source_commit=invocation['commit'])
+
+
+def paired_statistics(controls, variants):
+    prompts = sorted(controls[0]['tpot_by_prompt'])
+    a = [statistics.mean(row['tpot_by_prompt'][p] for row in controls) for p in prompts]
+    b = [statistics.mean(row['tpot_by_prompt'][p] for row in variants) for p in prompts]
+    rng = random.Random(20260911)
+    samples = []
+    for _ in range(4000):
+        indices = [rng.randrange(len(prompts)) for _ in prompts]
+        samples.append(1-sum(b[i] for i in indices)/sum(a[i] for i in indices))
+    samples.sort()
+    control_means = [row['tpot_ms'] for row in controls]
+    drift = (max(control_means)-min(control_means))/statistics.mean(control_means)
+    return dict(control_tpot_ms=statistics.mean(a), variant_tpot_ms=statistics.mean(b),
+                reduction=1-statistics.mean(b)/statistics.mean(a),
+                prompt_bootstrap_95_reduction=[samples[100], samples[3899]],
+                control_drift=drift,
+                caution='Bootstrap resamples prompts; it does not establish independence of shared-host noise.')
+
+
+def analyze(batch, control, drift_limit):
+    commands = json.loads((batch/'commands.json').read_text())
+    runs, pending = [], []
+    for item in commands:
+        row = load_run(item)
+        if row is None:
+            pending.append(item['output'])
+        else:
+            runs.append(row)
+    if not runs:
+        return dict(pending=pending, runs=[], comparisons=[])
+    reference = runs[0]
+    differences = []
+    for row in runs[1:]:
+        assert (row['gpu'], row['cpu_list']) == (reference['gpu'], reference['cpu_list'])
+        diff = {k: [reference['config'].get(k), row['config'].get(k)]
+                for k in reference['config'].keys() | row['config'].keys()
+                if reference['config'].get(k) != row['config'].get(k)}
+        unexpected = diff.keys() - CONFIG_ALLOWED
+        assert not unexpected, f'Unexpected configuration mismatch: {unexpected}'
+        differences.append(dict(output=row['output'], values=diff))
+    comparisons = []
+    for profile in dict.fromkeys(item['profile'] for item in commands if item['profile'] != control):
+        variants = [r for r in runs if r['profile'] == profile]
+        controls = [r for r in runs if r['profile'] == control
+                    and r.get('comparison_variant') in (None, profile)]
+        group_pending = [item for item in commands if item['output'] in pending
+                         and item.get('comparison_variant') in (None, profile)]
+        if len(controls) < 2 or len(variants) < 2 or group_pending:
+            continue
+        stats = paired_statistics(controls, variants)
+        stats.update(profile=profile, control=control, control_runs=len(controls), variant_runs=len(variants),
+                     fresh_control_stable=stats['control_drift'] <= drift_limit)
+        comparisons.append(stats)
+    return dict(protocol='MMLU-Pro offset16 8x128, fresh same-GPU controls',
+                drift_limit=drift_limit, pending=pending,
+                runs=[{k:v for k,v in row.items() if k != 'config'} for row in runs],
+                config_differences=differences, comparisons=comparisons)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('batch', type=Path)
+    parser.add_argument('--control', default='baseline')
+    parser.add_argument('--max-control-drift', type=float, default=0.05)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    result = analyze(args.batch, args.control, args.max_control_drift)
+    if args.output:
+        args.output.write_text(json.dumps(result, indent=2)+'\n')
+    for row in result['runs']:
+        print(row['profile'], row['repeat'], f"{row['tpot_ms']:.4f} ms/token")
+    for comparison in result['comparisons']:
+        print(json.dumps(comparison, indent=2))
+    if result['pending']:
+        print('Pending runs:', len(result['pending']))
+
+
+if __name__ == '__main__':
+    main()

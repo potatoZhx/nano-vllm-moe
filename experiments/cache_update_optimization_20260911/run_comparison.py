@@ -54,6 +54,7 @@ def main():
     parser.add_argument('--python', default='/home/linke/miniconda3/envs/nano_moe_refactor/bin/python')
     parser.add_argument('--profiles', nargs='+', choices=PROFILES, default=['baseline', 'qwen_cache_update'])
     parser.add_argument('--repeats', type=int, default=2)
+    parser.add_argument('--control', choices=PROFILES, help='Use a fresh control/variant/variant/control block for each profile')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
@@ -62,20 +63,34 @@ def main():
     template = json.loads((HERE/'correctness_baseline_r1/invocation.json').read_text())['argv']
     batch = args.output or HERE / time.strftime('comparison_%Y%m%d_%H%M%S', time.gmtime())
     commands = []
-    for repeat in range(args.repeats):
-        order = args.profiles if repeat % 2 == 0 else list(reversed(args.profiles))
-        for profile in order:
-            cwd = BASELINE if profile == 'baseline' else ROOT
-            out = batch / f'r{repeat}_{profile}'
-            cmd = list(template)
-            cmd[cmd.index('--cpu-list')+1] = args.cpu_list
-            cmd[3] = args.python
-            cmd[4] = str(cwd / 'experiments/cache_update_optimization_20260911/benchmark_entry.py')
-            cmd[cmd.index('--engine-config')+1] = 'qwen_best_20260911' if profile == 'baseline' else profile
-            cmd[cmd.index('--output-dir')+1] = str(out/'result')
-            cmd[cmd.index('--dist-port-base')+1] = str(59500+len(commands)*10)
-            commands.append(dict(cwd=str(cwd), argv=cmd, profile=profile,
-                                 repeat=repeat, output=str(out), CUDA_VISIBLE_DEVICES=str(args.gpu)))
+    schedule = []
+    if args.control:
+        variants = [profile for profile in args.profiles if profile != args.control]
+        if not variants:
+            raise SystemExit('--control requires at least one distinct variant')
+        if args.repeats < 2 or args.repeats % 2:
+            raise SystemExit('--control requires an even --repeats >= 2 for balanced ABBA blocks')
+        for variant in variants:
+            for pair in range(args.repeats // 2):
+                for position, profile in enumerate([args.control, variant, variant, args.control]):
+                    repeat = pair * 2 + int(position >= 2)
+                    schedule.append((f'{variant}_p{pair}_i{position}', repeat, profile, variant))
+    else:
+        for repeat in range(args.repeats):
+            order = args.profiles if repeat % 2 == 0 else list(reversed(args.profiles))
+            schedule.extend((f'r{repeat}_{profile}', repeat, profile, None) for profile in order)
+    for name, repeat, profile, variant in schedule:
+        cwd = BASELINE if profile == 'baseline' else ROOT
+        out = batch / name
+        cmd = list(template)
+        cmd[cmd.index('--cpu-list')+1] = args.cpu_list
+        cmd[3] = args.python
+        cmd[4] = str(cwd / 'experiments/cache_update_optimization_20260911/benchmark_entry.py')
+        cmd[cmd.index('--engine-config')+1] = 'qwen_best_20260911' if profile == 'baseline' else profile
+        cmd[cmd.index('--output-dir')+1] = str(out/'result')
+        cmd[cmd.index('--dist-port-base')+1] = str(59500+len(commands)*10)
+        commands.append(dict(cwd=str(cwd), argv=cmd, profile=profile,
+                             repeat=repeat, comparison_variant=variant, output=str(out), CUDA_VISIBLE_DEVICES=str(args.gpu)))
     if args.dry_run:
         print(json.dumps(commands, indent=2))
         return
