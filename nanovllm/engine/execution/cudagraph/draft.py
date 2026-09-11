@@ -170,6 +170,12 @@ class DraftGraphMixin:
                 # boundary. Copy + LUT publication precede the next graph.
                 with self._prefetch_runtime_lock:
                     prefetch_runtime.publish_direct_active_ready(step_id=step_id)
+                    if getattr(self.config, "predictive_next_segment", False):
+                        prefetch_runtime.submit_draft_segment_indexed_prefetch(
+                            step_id=step_id, phase="draft_segment_start",
+                            frontier_layer_idx=int(layer_end) - 1,
+                            visible_budget_ms=float(self.config.draft_prefetch_visible_budget_ms),
+                        )
             timing_start = self._start_dual_queue_segment_timing()
             segment_t0 = perf_counter()
             self._nvtx_push(

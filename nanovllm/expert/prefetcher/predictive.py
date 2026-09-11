@@ -28,6 +28,8 @@ from nanovllm.expert.prefetcher.indexes import (
     PrefetchTicket,
     SegmentCandidateIndex,
     select_predictive_victim_slot,
+    select_signal_victim_slot,
+    compute_priority,
 )
 
 
@@ -62,6 +64,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         self._phase1_pending: bool = False
         self._verify_history_step_by_layer: dict[int, int] = {}
         self._latest_verify_step: int = -1
+        self._draft_signal_step_by_layer: dict[int, int] = {}
 
     # Always use the segment-indexed plumbing regardless of the config string.
     def _segment_indexed_enabled(self) -> bool:
@@ -69,7 +72,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
 
     # ----- data-source separation (B.2) -----------------------------------
     def observe_prefill(self, runtime_meta, step_id: int) -> dict[str, float]:
-        # Ground-truth frequency only (mark_access); never feed the queue.
+        # In cyclic mode prefill is the fallback until first verify history.
+        if getattr(self.config, "predictive_next_segment", False):
+            self.long_term_segment_index.update_from_runtime_meta(
+                runtime_meta, "prefill_history", step_id, self.layer_caches)
         return self.observe_runtime_meta(
             runtime_meta,
             source="prefill_history",
@@ -119,6 +125,26 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         if int(step_id) not in self._valid_draft_iteration_steps:
             self._profile["predictive_draft_stale_observe_count"] += 1.0
             return {}
+        if getattr(self.config, "predictive_next_segment", False):
+            # A layer can be ready with no misses. Track readiness separately,
+            # and replace its snapshot so delayed older token metadata cannot
+            # overwrite a newer confidence or accumulate stale candidates.
+            runtime_meta = {
+                int(layer): meta for layer, meta in runtime_meta.items()
+                if int(step_id) > self._draft_signal_step_by_layer.get(int(layer), -1)
+            }
+            for layer in runtime_meta:
+                segment = self.draft_segment_index._segment_id(layer)
+                entries = self.draft_segment_index.entries_by_segment.get(segment, {})
+                for key in [key for key in entries if key[0] == layer]:
+                    del entries[key]
+                self.draft_segment_index._mark_dirty(segment)
+                self._draft_signal_step_by_layer[layer] = int(step_id)
+        if getattr(self.config, "predictive_reroute_confidence", False):
+            for meta in runtime_meta.values():
+                self._profile["predictive_cyclic_observed_layer_count"] += 1
+                self._profile["predictive_cyclic_observed_confidence_sum"] += meta.draft_route_confidence
+                self._profile["predictive_cyclic_observed_deviation_sum"] += meta.draft_reroute_deviation
         self._record_draft_m3_cache_hits(runtime_meta, step_id)
         self.draft_segment_index.update_from_runtime_meta(
             runtime_meta=runtime_meta,
@@ -133,6 +159,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         if not self._draft_iteration_open:
             # New round: clear draft queue + round protection.
             self.draft_segment_index.clear()
+            self._draft_signal_step_by_layer.clear()
             self._active_draft_iteration_steps.clear()
             self._valid_draft_iteration_steps.clear()
             self._round_loaded.clear()
@@ -152,6 +179,9 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         if not self._phase1_pending:
             return 0
         self._phase1_pending = False
+        if getattr(self.config, "predictive_next_segment", False):
+            # S0's cyclic boundary submits S1 using history if draft is unready.
+            return 0
         return self.submit_phase1_prefetch(step_id=int(step_id))
 
     def end_draft_iteration(self) -> None:
@@ -174,9 +204,44 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         segment_id = super()._draft_segment_indexed_target_segment_id(frontier_layer_idx)
         if segment_id is None:
             return None
+        if getattr(self.config, "predictive_next_segment", False) and self.layer_caches:
+            num_segments = 1 + max(self._segment_id_for_layer(int(layer)) for layer in self.layer_caches)
+            return (segment_id + 1) % num_segments
         if segment_id == 0 and self.layer_caches:
             return max(self._segment_id_for_layer(int(layer_idx)) for layer_idx in self.layer_caches)
         return segment_id
+
+    def _cyclic_segment_candidates(
+        self, *, layer_start, layer_end, step_id, inflight_keys, max_candidates=None,
+    ) -> list[PrefetchCandidate]:
+        """Newest draft layer snapshot, or ground-truth history until it arrives."""
+        # Select sources before ranking, including partially ready segments.
+        # Each source index is scanned at most once, and nonselected layers are
+        # filtered before computing priorities or consuming a rank-limit slot.
+        source_layers = {}
+        for layer in range(layer_start, layer_end):
+            if layer in self._draft_signal_step_by_layer:
+                index = self.draft_segment_index
+            elif layer in self._verify_history_step_by_layer:
+                index = self.verify_segment_index
+            else:
+                index = self.long_term_segment_index
+            source_layers.setdefault(index, set()).add(layer)
+        selected = []
+        for index, layers in source_layers.items():
+            candidates = index.candidates_for_layer_range(
+                layer_start=layer_start, layer_end=layer_end, step_id=step_id,
+                layer_caches=self.layer_caches, inflight_keys=inflight_keys,
+                max_candidates=max_candidates, selected_layers=layers,
+            )
+            selected.extend(candidate for candidate in candidates if candidate.priority > 0)
+        selected.sort(key=lambda candidate: (-candidate.priority, candidate.layer_idx, candidate.expert_idx))
+        if max_candidates is not None:
+            selected = selected[:max_candidates]
+        for candidate in selected:
+            self._profile[f"predictive_cyclic_{candidate.source}_candidate_count"] += 1
+            self._profile["predictive_cyclic_confidence_sum"] += candidate.confidence
+        return selected
 
     def _rollback_round_loaded_prefetch(self, layer_idx: int, expert_idx: int) -> None:
         loaded = self._round_loaded.get(int(layer_idx))
@@ -191,6 +256,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         cache,
         layer_idx,
         incoming_expert_idx,
+        step_id=None,
     ) -> int | None:
         if layer_idx is not None:
             self._round_loaded[int(layer_idx)].add(int(incoming_expert_idx))
@@ -210,6 +276,31 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         access_values = (
             cache.access_count if use_lfu else cache.last_access_step
         )
+        if getattr(self.config, "predictive_admission_policy", "lru") == "signal" and li is not None:
+            if li in self._draft_signal_step_by_layer:
+                index = self.draft_segment_index
+            elif li in self._verify_history_step_by_layer:
+                index = self.verify_segment_index
+            else:
+                index = self.long_term_segment_index
+            entries = index.entries_by_segment.get(index._segment_id(li), {})
+            values = {}
+            for (layer, expert), entry in entries.items():
+                age = max(0, int(step_id) - entry.last_seen_step)
+                if layer != li or age > int(self.config.prefetch_history_ttl_steps):
+                    continue
+                values[expert] = compute_priority(
+                    entry.source, entry.score_sum, entry.activation_count, age,
+                    self.config, confidence=entry.confidence)
+            selected = select_signal_victim_slot(
+                slots=cache.slot_to_expert, pending=cache.active_slot_pending_expert,
+                access_values=access_values, protected_experts=protected,
+                signal_values=values, incoming_value=values.get(int(incoming_expert_idx), 0.0),
+            )
+            self._profile["predictive_cyclic_signal_admission_checks"] += 1
+            if selected is None:
+                self._profile["predictive_cyclic_signal_admission_rejects"] += 1
+            return selected
         return select_predictive_victim_slot(
             slots=cache.slot_to_expert,
             pending=cache.active_slot_pending_expert,
@@ -218,10 +309,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         )
 
     def _select_publish_slot_cpu(self, cache, *, expert_idx, step_id, layer_idx=None) -> int | None:
-        return self._select_protected_victim(cache, layer_idx, expert_idx)
+        return self._select_protected_victim(cache, layer_idx, expert_idx, step_id)
 
     def _select_publish_slot(self, cache, *, layer_idx, expert_idx, step_id) -> int | None:
-        return self._select_protected_victim(cache, layer_idx, expert_idx)
+        return self._select_protected_victim(cache, layer_idx, expert_idx, step_id)
 
     # ----- phase-1 cold start (E.9) ---------------------------------------
     def submit_phase1_prefetch(self, *, step_id: int) -> int:
@@ -503,6 +594,8 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                        "submit_count", "fresh_submit_count"):
             key = f"predictive_phase1_history_{suffix}"
             extra[key] = int(self._profile.get(key, 0))
+        extra.update({key: value for key, value in self._profile.items()
+                      if key.startswith("predictive_cyclic_")})
         out = super().get_profile(reset=reset)
         out.update(extra)
         return out

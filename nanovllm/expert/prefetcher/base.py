@@ -788,22 +788,29 @@ class PrefetchRuntime:
         )
         inflight_keys = set(self.inflight.keys())
         rank_t0 = time.perf_counter()
-        ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
-        for index in (self.long_term_segment_index, self.draft_segment_index):
-            candidates = index.candidates(
-                segment_id=segment_id,
-                step_id=step_id,
-                layer_caches=self.layer_caches,
-                inflight_keys=inflight_keys,
+        if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
+            size = self.draft_segment_index.segment_size
+            ranked = self._cyclic_segment_candidates(
+                layer_start=segment_id * size, layer_end=(segment_id + 1) * size,
+                step_id=step_id, inflight_keys=inflight_keys,
             )
-            self._profile["draft_segment_indexed_candidate_scan_count"] += 1
-            self._profile["draft_segment_indexed_candidate_ranked_count"] += len(candidates)
-            for candidate in candidates:
-                key = (int(candidate.layer_idx), int(candidate.expert_idx))
-                prev = ranked_by_key.get(key)
-                if prev is None or candidate.priority > prev.priority:
-                    ranked_by_key[key] = candidate
-        ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
+        else:
+            ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
+            for index in (self.long_term_segment_index, self.draft_segment_index):
+                candidates = index.candidates(
+                    segment_id=segment_id,
+                    step_id=step_id,
+                    layer_caches=self.layer_caches,
+                    inflight_keys=inflight_keys,
+                )
+                self._profile["draft_segment_indexed_candidate_scan_count"] += 1
+                self._profile["draft_segment_indexed_candidate_ranked_count"] += len(candidates)
+                for candidate in candidates:
+                    key = (int(candidate.layer_idx), int(candidate.expert_idx))
+                    prev = ranked_by_key.get(key)
+                    if prev is None or candidate.priority > prev.priority:
+                        ranked_by_key[key] = candidate
+            ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
         self._profile["draft_segment_indexed_candidate_merge_count"] += len(ranked)
         self._profile["draft_segment_indexed_rank_ms"] += (time.perf_counter() - rank_t0) * 1000.0
 
@@ -988,28 +995,34 @@ class PrefetchRuntime:
             self._profile["verify_segment_prefetch_rank_limit_sum"] += float(rank_limit)
 
         rank_t0 = time.perf_counter()
-        ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
-        scan_t0 = time.perf_counter()
-        for index in (self.draft_segment_index, self.verify_segment_index, self.long_term_segment_index):
-            candidates = index.candidates_for_layer_range(
-                layer_start=target_start,
-                layer_end=target_end,
-                step_id=step_id,
-                layer_caches=self.layer_caches,
-                inflight_keys=inflight_keys,
-                max_candidates=rank_limit,
+        if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
+            ranked = self._cyclic_segment_candidates(
+                layer_start=target_start, layer_end=target_end,
+                step_id=step_id, inflight_keys=inflight_keys, max_candidates=rank_limit,
             )
-            self._profile["verify_segment_prefetch_candidate_scan_count"] += 1
-            self._profile["verify_segment_prefetch_candidate_ranked_count"] += len(candidates)
-            for candidate in candidates:
-                key = (int(candidate.layer_idx), int(candidate.expert_idx))
-                prev = ranked_by_key.get(key)
-                if prev is None or candidate.priority > prev.priority:
-                    ranked_by_key[key] = candidate
-        self._profile["verify_segment_prefetch_rank_scan_ms"] += (time.perf_counter() - scan_t0) * 1000.0
-        sort_t0 = time.perf_counter()
-        ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
-        self._profile["verify_segment_prefetch_rank_sort_ms"] += (time.perf_counter() - sort_t0) * 1000.0
+        else:
+            ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
+            scan_t0 = time.perf_counter()
+            for index in (self.draft_segment_index, self.verify_segment_index, self.long_term_segment_index):
+                candidates = index.candidates_for_layer_range(
+                    layer_start=target_start,
+                    layer_end=target_end,
+                    step_id=step_id,
+                    layer_caches=self.layer_caches,
+                    inflight_keys=inflight_keys,
+                    max_candidates=rank_limit,
+                )
+                self._profile["verify_segment_prefetch_candidate_scan_count"] += 1
+                self._profile["verify_segment_prefetch_candidate_ranked_count"] += len(candidates)
+                for candidate in candidates:
+                    key = (int(candidate.layer_idx), int(candidate.expert_idx))
+                    prev = ranked_by_key.get(key)
+                    if prev is None or candidate.priority > prev.priority:
+                        ranked_by_key[key] = candidate
+            self._profile["verify_segment_prefetch_rank_scan_ms"] += (time.perf_counter() - scan_t0) * 1000.0
+            sort_t0 = time.perf_counter()
+            ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
+            self._profile["verify_segment_prefetch_rank_sort_ms"] += (time.perf_counter() - sort_t0) * 1000.0
         self._profile["verify_segment_prefetch_candidate_merge_count"] += len(ranked)
         self._profile["verify_segment_prefetch_rank_ms"] += (time.perf_counter() - rank_t0) * 1000.0
         if not ranked:

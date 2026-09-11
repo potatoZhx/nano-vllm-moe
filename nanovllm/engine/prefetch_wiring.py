@@ -480,6 +480,10 @@ class PrefetchWiringMixin:
                     boundaries=self._verify_segment_boundaries(),
                 )
             return 0
+        if getattr(self.config, "predictive_next_segment", False):
+            # The worker publishes signal snapshots; compute boundaries own
+            # submissions, independently of metadata readiness.
+            return 0
         if mode == "draft" and self._prefetch_runtime_mode() == "draft_direct_active":
             return prefetch_runtime.submit_draft_direct_active_prefetch(
                 step_id=step_id,

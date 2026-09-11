@@ -150,6 +150,10 @@ class Config:
     # MoE-stage demand-load keeps PCIe bandwidth (E.13, approach A).
     prefetch_verify_attention_ratio: float = 0.3
     # Phase-1 cold-start prefetch budget (number of experts) for segment n-1.
+    predictive_admission_policy: str = "lru"  # lru | signal
+    predictive_draft_drain: bool = True
+    predictive_next_segment: bool = False
+    predictive_reroute_confidence: bool = False
     predictive_phase1_budget: int = 4
     # Prefer recent verify-route candidates over lifetime access frequency for
     # predictive phase-1. Opt-in so existing deployments keep their policy.

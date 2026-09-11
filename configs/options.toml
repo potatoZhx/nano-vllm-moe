@@ -78,6 +78,10 @@ prefetch_metadata_host_buffer_pool_size = { type = "int", default = 3, min = 1, 
 prefetch_runtime_mode = { type = "str", default = "baseline_staging", choices = ["baseline_staging", "draft_direct_active", "draft_segment_indexed"], models = ["*"], cli = "--prefetch-runtime-mode" }
 prefetch_runtime_kind = { type = "str", default = "legacy", choices = ["legacy", "predictive", "dual_queue"], models = ["*"], cli = "--prefetch-runtime-kind" }
 prefetch_verify_attention_ratio = { type = "float", default = 0.3, min = 0.0, max = 1.0, models = ["*"], cli = "--prefetch-verify-attention-ratio" }
+predictive_admission_policy = { type = "str", default = "lru", choices = ["lru", "signal"], models = ["*"], cli = "--predictive-admission-policy" }
+predictive_draft_drain = { type = "bool", default = true, models = ["*"], cli = "--predictive-draft-drain" }
+predictive_next_segment = { type = "bool", default = false, models = ["*"], cli = "--predictive-next-segment" }
+predictive_reroute_confidence = { type = "bool", default = false, models = ["*"], cli = "--predictive-reroute-confidence" }
 predictive_phase1_budget = { type = "int", default = 4, min = 0, models = ["*"], cli = "--predictive-phase1-budget" }
 predictive_phase1_recent_verify = { type = "bool", default = false, models = ["*"], cli = "--predictive-phase1-recent-verify" }
 fused_cache_lut_updates = { type = "bool", default = false, models = ["*"], cli = "--fused-cache-lut-updates" }

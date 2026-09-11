@@ -155,6 +155,13 @@ def validate_prefetch(cfg) -> None:
     assert cfg.prefetch_metadata_host_buffer_pool_size >= 1
     assert cfg.prefetch_runtime_kind in {"legacy", "predictive", "dual_queue"}
     assert 0.0 < cfg.prefetch_verify_attention_ratio <= 1.0
+    assert cfg.predictive_admission_policy in {"lru", "signal"}
+    if cfg.predictive_admission_policy != "lru" or not cfg.predictive_draft_drain:
+        assert cfg.predictive_next_segment, "signal admission / opportunistic publication requires cyclic mode"
+    if cfg.predictive_next_segment or cfg.predictive_reroute_confidence:
+        assert cfg.prefetch_runtime_kind == "predictive", "cyclic/confidence prefetch requires predictive runtime"
+    if cfg.predictive_next_segment:
+        assert not cfg.enforce_eager, "cyclic segment prefetch requires CUDA segment graphs"
     assert cfg.predictive_phase1_budget >= 0
     assert cfg.dual_queue_segment_size >= 1
     assert 0.0 <= cfg.dual_queue_ground_truth_decay <= 1.0

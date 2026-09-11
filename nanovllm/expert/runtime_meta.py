@@ -43,6 +43,8 @@ class LayerRuntimeMetaCPU:
     execution_selected_experts: torch.Tensor | None = None
     execution_routing_weights: torch.Tensor | None = None
     execution_route_status: torch.Tensor | None = None
+    draft_reroute_deviation: float = 0.0
+    draft_route_confidence: float = 1.0
 
 
 @dataclass
@@ -92,6 +94,7 @@ def _aggregate_layer_runtime_meta_cpu(
 class ModelRuntimeMetaRecorder:
     def __init__(self, config: Config, hf_config):
         self.config = config
+        self.reroute_confidence_enabled = bool(getattr(config, "predictive_reroute_confidence", False))
         self.num_layers = int(hf_config.num_hidden_layers)
         self.top_k = int(hf_config.num_experts_per_tok)
         self.num_experts = int(getattr(hf_config, "num_experts", 0))
@@ -202,6 +205,15 @@ class ModelRuntimeMetaRecorder:
         return str(mode) == "verify_kt_hybrid" and not self.verify_metadata_omit_status
 
     def _make_host_buffer(self, mode: str, token_capacity: int, device: torch.device) -> dict[str, torch.Tensor]:
+        host = self._make_route_host_buffer(mode, token_capacity, device)
+        if mode == "draft" and self.reroute_confidence_enabled:
+            host["draft_reroute_stats"] = torch.empty(
+                (self.num_layers, token_capacity, 2), dtype=torch.float32,
+                device="cpu", pin_memory=device.type == "cuda",
+            )
+        return host
+
+    def _make_route_host_buffer(self, mode: str, token_capacity: int, device: torch.device) -> dict[str, torch.Tensor]:
         if self._use_score_sum_metadata(mode):
             pin = device.type == "cuda"
             return {
@@ -338,6 +350,13 @@ class ModelRuntimeMetaRecorder:
                 self.device_buffers[key]["route_status_miss_val"] = torch.full(
                     (1,), 2, dtype=torch.int8, device=device
                 )
+        if mode == "draft" and self.reroute_confidence_enabled:
+            self.device_buffers[key].update({
+                "draft_reroute_stats": torch.zeros(
+                    (self.num_layers, token_capacity, 2), dtype=torch.float32, device=device),
+                "draft_reroute_prefix_sum": torch.zeros(token_capacity, dtype=torch.float32, device=device),
+                "draft_reroute_prefix_count": torch.zeros(token_capacity, dtype=torch.int32, device=device),
+            })
         host_buffer = self._make_host_buffer(mode, token_capacity, device)
         self.host_buffers[key] = host_buffer
         self.host_buffer_pools[key] = [host_buffer]
@@ -396,8 +415,27 @@ class ModelRuntimeMetaRecorder:
             dev["execution_activation_count"].zero_()
         if "route_status" in dev:
             dev["route_status"].zero_()
+        if "draft_reroute_prefix_sum" in dev:
+            # arm is called for each draft token, before all its segment graphs.
+            dev["draft_reroute_prefix_sum"].zero_()
+            dev["draft_reroute_prefix_count"].zero_()
         capture_count = min(int(token_capacity), self.active_logical_token_count)
         dev["token_count_capture_value"].fill_(capture_count)
+
+    def record_draft_reroute(
+        self, layer_idx: int, original_ids: torch.Tensor, original_weights: torch.Tensor,
+        executed_ids: torch.Tensor, executed_weights: torch.Tensor,
+    ) -> None:
+        if not self.reroute_confidence_enabled or self.active_mode != "draft" or self.active_key is None:
+            return
+        from nanovllm.expert.reroute_confidence import record_reroute_confidence
+
+        dev = self.device_buffers[self.active_key]
+        record_reroute_confidence(
+            original_ids, original_weights, executed_ids, executed_weights,
+            dev["draft_reroute_prefix_sum"], dev["draft_reroute_prefix_count"],
+            dev["draft_reroute_stats"], layer_idx,
+        )
 
     def record_layer(
         self,
@@ -618,6 +656,9 @@ class ModelRuntimeMetaRecorder:
                             dev["route_status"][layer_start:layer_end],
                             non_blocking=True,
                         )
+                if "draft_reroute_stats" in dev:
+                    host["draft_reroute_stats"][layer_start:layer_end].copy_(
+                        dev["draft_reroute_stats"][layer_start:layer_end], non_blocking=True)
                 event.record(active_stream)
         else:
             host["token_count"][layer_start:layer_end].copy_(dev["token_count"][layer_start:layer_end])
@@ -638,6 +679,9 @@ class ModelRuntimeMetaRecorder:
                 host["routing_weights"][layer_start:layer_end].copy_(dev["routing_weights"][layer_start:layer_end])
                 if "route_status" in dev:
                     host["route_status"][layer_start:layer_end].copy_(dev["route_status"][layer_start:layer_end])
+            if "draft_reroute_stats" in dev:
+                host["draft_reroute_stats"][layer_start:layer_end].copy_(
+                    dev["draft_reroute_stats"][layer_start:layer_end])
             event = _ImmediateEvent()
 
         return RuntimeMetaOffloadHandle(
@@ -679,7 +723,8 @@ class ModelRuntimeMetaRecorder:
 
         if (getattr(self.config, "prefetch_metadata_cpu_backend", "torch") == "numpy"
                 and handle.metadata_format in {"histogram", "histogram_kt_hybrid"}):
-            return self._collect_histogram_numpy(handle, host, layer_start, layer_end)
+            out = self._collect_histogram_numpy(handle, host, layer_start, layer_end)
+            return self._attach_reroute_confidence(out, host)
 
         for layer_idx in range(layer_start, layer_end):
             token_count = int(token_counts[layer_idx].item())
@@ -809,6 +854,17 @@ class ModelRuntimeMetaRecorder:
                 meta.active_count = float(active_routes.sum().item())
                 meta.miss_count = float((route_status == 2).sum().item())
             out[layer_idx] = meta
+        return self._attach_reroute_confidence(out, host)
+
+    @staticmethod
+    def _attach_reroute_confidence(out, host):
+        if "draft_reroute_stats" in host:
+            statistics = host["draft_reroute_stats"].numpy()
+            for layer_idx, meta in out.items():
+                # Scalars own their storage; host slots can be reused immediately.
+                rows = statistics[layer_idx, :meta.token_count]
+                meta.draft_reroute_deviation = float(rows[:, 0].mean())
+                meta.draft_route_confidence = float(rows[:, 1].mean())
         return out
 
     def _collect_histogram_numpy(self, handle, host, layer_start, layer_end):
@@ -860,6 +916,8 @@ class ModelRuntimeMetaRecorder:
         end = self.num_layers if layer_end is None else int(layer_end)
         layer_count = max(0, min(self.num_layers, end) - max(0, int(layer_start)))
         total = 0
+        if "draft_reroute_stats" in host:
+            total += layer_count * host["draft_reroute_stats"].size(1) * 2 * 4
         total += int(layer_count * host["token_count"].element_size())
         if "activation_count" in host:
             total += int(layer_count * host["activation_count"].size(1) * host["activation_count"].element_size())

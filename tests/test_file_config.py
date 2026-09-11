@@ -524,3 +524,16 @@ def test_legacy_mode_flags_remain_accepted_by_python_api():
     )
     assert config.inference_mode == "heter"
     assert config.enable_heterogeneous is True
+
+
+def test_cache_update_experiment_retains_best_baseline_and_enables_causal_confidence(monkeypatch):
+    monkeypatch.setattr("nanovllm.config.file_config.detect_hardware", lambda: RTX_4090)
+    baseline, _ = build_config(QWEN, config="qwen_best_20260911")
+    cyclic, _ = build_config(QWEN, config="qwen_cache_update")
+    assert cyclic.predictive_next_segment and cyclic.predictive_reroute_confidence
+    assert not baseline.predictive_next_segment and not baseline.predictive_reroute_confidence
+    for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS + CAPACITY_CALIBRATED_FIELDS:
+        assert getattr(cyclic, name) == getattr(baseline, name), name
+    for name in ("heterogeneous_slots_per_layer", "kt_graph_output_copy", "cuda_readback_mode",
+                 "prefetch_metadata_cpu_backend", "verify_defer_segment_metadata"):
+        assert getattr(cyclic, name) == getattr(baseline, name), name

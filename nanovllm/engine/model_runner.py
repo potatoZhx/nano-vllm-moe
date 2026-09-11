@@ -1064,7 +1064,13 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     draft_capacity = next(x for x in self.draft_graph_bs if x >= len(seqs))
 
                 with self._prefetch_runtime_lock:
-                    prefetch_runtime.drain_direct_active_ready(step_id=step_id)
+                    if getattr(self.config, "predictive_draft_drain", True):
+                        prefetch_runtime.drain_direct_active_ready(step_id=step_id)
+                    else:
+                        # Cyclic updates own independent staging. An unfinished
+                        # transfer can cross token boundaries without changing
+                        # the old active weights read by the next graph.
+                        prefetch_runtime.publish_direct_active_ready(step_id=step_id)
                 # Predictive prefetcher: submit phase-1 cold-start here, AFTER the
                 # drain (so it is not synchronized by it) and BEFORE self.run, so
                 # its async H2D overlaps with segment-0 compute (guarded; legacy

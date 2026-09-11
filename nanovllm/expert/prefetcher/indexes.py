@@ -35,6 +35,7 @@ class PrefetchCandidate:
     first_seen_step: int
     last_seen_step: int
     priority: float
+    confidence: float = 1.0
 
 
 @dataclass
@@ -64,6 +65,7 @@ def compute_priority(
     activation_count: int,
     age: int,
     config: Config,
+    confidence: float = 1.0,
 ) -> float:
     source_weight = {
         "prefill_history": config.prefetch_source_weight_prefill,
@@ -71,8 +73,10 @@ def compute_priority(
         "draft_live": config.prefetch_source_weight_draft,
     }.get(source, 1.0)
     return (
-        source_weight * float(score_sum)
-        + float(config.prefetch_activation_count_weight) * float(activation_count)
+        min(1.0, max(0.0, float(confidence))) * (
+            source_weight * float(score_sum)
+            + float(config.prefetch_activation_count_weight) * float(activation_count)
+        )
         - float(config.prefetch_age_penalty) * float(age)
     )
 
@@ -269,6 +273,32 @@ class GlobalWarmStartQueue:
         return ranked
 
 
+def select_signal_victim_slot(*, slots, pending, access_values, protected_experts,
+                            signal_values, incoming_value) -> int | None:
+    """Admit only positive marginal prediction value; protection is strict.
+
+    Missing resident prediction has value zero. Among unprotected, nonpending
+    slots prefer empty, then minimum (predicted value, LRU/LFU value, slot ID).
+    """
+    if incoming_value <= 0:
+        return None
+    eligible = []
+    for slot, expert in enumerate(slots):
+        if int(pending[slot]) >= 0:
+            continue
+        expert = int(expert)
+        if expert < 0:
+            return slot
+        if expert in protected_experts:
+            continue
+        value = max(0.0, float(signal_values.get(expert, 0.0)))
+        eligible.append((value, float(access_values[expert]), slot))
+    if not eligible:
+        return None
+    value, _, slot = min(eligible)
+    return slot if float(incoming_value) > value else None
+
+
 class SegmentCandidateIndex:
     def __init__(self, config: Config):
         self.config = config
@@ -307,6 +337,7 @@ class SegmentCandidateIndex:
                 activation_count=entry.activation_count,
                 age=0,
                 config=self.config,
+                confidence=entry.confidence,
             )
             age_adjusted = float(base_priority) + age_penalty * float(entry.last_seen_step)
             return (-age_adjusted, int(entry.layer_idx), int(entry.expert_idx))
@@ -365,9 +396,10 @@ class SegmentCandidateIndex:
 
             filter_t0 = time.perf_counter()
             uncached_entries: list[tuple[int, float, int]] = []
+            retain_residents = getattr(self.config, "predictive_admission_policy", "lru") == "signal"
             for expert_idx, new_score, new_count in zip(unique_ids.tolist(), score_sum.tolist(), counts.tolist()):
                 expert_idx = int(expert_idx)
-                if cache.is_cached_cpu(expert_idx) or cache.is_pending_cpu(expert_idx):
+                if not retain_residents and (cache.is_cached_cpu(expert_idx) or cache.is_pending_cpu(expert_idx)):
                     continue
                 uncached_entries.append((expert_idx, float(new_score), int(new_count)))
             stats["segment_index_filter_ms"] += (time.perf_counter() - filter_t0) * 1000.0
@@ -398,6 +430,11 @@ class SegmentCandidateIndex:
                         priority=0.0,
                     )
                     segment_entries[key] = entry
+                entry.confidence = (
+                    float(getattr(meta, "draft_route_confidence", 1.0))
+                    if source == "draft_live" and getattr(self.config, "predictive_reroute_confidence", False)
+                    else 1.0
+                )
                 age = max(0, int(step_id) - int(entry.last_seen_step))
                 entry.priority = compute_priority(
                     source=entry.source,
@@ -405,6 +442,7 @@ class SegmentCandidateIndex:
                     activation_count=entry.activation_count,
                     age=age,
                     config=self.config,
+                    confidence=entry.confidence,
                 )
                 stats["segment_index_candidate_count"] += 1.0
             self._mark_dirty(segment_id)
@@ -451,6 +489,7 @@ class SegmentCandidateIndex:
                 activation_count=entry.activation_count,
                 age=age,
                 config=self.config,
+                confidence=entry.confidence,
             )
             ranked.append(entry)
         for key in stale_keys:
@@ -467,6 +506,7 @@ class SegmentCandidateIndex:
         step_id: int,
         layer_caches: dict[int, LayerExpertCache],
         inflight_keys: set[tuple[int, int]],
+        selected_layers: set[int] | None = None,
     ) -> list[PrefetchCandidate]:
         segment_entries = self.entries_by_segment.get(int(segment_id))
         if not segment_entries:
@@ -477,6 +517,8 @@ class SegmentCandidateIndex:
         out: list[PrefetchCandidate] = []
         for key, entry in segment_entries.items():
             layer_idx, expert_idx = key
+            if selected_layers is not None and layer_idx not in selected_layers:
+                continue
             cache = layer_caches.get(layer_idx)
             if cache is None:
                 stale_keys.append(key)
@@ -493,6 +535,7 @@ class SegmentCandidateIndex:
                 activation_count=entry.activation_count,
                 age=age,
                 config=self.config,
+                confidence=entry.confidence,
             )
             out.append(entry)
         for key in stale_keys:
@@ -510,6 +553,7 @@ class SegmentCandidateIndex:
         layer_caches: dict[int, LayerExpertCache],
         inflight_keys: set[tuple[int, int]],
         max_candidates: int | None = None,
+        selected_layers: set[int] | None = None,
     ) -> list[PrefetchCandidate]:
         start = max(0, int(layer_start))
         end = max(start, int(layer_end))
@@ -537,6 +581,8 @@ class SegmentCandidateIndex:
                         continue
                     if not (start <= int(layer_idx) < end):
                         continue
+                    if selected_layers is not None and layer_idx not in selected_layers:
+                        continue
                     cache = layer_caches.get(layer_idx)
                     if cache is None:
                         stale_keys.append(key)
@@ -557,6 +603,7 @@ class SegmentCandidateIndex:
                         activation_count=entry.activation_count,
                         age=age,
                         config=self.config,
+                        confidence=entry.confidence,
                     )
                     selected.append(
                         PrefetchCandidate(
@@ -568,6 +615,7 @@ class SegmentCandidateIndex:
                             first_seen_step=entry.first_seen_step,
                             last_seen_step=entry.last_seen_step,
                             priority=priority,
+                            confidence=entry.confidence,
                         )
                     )
                     segment_selected += 1
@@ -587,6 +635,7 @@ class SegmentCandidateIndex:
                 step_id=step_id,
                 layer_caches=layer_caches,
                 inflight_keys=inflight_keys,
+                selected_layers=selected_layers,
             )
             out.extend(
                 candidate

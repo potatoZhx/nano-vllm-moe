@@ -992,6 +992,7 @@ class VerifyGraphMixin:
         async_boundary_prefetch = (
             prefetch_runtime is not None
             and not self._dual_queue_prefetch_enabled()
+            and not getattr(self.config, "predictive_next_segment", False)
             and self._verify_boundary_prefetch_async_enabled()
             and getattr(self, "_verify_boundary_worker_queue", None) is not None
         )
@@ -1031,6 +1032,13 @@ class VerifyGraphMixin:
                                 for layer_idx in range(int(layer_start), int(layer_end)):
                                     on_verify_layer_start(layer_idx)
                             prefetch_runtime.publish_direct_active_ready(step_id=step_id)
+                            if getattr(self.config, "predictive_next_segment", False):
+                                next_start, next_end = boundaries[(seg_idx + 1) % num_segments]
+                                prefetch_runtime.submit_verify_segment_prefetch(
+                                    step_id=step_id, target_layer_start=int(next_start),
+                                    target_layer_end=int(next_end),
+                                    visible_budget_ms=float(self.config.verify_prefetch_visible_budget_ms),
+                                )
                             if async_boundary_prefetch:
                                 next_seg = (seg_idx + 1) % num_segments
                                 next_start, next_end = boundaries[next_seg]
@@ -1134,6 +1142,7 @@ class VerifyGraphMixin:
                 prefetch_runtime is not None
                 and not self._dual_queue_prefetch_enabled()
                 and not async_boundary_prefetch
+                and not getattr(self.config, "predictive_next_segment", False)
             ):
                 next_seg = (seg_idx + 1) % num_segments
                 next_start = boundaries[next_seg][0]

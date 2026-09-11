@@ -636,6 +636,12 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                         graph_async_cpu=(self.draft_cuda_graph_cpu_backend == "fused" and async_sidecar_enabled),
                         active_token_mask=active_token_mask if use_graph_cpu_plan else None,
                     )
+            if (self.runtime_meta_recorder is not None
+                    and getattr(self.runtime_meta_recorder, "reroute_confidence_enabled", False)):
+                self.runtime_meta_recorder.record_draft_reroute(
+                    self.layer_idx, selected_experts, routing_weights,
+                    plan.flat_selected_effective.reshape_as(selected_experts), execution_weights,
+                )
             if self.draft_feature_recorder is not None:
                 # Record the route that really executes, not merely the output
                 # of an optional explicit reroute policy.  In the common

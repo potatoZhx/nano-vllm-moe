@@ -1,0 +1,162 @@
+{
+  "seed": 20260911,
+  "layers": 48,
+  "experts": 128,
+  "resident_experts": 40,
+  "target_layers": 12,
+  "iterations_per_repeat": 100,
+  "repeats": 5,
+  "scope": "Synthetic CPU candidate selection only; not TPOT",
+  "results": [
+    {
+      "pattern": "history",
+      "rank_limit": null,
+      "microseconds": {
+        "full_scan": [
+          4214.95545,
+          4269.93226,
+          4215.738240000001,
+          4240.10148,
+          4214.538320000001
+        ],
+        "source_partition": [
+          2009.33374,
+          2012.98293,
+          2019.50927,
+          2033.57398,
+          2015.18716
+        ]
+      },
+      "median_us": {
+        "full_scan": 4215.738240000001,
+        "source_partition": 2015.18716
+      },
+      "speedup": 2.09198347611544
+    },
+    {
+      "pattern": "history",
+      "rank_limit": 4,
+      "microseconds": {
+        "full_scan": [
+          4236.97055,
+          4218.55318,
+          4220.0969000000005,
+          4226.36195,
+          4219.30982
+        ],
+        "source_partition": [
+          15.15916,
+          14.75735,
+          14.89396,
+          14.787799999999999,
+          15.41133
+        ]
+      },
+      "median_us": {
+        "full_scan": 4220.0969000000005,
+        "source_partition": 14.89396
+      },
+      "speedup": 283.34283830492365
+    },
+    {
+      "pattern": "draft",
+      "rank_limit": null,
+      "microseconds": {
+        "full_scan": [
+          4168.998259999999,
+          4191.03108,
+          4175.22494,
+          4180.0913900000005,
+          4170.6197999999995
+        ],
+        "source_partition": [
+          1991.7018400000002,
+          2022.23629,
+          1991.4123100000002,
+          1999.01708,
+          1995.1164899999999
+        ]
+      },
+      "median_us": {
+        "full_scan": 4175.22494,
+        "source_partition": 1995.1164899999999
+      },
+      "speedup": 2.0927223853480355
+    },
+    {
+      "pattern": "draft",
+      "rank_limit": 4,
+      "microseconds": {
+        "full_scan": [
+          4177.41234,
+          4172.87981,
+          4171.71515,
+          4187.101549999999,
+          4191.930240000001
+        ],
+        "source_partition": [
+          16.20373,
+          15.74694,
+          16.18641,
+          15.654110000000001,
+          16.75116
+        ]
+      },
+      "median_us": {
+        "full_scan": 4177.41234,
+        "source_partition": 16.18641
+      },
+      "speedup": 258.081460929261
+    },
+    {
+      "pattern": "mixed",
+      "rank_limit": null,
+      "microseconds": {
+        "full_scan": [
+          4203.344139999999,
+          4198.96735,
+          4192.07655,
+          4230.43109,
+          4245.09931
+        ],
+        "source_partition": [
+          2111.95908,
+          2084.99883,
+          2077.00647,
+          2136.86935,
+          2120.07493
+        ]
+      },
+      "median_us": {
+        "full_scan": 4203.344139999999,
+        "source_partition": 2111.95908
+      },
+      "speedup": 1.9902583245126126
+    },
+    {
+      "pattern": "mixed",
+      "rank_limit": 4,
+      "microseconds": {
+        "full_scan": [
+          4246.8644699999995,
+          4227.9872000000005,
+          4227.8535999999995,
+          4258.33817,
+          4252.1174900000005
+        ],
+        "source_partition": [
+          32.28648,
+          31.73996,
+          32.34467,
+          31.5044,
+          32.15428
+        ]
+      },
+      "median_us": {
+        "full_scan": 4246.8644699999995,
+        "source_partition": 32.15428
+      },
+      "speedup": 132.07773490807443
+    }
+  ]
+}
