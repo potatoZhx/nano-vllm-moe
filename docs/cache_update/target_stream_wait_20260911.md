@@ -56,6 +56,11 @@ H2D 若在 GPU 到达 wait 时已完成，GPU 不再等待；否则仅剩余传�
 原 LRU，并关闭 draft 入口全量 drain。与 `qwen_cache_update_overlap` 比较时只改变
 target wait。该开关要求 cyclic 模式，默认 false。
 
+该配置要求逐 ticket 发布 LUT，与 `batch_deferred_publish` 互斥：现有 batch 路径
+从 CPU 列表构造 GPU 索引张量，可能在已排入的 stream wait 后引入隐式主机等待。
+缓存层的 host-only API 仍支持有序 weights enqueue，但不将整个 batch API 宣称为
+无主机等待；生产调度也拒绝通过 batch 模式提前提交未 ready 的 ticket。
+
 CPU 回归：46 passed、12 GPU cases skipped。命令在 CUDA 不可见、CPU200/OMP1/MKL1
 下运行，未使用 GPU0。新增测试覆盖目标层范围、保留 inflight、只统计一次完成/发布、
 旧 direct ticket 不提前发布以及配置约束。

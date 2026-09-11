@@ -1540,7 +1540,7 @@ class PrefetchRuntime:
                     self._record_direct_active_completion(ticket)
                     self.inflight.pop(key, None)
                 continue
-            queue_wait = (not is_ready and wait_for_layer_range is not None
+            queue_wait = (not is_ready and not batch_deferred_publish and wait_for_layer_range is not None
                           and wait_for_layer_range[0] <= ticket.layer_idx < wait_for_layer_range[1]
                           and ticket.source not in _NON_DEFERRED_SOURCES)
             if not is_ready and not queue_wait:

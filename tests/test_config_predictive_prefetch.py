@@ -79,6 +79,10 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
             enable_heterogeneous=True, inference_mode="spec", prefetch_runtime_kind="predictive",
             predictive_next_segment=True, predictive_target_wait=True)
         self.assertTrue(cfg.predictive_target_wait)
+        with self.assertRaisesRegex(AssertionError, "per-ticket LUT"):
+            self._build_config(
+                enable_heterogeneous=True, inference_mode="spec", prefetch_runtime_kind="predictive",
+                predictive_next_segment=True, predictive_target_wait=True, batch_deferred_publish=True)
 
     def test_invalid_attention_ratio_fails(self):
         with self.assertRaises(AssertionError):

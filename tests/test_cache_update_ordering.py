@@ -85,12 +85,18 @@ def test_target_wait_orders_unfinished_h2d_after_old_reader_without_host_wait(st
         before = output.clone()
         if batched:
             assert cache.commit_deferred_active_prefetch_host_only(reservation, wait_on_compute=True) is not None
+            assert not ready.query(), "weight enqueue unexpectedly waited on the host"
+            if staging:
+                assert cache.reserve_active_slot_for_prefetch_deferred(0, 1, 3) is None
+            # Batch index materialization may synchronize. The production
+            # target-wait config therefore requires per-ticket LUT publication.
             cache.apply_deferred_active_prefetch_device_updates([(0, 1, 0)])
         else:
             assert cache.commit_deferred_active_prefetch(reservation, wait_on_compute=True) is not None
         after = read_pair(cache, 1)
-    assert not ready.query(), "publication unexpectedly waited on the host"
-    if staging:
+    if not batched:
+        assert not ready.query(), "publication unexpectedly waited on the host"
+    if staging and not batched:
         assert cache.reserve_active_slot_for_prefetch_deferred(0, 1, 3) is None
     with torch.cuda.stream(compute):
         # Supersede after queued publication, preserving the earlier new reader.
