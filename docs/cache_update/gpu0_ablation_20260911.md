@@ -18,6 +18,7 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超�
 | optional_r2 / overlap | cyclic → 无入口 drain | 27.4014 / 27.3575 | 0.16% | [-5.13%, 5.00%] | 2.27% | 无明确收益 |
 | optional_r2 / signal | cyclic → signal | 28.0398 / 29.9327 | -6.75% | [-12.28%, -2.54%] | 3.34% | 原实现回退 |
 | optional_r2 / budget1 | 实际为相同预算16 | 29.1241 / 27.7582 | — | — | 6.51% | preset 覆盖，配置未生效 |
+| optional_r2 / signal_overlap_numpy | cyclic → 原 signal + overlap + NumPy | 27.8808 / 30.1284 | — | — | 6.89% | 漂移超阈值且违反源码冻结，排除 |
 
 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
@@ -45,7 +46,14 @@ budget1 组在核对原始 resolved config 时发现，旧 benchmark preset 将 
 显式 draft budget 同时作为 benchmark CLI 参数传入，并在模型初始化后检查全部
 profile 预期值。其他选项仍通过 engine-config 传递。分析器也按运行时
 commit 的 profile 核查旧结果，将该组标为 `configuration_valid=false`；原始数据保留。
-NumPy、overlap、signal 和当前已初始化的组合配置均通过同样的 profile 值核对。
+NumPy、overlap、signal 和组合配置均通过同样的 profile 值核对。
+
+组合组的最后一遍 control 尚未退出时合并了后续生产改动：commit 时间为 UTC
+16:50:38，最终 summary 写入时间为 16:50:58.804162。虽然子进程以 c835f6c 启动，
+仍违反了运行期间源码冻结的要求，因此整组排除，不据此声称组合策略退化。原始字节
+保持不变，`protocol_exclusions.json` 和分析结果保留该原因。新 runner 在每次运行前、
+运行中每 5 秒及退出后核对生产目录和 benchmark 入口的 Git tree/blob 与未提交变更；
+发现变化停止自己的实验。文档和归档的提交不改变这些源码 hash。
 
 ## 原始数据与复现
 

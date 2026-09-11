@@ -1,0 +1,13 @@
+{
+  "passed": 8,
+  "failures_by_case": {
+    "valid": 0,
+    "reverse_mapping": 2,
+    "forward_mapping": 2,
+    "cached_mask": 2,
+    "out_of_bounds_slot": 2,
+    "out_of_bounds_expert": 2,
+    "empty": 0,
+    "graph_replay_detects_changed_mask": 2
+  }
+}

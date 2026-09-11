@@ -1,7 +1,8 @@
 # 目标 segment 的异步发布候选
 
-本候选在 `research/cache-update-target-wait-20260911` 隔离开发，默认关闭。
-主分支正在测量的 cyclic、metadata、admission 和 drain 消融不包含此改动。
+本候选在 `research/cache-update-target-wait-20260911` 隔离开发，已合入
+`research/cache-update-20260911`，默认关闭。此前 cyclic、metadata、admission 和
+drain 消融运行于旧实现，不作为本候选的性能验证。
 
 ## 动机与行为
 
@@ -69,10 +70,14 @@ CPU 回归：46 passed、12 GPU cases skipped。命令在 CUDA 不可见、CPU20
 两项 CPU 测试在 e2526df 独立 checkout 同样失败，因为仅 reserve 就期待 commit，
 违反正确性修复后的发布契约；没有为通过旧测试而放松生产检查。
 
-新增 GPU 回归待执行：延迟 H2D 时 CPU enqueue 返回后 event 仍未 ready；旧 graph
+新增 GPU 回归已经通过：延迟 H2D 时 CPU enqueue 返回后 event 仍未 ready；旧 graph
 读者保持旧权重、新读者获取新权重；覆盖 staging=0/1、逐 ticket/批量 LUT 发布、
 consumed 前拒绝复用、queued publication 后显式 put 的 supersede。
-真实 Qwen 权重/LUT 诊断与同期 ABBA 尚待 GPU0 当前测量结束。
+最新 GPU0 相关回归合计 180 passed、3 subtests passed；排除 3 个基线已有的旧
+integration setup 错误。8 个双向 LUT/mask 故障注入用例也通过，包括越界映射和
+CUDA Graph replay 后修改 mask。命令及日志保存在
+`experiments/cache_update_optimization_20260911/gpu0_final_validation_r1/`。
+真实 Qwen 权重/LUT 诊断与同期 ABBA 另行记录，不用单元测试耗时证明模型性能。
 
 ```bash
 PY=/home/linke/miniconda3/envs/nano_moe_refactor/bin/python

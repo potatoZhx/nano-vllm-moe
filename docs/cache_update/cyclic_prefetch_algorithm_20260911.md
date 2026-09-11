@@ -14,7 +14,8 @@
 发布 expert↔slot LUT 和 cached mask，再执行后续 graph。此前 graph 的 route plan 和
 两次 grouped GEMM 排在 D2D 前；新 graph 的 plan 排在 LUT 发布后。
 
-没有 ready 的 ticket 不发布，不等待时继续使用旧 cache 是正确的。staging 直到 D2D
+基础配置没有 ready 的 ticket 不发布，不等待时继续使用旧 cache 是正确的。可选的
+target wait 将等待放到 compute stream，详见第 7 节。staging 直到 D2D
 consumed event 完成才能复用；取消 H2D 也不提前复用目标存储。generation 防止过期 ticket
 提交，stream 顺序保护 GPU reader；二者作用不同，不能互相替代。
 
@@ -133,10 +134,22 @@ victim 按 `(A, LRU/LFU value, slot ID)` 升序选择。只有 incoming A 严格
 不采用原软保护 fallback。传输失败或未能 reservation 时回滚 incoming 的本轮保护。
 该规则最大化单次替换的预测分数增量，未声称预测分数是毫秒收益，也不保证提升 TPOT。
 
+评分实现只对本层 resident 和 incoming 查表，不逐 victim 扫描整个 segment。
+这保持 victim/admission 结果不变；600 个随机状态与原完整评分一致，局部 CPU 方法
+由 231.61 降到 36.15 μs/call，详见 [等价评分优化](signal_victim_lookup_20260911.md)。
+
 `predictive_draft_drain=false` 时，draft token 入口不再 synchronize 全部 inflight H2D，
 只发布已经 ready 的更新。未完成 ticket 保持 staging lease，跨 token/round 仍受 pending
 slot、generation 和 ready 检查保护；旧 active 权重继续可用。segment 边界仍尝试发布。
 这消除了必须在新 token 前结束上一 token 传输的主机等待，代价是更新可能更晚生效。
+
+`predictive_target_wait=true` 进一步允许在当前目标 segment 边界，为尚未 ready 的
+deferred ticket 排入 compute stream 的 `wait_event(H2D) → D2D → LUT → graph`。
+CPU 不同步等待，但 GPU 仍可能等待剩余传输时间；仅当前段可以这样提前排队，其他层
+仍只发布 ready。已排队 ticket 保留 inflight 预算至实际观察 ready，staging 保留至
+D2D consumed，不重复 commit。此模式与 `batch_deferred_publish` 互斥，避免从 CPU
+列表物化 batch LUT 索引时引入隐式主机等待。完整依赖和 supersede 边界见
+[目标段发布](target_stream_wait_20260911.md)。默认关闭，独立比较 control 为 overlap。
 
 `draft_prefetch_max_per_boundary=1` 是独立的带宽预算消融：限制原最高 16、另受 3ms
 估计传输预算约束的 draft 提交数，评估增加 draft 内预取后的带宽/收益平衡。
@@ -151,6 +164,7 @@ slot、generation 和 ready 检查保护；旧 active 权重继续可用。segme
 | qwen_cache_update_budget1 | 有 | 原 LRU/LFU | 有 | 1 |
 | qwen_cache_update_signal_overlap_numpy | 有 | 预测收益、严格保护 | 仅 ready | 16 |
 | qwen_cache_update_numpy | 有 | 原 LRU/LFU | 有 | 16 |
+| qwen_cache_update_target_wait | 有 | 原 LRU/LFU | 仅 ready，目标段排队 wait | 16 |
 
 `qwen_cache_update_numpy` 只切换 metadata CPU backend 为已有的 NumPy 实现，隔离
 大量小张量 CPU 操作的影响；`signal_overlap_numpy` 是组合配置。两者不改变 metadata 内容。
@@ -167,6 +181,7 @@ slot、generation 和 ready 检查保护；旧 active 权重继续可用。segme
 | `predictive_reroute_confidence` | false / true | route score / 严格前序层 reroute 折扣 |
 | `predictive_admission_policy` | lru / signal | 原 eviction / 同来源预测收益与严格保护 |
 | `predictive_draft_drain` | true / false | token 入口等待 / 只发布 ready |
+| `predictive_target_wait` | false / true | 只发布 ready / 当前目标段排入 stream wait |
 | `prefetch_metadata_cpu_backend` | torch / numpy | 相同 metadata 的 CPU 聚合实现 |
 | `draft_prefetch_max_per_boundary` | 非负整数 | draft 边界的提交数量上限 |
 
