@@ -82,6 +82,11 @@ C 是路由保真度启发式，不是经过校准的接受概率，也不等价
 该定义选择平均偏差，避免连乘在深层很快衰减到零。无论 TPOT 是否改善，最终实验算法
 都保留这一信号和开关，不能以纯 route score 版本代替最终算法。
 
+同层 draft 候选共享 C，因此在 age 相同且 C>0 时，它不会重排该层内部专家；其主要
+作用是跨层预算竞争，以及与 age penalty、非正准入阈值共同决定是否值得提交。
+在同来源、同 age 的 resident/incoming 比较中，共同的正比例折扣也可能不改变胜负。
+这解释了为什么“置信度实际小于 1”本身不足以证明 admission 更准或 TPOT 更低。
+
 计算用一个 Triton kernel/层，GPU 上记录 `[layer, token, (D,C)]`，附带在现有 metadata
 stream 的 D2H 中，完成事件覆盖全部字段。没有增加同步 `.item()` GPU 读回；每段增加
 一次很小的异步复制。CPU 返回独立标量，不引用可复用 pinned host buffer。

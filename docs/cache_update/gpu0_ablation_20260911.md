@@ -19,6 +19,9 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超�
 | optional_r2 / signal | cyclic → signal | 28.0398 / 29.9327 | -6.75% | [-12.28%, -2.54%] | 3.34% | 原实现回退 |
 | optional_r2 / budget1 | 实际为相同预算16 | 29.1241 / 27.7582 | — | — | 6.51% | preset 覆盖，配置未生效 |
 | optional_r2 / signal_overlap_numpy | cyclic → 原 signal + overlap + NumPy | 27.8808 / 30.1284 | — | — | 6.89% | 漂移超阈值且违反源码冻结，排除 |
+| refined_r1 / budget1 | cyclic → 实际预算1 | 27.4228 / 28.9495 | -5.57% | [-12.31%, -0.37%] | 1.49% | 配置生效，出现退化 |
+| refined_r1 / signal | cyclic → 直接查表 signal | 28.7707 / 29.3673 | -2.07% | [-7.56%, 2.41%] | 3.47% | 无 TPOT 收益证据 |
+| refined_r1 / signal_overlap_numpy | cyclic → 新 signal + overlap + NumPy | 27.7603 / 29.5699 | -6.52% | [-9.68%, -3.18%] | 3.07% | 完整复测出现退化 |
 
 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
@@ -47,6 +50,19 @@ budget1 组在核对原始 resolved config 时发现，旧 benchmark preset 将 
 profile 预期值。其他选项仍通过 engine-config 传递。分析器也按运行时
 commit 的 profile 核查旧结果，将该组标为 `configuration_valid=false`；原始数据保留。
 NumPy、overlap、signal 和组合配置均通过同样的 profile 值核对。
+
+修复后的 `refined_r1 / budget1` 四次实际预算为 16 / 1 / 1 / 16，source snapshot
+全程不变、KV blocks 均为 9。两次均值的预取发布量从 123.684 降到 68.704 GiB，
+入口 drain 从 515.44 降到 314.37 ms，发布 host timer 从 1,750.32 降到 1,059.98 ms；
+但 verify calls 从 248.5 增到 276.5，accepted tokens 从 767.5 降到 739.5，TPOT
+反而慢 5.57%。这是传输减少伴随 cache/draft/verify 路径变化的反例，不能只按发布
+字节或主机等待选择配置。保留 budget1 作为可插拔消融，不将其纳入推荐配置。
+
+直接查表后的 signal 组中，A/B 每次运行均值的 draft victim timer 为
+166.81 / 547.67 ms，draft rank 为 1.017 / 1.772 ms per draft call；signal
+仍比原 LRU 做更多评分工作。verify calls 为 298.0 / 261.5，accepted tokens 为
+718.0 / 754.5，发布量为 129.248 / 128.083 GiB。路径变化同时影响 draft 次数、
+verify 次数和 CPU 调度，不能把局部 timer 的变化简单相加来解释全部 TPOT。
 
 组合组的最后一遍 control 尚未退出时合并了后续生产改动：commit 时间为 UTC
 16:50:38，最终 summary 写入时间为 16:50:58.804162。虽然子进程以 c835f6c 启动，

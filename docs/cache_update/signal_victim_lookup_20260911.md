@@ -30,6 +30,12 @@ CPU200，CUDA 不可见，OMP/MKL=1；12 层×128 专家、40 resident，6 轮×
 到达时刻及 draft/accept 路径影响，signal 策略仍需新对照后才可晋升默认配置。
 原始结果在 `experiments/cache_update_optimization_20260911/signal_victim_cpu.json`。
 
+完整 Qwen 复测 `gpu0_refined_abba_r1` 使用独立 ABBA，四次为
+28.2720 / 29.6029 / 29.1318 / 29.2693 ms/token。新 signal 均值 29.3673，对照
+28.7707，慢 2.07%；改善的 prompt bootstrap 95% 区间为 [-7.56%, 2.41%]，
+对照漂移 3.47%。没有稳定 TPOT 收益，因此保留原 LRU 为基础策略。
+局部评分优化保持等价并予以保留；不能把旧、新两组跨时间的 TPOT 差直接归因于它。
+
 ```bash
 CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 taskset -c 200 \
   /home/linke/miniconda3/envs/nano_moe_refactor/bin/python \
