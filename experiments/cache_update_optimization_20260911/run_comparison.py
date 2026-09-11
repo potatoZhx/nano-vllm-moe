@@ -106,10 +106,28 @@ def main():
         (out/'gpu_before.txt').write_bytes(subprocess.check_output(['nvidia-smi']))
         start = time.time()
         contamination = []
+        resource_path = out / 'resources.jsonl'
+        last_resource_time = 0.0
         with (out/'run.log').open('w') as log:
             proc = subprocess.Popen(item['argv'],cwd=cwd,env=env,stdout=log,stderr=subprocess.STDOUT)
             while proc.poll() is None:
                 time.sleep(1)
+                if time.time() - last_resource_time >= 5:
+                    last_resource_time = time.time()
+                    sample = {
+                        'elapsed_seconds': time.time() - start,
+                        'gpu': subprocess.check_output([
+                            'nvidia-smi', '--query-gpu=index,uuid,memory.used,utilization.gpu,power.draw,clocks.sm',
+                            '--format=csv,noheader,nounits'], text=True),
+                        'gpu_processes': subprocess.check_output([
+                            'nvidia-smi', '--query-compute-apps=gpu_uuid,pid,used_gpu_memory',
+                            '--format=csv,noheader,nounits'], text=True),
+                        'loadavg': Path('/proc/loadavg').read_text().strip(),
+                        'cpu_stat': [line for line in Path('/proc/stat').read_text().splitlines()
+                                     if line.startswith('cpu')],
+                    }
+                    with resource_path.open('a') as resource_log:
+                        resource_log.write(json.dumps(sample) + '\n')
                 owned = descendants(proc.pid)
                 foreign = [p for p in query_gpu(args.gpu)['processes'] if p['pid'] not in owned]
                 if foreign:
