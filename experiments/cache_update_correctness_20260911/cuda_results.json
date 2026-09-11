@@ -1,0 +1,503 @@
+{
+  "commit": "31e8c0c36b5c37dc14b31cc5c3d56979d527ea46",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "runs": [
+    {
+      "repeat": 0,
+      "case": "verify_not_ready_at_boundary",
+      "result": {
+        "ready_at_boundary": false,
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125,
+        "observed_old_route": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "after_publication": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            -1,
+            0,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 0,
+      "case": "draft_s0_to_s3",
+      "result": {
+        "target_segment": 3,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125
+      }
+    },
+    {
+      "repeat": 0,
+      "case": "late_same_round_draft_after_drain",
+      "result": {
+        "active_steps": [
+          100,
+          101
+        ],
+        "accepted_old_step": 100,
+        "after_end_draft_iteration": false,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 0,
+      "case": "late_draft_during_verify",
+      "result": {
+        "active_steps": [],
+        "accepted_old_step": 100,
+        "after_end_draft_iteration": true,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 0,
+      "case": "cancel_after_overwrite",
+      "result": {
+        "pending_cleared": true,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "scope": "API counterexample; cancellation is not routine best-config execution"
+      }
+    },
+    {
+      "repeat": 0,
+      "case": "unmap_does_not_revoke_existing_plan",
+      "result": {
+        "old_route_plan_was_hit": true,
+        "lut_now_unmapped": true,
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125,
+        "mixed_old_gate_new_down": 1.4609375,
+        "scope": "API counterexample; phase1 requires completion of previous readers"
+      }
+    },
+    {
+      "repeat": 0,
+      "case": "phase1_with_completed_previous_readers",
+      "result": {
+        "before": {
+          "output0": 0.73046875,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "during_transfer_or_unpublished": {
+          "output0": 0.0,
+          "cpu_miss": true,
+          "expert_to_slot": [
+            -1,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "after_publish": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            -1,
+            0,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 0,
+      "case": "new_round_rejects_old_metadata",
+      "result": {
+        "active_steps": [
+          200
+        ],
+        "rejected_step": 100
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "verify_not_ready_at_boundary",
+      "result": {
+        "ready_at_boundary": false,
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125,
+        "observed_old_route": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "after_publication": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            -1,
+            0,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "draft_s0_to_s3",
+      "result": {
+        "target_segment": 3,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "late_same_round_draft_after_drain",
+      "result": {
+        "active_steps": [
+          100,
+          101
+        ],
+        "accepted_old_step": 100,
+        "after_end_draft_iteration": false,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "late_draft_during_verify",
+      "result": {
+        "active_steps": [],
+        "accepted_old_step": 100,
+        "after_end_draft_iteration": true,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "cancel_after_overwrite",
+      "result": {
+        "pending_cleared": true,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "scope": "API counterexample; cancellation is not routine best-config execution"
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "unmap_does_not_revoke_existing_plan",
+      "result": {
+        "old_route_plan_was_hit": true,
+        "lut_now_unmapped": true,
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125,
+        "mixed_old_gate_new_down": 1.4609375,
+        "scope": "API counterexample; phase1 requires completion of previous readers"
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "phase1_with_completed_previous_readers",
+      "result": {
+        "before": {
+          "output0": 0.73046875,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "during_transfer_or_unpublished": {
+          "output0": 0.0,
+          "cpu_miss": true,
+          "expert_to_slot": [
+            -1,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "after_publish": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            -1,
+            0,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 1,
+      "case": "new_round_rejects_old_metadata",
+      "result": {
+        "active_steps": [
+          200
+        ],
+        "rejected_step": 100
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "verify_not_ready_at_boundary",
+      "result": {
+        "ready_at_boundary": false,
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125,
+        "observed_old_route": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "after_publication": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            -1,
+            0,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "draft_s0_to_s3",
+      "result": {
+        "target_segment": 3,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "late_same_round_draft_after_drain",
+      "result": {
+        "active_steps": [
+          100,
+          101
+        ],
+        "accepted_old_step": 100,
+        "after_end_draft_iteration": false,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "late_draft_during_verify",
+      "result": {
+        "active_steps": [],
+        "accepted_old_step": 100,
+        "after_end_draft_iteration": true,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "cancel_after_overwrite",
+      "result": {
+        "pending_cleared": true,
+        "old_route_observed": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "scope": "API counterexample; cancellation is not routine best-config execution"
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "unmap_does_not_revoke_existing_plan",
+      "result": {
+        "old_route_plan_was_hit": true,
+        "lut_now_unmapped": true,
+        "expected_old": 0.73046875,
+        "expected_new": 7.03125,
+        "mixed_old_gate_new_down": 1.4609375,
+        "scope": "API counterexample; phase1 requires completion of previous readers"
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "phase1_with_completed_previous_readers",
+      "result": {
+        "before": {
+          "output0": 0.73046875,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            0,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "during_transfer_or_unpublished": {
+          "output0": 0.0,
+          "cpu_miss": true,
+          "expert_to_slot": [
+            -1,
+            -1,
+            1,
+            -1
+          ]
+        },
+        "after_publish": {
+          "output0": 7.03125,
+          "cpu_miss": false,
+          "expert_to_slot": [
+            -1,
+            0,
+            1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "case": "new_round_rejects_old_metadata",
+      "result": {
+        "active_steps": [
+          200
+        ],
+        "rejected_step": 100
+      }
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+"""Official benchmark with config/prior capture and optional weight probes.
+
+Run from the worktree to measure. --audit-weights samples 64 BF16 words per
+active expert before and after each GPU GEMM; its timings are diagnostic only.
+"""
+import dataclasses
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+
+ROOT = Path.cwd()
+sys.path.insert(0, str(ROOT))
+AUDIT = "--audit-weights" in sys.argv
+if AUDIT:
+    sys.argv.remove("--audit-weights")
+OUT = Path(sys.argv[sys.argv.index("--output-dir") + 1])
+OUT.mkdir(parents=True, exist_ok=True)
+
+import torch
+import triton
+import triton.language as tl
+from benchmarks.eval_tpot import runner
+
+
+@triton.jit
+def probe_weights(weight, lut, sizes, expected, counts,
+                  WORDS: tl.constexpr, SAMPLES: tl.constexpr, INDEX: tl.constexpr):
+    slot = tl.program_id(0)
+    expert = tl.load(lut + slot)
+    routes = tl.load(sizes + slot)
+    j = tl.arange(0, SAMPLES)
+    offset = j.to(tl.int64) * (WORDS - 1) // (SAMPLES - 1)
+    active = (expert >= 0) & (routes > 0)
+    actual = tl.load(weight + slot * WORDS + offset, mask=active, other=0).to(tl.int16, bitcast=True)
+    reference = tl.load(expected + expert * SAMPLES + j, mask=active, other=0).to(tl.int16, bitcast=True)
+    wrong = tl.sum(((actual != reference) & active).to(tl.int32), 0)
+    tl.atomic_add(counts + INDEX * 2, tl.where(active, SAMPLES, 0).to(tl.int64))
+    tl.atomic_add(counts + INDEX * 2 + 1, wrong.to(tl.int64))
+
+
+registry = {}
+references = {}
+counters = None
+if AUDIT:
+    from nanovllm.expert.cache import LayerExpertCache
+    from nanovllm.models import qwen3_moe
+    from nanovllm.layers.fuse_moe import heterogeneous
+
+    original_init = LayerExpertCache.__init__
+    original_linear = qwen3_moe.fused_moe_linear
+
+    def cache_init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        for part, weight in (("gate_up", self.gate_up_buffer), ("down", self.down_buffer)):
+            registry[weight.data_ptr()] = (self, part, len(registry))
+
+    def checked_linear(x, weight, sizes):
+        global counters
+        entry = registry.get(weight.data_ptr())
+        if entry is None:
+            return original_linear(x, weight, sizes)
+        cache, part, index = entry
+        if counters is None:
+            counters = torch.zeros(192, dtype=torch.int64, device=weight.device)
+        if index not in references:
+            assert not torch.cuda.is_current_stream_capturing(), "probe must warm up before capture"
+            words = weight[0].numel()
+            offsets = torch.arange(64, dtype=torch.int64, device="cpu") * (words - 1) // 63
+            rows = []
+            for eid in range(cache.num_experts):
+                source = cache.cpu_expert_pool[eid][part]
+                assert isinstance(source, torch.Tensor) and source.dtype == torch.bfloat16
+                rows.append(source.reshape(-1)[offsets].clone())
+            references[index] = torch.stack(rows).to(weight.device)
+        params = (weight, cache.slot_to_expert_lut, sizes, references[index], counters)
+        probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
+        result = original_linear(x, weight, sizes)
+        probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
+        return result
+
+    LayerExpertCache.__init__ = cache_init
+    qwen3_moe.fused_moe_linear = checked_linear
+    heterogeneous.fused_moe_linear = checked_linear
+
+create, warmup = runner.create_llm, runner.warmup_llm
+
+
+def create_recorded(*args, **kwargs):
+    llm = create(*args, **kwargs)
+    (OUT / "resolved_config.json").write_text(json.dumps(dataclasses.asdict(llm.config), indent=2, default=str) + "\n")
+    if AUDIT and counters is not None:
+        torch.cuda.synchronize()
+        (OUT / "weight_probe_initialization.json").write_text(json.dumps(counters.cpu().tolist()) + "\n")
+        with torch.inference_mode():
+            counters.zero_()
+    return llm
+
+
+def warmup_recorded(llm, **kwargs):
+    warmup(llm, **kwargs)
+    engine = llm.spec_engine
+    (OUT / "warmup_cost_prior.json").write_text(json.dumps(dict(
+        warmup_args=kwargs, verify_ms_by_len=engine._tpot_system_verify_ms_by_len,
+        observations_by_len=engine._tpot_system_verify_observation_count_by_len), indent=2) + "\n")
+
+
+runner.create_llm, runner.warmup_llm = create_recorded, warmup_recorded
+completed = False
+try:
+    runpy.run_path(str(ROOT / "scripts/bench_eval_workload_tpot.py"), run_name="__main__")
+    completed = True
+finally:
+    if AUDIT and counters is not None:
+        torch.cuda.synchronize()
+        values = counters.cpu().tolist()
+        report = dict(sampled_words=sum(values[::2]), mismatched_words=sum(values[1::2]),
+                      per_layer_part=values, includes_verify_bucket_warmup=True,
+                      environment={k: v for k, v in os.environ.items() if k.startswith("NANOVLLM_")})
+        (OUT / "weight_probe.json").write_text(json.dumps(report, indent=2) + "\n")
+        print("weight_probe:", report["sampled_words"], report["mismatched_words"], flush=True)
+        if completed:
+            assert report["sampled_words"] > 0 and report["mismatched_words"] == 0, "weight/LUT mismatch"

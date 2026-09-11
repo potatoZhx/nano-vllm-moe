@@ -110,6 +110,7 @@ class TestExpertCacheStaging(unittest.TestCase):
         cache.put_to_slot(0, 0, torch.ones(4, 4), torch.ones(4, 2))
         reservation = cache.reserve_active_slot_for_prefetch_deferred(0, 0, 3)
         self.assertIsNotNone(reservation)
+        cache.begin_async_put_to_active(reservation, torch.ones(4, 4), torch.ones(4, 2), None)
         self.assertIsNotNone(cache.commit_deferred_active_prefetch(reservation))
         self._assert_host_mask_matches(cache)
         self.assertEqual(cache.expert_to_slot_lut.tolist(), [-1, -1, -1, 0])

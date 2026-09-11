@@ -603,7 +603,7 @@ class TestDualQueueMetadata(unittest.TestCase):
             torch.tensor([[0.6, 0.4], [0.7, 0.3]], dtype=torch.float32),
         )
         handle = recorder.offload_async(None, layer_start_idx=1, layer_end_idx=2)
-        metadata = recorder.collect(handle, wait=False)
+        metadata = recorder.collect(handle, wait=True)
 
         self.assertEqual(handle.metadata_format, "score_sum")
         self.assertEqual(set(recorder.device_buffers[("draft", 2)]), {

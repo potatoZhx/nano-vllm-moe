@@ -165,6 +165,11 @@ class DraftGraphMixin:
                         )
                 finally:
                     self._nvtx_pop()
+            elif prefetch_runtime is not None:
+                # Deferred weights stay in staging until this compute-stream
+                # boundary. Copy + LUT publication precede the next graph.
+                with self._prefetch_runtime_lock:
+                    prefetch_runtime.publish_direct_active_ready(step_id=step_id)
             timing_start = self._start_dual_queue_segment_timing()
             segment_t0 = perf_counter()
             self._nvtx_push(

@@ -79,6 +79,7 @@ class TestFusedCacheLut(unittest.TestCase):
 
         deferred = cache.reserve_active_slot_for_prefetch_deferred(0, 0, 9)
         self.assertIsNotNone(deferred)
+        cache.begin_async_put_to_active(deferred, weights, weights, None).synchronize()
         self.assertIsNotNone(cache.commit_deferred_active_prefetch(deferred))
         torch.cuda.synchronize()
         self.assertEqual(cache.expert_to_slot_lut[[2, 9]].tolist(), [-1, 0])
@@ -92,6 +93,7 @@ class TestFusedCacheLut(unittest.TestCase):
         self.assertEqual(cache.slot_to_expert_lut[0].item(), -1)
         self.assertFalse(cache.cached_expert_mask[9].item())
 
+        cache.begin_async_put_to_active(eager, weights, weights, None).synchronize()
         self.assertIsNotNone(cache.commit_active_prefetch(eager))
         torch.cuda.synchronize()
         self.assertEqual(cache.expert_to_slot_lut[7].item(), 0)

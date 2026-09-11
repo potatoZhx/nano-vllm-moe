@@ -1263,8 +1263,12 @@ class PrefetchWiringMixin:
                         )
                         or (
                             self._prefetch_runtime_mode() == "draft_segment_indexed"
-                            and bool(getattr(prefetch_runtime, "_active_draft_iteration_steps", set()))
-                            and int(item["step_id"]) not in getattr(prefetch_runtime, "_active_draft_iteration_steps", set())
+                            and (
+                                not getattr(prefetch_runtime, "_draft_iteration_open", False)
+                                or int(item["step_id"]) != int(getattr(
+                                    self, "_active_draft_prefetch_step_id", -1
+                                ))
+                            )
                         )
                     )
                 )
