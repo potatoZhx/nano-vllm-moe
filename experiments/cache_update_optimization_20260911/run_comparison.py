@@ -21,7 +21,7 @@ from gpu_lease import request as lease_request
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT.parent / 'nano-vllm-moe-cache-correctness-baseline'
-HISTORICAL = ROOT.parent / 'nano-vllm-moe-h2d-analysis'
+HISTORICAL = ROOT.parent / 'nano-vllm-moe-cache-historical-baseline'
 HERE = Path(__file__).resolve().parent
 PROFILES = ['historical_best', 'baseline', 'qwen_cache_update', 'qwen_cache_update_signal',
             'qwen_cache_update_overlap', 'qwen_cache_update_signal_overlap',
