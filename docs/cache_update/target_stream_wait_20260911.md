@@ -89,6 +89,18 @@ LUT/mask 检查项，两类错误均为 0；检查总量包含 verify bucket war
 首轮完整模型 probe 的内部 target-wait 计数遗漏于 `get_profile()` 导出。`6221e49`
 补齐公共字段，测试验证 export/reset 后按请求计数；原始缺字段结果保留，未改写为 0。
 
+## 同期性能对照
+
+`gpu0_target_wait_abba_r1` 的 A 为 `qwen_cache_update_overlap`，B 为本候选，
+两者只差 target wait。GPU0/CPU0–32、KV blocks=9、MMLU 8×128；ABBA 四次为
+28.5241 / 27.6928 / 27.0281 / 27.7365 ms/token。A/B 均值为 28.1303 / 27.3604，
+改善 2.74%，对照漂移 2.80%。按 prompt bootstrap 的 95% 改善区间为
+[-2.13%, 6.72%]，包含零，不能宣称稳定 TPOT 收益。保留此开关用于后续复测，
+最终基础配置暂不启用。原始结果与 hash 已归档，未只保留较快的一遍。
+A 的目标等待计数为 0，B 每遍均值为 7,713.5；两边入口 drain 都为 0。
+发布量 A/B 为 129.313 / 127.586 GiB，发布 host timer 为 1,797.79 / 1,764.17 ms。
+这些统计不能分离出 GPU 实际剩余传输等待，因而不将改善归因于某个确定的 stall 降幅。
+
 ```bash
 PY=/home/linke/miniconda3/envs/nano_moe_refactor/bin/python
 $PY experiments/cache_update_optimization_20260911/run_comparison.py \

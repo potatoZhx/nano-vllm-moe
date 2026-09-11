@@ -126,6 +126,8 @@ verify 到达该层后释放，新一轮也清空保护。cache access 统计仍
 原基线。覆盖旧权重读者、延迟发布、staging lease、取消和 supersede，以及严格前序层
 置信度、重复 ID、零质量、graph token 重置、partial metadata/host reuse、按层 history
 回退、S3→S0、迟到信号和 rank-limit 下的完整折扣。
+后续加入 target wait 后的 GPU0 专项回归为 180 passed、3 subtests passed、
+3 deselected，另有 8 个双向 LUT 故障注入用例。两次测试集合不同，不将通过数量相加。
 
 真实 Qwen 插桩检查与 TPOT 对照分开。插桩在每次 grouped GEMM 前后校验 LUT 指向 expert
 的权重抽样；其耗时不作为性能指标。正式 TPOT 协议：cache ratio 0.3125，MMLU-Pro
@@ -338,3 +340,24 @@ nohup python experiments/cache_update_optimization_20260911/gpu_lease.py serve \
 [-1.48%, 6.98%]，包含零，因此不能宣称已经获得稳定的性能提升。8 个请求都输出
 128 token，四次 KV blocks 均为 25。后续单独增加 `qwen_cache_update_numpy`，仅改变
 metadata CPU backend，以隔离 CPU 元数据处理收益，避免同时改变 admission 和 drain。
+
+## 11. 本轮配置选择与后续消融入口
+
+本轮保留 `qwen_cache_update` 作为最终算法配置：draft/verify 共用下一段环，逐层
+优先 draft、否则 verify/prefill history，开启因果 reroute 置信度；使用原 LRU、
+Torch metadata、入口 drain 和原 draft 预算 16，target wait 关闭。
+
+截至最终基线复测前，可选配置的同期对照结果为：NumPy 无 TPOT 收益；取消入口 drain
+无明确收益；实际预算 1 慢 5.57%；等价评分优化后的 signal 无收益证据；新 signal、
+NumPy 与无 drain 的组合慢 6.52%。target wait 平均改善 2.74%，但区间包含零，暂不
+晋升为基础配置。详细 ABBA、漂移、置信区间、无效组原因与原始归档见
+[GPU0 消融记录](gpu0_ablation_20260911.md)。这些结果不证明基础配置是全局最优。
+
+后续可以独立切换第 7 节的配置；target wait 使用 overlap 为 control，其余候选使用
+cyclic 为 control。reroute 置信度可以关闭作消融，但用户要求的最终算法始终开启。
+候选排序与 signal victim 的等价 CPU 优化已保留；局部 CPU 加速不能替代 TPOT 结论。
+
+当前性能样本为 MMLU 8×128，未执行三数据集完整输出质量或吞吐验证。权重/LUT 检查、
+固定输出长度校验和接受 token 统计都不能替代输出质量评估。进一步优化的优先方向是
+对 target wait 增加独立重复，以及把 resident 信号评分与 miss 候选排序的 CPU 成本
+分开测量；不根据当前小样本声称降低传输量就必然提升性能。

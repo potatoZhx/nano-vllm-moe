@@ -22,6 +22,7 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超�
 | refined_r1 / budget1 | cyclic → 实际预算1 | 27.4228 / 28.9495 | -5.57% | [-12.31%, -0.37%] | 1.49% | 配置生效，出现退化 |
 | refined_r1 / signal | cyclic → 直接查表 signal | 28.7707 / 29.3673 | -2.07% | [-7.56%, 2.41%] | 3.47% | 无 TPOT 收益证据 |
 | refined_r1 / signal_overlap_numpy | cyclic → 新 signal + overlap + NumPy | 27.7603 / 29.5699 | -6.52% | [-9.68%, -3.18%] | 3.07% | 完整复测出现退化 |
+| target_wait_r1 | 无入口 drain → 再加 target wait | 28.1303 / 27.3604 | 2.74% | [-2.13%, 6.72%] | 2.80% | 有改善迹象，区间包含零 |
 
 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
