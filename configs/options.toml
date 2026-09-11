@@ -80,6 +80,7 @@ prefetch_runtime_kind = { type = "str", default = "legacy", choices = ["legacy",
 prefetch_verify_attention_ratio = { type = "float", default = 0.3, min = 0.0, max = 1.0, models = ["*"], cli = "--prefetch-verify-attention-ratio" }
 predictive_admission_policy = { type = "str", default = "lru", choices = ["lru", "signal"], models = ["*"], cli = "--predictive-admission-policy" }
 predictive_draft_drain = { type = "bool", default = true, models = ["*"], cli = "--predictive-draft-drain" }
+predictive_target_wait = { type = "bool", default = false, models = ["*"], cli = "--predictive-target-wait" }
 predictive_next_segment = { type = "bool", default = false, models = ["*"], cli = "--predictive-next-segment" }
 predictive_reroute_confidence = { type = "bool", default = false, models = ["*"], cli = "--predictive-reroute-confidence" }
 predictive_phase1_budget = { type = "int", default = 4, min = 0, models = ["*"], cli = "--predictive-phase1-budget" }

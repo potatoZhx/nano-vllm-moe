@@ -61,6 +61,53 @@ def test_deferred_graph_reader_keeps_old_weights_until_compute_publication(stagi
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
+@pytest.mark.parametrize("staging", [0, 1])
+@pytest.mark.parametrize("batched", [False, True])
+def test_target_wait_orders_unfinished_h2d_after_old_reader_without_host_wait(staging, batched):
+    cache, old, new = cache_fixture(staging)
+    compute, transfer = torch.cuda.Stream(), torch.cuda.Stream()
+    with torch.cuda.stream(compute):
+        for _ in range(3):
+            read_pair(cache)
+    compute.synchronize()
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph, stream=compute):
+        output = read_pair(cache)
+    reservation = cache.reserve_active_slot_for_prefetch_deferred(0, 0, 1)
+    # A reservation with no submitted DMA cannot be published in either mode.
+    assert cache.commit_deferred_active_prefetch(reservation, wait_on_compute=True) is None
+    with torch.cuda.stream(transfer):
+        torch.cuda._sleep(1_000_000_000)
+    ready = cache.begin_async_put_to_active(reservation, new, new, transfer)
+    assert not ready.query()
+    with torch.cuda.stream(compute):
+        graph.replay()
+        before = output.clone()
+        if batched:
+            assert cache.commit_deferred_active_prefetch_host_only(reservation, wait_on_compute=True) is not None
+            cache.apply_deferred_active_prefetch_device_updates([(0, 1, 0)])
+        else:
+            assert cache.commit_deferred_active_prefetch(reservation, wait_on_compute=True) is not None
+        after = read_pair(cache, 1)
+    assert not ready.query(), "publication unexpectedly waited on the host"
+    if staging:
+        assert cache.reserve_active_slot_for_prefetch_deferred(0, 1, 3) is None
+    with torch.cuda.stream(compute):
+        # Supersede after queued publication, preserving the earlier new reader.
+        cache.put_to_slot(0, 3, old, old)
+        superseded = read_pair(cache, 3)
+    compute.synchronize()
+    assert before.flatten().tolist() == [1.0, 1.0]
+    assert after.flatten().tolist() == [7.0, 7.0]
+    assert superseded.flatten().tolist() == [1.0, 1.0]
+    assert cache.commit_deferred_active_prefetch(reservation, wait_on_compute=True) is None
+    if staging:
+        next_reservation = cache.reserve_active_slot_for_prefetch_deferred(0, 1, 1)
+        assert next_reservation is not None
+        cache.cancel_deferred_active_prefetch(next_reservation)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 def test_staging_is_not_reused_until_compute_has_consumed_it():
     cache, old, new = cache_fixture()
     compute, transfer = torch.cuda.Stream(), torch.cuda.Stream()

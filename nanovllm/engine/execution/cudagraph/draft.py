@@ -169,7 +169,11 @@ class DraftGraphMixin:
                 # Deferred weights stay in staging until this compute-stream
                 # boundary. Copy + LUT publication precede the next graph.
                 with self._prefetch_runtime_lock:
-                    prefetch_runtime.publish_direct_active_ready(step_id=step_id)
+                    if getattr(self.config, "predictive_target_wait", False):
+                        prefetch_runtime.publish_direct_active_ready(
+                            step_id=step_id, wait_for_layer_range=(int(layer_start), int(layer_end)))
+                    else:
+                        prefetch_runtime.publish_direct_active_ready(step_id=step_id)
                     if getattr(self.config, "predictive_next_segment", False):
                         prefetch_runtime.submit_draft_segment_indexed_prefetch(
                             step_id=step_id, phase="draft_segment_start",

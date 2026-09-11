@@ -1,0 +1,77 @@
+# 目标 segment 的异步发布候选
+
+本候选在 `research/cache-update-target-wait-20260911` 隔离开发，默认关闭。
+主分支正在测量的 cyclic、metadata、admission 和 drain 消融不包含此改动。
+
+## 动机与行为
+
+CPU 连续 enqueue segment graph 时，检查 H2D event 的时刻可能早于 GPU 实际开始
+目标 segment 的时刻。CPU 此刻看到 `query()==false`，不代表 H2D 在目标段开始前
+一定无法完成。仅发布 CPU 已观测 ready 的 ticket 可能因此推迟可用的预取。
+这是一项待测假设，不把它直接归因于此前所有 H2D 等待。
+
+`predictive_target_wait=true` 时，在 draft/verify 当前 segment 的入口：
+
+1. 非目标层仍只发布 ready ticket。
+2. 当前 segment 层的 deferred ticket 若 H2D 尚未完成，在当前 compute stream
+   排入 `wait_event(H2D)` → staging→active 的两次 D2D → LUT/mask 更新。
+3. 此后才 enqueue 当前 segment graph。CPU 不调用 event.synchronize。
+
+```mermaid
+flowchart LR
+  P[此前 segment 的 graph] --> W[compute stream wait H2D event]
+  H[已提交的 H2D 写 staging] --> W
+  W --> D[gate/up 和 down D2D]
+  D --> L[更新两张 LUT 与 cached mask]
+  L --> N[目标 segment graph]
+  D --> R[consumed event 完成后释放 staging]
+```
+
+H2D 若在 GPU 到达 wait 时已完成，GPU 不再等待；否则仅剩余传输时间落到 GPU 关键
+路径。此策略保证选中的预取赶上目标层，但可能等待低价值候选、降低 TPOT，不能仅凭
+“CPU 无 synchronize”宣称无阻塞。
+
+## 正确性与生命周期边界
+
+- 只接受已经实际提交、持有 ready event 的 deferred reservation。没有 begin 的
+  reservation、过期 generation 和 supersede 仍拒绝发布。
+- H2D 写 staging/私有存储；此前 compute reader 在 D2D 前完成，后续 reader 在
+  D2D 与 LUT 更新后运行。CPU 映射可以提前反映已排入 compute stream 的状态；
+  GPU 路由始终遵循同一 compute stream 的映射更新。
+- H2D event 在 enqueue compute wait 前已 record。零 staging 的临时分配只等待
+  分配 stream 的此前前缀，不能引入对未来 compute wait 的反向依赖。
+- staging 的 consumed event 排在 D2D 后；它在 wait 阻塞期间仍不可复用。
+  私有 staging 张量延续 record_stream 的 allocator 生命周期保护。
+- GPU 发布已排队但 H2D 尚未 ready 的 ticket 继续占用 inflight 预算，防止提前移除
+  导致带宽窗口无限扩张。标记 `publication_queued` 后不允许第二次 commit；之后
+  观察到 event ready 才移出 inflight、统计 H2D 完成。
+- 原 direct/unmap→DMA 模式保持 ready-only，不通过此选项提前提交。
+- `publish` 计数/生命周期事件表示 CPU 已排入 GPU 发布，与原接口含义一致；它可
+  先于 CPU 观察到 `ready`。`*_target_wait_enqueued_count` 单独统计未 ready 的排队
+  发布；不能把该计数当作实际发生 GPU stall 的次数。
+
+## 配置与验证
+
+`qwen_cache_update_target_wait` 保留循环与因果 reroute 置信度，使用 Torch metadata、
+原 LRU，并关闭 draft 入口全量 drain。与 `qwen_cache_update_overlap` 比较时只改变
+target wait。该开关要求 cyclic 模式，默认 false。
+
+CPU 回归：46 passed、12 GPU cases skipped。命令在 CUDA 不可见、CPU200/OMP1/MKL1
+下运行，未使用 GPU0。新增测试覆盖目标层范围、保留 inflight、只统计一次完成/发布、
+旧 direct ticket 不提前发布以及配置约束。
+
+补齐了旧 batch-publication 测试的 transfer begin 步骤，并把权重加入对比状态。此前
+两项 CPU 测试在 e2526df 独立 checkout 同样失败，因为仅 reserve 就期待 commit，
+违反正确性修复后的发布契约；没有为通过旧测试而放松生产检查。
+
+新增 GPU 回归待执行：延迟 H2D 时 CPU enqueue 返回后 event 仍未 ready；旧 graph
+读者保持旧权重、新读者获取新权重；覆盖 staging=0/1、逐 ticket/批量 LUT 发布、
+consumed 前拒绝复用、queued publication 后显式 put 的 supersede。
+真实 Qwen 权重/LUT 诊断与同期 ABBA 尚待 GPU0 当前测量结束。
+
+```bash
+PY=/home/linke/miniconda3/envs/nano_moe_refactor/bin/python
+$PY experiments/cache_update_optimization_20260911/run_comparison.py \
+  --gpu 0 --cpu-list 0-32 --lease-socket /tmp/nano-moe-gpu0-lease-$(id -u).sock \
+  --control qwen_cache_update_overlap --profiles qwen_cache_update_target_wait --repeats 2
+```

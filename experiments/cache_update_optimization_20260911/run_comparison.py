@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 PROFILES = ['baseline', 'qwen_cache_update', 'qwen_cache_update_signal',
             'qwen_cache_update_overlap', 'qwen_cache_update_signal_overlap',
             'qwen_cache_update_budget1', 'qwen_cache_update_signal_overlap_numpy',
-            'qwen_cache_update_numpy']
+            'qwen_cache_update_numpy', 'qwen_cache_update_target_wait']
 
 
 @contextmanager

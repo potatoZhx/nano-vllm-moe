@@ -13,9 +13,11 @@ CONFIG_ALLOWED = {
     'dist_port', 'num_kvcache_blocks',
     'predictive_next_segment', 'predictive_reroute_confidence',
     'predictive_admission_policy', 'predictive_draft_drain',
+    'predictive_target_wait',
     'prefetch_metadata_cpu_backend', 'draft_prefetch_max_per_boundary',
 }
 CONFIG_DEFAULTS = dict(predictive_next_segment=False, predictive_reroute_confidence=False,
+                       predictive_target_wait=False,
                        predictive_admission_policy='lru', predictive_draft_drain=True)
 
 

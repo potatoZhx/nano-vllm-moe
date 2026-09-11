@@ -1031,7 +1031,11 @@ class VerifyGraphMixin:
                             if on_verify_layer_start is not None:
                                 for layer_idx in range(int(layer_start), int(layer_end)):
                                     on_verify_layer_start(layer_idx)
-                            prefetch_runtime.publish_direct_active_ready(step_id=step_id)
+                            if getattr(self.config, "predictive_target_wait", False):
+                                prefetch_runtime.publish_direct_active_ready(
+                                    step_id=step_id, wait_for_layer_range=(int(layer_start), int(layer_end)))
+                            else:
+                                prefetch_runtime.publish_direct_active_ready(step_id=step_id)
                             if getattr(self.config, "predictive_next_segment", False):
                                 next_start, next_end = boundaries[(seg_idx + 1) % num_segments]
                                 prefetch_runtime.submit_verify_segment_prefetch(

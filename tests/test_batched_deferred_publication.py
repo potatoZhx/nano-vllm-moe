@@ -56,6 +56,8 @@ def _state(cache: LayerExpertCache) -> tuple:
         cache.cached_expert_mask.cpu().tolist(),
         cache.cached_expert_mask_host.tolist(),
         list(cache.active_slot_pending_expert),
+        cache.gate_up_buffer.cpu().tolist(),
+        cache.down_buffer.cpu().tolist(),
     )
 
 
@@ -70,6 +72,8 @@ def _commit_sequence(device: torch.device, *, batched: bool) -> tuple:
             expert_idx=expert_idx,
         )
         assert reservation is not None
+        weights = torch.full((2, 2), float(expert_idx))
+        cache.begin_async_put_to_active(reservation, weights, weights, None).synchronize()
         if batched:
             published = cache.commit_deferred_active_prefetch_host_only(
                 reservation
@@ -158,6 +162,8 @@ def test_runtime_batches_ready_tickets_once_per_layer_on_cpu():
     ]
     assert all(reservation is not None for reservation in reservations)
     for reservation in reservations:
+        weights = torch.full((2, 2), float(reservation.expert_idx))
+        cache.begin_async_put_to_active(reservation, weights, weights, None).synchronize()
         ticket = _ticket(
             reservation,
             expert_idx=reservation.expert_idx,

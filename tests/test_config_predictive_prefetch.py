@@ -72,6 +72,14 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
                 prefetch_runtime_kind="fancy",
             )
 
+    def test_target_wait_requires_cyclic_mode(self):
+        with self.assertRaisesRegex(AssertionError, "target stream waits"):
+            self._build_config(predictive_target_wait=True)
+        cfg = self._build_config(
+            enable_heterogeneous=True, inference_mode="spec", prefetch_runtime_kind="predictive",
+            predictive_next_segment=True, predictive_target_wait=True)
+        self.assertTrue(cfg.predictive_target_wait)
+
     def test_invalid_attention_ratio_fails(self):
         with self.assertRaises(AssertionError):
             self._build_config(

@@ -665,7 +665,7 @@ class LayerExpertCache:
             self._active_write_events[key] = event
         return event
 
-    def _commit_deferred_weights(self, reservation: ActiveReservation) -> bool:
+    def _commit_deferred_weights(self, reservation: ActiveReservation, *, wait_on_compute: bool = False) -> bool:
         """Enqueue weights before LUT publication on the reader compute stream.
 
         Earlier graphs on that stream keep the old weights through their last
@@ -673,7 +673,9 @@ class LayerExpertCache:
         """
         key = (reservation.active_slot_idx, reservation.generation)
         state = self._deferred_active_writes.get(key)
-        if state is None or state.ready is None or not state.ready.query():
+        if state is None or state.ready is None:
+            return False
+        if not state.ready.query() and not (wait_on_compute and self.gate_up_buffer.is_cuda):
             return False
         idx = reservation.active_slot_idx
         if self.gate_up_buffer.is_cuda:
@@ -734,7 +736,9 @@ class LayerExpertCache:
             generation=reservation.generation,
         )
 
-    def commit_deferred_active_prefetch(self, reservation: ActiveReservation) -> PublishedExpert | None:
+    def commit_deferred_active_prefetch(
+        self, reservation: ActiveReservation, *, wait_on_compute: bool = False,
+    ) -> PublishedExpert | None:
         slot_idx = reservation.active_slot_idx
         expert_idx = reservation.expert_idx
         if not (0 <= slot_idx < self.num_slots):
@@ -746,7 +750,7 @@ class LayerExpertCache:
         prev_expert = int(getattr(reservation, "prev_expert", -1))
         if prev_expert >= 0 and self.slot_to_expert[slot_idx] != prev_expert:
             return None
-        if not self._commit_deferred_weights(reservation):
+        if not self._commit_deferred_weights(reservation, wait_on_compute=wait_on_compute):
             return None
 
         mapped_previous = prev_expert >= 0 and prev_expert in self.expert_to_slot
@@ -790,6 +794,8 @@ class LayerExpertCache:
     def commit_deferred_active_prefetch_host_only(
         self,
         reservation: ActiveReservation,
+        *,
+        wait_on_compute: bool = False,
     ) -> PublishedExpert | None:
         """Commit deferred host mappings without per-ticket device writes."""
         slot_idx = reservation.active_slot_idx
@@ -803,7 +809,7 @@ class LayerExpertCache:
         prev_expert = int(getattr(reservation, "prev_expert", -1))
         if prev_expert >= 0 and self.slot_to_expert[slot_idx] != prev_expert:
             return None
-        if not self._commit_deferred_weights(reservation):
+        if not self._commit_deferred_weights(reservation, wait_on_compute=wait_on_compute):
             return None
 
         if prev_expert >= 0 and prev_expert in self.expert_to_slot:

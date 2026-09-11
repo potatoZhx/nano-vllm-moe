@@ -156,6 +156,8 @@ def validate_prefetch(cfg) -> None:
     assert cfg.prefetch_runtime_kind in {"legacy", "predictive", "dual_queue"}
     assert 0.0 < cfg.prefetch_verify_attention_ratio <= 1.0
     assert cfg.predictive_admission_policy in {"lru", "signal"}
+    if cfg.predictive_target_wait:
+        assert cfg.predictive_next_segment, "target stream waits require cyclic segment mode"
     if cfg.predictive_admission_policy != "lru" or not cfg.predictive_draft_drain:
         assert cfg.predictive_next_segment, "signal admission / opportunistic publication requires cyclic mode"
     if cfg.predictive_next_segment or cfg.predictive_reroute_confidence:

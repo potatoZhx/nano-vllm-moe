@@ -152,6 +152,7 @@ class Config:
     # Phase-1 cold-start prefetch budget (number of experts) for segment n-1.
     predictive_admission_policy: str = "lru"  # lru | signal
     predictive_draft_drain: bool = True
+    predictive_target_wait: bool = False
     predictive_next_segment: bool = False
     predictive_reroute_confidence: bool = False
     predictive_phase1_budget: int = 4

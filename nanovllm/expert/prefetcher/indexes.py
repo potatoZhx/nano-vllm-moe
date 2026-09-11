@@ -57,6 +57,7 @@ class PrefetchTicket:
     num_bytes: int = 0
     transfer_enqueue_ms: float = 0.0
     transfer_stream_idx: int = 0
+    publication_queued: bool = False  # GPU wait + D2D + LUT are ordered; H2D may still be pending.
 
 
 def compute_priority(
@@ -822,4 +823,3 @@ class DualQueueSegmentIndex:
             return 0.0
         entry = entries.get((int(layer_idx), int(expert_idx)))
         return 0.0 if entry is None else self._priority(entry, int(round_id))
-

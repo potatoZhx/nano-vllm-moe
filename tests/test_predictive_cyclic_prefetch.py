@@ -142,6 +142,51 @@ def test_ready_only_publication_preserves_pending_work_across_tokens_and_rounds(
     assert rt.layer_caches[1].is_cached_cpu(2)
 
 
+def test_target_wait_only_publishes_due_layer_and_retains_inflight_accounting():
+    rt = runtime()
+    rt.observe_verify(_meta(1, [2], 9, mode="verify"), 9)
+    rt.begin_draft_iteration(10)
+    rt.submit_draft_segment_indexed_prefetch(step_id=10, phase="start", frontier_layer_idx=0)
+
+    class DelayedEvent:
+        ready = False
+        def query(self):
+            return self.ready
+        def synchronize(self):
+            raise AssertionError("target publication must not synchronize the host")
+
+    # CPU staging is already copied; delay the ticket observer to isolate the
+    # scheduler's deadline selection and accounting from GPU execution ordering.
+    ticket = rt.inflight[(1, 2)]
+    ticket.ready_event = event = DelayedEvent()
+    assert rt.publish_direct_active_ready(10, wait_for_layer_range=(2, 3)) == 0
+    assert rt.layer_caches[1].is_pending_cpu(2)
+    assert rt.publish_direct_active_ready(10, wait_for_layer_range=(1, 2)) == 1
+    assert ticket.publication_queued and (1, 2) in rt.inflight
+    assert rt.layer_caches[1].is_cached_cpu(2)
+    assert rt._profile["prefetch_completed_count"] == 0
+    assert rt.publish_direct_active_ready(11, wait_for_layer_range=(1, 2)) == 0
+    event.ready = True
+    assert rt.publish_direct_active_ready(12) == 0
+    assert not rt.inflight
+    assert rt._profile["prefetch_completed_count"] == 1
+    assert rt._profile["publish_count"] == 1
+    assert rt._profile["direct_active_prefetch_target_wait_enqueued_count"] == 1
+
+
+def test_target_wait_does_not_queue_unmap_and_direct_dma_legacy_tickets():
+    from types import SimpleNamespace
+    rt = runtime()
+    rt.observe_verify(_meta(1, [2], 9, mode="verify"), 9)
+    rt.begin_draft_iteration(10)
+    rt.submit_draft_segment_indexed_prefetch(step_id=10, phase="start", frontier_layer_idx=0)
+    ticket = rt.inflight[(1, 2)]
+    ticket.source = "draft_direct_active"
+    ticket.ready_event = SimpleNamespace(query=lambda: False)
+    assert rt.publish_direct_active_ready(10, wait_for_layer_range=(1, 2)) == 0
+    assert rt.layer_caches[1].is_pending_cpu(2)
+
+
 @pytest.mark.parametrize("limit", [None, 1, 3, 20])
 @pytest.mark.parametrize("draft_layers", [[], [0, 1, 2, 3], [0, 2], [2, 3]])
 def test_source_partition_preserves_full_scan_order_and_rank_limit(limit, draft_layers):

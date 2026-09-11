@@ -1486,12 +1486,26 @@ class PrefetchRuntime:
         self._profile["staging_prefetch_publish_ms"] += publish_ms
         return published
 
+    def _record_direct_active_completion(self, ticket: PrefetchTicket) -> None:
+        self._profile["direct_active_prefetch_ready_count"] += 1
+        self._profile["prefetch_completed_count"] += 1
+        self._record_prefetch_completed(ticket)
+        if ticket.source == "draft_direct_active":
+            self._profile["draft_direct_active_prefetch_ready_count"] += 1
+        elif ticket.source == "draft_segment_indexed":
+            self._profile["draft_segment_indexed_prefetch_ready_count"] += 1
+            if int(ticket.segment_id) >= 0:
+                self._draft_segment_indexed_ready_by_segment[int(ticket.segment_id)] += 1
+        elif ticket.source == "verify_layer_predict":
+            self._profile["verify_layer_prefetch_ready_count"] += 1
+
     def publish_direct_active_ready(
         self,
         step_id: int,
         *,
         layer_idx: int | None = None,
         source: str | None = None,
+        wait_for_layer_range: tuple[int, int] | None = None,
     ) -> int:
         t0 = time.perf_counter()
         published = 0
@@ -1521,19 +1535,18 @@ class PrefetchRuntime:
             is_ready = bool(ticket.ready_event.query())
             if fine_profile:
                 query_ms += (time.perf_counter() - query_t0) * 1000.0
-            if not is_ready:
+            if getattr(ticket, "publication_queued", False):
+                if is_ready:
+                    self._record_direct_active_completion(ticket)
+                    self.inflight.pop(key, None)
                 continue
-            self._profile["direct_active_prefetch_ready_count"] += 1
-            self._profile["prefetch_completed_count"] += 1
-            self._record_prefetch_completed(ticket)
-            if ticket.source == "draft_direct_active":
-                self._profile["draft_direct_active_prefetch_ready_count"] += 1
-            elif ticket.source == "draft_segment_indexed":
-                self._profile["draft_segment_indexed_prefetch_ready_count"] += 1
-                if int(ticket.segment_id) >= 0:
-                    self._draft_segment_indexed_ready_by_segment[int(ticket.segment_id)] += 1
-            elif ticket.source == "verify_layer_predict":
-                self._profile["verify_layer_prefetch_ready_count"] += 1
+            queue_wait = (not is_ready and wait_for_layer_range is not None
+                          and wait_for_layer_range[0] <= ticket.layer_idx < wait_for_layer_range[1]
+                          and ticket.source not in _NON_DEFERRED_SOURCES)
+            if not is_ready and not queue_wait:
+                continue
+            if is_ready:
+                self._record_direct_active_completion(ticket)
             cache = self.layer_caches.get(ticket.layer_idx)
             if cache is None:
                 self.inflight.pop(key, None)
@@ -1551,15 +1564,20 @@ class PrefetchRuntime:
             commit_t0 = time.perf_counter() if fine_profile else 0.0
             if _non_deferred:
                 published_item = cache.commit_active_prefetch(reservation)
-            elif batch_deferred_publish:
-                published_item = cache.commit_deferred_active_prefetch_host_only(
-                    reservation
-                )
             else:
-                published_item = cache.commit_deferred_active_prefetch(reservation)
+                commit = (cache.commit_deferred_active_prefetch_host_only if batch_deferred_publish
+                          else cache.commit_deferred_active_prefetch)
+                published_item = (commit(reservation, wait_on_compute=True) if queue_wait
+                                  else commit(reservation))
             if fine_profile:
                 commit_ms += (time.perf_counter() - commit_t0) * 1000.0
-            self.inflight.pop(key, None)
+            if queue_wait and published_item is not None:
+                # Keep the transfer in the global inflight budget until its
+                # event completes. A queued publication must never commit twice.
+                ticket.publication_queued = True
+                self._profile["direct_active_prefetch_target_wait_enqueued_count"] += 1
+            else:
+                self.inflight.pop(key, None)
             if published_item is None:
                 if not _non_deferred:
                     cache.cancel_deferred_active_prefetch(reservation)
