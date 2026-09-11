@@ -23,9 +23,16 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超�
 | refined_r1 / signal | cyclic → 直接查表 signal | 28.7707 / 29.3673 | -2.07% | [-7.56%, 2.41%] | 3.47% | 无 TPOT 收益证据 |
 | refined_r1 / signal_overlap_numpy | cyclic → 新 signal + overlap + NumPy | 27.7603 / 29.5699 | -6.52% | [-9.68%, -3.18%] | 3.07% | 完整复测出现退化 |
 | target_wait_r1 | 无入口 drain → 再加 target wait | 28.1303 / 27.3604 | 2.74% | [-2.13%, 6.72%] | 2.80% | 有改善迹象，区间包含零 |
+| final_baseline_r1 | e2526df → 最终 cyclic + confidence | 28.6694 / 28.6222 | 0.16% | [-4.78%, 5.00%] | 1.91% | 稳定对照，未证明 TPOT 收益 |
 
 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
+
+最终独立复测的 ABBA 为 28.3961 / 28.7670 / 28.4774 / 28.9427 ms/token，
+四次均为 8 条成功请求、每条固定 128 token、KV blocks=9，源码和配置检查通过。
+控制组使用独立 `e2526df` checkout，变体为最终 `qwen_cache_update`；本组没有
+GPU0 外部计算进程。其他 GPU 的作业仍共享主机，因此 0.16% 均值差不解释为性能提升。
+保留循环、history 回退和必需的 reroute 置信度，其他候选继续作为独立消融开关。
 
 NumPy r1 两次 verify metadata collect 为 0.720 / 0.716 ms/call，对照为
 7.841 / 7.032；draft collect 为 0.824 / 0.847，对照为 1.508 / 1.440。

@@ -6,6 +6,12 @@
 打开 `predictive_next_segment` 和 `predictive_reroute_confidence`。
 原 `qwen_best_20260911` 仍用于独立对照。
 
+本轮完成了权重/LUT 更新协议修复、循环预取、history 回退和必需的 reroute 置信度，
+并提供独立的 admission、预算、metadata backend 与传输等待开关。最终 GPU0 同期
+ABBA 为正确性基线 **28.67**、所选算法 **28.62 ms/token**；改善区间包含零，
+**未证明稳定 TPOT 收益**。完整结果与无效组说明见第 11 节和
+[消融记录](gpu0_ablation_20260911.md)。权重/LUT 诊断与性能测量分开执行。
+
 ## 1. 权重和映射的一致性
 
 更新协议详见 [正确性修复](../optimize_ops/cache_update_correctness_fix_20260911.md)。
@@ -347,11 +353,18 @@ metadata CPU backend，以隔离 CPU 元数据处理收益，避免同时改变 
 优先 draft、否则 verify/prefill history，开启因果 reroute 置信度；使用原 LRU、
 Torch metadata、入口 drain 和原 draft 预算 16，target wait 关闭。
 
-截至最终基线复测前，可选配置的同期对照结果为：NumPy 无 TPOT 收益；取消入口 drain
+可选配置的同期对照结果为：NumPy 无 TPOT 收益；取消入口 drain
 无明确收益；实际预算 1 慢 5.57%；等价评分优化后的 signal 无收益证据；新 signal、
 NumPy 与无 drain 的组合慢 6.52%。target wait 平均改善 2.74%，但区间包含零，暂不
 晋升为基础配置。详细 ABBA、漂移、置信区间、无效组原因与原始归档见
 [GPU0 消融记录](gpu0_ablation_20260911.md)。这些结果不证明基础配置是全局最优。
+
+最终独立复测 `gpu0_final_baseline_abba_r1` 使用相同 GPU0/CPU0–32、相同占位 context
+和 KV blocks=9，A 为 `e2526df` 正确性基线、B 为所选算法。ABBA 四次 TPOT 为
+28.3961 / 28.7670 / 28.4774 / 28.9427 ms/token。A/B 均值 **28.6694 / 28.6222**，
+均值改善 **0.16%**，控制漂移 **1.91%**；95% 改善区间 **[-4.78%, 5.00%]**。
+配置、源码与固定输出校验通过，未证明稳定 TPOT 提升。按用户要求保留因果 reroute
+置信度；本轮交付的是经过正确性验证、可继续消融的算法实现。
 
 后续可以独立切换第 7 节的配置；target wait 使用 overlap 为 control，其余候选使用
 cyclic 为 control。reroute 置信度可以关闭作消融，但用户要求的最终算法始终开启。
