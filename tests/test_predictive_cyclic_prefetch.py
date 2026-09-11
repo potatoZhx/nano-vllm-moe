@@ -222,6 +222,9 @@ def test_target_wait_only_publishes_due_layer_and_retains_inflight_accounting():
     assert rt._profile["prefetch_completed_count"] == 1
     assert rt._profile["publish_count"] == 1
     assert rt._profile["direct_active_prefetch_target_wait_enqueued_count"] == 1
+    # Per-request profiles use the public reset/export API, not _profile.
+    assert rt.get_profile(reset=True)["direct_active_prefetch_target_wait_enqueued_count"] == 1
+    assert rt.get_profile()["direct_active_prefetch_target_wait_enqueued_count"] == 0
 
 
 def test_target_wait_does_not_queue_unmap_and_direct_dma_legacy_tickets():

@@ -1883,6 +1883,9 @@ class PrefetchRuntime:
             "direct_active_prefetch_ready_scan_count": int(self._profile.get("direct_active_prefetch_ready_scan_count", 0.0)),
             "direct_active_prefetch_ready_count": int(self._profile.get("direct_active_prefetch_ready_count", 0.0)),
             "direct_active_prefetch_publish_count": int(self._profile.get("direct_active_prefetch_publish_count", 0.0)),
+            "direct_active_prefetch_target_wait_enqueued_count": int(
+                self._profile.get("direct_active_prefetch_target_wait_enqueued_count", 0.0)
+            ),
             "direct_active_prefetch_publish_ms": float(self._profile.get("direct_active_prefetch_publish_ms", 0.0)),
             "direct_active_prefetch_publish_call_count": int(
                 self._profile.get("direct_active_prefetch_publish_call_count", 0.0)
