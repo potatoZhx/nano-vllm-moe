@@ -162,10 +162,13 @@ slot、generation 和 ready 检查保护；旧 active 权重继续可用。segme
 两组诊断都是 Qwen、ratio0.3125、MMLU-Pro offset16、2×32 输出、verify buckets2..10
 warmup。它们有权重插桩和外部 GPU 负载，KV blocks=3，不属于正式 TPOT 比较：
 
-| 诊断 | 检查 BF16 words（含 warmup） | 权重/LUT 不一致 | 2 条请求发布 bytes | draft 提交数 | draft 强制 drain 次数 |
+| 诊断 | 检查 BF16 words（含 warmup） | 权重/LUT 不一致 | 2 条请求发布 bytes | draft 提交数 | 入口 drain 的 synchronize ticket 数 |
 |---|---:|---:|---:|---:|---:|
 | cyclic_probe_r1 | 52,568,320 | 0 | 9,484,369,920 | 660 | 127 |
 | signal_overlap_probe_r1 | 49,362,176 | 0 | 6,247,415,808 | 316 | 0 |
+
+表中 drain 指调用 ticket event.synchronize 的数量，不是 drain 函数调用次数；ticket
+可能已经完成，因此该数量也不等于实际阻塞次数。
 
 基础循环算法观察到 2,640 个 draft 层信号，平均置信度约 0.75035；组合方案观察到 2,352
 个层信号，平均置信度约 0.66732。基础算法两条请求实际提交 363 个 verify-history 来源
