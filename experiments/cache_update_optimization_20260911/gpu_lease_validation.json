@@ -1,0 +1,17 @@
+{
+  "automatic_reacquire": "passed",
+  "status": {
+    "pid": 2799576,
+    "uuid": "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+    "owner_pid": null,
+    "idle_bytes": 21474836480,
+    "sentinel_bytes": 65536
+  },
+  "release": {
+    "pid": 2799576,
+    "uuid": "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+    "owner_pid": 2799602,
+    "idle_bytes": 0,
+    "sentinel_bytes": 65536
+  }
+}

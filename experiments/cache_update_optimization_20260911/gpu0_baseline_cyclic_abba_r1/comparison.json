@@ -1,0 +1,286 @@
+{
+  "protocol": "MMLU-Pro offset16 8x128, fresh same-GPU controls",
+  "drift_limit": 0.05,
+  "pending": [],
+  "runs": [
+    {
+      "profile": "baseline",
+      "repeat": 0,
+      "output": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r0_baseline",
+      "comparison_variant": null,
+      "tpot_by_prompt": {
+        "16": 28.436126906102096,
+        "17": 27.360121990869363,
+        "18": 25.282402999523118,
+        "19": 28.703043193329037,
+        "20": 29.218120265781412,
+        "21": 28.804545826095296,
+        "22": 26.511954275641855,
+        "23": 29.235698077387696
+      },
+      "tpot_ms": 27.944001691841233,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 55.975307896733284,
+          "3": 49.13170598447323,
+          "4": 49.59307685494423,
+          "5": 48.92534352838993,
+          "6": 62.4427754431963,
+          "7": 60.42515970766544,
+          "8": 57.66582526266575,
+          "9": 60.319050028920174,
+          "10": 61.041563749313354
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "0-32",
+      "source_commit": "e2526df9a97a847c06f27e2173469099a95c27ec"
+    },
+    {
+      "profile": "qwen_cache_update",
+      "repeat": 0,
+      "output": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r0_qwen_cache_update",
+      "comparison_variant": null,
+      "tpot_by_prompt": {
+        "16": 27.89632251530182,
+        "17": 28.482350469456883,
+        "18": 26.086845031873448,
+        "19": 26.976650654096304,
+        "20": 26.618171116615844,
+        "21": 27.13223806340394,
+        "22": 29.89120427959078,
+        "23": 26.111157097685055
+      },
+      "tpot_ms": 27.39936740350301,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 60.976071655750275,
+          "3": 48.902445659041405,
+          "4": 47.66068868339062,
+          "5": 46.913842856884,
+          "6": 46.89080864191055,
+          "7": 60.23399122059345,
+          "8": 63.703763484954834,
+          "9": 57.69042931497097,
+          "10": 69.69579048454762
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "0-32",
+      "source_commit": "6f20f72cc5dfe8185cdcece710a833385c66bad9"
+    },
+    {
+      "profile": "qwen_cache_update",
+      "repeat": 1,
+      "output": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r1_qwen_cache_update",
+      "comparison_variant": null,
+      "tpot_by_prompt": {
+        "16": 28.631457516292887,
+        "17": 26.157508406230782,
+        "18": 25.651377633096665,
+        "19": 31.23780938349371,
+        "20": 29.758716427435086,
+        "21": 26.275803327677757,
+        "22": 27.207155059289743,
+        "23": 24.892635071488815
+      },
+      "tpot_ms": 27.47655785312568,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 55.91493472456932,
+          "3": 56.158656626939774,
+          "4": 68.07370409369469,
+          "5": 45.695073157548904,
+          "6": 47.24923446774483,
+          "7": 52.22556255757809,
+          "8": 58.72509218752384,
+          "9": 62.87781186401844,
+          "10": 72.72527478635311
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "0-32",
+      "source_commit": "6f20f72cc5dfe8185cdcece710a833385c66bad9"
+    },
+    {
+      "profile": "baseline",
+      "repeat": 1,
+      "output": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r1_baseline",
+      "comparison_variant": null,
+      "tpot_by_prompt": {
+        "16": 31.17861977125716,
+        "17": 29.4772659054422,
+        "18": 26.475666589506968,
+        "19": 26.262315430157766,
+        "20": 29.44377510566411,
+        "21": 29.243251690127718,
+        "22": 27.22442063583633,
+        "23": 29.318267846201348
+      },
+      "tpot_ms": 28.5779478717742,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 56.75628446042538,
+          "3": 50.13424716889858,
+          "4": 50.4254225641489,
+          "5": 55.238738656044006,
+          "6": 129.53840494155884,
+          "7": 77.34734192490578,
+          "8": 64.83263559639454,
+          "9": 61.58068925142288,
+          "10": 88.09328489005566
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "0-32",
+      "source_commit": "e2526df9a97a847c06f27e2173469099a95c27ec"
+    }
+  ],
+  "config_differences": [
+    {
+      "output": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r0_qwen_cache_update",
+      "values": {
+        "predictive_next_segment": [
+          false,
+          true
+        ],
+        "dist_port": [
+          59500,
+          59510
+        ],
+        "predictive_reroute_confidence": [
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "output": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r1_qwen_cache_update",
+      "values": {
+        "predictive_next_segment": [
+          false,
+          true
+        ],
+        "dist_port": [
+          59500,
+          59520
+        ],
+        "predictive_reroute_confidence": [
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "output": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r1_baseline",
+      "values": {
+        "dist_port": [
+          59500,
+          59530
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "control_tpot_ms": 28.260974781807718,
+      "variant_tpot_ms": 27.437962628314345,
+      "reduction": 0.02912186008612716,
+      "prompt_bootstrap_95_reduction": [
+        -0.014810576647050322,
+        0.06975100332910311
+      ],
+      "control_drift": 0.022431858236576216,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update",
+      "control": "baseline",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true
+    }
+  ]
+}

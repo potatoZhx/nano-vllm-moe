@@ -40,6 +40,8 @@ def load_run(item):
                 comparison_variant=item.get('comparison_variant'),
                 tpot_by_prompt=tpot, tpot_ms=statistics.mean(tpot.values()), config=config,
                 warmup=priors, gpu=invocation['gpu_before']['uuid'],
+                controlled_reservation=invocation.get('controlled_reservation'),
+                kv_blocks=config['num_kvcache_blocks'],
                 cpu_list=invocation['argv'][invocation['argv'].index('--cpu-list')+1],
                 source_commit=invocation['commit'])
 
@@ -78,6 +80,7 @@ def analyze(batch, control, drift_limit):
     differences = []
     for row in runs[1:]:
         assert (row['gpu'], row['cpu_list']) == (reference['gpu'], reference['cpu_list'])
+        assert row['controlled_reservation'] == reference['controlled_reservation'], 'GPU reservation state differs'
         diff = {k: [reference['config'].get(k), row['config'].get(k)]
                 for k in reference['config'].keys() | row['config'].keys()
                 if reference['config'].get(k) != row['config'].get(k)}
@@ -94,7 +97,9 @@ def analyze(batch, control, drift_limit):
         if len(controls) < 2 or len(variants) < 2 or group_pending:
             continue
         stats = paired_statistics(controls, variants)
+        kv_blocks = sorted({r['kv_blocks'] for r in controls + variants})
         stats.update(profile=profile, control=control, control_runs=len(controls), variant_runs=len(variants),
+                     kv_blocks=kv_blocks, same_kv_capacity=len(kv_blocks) == 1,
                      fresh_control_stable=stats['control_drift'] <= drift_limit)
         comparisons.append(stats)
     return dict(protocol='MMLU-Pro offset16 8x128, fresh same-GPU controls',

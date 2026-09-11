@@ -12,7 +12,7 @@ from pathlib import Path
 import signal
 import socket
 import stat
-import time
+import subprocess
 
 DEFAULT_SOCKET = f'/tmp/nano-moe-gpu0-lease-{os.getuid()}.sock'
 
@@ -46,6 +46,14 @@ def process_identity(pid):
         return fields[19]
     except (OSError, ValueError):
         return None
+
+
+def other_gpu_processes(uuid):
+    output = subprocess.check_output([
+        'nvidia-smi', '--query-compute-apps=gpu_uuid,pid', '--format=csv,noheader'], text=True)
+    return [int(pid.strip()) for line in output.splitlines()
+            for device, pid in [line.split(',')]
+            if device.strip() == uuid and int(pid.strip()) != os.getpid()]
 
 
 class DriverReservation:
@@ -143,9 +151,12 @@ def serve(args):
                                   idle_bytes=reservation.idle_bytes)), flush=True)
             while running:
                 if owner is not None and process_identity(owner) != owner_identity:
-                    owner = owner_identity = None
-                    reservation.hold()
-                    print(json.dumps(dict(event='owner_exited_reacquire', idle_bytes=reservation.idle_bytes)), flush=True)
+                    # A killed runner can leave an orphaned benchmark. Do not
+                    # consume its allocation headroom before that child exits.
+                    if not other_gpu_processes(reservation.uuid):
+                        owner = owner_identity = None
+                        reservation.hold()
+                        print(json.dumps(dict(event='owner_exited_reacquire', idle_bytes=reservation.idle_bytes)), flush=True)
                 try:
                     connection, _ = server.accept()
                 except socket.timeout:
