@@ -43,7 +43,9 @@ def probe_weights(weight, lut, sizes, expected, counts,
 registry = {}
 references = {}
 counters = None
+lut_counters = None
 if AUDIT:
+    from lut_probe import probe_lut_consistency
     from nanovllm.expert.cache import LayerExpertCache
     from nanovllm.models import qwen3_moe
     from nanovllm.layers.fuse_moe import heterogeneous
@@ -57,13 +59,14 @@ if AUDIT:
             registry[weight.data_ptr()] = (self, part, len(registry))
 
     def checked_linear(x, weight, sizes):
-        global counters
+        global counters, lut_counters
         entry = registry.get(weight.data_ptr())
         if entry is None:
             return original_linear(x, weight, sizes)
         cache, part, index = entry
         if counters is None:
             counters = torch.zeros(192, dtype=torch.int64, device=weight.device)
+            lut_counters = torch.zeros_like(counters)
         if index not in references:
             assert not torch.cuda.is_current_stream_capturing(), "probe must warm up before capture"
             words = weight[0].numel()
@@ -75,9 +78,14 @@ if AUDIT:
                 rows.append(source.reshape(-1)[offsets].clone())
             references[index] = torch.stack(rows).to(weight.device)
         params = (weight, cache.slot_to_expert_lut, sizes, references[index], counters)
+        lut_params = (cache.slot_to_expert_lut, cache.expert_to_slot_lut,
+                      cache.cached_expert_mask, lut_counters, cache.num_slots,
+                      cache.num_experts, index, triton.next_power_of_2(max(cache.num_slots, cache.num_experts)))
+        probe_lut_consistency[(1,)](*lut_params)
         probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
         result = original_linear(x, weight, sizes)
         probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
+        probe_lut_consistency[(1,)](*lut_params)
         return result
 
     LayerExpertCache.__init__ = cache_init
@@ -95,6 +103,7 @@ def create_recorded(*args, **kwargs):
         (OUT / "weight_probe_initialization.json").write_text(json.dumps(counters.cpu().tolist()) + "\n")
         with torch.inference_mode():
             counters.zero_()
+            lut_counters.zero_()
     return llm
 
 
@@ -115,10 +124,15 @@ finally:
     if AUDIT and counters is not None:
         torch.cuda.synchronize()
         values = counters.cpu().tolist()
+        lut_values = lut_counters.cpu().tolist()
         report = dict(sampled_words=sum(values[::2]), mismatched_words=sum(values[1::2]),
+                      checked_lut_entries=sum(lut_values[::2]), inconsistent_lut_entries=sum(lut_values[1::2]),
+                      lut_per_layer_part=lut_values,
                       per_layer_part=values, includes_verify_bucket_warmup=True,
                       environment={k: v for k, v in os.environ.items() if k.startswith("NANOVLLM_")})
         (OUT / "weight_probe.json").write_text(json.dumps(report, indent=2) + "\n")
         print("weight_probe:", report["sampled_words"], report["mismatched_words"], flush=True)
+        print("lut_probe:", report["checked_lut_entries"], report["inconsistent_lut_entries"], flush=True)
         if completed:
             assert report["sampled_words"] > 0 and report["mismatched_words"] == 0, "weight/LUT mismatch"
+            assert report["checked_lut_entries"] > 0 and report["inconsistent_lut_entries"] == 0, "bidirectional LUT mismatch"

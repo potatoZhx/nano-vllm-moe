@@ -1,0 +1,7 @@
+[
+  "taskset",
+  "-c",
+  "0-32",
+  "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+  "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/validate_lut_probe.py"
+]

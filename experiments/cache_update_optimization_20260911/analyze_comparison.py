@@ -55,6 +55,7 @@ def load_run(item):
                 controlled_reservation=invocation.get('controlled_reservation'),
                 kv_blocks=config['num_kvcache_blocks'],
                 cpu_list=invocation['argv'][invocation['argv'].index('--cpu-list')+1],
+                source_snapshot=invocation.get('source_snapshot'),
                 source_commit=invocation['commit'])
 
 
@@ -79,6 +80,8 @@ def paired_statistics(controls, variants):
 
 def analyze(batch, control, drift_limit):
     commands = json.loads((batch/'commands.json').read_text())
+    exclusion_path = batch/'protocol_exclusions.json'
+    exclusions = json.loads(exclusion_path.read_text()) if exclusion_path.exists() else {}
     runs, pending = [], []
     for item in commands:
         row = load_run(item)
@@ -111,10 +114,14 @@ def analyze(batch, control, drift_limit):
         stats = paired_statistics(controls, variants)
         kv_blocks = sorted({r['kv_blocks'] for r in controls + variants})
         configuration_valid = not any(r['configuration_errors'] for r in controls + variants)
+        source_consistent = all(len({json.dumps(r['source_snapshot'] or r['source_commit'], sort_keys=True)
+                                    for r in group}) == 1 for group in (controls, variants))
+        protocol_exclusions = exclusions.get(profile, [])
         stats.update(profile=profile, control=control, control_runs=len(controls), variant_runs=len(variants),
+                     source_consistent=source_consistent, protocol_exclusions=protocol_exclusions,
                      configuration_valid=configuration_valid,
                      eligible_for_performance_claim=configuration_valid and len(kv_blocks) == 1
-                     and stats['control_drift'] <= drift_limit,
+                     and stats['control_drift'] <= drift_limit and source_consistent and not protocol_exclusions,
                      kv_blocks=kv_blocks, same_kv_capacity=len(kv_blocks) == 1,
                      fresh_control_stable=stats['control_drift'] <= drift_limit)
         comparisons.append(stats)

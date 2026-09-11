@@ -1,0 +1,6 @@
+{
+  "qwen_cache_update_signal_overlap_numpy": [
+    "Production source was cherry-picked at 2026-09-11 16:50:38 UTC before the closing control summary was written at 16:50:58.804162 UTC. Although the child started on c835f6c, source freeze was violated; exclude this group and rerun the updated implementation.",
+    "Control drift was 6.8865%, exceeding the predefined 5% limit."
+  ]
+}

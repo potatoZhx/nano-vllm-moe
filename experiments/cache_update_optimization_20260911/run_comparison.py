@@ -26,6 +26,18 @@ PROFILES = ['baseline', 'qwen_cache_update', 'qwen_cache_update_signal',
             'qwen_cache_update_overlap', 'qwen_cache_update_signal_overlap',
             'qwen_cache_update_budget1', 'qwen_cache_update_signal_overlap_numpy',
             'qwen_cache_update_numpy', 'qwen_cache_update_target_wait']
+SOURCE_PATHS = ['nanovllm', 'configs', 'benchmarks', 'scripts',
+                'experiments/cache_update_optimization_20260911/benchmark_entry.py',
+                'experiments/cache_update_optimization_20260911/lut_probe.py']
+
+
+def source_snapshot(cwd):
+    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all',
+                                     '--', *SOURCE_PATHS], cwd=cwd, text=True).strip()
+    if dirty:
+        raise RuntimeError(f'Uncommitted benchmark source: {cwd}\n{dirty}')
+    return subprocess.check_output(['git', 'ls-tree', 'HEAD', '--', *SOURCE_PATHS],
+                                   cwd=cwd, text=True).splitlines()
 
 
 @contextmanager
@@ -144,6 +156,7 @@ def main():
 
 
 def run_batch(args, commands, batch, lease):
+    frozen_sources = {item['cwd']: source_snapshot(item['cwd']) for item in commands}
     controlled = {lease['pid']} if lease else set()
     state = query_gpu(args.gpu)
     if any(p['pid'] not in controlled for p in state['processes']):
@@ -152,6 +165,7 @@ def run_batch(args, commands, batch, lease):
     # remain untracked. Source hashes and diff are archived for every run.
     batch.mkdir(parents=True, exist_ok=False)
     (batch/'commands.json').write_text(json.dumps(commands, indent=2)+'\n')
+    (batch/'source_snapshot.json').write_text(json.dumps(frozen_sources, indent=2)+'\n')
     env = {**os.environ, 'CUDA_VISIBLE_DEVICES': str(args.gpu)}
     for item in commands:
         state = query_gpu(args.gpu)
@@ -160,8 +174,11 @@ def run_batch(args, commands, batch, lease):
         if lease and lease_request(args.lease_socket, 'status') != lease:
             raise RuntimeError('GPU reservation state changed during the batch')
         out, cwd = Path(item['output']), Path(item['cwd'])
+        if source_snapshot(cwd) != frozen_sources[str(cwd)]:
+            raise RuntimeError(f'Benchmark source changed during batch: {cwd}')
         out.mkdir(parents=True, exist_ok=False)
         item['commit'] = subprocess.check_output(['git','rev-parse','HEAD'],cwd=cwd,text=True).strip()
+        item['source_snapshot'] = frozen_sources[str(cwd)]
         item['gpu_before'] = state
         item['controlled_reservation'] = lease
         item['environment'] = {k: v for k, v in env.items() if k.startswith('NANOVLLM_') or k in {'CUDA_VISIBLE_DEVICES', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'}}
@@ -172,6 +189,7 @@ def run_batch(args, commands, batch, lease):
         contamination = []
         configuration_errors = {}
         configuration_checked = False
+        source_errors = []
         resource_path = out / 'resources.jsonl'
         last_resource_time = 0.0
         with (out/'run.log').open('w') as log:
@@ -181,7 +199,11 @@ def run_batch(args, commands, batch, lease):
                     time.sleep(1)
                     resolved_path = out/'result/resolved_config.json'
                     if not configuration_checked and resolved_path.exists():
-                        resolved = json.loads(resolved_path.read_text())
+                        try:
+                            resolved = json.loads(resolved_path.read_text())
+                        except json.JSONDecodeError:
+                            # The child may still be writing the startup record.
+                            continue
                         configuration_errors = {k: [v, resolved.get(k)] for k, v in item['intended_config'].items()
                                                 if v != resolved.get(k)}
                         configuration_checked = True
@@ -190,6 +212,14 @@ def run_batch(args, commands, batch, lease):
                             proc.wait(timeout=30)
                             break
                     if time.time() - last_resource_time >= 5:
+                        try:
+                            if source_snapshot(cwd) != frozen_sources[str(cwd)]:
+                                raise RuntimeError(f'Benchmark source changed: {cwd}')
+                        except RuntimeError as exc:
+                            source_errors.append(str(exc))
+                            proc.terminate()
+                            proc.wait(timeout=30)
+                            break
                         last_resource_time = time.time()
                         sample = {
                             'elapsed_seconds': time.time() - start,
@@ -221,11 +251,17 @@ def run_batch(args, commands, batch, lease):
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait()
+        try:
+            if source_snapshot(cwd) != frozen_sources[str(cwd)]:
+                raise RuntimeError(f'Benchmark source changed: {cwd}')
+        except RuntimeError as exc:
+            source_errors.append(str(exc))
         result = dict(returncode=proc.returncode, elapsed_seconds=time.time()-start,
+                      source_errors=source_errors,
                       external_load=contamination, configuration_errors=configuration_errors,
                       configuration_checked=configuration_checked,
                       valid_performance_run=proc.returncode == 0 and not contamination
-                      and configuration_checked and not configuration_errors)
+                      and configuration_checked and not configuration_errors and not source_errors)
         (out/'exit.json').write_text(json.dumps(result,indent=2)+'\n')
         print(item['profile'], result, flush=True)
         if not result['valid_performance_run']:
