@@ -1,0 +1,179 @@
+[1] running mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0: dataset=mmlu_pro samples=2 max_input_tokens=8191 max_output_tokens=32
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+[slot_allocation] profile_weighted (source=csv(artifacts/slot_profiles/unique_count_plot_summary_n1024.csv)): total_budget=1920 buckets_used=7 bucket_values=[34, 35, 41, 42, 48, 55, 56] min=34 max=56 sum=1920
+/home/linke/nano-vllm-moe-cache-update/nanovllm/layers/fuse_moe/kt_direct_backend.py:245: RuntimeWarning: kt_direct detected restricted process CPU affinity (33/256 logical CPUs). CPUInfer already binds its NUMA worker pools with hwloc; on this host an outer taskset made the MoE kernel 7-10x slower. Run without taskset unless a controlled microbenchmark proves the restricted mask is faster.
+  _warn_if_process_affinity_is_restricted()
+Core 1 inside NUMA node 1 not found
+Core 2 inside NUMA node 1 not found
+Core 3 inside NUMA node 1 not found
+Core 4 inside NUMA node 1 not found
+Core 5 inside NUMA node 1 not found
+Core 6 inside NUMA node 1 not found
+Core 7 inside NUMA node 1 not found
+Core 8 inside NUMA node 1 not found
+Core 9 inside NUMA node 1 not found
+Core 10 inside NUMA node 1 not found
+Core 11 inside NUMA node 1 not found
+Core 12 inside NUMA node 1 not found
+Core 13 inside NUMA node 1 not found
+Core 14 inside NUMA node 1 not found
+Core 15 inside NUMA node 1 not found
+Core 0 inside NUMA node 1 not found
+CPUInfer[0x5b3d300b8760]: Hello
+WorkerPool[0x5b3d2f1b3df0] 1 subpools, [numa:threads][1:16] 
+===========In NumaPool============
+In Numa Worker Pool at NUMA 1, 16 threads
+TP MOE layer 0, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791cfc002fe0
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 1, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791cbff00680
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 2, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791c77f00980
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 3, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791c2ff00b00
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 4, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791c57f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 5, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791c23f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 6, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791bdbf00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 7, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791b83f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 8, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791b3bf00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 9, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791a7bf009c0
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 10, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791aa7f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 11, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7918fff00b30
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 12, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791933f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 13, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791863f008c0
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 14, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791897f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 15, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79187ff00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 16, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79178bf00a70
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 17, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7917c3f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 18, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791677f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 19, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79163ff00580
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 20, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79156ff00890
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 21, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7915a3f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 22, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79156bf00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 23, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7913abf00ad0
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 24, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7914cff00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE laye[kv_cache] blocks=3 block_size=256 capacity_tokens=768 block_mib=24.00 raw_blocks=5 fallback_reserve_mib=9.00 fallback_staging_mib=9.00 fallback_reserve_blocks=2 gpu_memory_utilization=0.9900
+  [1/2] id=16 prompt=83 out=32 seqs=1 stop=max_output_tokens ignore_eos=True valid=True tpot=43.650ms decode_tok/s=22.910 profile_decode_tok/s=22.928 profile_gap=1.108ms
+  [2/2] id=17 prompt=75 out=32 seqs=1 stop=max_output_tokens ignore_eos=True valid=True tpot=46.091ms decode_tok/s=21.696 profile_decode_tok/s=21.718 profile_gap=1.420ms
+[1] mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0 done elapsed=141.8s ok=2/2 tpot_mean=44.871ms p50=44.871ms p90=45.847ms decode_tok/s_mean=22.303
+summary_json=/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/signal_overlap_probe_r1/result/summary.json
+summary_csv=/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/signal_overlap_probe_r1/result/summary.csv
+rows_csv=/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/signal_overlap_probe_r1/result/rows.csv
+summary_md=/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/signal_overlap_probe_r1/result/summary.md
+weight_probe: 49362176 0
+r 25, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79138bf00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 26, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7912c7f00830
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 27, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7912f7f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 28, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7912aff00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 29, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79126ff00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 30, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7911abf00980
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 31, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791157f00950
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 32, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791193f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 33, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 791653f005b0
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 34, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7910fff00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 35, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7904c7f00920
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 36, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79050bf00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 37, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7904e3f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 38, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7903e7f008f0
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 39, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 790453f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 40, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7903d1b00250
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 41, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7903bbf00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 42, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7902c7f00980
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 43, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7902f7f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 44, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79023bf00a10
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 45, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 7901f3f00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 46, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 79021ff00550
+Created AVX2_BF16_MOE_TP 0 at numa 1
+TP MOE layer 47, pool: 0x5b3d2f1b3df0, expert num: 128, num_experts_per_tok: 8
+alloc 0 from other numa for 790163f00aa0
+Created AVX2_BF16_MOE_TP 0 at numa 1
+CPUInfer[0x5b3d300b8760]: Goodbye
