@@ -285,9 +285,16 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 index = self.long_term_segment_index
             entries = index.entries_by_segment.get(index._segment_id(li), {})
             values = {}
-            for (layer, expert), entry in entries.items():
+            # The victim selector only reads resident and incoming values.
+            # Direct lookup avoids rescoring every expert of the entire segment
+            # for each admission attempt, while preserving the exact policy.
+            for expert in (*cache.slot_to_expert, int(incoming_expert_idx)):
+                expert = int(expert)
+                entry = entries.get((li, expert))
+                if entry is None:
+                    continue
                 age = max(0, int(step_id) - entry.last_seen_step)
-                if layer != li or age > int(self.config.prefetch_history_ttl_steps):
+                if age > int(self.config.prefetch_history_ttl_steps):
                     continue
                 values[expert] = compute_priority(
                     entry.source, entry.score_sum, entry.activation_count, age,

@@ -1,0 +1,33 @@
+{
+  "reference": "c835f6c",
+  "segment_layers": 12,
+  "experts_per_layer": 128,
+  "resident_slots": 40,
+  "iterations": 2000,
+  "victim": 1,
+  "microseconds_per_call": {
+    "full_segment": [
+      231.63517005741596,
+      231.3937908038497,
+      232.55546297878027,
+      231.5916894003749,
+      232.79145453125238,
+      231.45956452935934
+    ],
+    "direct_lookup": [
+      36.306144669651985,
+      36.20933834463358,
+      36.13320831209421,
+      35.99114343523979,
+      36.167966201901436,
+      36.019958555698395
+    ]
+  },
+  "median_us": {
+    "full_segment": 231.61342972889543,
+    "direct_lookup": 36.150587256997824
+  },
+  "speedup": 6.406906424018355,
+  "caution": "CPU victim method only; not an end-to-end TPOT speedup.",
+  "implementation_sha256": "9fd2e177a6fb959b39abdf2e3d5328db4a4721462e56844e7329d56b4839f754"
+}

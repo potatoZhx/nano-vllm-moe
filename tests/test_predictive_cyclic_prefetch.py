@@ -117,6 +117,56 @@ def test_signal_victim_strict_protection_pending_and_lru_ties():
     assert select_signal_victim_slot(**args) is None
 
 
+@pytest.mark.parametrize("source", ["draft_live", "verify_history", "prefill_history"])
+@pytest.mark.parametrize("policy", ["lru", "lfu"])
+def test_signal_direct_lookup_matches_full_segment_scoring(source, policy):
+    import random
+    from nanovllm.expert.prefetcher.indexes import PrefetchCandidate, compute_priority, select_signal_victim_slot
+    rng = random.Random(20260911)
+    rt = runtime()
+    rt.config.predictive_admission_policy = "signal"
+    rt.config.cache_strategy = policy
+    index = {"draft_live": rt.draft_segment_index, "verify_history": rt.verify_segment_index,
+             "prefill_history": rt.long_term_segment_index}[source]
+    index.segment_size = 4
+    if source == "draft_live":
+        rt._draft_signal_step_by_layer[1] = 100
+    elif source == "verify_history":
+        rt._verify_history_step_by_layer[1] = 100
+    cache = rt.layer_caches[1]
+    for _ in range(100):
+        incoming = rng.randrange(2, 5)
+        cache.slot_to_expert[:] = [0, rng.choice([-1, 1])]
+        cache.active_slot_pending_expert[:] = [rng.choice([-1, 4]) for _ in range(2)]
+        cache.last_access_step[:] = [rng.randrange(10) for _ in range(5)]
+        cache.access_count[:] = [rng.randrange(10) for _ in range(5)]
+        protected = {e for e in [0, 1] if rng.randrange(2)}
+        rt._round_loaded[1] = set(protected)
+        entries = {}
+        for layer in range(4):
+            for expert in range(5):
+                if rng.randrange(4) == 0:
+                    continue
+                entries[layer, expert] = PrefetchCandidate(
+                    layer_idx=layer, expert_idx=expert, source=source,
+                    score_sum=rng.random(), activation_count=rng.randrange(10),
+                    first_seen_step=0, last_seen_step=rng.randrange(110), priority=0,
+                    confidence=rng.choice([0., .25, .5, 1.]))
+        index.entries_by_segment[0] = entries
+        values = {}
+        for (layer, expert), entry in entries.items():
+            age = max(0, 100 - entry.last_seen_step)
+            if layer == 1 and age <= rt.config.prefetch_history_ttl_steps:
+                values[expert] = compute_priority(source, entry.score_sum, entry.activation_count,
+                                                  age, rt.config, confidence=entry.confidence)
+        expected = select_signal_victim_slot(
+            slots=cache.slot_to_expert, pending=cache.active_slot_pending_expert,
+            access_values=cache.last_access_step if policy == "lru" else cache.access_count,
+            protected_experts=protected | {incoming},
+            signal_values=values, incoming_value=values.get(incoming, 0.))
+        assert rt._select_publish_slot(cache, layer_idx=1, expert_idx=incoming, step_id=100) == expected
+
+
 def test_ready_only_publication_preserves_pending_work_across_tokens_and_rounds():
     rt = runtime()
     rt.observe_verify(_meta(1, [2], 9, mode="verify"), 9)
