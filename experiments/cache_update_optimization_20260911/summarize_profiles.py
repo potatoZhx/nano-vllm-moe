@@ -33,6 +33,9 @@ def summarize(run):
         verify_collect_ms_per_call=totals['model_run_verify_kt_hybrid_metadata_collect_ms'] / max(1, verify),
         draft_rank_ms_per_call=totals['model_draft_segment_indexed_rank_ms'] / max(1, draft),
         verify_rank_ms_per_call=totals['model_verify_segment_prefetch_rank_ms'] / max(1, verify),
+        draft_victim_ms=totals['model_draft_segment_indexed_victim_select_ms'],
+        verify_victim_ms=totals['model_verify_segment_prefetch_victim_select_ms'],
+        target_wait_enqueued=totals.get('model_direct_active_prefetch_target_wait_enqueued_count'),
         entry_drain_ms=totals['model_direct_active_prefetch_drain_ms'],
         entry_drain_ticket_syncs=totals['model_draft_segment_indexed_prefetch_drain_count'],
         publication_host_ms=totals['model_direct_active_prefetch_publish_ms'],
@@ -55,7 +58,7 @@ def main():
         if exit_path.exists() and json.loads(exit_path.read_text())['valid_performance_run']:
             runs.append(summarize(run))
     result = dict(
-        caution='CPU timers can overlap and include enqueue or worker waits; do not sum them as critical-path GPU time. Published bytes include all updates, not uniquely useful transfers.',
+        caution='CPU timers can overlap and include enqueue or worker waits; do not sum them as critical-path GPU time. Published bytes count enqueued prefetch weight publications, not total PCIe traffic or uniquely useful transfers. Missing target-wait counters are null, not proof of zero waits.',
         runs=runs,
     )
     rendered = json.dumps(result, indent=2) + '\n'

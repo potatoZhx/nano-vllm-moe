@@ -93,6 +93,9 @@ stream 的 D2H 中，完成事件覆盖全部字段。没有增加同步 `.item(
 $$A_e=C_l(w_s\,score_e+w_n\,count_e)-\lambda_{age}\,age_e.$$
 
 History 的 C=1；draft 使用第 4 节的 C。激活次数项一起折扣，避免它绕过置信度。
+Qwen 当前参数为 `w_prefill=1.0`、`w_verify=1.2`、`w_draft=1.5`、`w_n=0.1`、
+`lambda_age=0.02`、history decay=0.9、TTL=64 step。C clamp 到 [0,1]；age 使用
+非负 step 差。来源先逐层选定，因此来源权重不代表把三个来源同时相加。
 非正优先级不准入。按 A 降序、layer/expert ID 确定性打破平局。verify 的 rank limit
 在按层 source 选择后应用，避免被无效来源提前占据截断位置。每个来源 index 最多
 扫描一次，非选中层先过滤；候选顺序与完整扫描一致。相关 CPU 微基准见
@@ -102,6 +105,9 @@ History 的 C=1；draft 使用第 4 节的 C。激活次数项一起折扣，避
 容量限制。估计传输时间为两块权重总 bytes / 配置带宽，不把它误称为实测可隐藏时间。
 Draft 保留根据 CPU submission 开销调整每边界数目上限的机制；verify 使用固定上限。
 传输失败、无 victim 或 staging 不足不发布 LUT，候选可以在后续边界再次评估。
+Qwen 当前为 1 条 transfer stream、每层 2 个 staging slots、全局最多 16 个 inflight；
+draft 每边界最多 16、估计预算 3 ms、带宽估计 12 GB/s，verify 每边界最多 4。
+这些是 resolved config 的值，具体提交量还受候选、保护和剩余 inflight 限制。
 
 当前基础 eviction 为原策略的 LRU/LFU：排除 pending slot，优先空位，再选择未受本轮
 保护的最旧/最低频专家；所有可选项都受保护时使用原 fallback。本轮换入专家受软保护，
@@ -218,6 +224,27 @@ warmup。它们有权重插桩和外部 GPU 负载，KV blocks=3，不属于正�
 外部 GPU2 进程占用约 618 MiB。这不是成功的真实模型验证。该排序改动通过等价性测试，
 NumPy 的置信度字段通过 partial offload/host reuse 测试，仍需空闲 GPU 复测整条组合路径。
 三组运行的文件校验值保存在 `algorithm_probe_manifest.json`。
+
+### GPU0 完整 Qwen 双向 LUT 诊断
+
+最新插桩除了上述 active 权重抽样，还在每次 grouped GEMM 前后完整扫描本层两张 LUT
+与 cached mask，检查 reciprocal mapping、mask 与有效 slot 一致，以及非法负数或
+越界索引。故障注入先验证检查器能识别错误，包括 graph replay 中的 mask 变化。
+
+| 配置 | BF16 抽样值 | LUT/mask 检查项 | 两类不一致 |
+|---|---:|---:|---:|
+| signal + overlap + NumPy，使用直接查表评分 | 48,408,064 | 11,870,208 | 0 / 0 |
+| target wait | 48,025,600 | 11,644,416 | 0 / 0 |
+
+两组使用相同占位 context，KV blocks=8，2×32 请求且包含 verify bucket warmup；
+其 TPOT 不参与比较。组合组在请求中实际执行 935 次 signal admission 检查。
+这里的权重检查仍是每个 active expert 的 64 words 抽样，不是所有权重逐元素验证，
+也不是输出质量或分布等价性证明。
+
+首轮 target wait 的内部计数遗漏于 `get_profile()` 导出，因此原 profile 缺少该字段，
+不能解释为零次等待或据此声称覆盖了提前发布分支。导出修复在隔离 worktree 通过了
+公共 profile/reset API 回归，待整批性能实验退出后合入并补测。
+原始诊断字节见归档 `archives/gpu0_full_lut_probes_r1.tar.gz` 及 SHA-256 manifest。
 
 
 ## 9. 正式对照命令
