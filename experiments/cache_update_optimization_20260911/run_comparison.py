@@ -15,6 +15,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import tomllib
 
 from gpu_lease import request as lease_request
 
@@ -105,15 +106,30 @@ def main():
             schedule.extend((f'r{repeat}_{profile}', repeat, profile, None) for profile in order)
     for name, repeat, profile, variant in schedule:
         cwd = BASELINE if profile == 'baseline' else ROOT
+        engine_profile = 'qwen_best_20260911' if profile == 'baseline' else profile
+        intended_config = tomllib.loads((cwd/'configs/experiments'/f'{engine_profile}.toml').read_text())['values']
         out = batch / name
         cmd = list(template)
         cmd[cmd.index('--cpu-list')+1] = args.cpu_list
         cmd[3] = args.python
         cmd[4] = str(cwd / 'experiments/cache_update_optimization_20260911/benchmark_entry.py')
-        cmd[cmd.index('--engine-config')+1] = 'qwen_best_20260911' if profile == 'baseline' else profile
+        cmd[cmd.index('--engine-config')+1] = engine_profile
+        # The benchmark has a narrower CLI than the engine. Its preset overrides
+        # this budget even when an engine profile specifies it. Other explicit
+        # values travel through --engine-config; validate all of them at startup.
+        for key, value in intended_config.items():
+            option = {'draft_prefetch_max_per_boundary': '--draft-prefetch-max-per-boundary'}.get(key)
+            if option is None:
+                continue
+            rendered = str(value).lower() if isinstance(value, bool) else str(value)
+            if option in cmd:
+                cmd[cmd.index(option)+1] = rendered
+            else:
+                cmd.extend([option, rendered])
         cmd[cmd.index('--output-dir')+1] = str(out/'result')
         cmd[cmd.index('--dist-port-base')+1] = str(59500+len(commands)*10)
         commands.append(dict(cwd=str(cwd), argv=cmd, profile=profile,
+                             intended_config=intended_config,
                              repeat=repeat, comparison_variant=variant, output=str(out), CUDA_VISIBLE_DEVICES=str(args.gpu)))
     if args.dry_run:
         print(json.dumps(commands, indent=2))
@@ -154,6 +170,8 @@ def run_batch(args, commands, batch, lease):
         (out/'gpu_before.txt').write_bytes(subprocess.check_output(['nvidia-smi']))
         start = time.time()
         contamination = []
+        configuration_errors = {}
+        configuration_checked = False
         resource_path = out / 'resources.jsonl'
         last_resource_time = 0.0
         with (out/'run.log').open('w') as log:
@@ -161,6 +179,16 @@ def run_batch(args, commands, batch, lease):
             try:
                 while proc.poll() is None:
                     time.sleep(1)
+                    resolved_path = out/'result/resolved_config.json'
+                    if not configuration_checked and resolved_path.exists():
+                        resolved = json.loads(resolved_path.read_text())
+                        configuration_errors = {k: [v, resolved.get(k)] for k, v in item['intended_config'].items()
+                                                if v != resolved.get(k)}
+                        configuration_checked = True
+                        if configuration_errors:
+                            proc.terminate()
+                            proc.wait(timeout=30)
+                            break
                     if time.time() - last_resource_time >= 5:
                         last_resource_time = time.time()
                         sample = {
@@ -194,7 +222,10 @@ def run_batch(args, commands, batch, lease):
                         proc.kill()
                         proc.wait()
         result = dict(returncode=proc.returncode, elapsed_seconds=time.time()-start,
-                      external_load=contamination, valid_performance_run=proc.returncode == 0 and not contamination)
+                      external_load=contamination, configuration_errors=configuration_errors,
+                      configuration_checked=configuration_checked,
+                      valid_performance_run=proc.returncode == 0 and not contamination
+                      and configuration_checked and not configuration_errors)
         (out/'exit.json').write_text(json.dumps(result,indent=2)+'\n')
         print(item['profile'], result, flush=True)
         if not result['valid_performance_run']:

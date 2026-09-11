@@ -14,6 +14,10 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超�
 |---|---|---:|---:|---|---:|---|
 | baseline_cyclic_r1 | e2526df → cyclic | 28.2610 / 27.4380 | 2.91% | [-1.48%, 6.98%] | 2.24% | 区间包含零 |
 | numpy_r1 | cyclic → NumPy | 28.5321 / 28.2794 | 0.89% | [-3.79%, 4.47%] | 5.02% | 漂移超阈值，重跑 |
+| optional_r2 / numpy | cyclic → NumPy | 28.1501 / 28.3180 | -0.60% | [-4.71%, 3.10%] | 0.71% | 稳定对照，无 TPOT 收益 |
+| optional_r2 / overlap | cyclic → 无入口 drain | 27.4014 / 27.3575 | 0.16% | [-5.13%, 5.00%] | 2.27% | 无明确收益 |
+| optional_r2 / signal | cyclic → signal | 28.0398 / 29.9327 | -6.75% | [-12.28%, -2.54%] | 3.34% | 原实现回退 |
+| optional_r2 / budget1 | 实际为相同预算16 | 29.1241 / 27.7582 | — | — | 6.51% | preset 覆盖，配置未生效 |
 
 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
@@ -23,6 +27,25 @@ NumPy r1 两次 verify metadata collect 为 0.720 / 0.716 ms/call，对照为
 该 CPU 聚合路径明显缩短，但多数工作与模型执行重叠，不能把这些 timer 相加后当成
 端到端延迟改善。两次新算法置信度均实际生效，mean observed confidence 为
 0.805 / 0.824。该组不支持稳定 TPOT 提升的结论。
+
+NumPy 重跑使用 `gpu0_optional_abba_r2/qwen_cache_update_numpy_p0_i{0,1,2,3}`。
+对照漂移通过筛选，但 TPOT 均值没有改善，所以保留 Torch 作为基础配置。
+CPU backend 虽不改变 metadata 内容，其到达时刻会改变 history/draft source 选择、
+cache 状态和后续 draft/accept 路径；不能将局部 timer 缩短视为固定执行路径下的等量收益。
+
+文中的 published bytes/GiB 指所有已排入发布的预取权重，不能称为整卡 PCIe 流量或
+独立的有效预取字节；初始化权重、metadata 和 CPU 输出归并等传输不在此计数中。
+
+无入口 drain 的两次运行都没有该入口的 event.synchronize，发布量为
+125.130 / 125.877 GiB；首个 control 为 123.724 GiB，入口 drain timer 为 495.51 ms。
+它没有在当前组中明显减少传输量；主机等待减少也没有转化为稳定的 TPOT 改善。
+
+budget1 组在核对原始 resolved config 时发现，旧 benchmark preset 将 TOML 中的 1
+覆盖为 16；这组实际未改变预算，不能作为预算消融。已修正 runner，使 profile 的
+显式 draft budget 同时作为 benchmark CLI 参数传入，并在模型初始化后检查全部
+profile 预期值。其他选项仍通过 engine-config 传递。分析器也按运行时
+commit 的 profile 核查旧结果，将该组标为 `configuration_valid=false`；原始数据保留。
+NumPy、overlap、signal 和当前已初始化的组合配置均通过同样的 profile 值核对。
 
 ## 原始数据与复现
 

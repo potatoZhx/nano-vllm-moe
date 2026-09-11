@@ -4,6 +4,8 @@ import csv
 import json
 import random
 import statistics
+import subprocess
+import tomllib
 from pathlib import Path
 
 
@@ -36,8 +38,16 @@ def load_run(item):
     priors = json.loads((path/'result/warmup_cost_prior.json').read_text())
     assert all(str(i) in priors['verify_ms_by_len'] for i in range(2, 11)), path
     invocation = json.loads((path/'invocation.json').read_text())
+    intended = invocation.get('intended_config')
+    if intended is None:
+        name = 'qwen_best_20260911' if item['profile'] == 'baseline' else item['profile']
+        source = subprocess.check_output(['git', 'show', f"{invocation['commit']}:configs/experiments/{name}.toml"],
+                                         cwd=Path(__file__).resolve().parents[2], text=True)
+        intended = tomllib.loads(source)['values']
+    config_errors = {k: [v, config.get(k)] for k, v in intended.items() if v != config.get(k)}
     return dict(profile=item['profile'], repeat=item['repeat'], output=str(path),
                 comparison_variant=item.get('comparison_variant'),
+                configuration_errors=config_errors,
                 tpot_by_prompt=tpot, tpot_ms=statistics.mean(tpot.values()), config=config,
                 warmup=priors, gpu=invocation['gpu_before']['uuid'],
                 controlled_reservation=invocation.get('controlled_reservation'),
@@ -98,7 +108,11 @@ def analyze(batch, control, drift_limit):
             continue
         stats = paired_statistics(controls, variants)
         kv_blocks = sorted({r['kv_blocks'] for r in controls + variants})
+        configuration_valid = not any(r['configuration_errors'] for r in controls + variants)
         stats.update(profile=profile, control=control, control_runs=len(controls), variant_runs=len(variants),
+                     configuration_valid=configuration_valid,
+                     eligible_for_performance_claim=configuration_valid and len(kv_blocks) == 1
+                     and stats['control_drift'] <= drift_limit,
                      kv_blocks=kv_blocks, same_kv_capacity=len(kv_blocks) == 1,
                      fresh_control_stable=stats['control_drift'] <= drift_limit)
         comparisons.append(stats)
