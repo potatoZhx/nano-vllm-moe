@@ -21,14 +21,16 @@ from gpu_lease import request as lease_request
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT.parent / 'nano-vllm-moe-cache-correctness-baseline'
+HISTORICAL = ROOT.parent / 'nano-vllm-moe-h2d-analysis'
 HERE = Path(__file__).resolve().parent
-PROFILES = ['baseline', 'qwen_cache_update', 'qwen_cache_update_signal',
+PROFILES = ['historical_best', 'baseline', 'qwen_cache_update', 'qwen_cache_update_signal',
             'qwen_cache_update_overlap', 'qwen_cache_update_signal_overlap',
             'qwen_cache_update_budget1', 'qwen_cache_update_signal_overlap_numpy',
             'qwen_cache_update_numpy', 'qwen_cache_update_target_wait']
 SOURCE_PATHS = ['nanovllm', 'configs', 'benchmarks', 'scripts',
                 'experiments/cache_update_optimization_20260911/benchmark_entry.py',
                 'experiments/cache_update_optimization_20260911/lut_probe.py']
+SOURCE_PATHS.append('experiments/baseline_recovery_20260911/benchmark_entry.py')
 
 
 def source_snapshot(cwd):
@@ -117,14 +119,16 @@ def main():
             order = args.profiles if repeat % 2 == 0 else list(reversed(args.profiles))
             schedule.extend((f'r{repeat}_{profile}', repeat, profile, None) for profile in order)
     for name, repeat, profile, variant in schedule:
-        cwd = BASELINE if profile == 'baseline' else ROOT
-        engine_profile = 'qwen_best_20260911' if profile == 'baseline' else profile
+        cwd = HISTORICAL if profile == 'historical_best' else (BASELINE if profile == 'baseline' else ROOT)
+        engine_profile = 'qwen_best_20260911' if profile in {'baseline', 'historical_best'} else profile
         intended_config = tomllib.loads((cwd/'configs/experiments'/f'{engine_profile}.toml').read_text())['values']
         out = batch / name
         cmd = list(template)
         cmd[cmd.index('--cpu-list')+1] = args.cpu_list
         cmd[3] = args.python
-        cmd[4] = str(cwd / 'experiments/cache_update_optimization_20260911/benchmark_entry.py')
+        entry = ('experiments/baseline_recovery_20260911/benchmark_entry.py' if profile == 'historical_best'
+                 else 'experiments/cache_update_optimization_20260911/benchmark_entry.py')
+        cmd[4] = str(cwd / entry)
         cmd[cmd.index('--engine-config')+1] = engine_profile
         # The benchmark has a narrower CLI than the engine. Its preset overrides
         # this budget even when an engine profile specifies it. Other explicit
