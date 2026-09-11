@@ -8,6 +8,7 @@ The correctness baseline uses its own detached checkout. No weight probes are
 installed. External GPU processes make a run ineligible for performance claims.
 """
 import argparse
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -15,12 +16,34 @@ import subprocess
 import sys
 import time
 
+from gpu_lease import request as lease_request
+
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT.parent / 'nano-vllm-moe-cache-correctness-baseline'
 HERE = Path(__file__).resolve().parent
 PROFILES = ['baseline', 'qwen_cache_update', 'qwen_cache_update_signal',
             'qwen_cache_update_overlap', 'qwen_cache_update_signal_overlap',
-            'qwen_cache_update_budget1', 'qwen_cache_update_signal_overlap_numpy']
+            'qwen_cache_update_budget1', 'qwen_cache_update_signal_overlap_numpy',
+            'qwen_cache_update_numpy']
+
+
+@contextmanager
+def lease_guard(args):
+    if not args.lease_socket:
+        yield None
+        return
+    status = lease_request(args.lease_socket, 'status')
+    state = query_gpu(args.gpu)
+    if status['uuid'] != state['uuid'] or status['pid'] not in {p['pid'] for p in state['processes']}:
+        raise RuntimeError('Reservation server does not own the selected GPU')
+    status = lease_request(args.lease_socket, 'release')
+    try:
+        if status['idle_bytes'] or status['owner_pid'] != os.getpid():
+            raise RuntimeError(f'Reservation was not released: {status}')
+        yield status
+    finally:
+        status = lease_request(args.lease_socket, 'hold')
+        print('GPU reservation restored:', status, flush=True)
 
 
 def query_gpu(gpu):
@@ -57,6 +80,7 @@ def main():
     parser.add_argument('--control', choices=PROFILES, help='Use a fresh control/variant/variant/control block for each profile')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--lease-socket', help='Optional GPU reservation socket; releases idle memory for this batch')
     args = parser.parse_args()
     # Freeze the exact historical 8x128 protocol, including the six manual
     # overrides needed to keep the older benchmark preset aligned with Qwen auto.
@@ -99,8 +123,14 @@ def main():
                                          '--', 'nanovllm', 'configs'], cwd=cwd, text=True).strip()
         if dirty:
             raise SystemExit(f'Commit source changes before a formal comparison: {cwd}\n{dirty}')
+    with lease_guard(args) as lease:
+        run_batch(args, commands, batch, lease)
+
+
+def run_batch(args, commands, batch, lease):
+    controlled = {lease['pid']} if lease else set()
     state = query_gpu(args.gpu)
-    if state['processes']:
+    if any(p['pid'] not in controlled for p in state['processes']):
         raise SystemExit(f'GPU {args.gpu} is occupied: {state}. No benchmark was started.')
     # Only tracked source changes matter here; previous experiment outputs may
     # remain untracked. Source hashes and diff are archived for every run.
@@ -109,12 +139,15 @@ def main():
     env = {**os.environ, 'CUDA_VISIBLE_DEVICES': str(args.gpu)}
     for item in commands:
         state = query_gpu(args.gpu)
-        if state['processes']:
+        if any(p['pid'] not in controlled for p in state['processes']):
             raise SystemExit(f'GPU became occupied before {item["profile"]}; remaining runs not started.')
+        if lease and lease_request(args.lease_socket, 'status') != lease:
+            raise RuntimeError('GPU reservation state changed during the batch')
         out, cwd = Path(item['output']), Path(item['cwd'])
         out.mkdir(parents=True, exist_ok=False)
         item['commit'] = subprocess.check_output(['git','rev-parse','HEAD'],cwd=cwd,text=True).strip()
         item['gpu_before'] = state
+        item['controlled_reservation'] = lease
         item['environment'] = {k: v for k, v in env.items() if k.startswith('NANOVLLM_') or k in {'CUDA_VISIBLE_DEVICES', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'}}
         (out/'invocation.json').write_text(json.dumps(item,indent=2)+'\n')
         (out/'implementation.patch').write_bytes(subprocess.check_output(['git','diff','HEAD'],cwd=cwd))
@@ -125,32 +158,41 @@ def main():
         last_resource_time = 0.0
         with (out/'run.log').open('w') as log:
             proc = subprocess.Popen(item['argv'],cwd=cwd,env=env,stdout=log,stderr=subprocess.STDOUT)
-            while proc.poll() is None:
-                time.sleep(1)
-                if time.time() - last_resource_time >= 5:
-                    last_resource_time = time.time()
-                    sample = {
-                        'elapsed_seconds': time.time() - start,
-                        'gpu': subprocess.check_output([
-                            'nvidia-smi', '--query-gpu=index,uuid,memory.used,utilization.gpu,power.draw,clocks.sm',
-                            '--format=csv,noheader,nounits'], text=True),
-                        'gpu_processes': subprocess.check_output([
-                            'nvidia-smi', '--query-compute-apps=gpu_uuid,pid,used_gpu_memory',
-                            '--format=csv,noheader,nounits'], text=True),
-                        'loadavg': Path('/proc/loadavg').read_text().strip(),
-                        'cpu_stat': [line for line in Path('/proc/stat').read_text().splitlines()
-                                     if line.startswith('cpu')],
-                    }
-                    with resource_path.open('a') as resource_log:
-                        resource_log.write(json.dumps(sample) + '\n')
-                owned = descendants(proc.pid)
-                foreign = [p for p in query_gpu(args.gpu)['processes'] if p['pid'] not in owned]
-                if foreign:
-                    contamination.append(dict(elapsed_seconds=time.time()-start, processes=foreign))
-                    # Terminate only our benchmark; never act on other jobs.
+            try:
+                while proc.poll() is None:
+                    time.sleep(1)
+                    if time.time() - last_resource_time >= 5:
+                        last_resource_time = time.time()
+                        sample = {
+                            'elapsed_seconds': time.time() - start,
+                            'gpu': subprocess.check_output([
+                                'nvidia-smi', '--query-gpu=index,uuid,memory.used,utilization.gpu,power.draw,clocks.sm',
+                                '--format=csv,noheader,nounits'], text=True),
+                            'gpu_processes': subprocess.check_output([
+                                'nvidia-smi', '--query-compute-apps=gpu_uuid,pid,used_gpu_memory',
+                                '--format=csv,noheader,nounits'], text=True),
+                            'loadavg': Path('/proc/loadavg').read_text().strip(),
+                            'cpu_stat': [line for line in Path('/proc/stat').read_text().splitlines()
+                                         if line.startswith('cpu')],
+                        }
+                        with resource_path.open('a') as resource_log:
+                            resource_log.write(json.dumps(sample) + '\n')
+                    owned = descendants(proc.pid) | controlled
+                    foreign = [p for p in query_gpu(args.gpu)['processes'] if p['pid'] not in owned]
+                    if foreign:
+                        contamination.append(dict(elapsed_seconds=time.time()-start, processes=foreign))
+                        # Terminate only our benchmark; never act on other jobs.
+                        proc.terminate()
+                        proc.wait(timeout=60)
+                        break
+            finally:
+                if proc.poll() is None:
                     proc.terminate()
-                    proc.wait(timeout=60)
-                    break
+                    try:
+                        proc.wait(timeout=30)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait()
         result = dict(returncode=proc.returncode, elapsed_seconds=time.time()-start,
                       external_load=contamination, valid_performance_run=proc.returncode == 0 and not contamination)
         (out/'exit.json').write_text(json.dumps(result,indent=2)+'\n')

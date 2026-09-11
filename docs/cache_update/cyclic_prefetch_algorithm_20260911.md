@@ -150,6 +150,7 @@ slot、generation 和 ready 检查保护；旧 active 权重继续可用。segme
 | qwen_cache_update_signal_overlap | 有 | 预测收益、严格保护 | 仅 ready | 16 |
 | qwen_cache_update_budget1 | 有 | 原 LRU/LFU | 有 | 1 |
 | qwen_cache_update_signal_overlap_numpy | 有 | 预测收益、严格保护 | 仅 ready | 16 |
+| qwen_cache_update_numpy | 有 | 原 LRU/LFU | 有 | 16 |
 
 `signal_overlap_numpy` 另将 metadata CPU backend 切换为已有的 NumPy 实现，单独检查
 大量小张量 CPU 操作对 worker 延迟的影响；它不改变 metadata 内容。
@@ -245,3 +246,32 @@ $PY experiments/cache_update_optimization_20260911/run_comparison.py \
 配置差异白名单及 GPU/CPU 绑定一致性，并计算控制组漂移与按 prompt 配对的 bootstrap
 区间。Bootstrap 只重采样 prompt，不证明背景负载彼此独立。多消融批次需要按每个
 variant 对应的独立 ABBA 组分析。
+
+### GPU 0 常驻占位与同条件对照
+
+按用户要求，`experiments/cache_update_optimization_20260911/gpu_lease.py` 使用 CUDA
+Driver API 建立空闲占位进程，不提交计算 kernel。空闲时申请 20 GiB；benchmark
+通过私有 Unix socket 同步释放这部分显存，仅保留 64 KiB sentinel 和 CUDA context。
+实测 `nvidia-smi` 显存分别为 20,868 MiB / 388 MiB。占位进程与 benchmark 有独立
+context，释放只同步占位 context，不同步模型计算。benchmark 正常结束后重新占位；
+持有者退出后服务也会自动恢复占位。它不提供调度器级独占保证。
+
+后续 paired benchmark 统一传入 `--lease-socket /tmp/nano-moe-gpu0-lease-$(id -u).sock`。
+runner 校验服务 UUID、GPU PID 和持有者，只有已验证的占位 PID 被排除出外部任务检查；
+其他新增 GPU 进程仍使结果失效。对照与变体都保留相同 context 开销，记录实际 KV blocks，
+不把无占位基线直接用于带占位变体的性能结论。
+
+```bash
+python experiments/cache_update_optimization_20260911/gpu_lease.py status
+python experiments/cache_update_optimization_20260911/gpu_lease.py stop
+# 新终端启动（同一 GPU 不要重复启动）：
+nohup python experiments/cache_update_optimization_20260911/gpu_lease.py serve \
+  > experiments/cache_update_optimization_20260911/gpu0_lease.log 2>&1 &
+```
+
+首个不带占位的 GPU 0 ABBA (`gpu0_baseline_cyclic_abba_r1`) 四次 TPOT 为
+27.9440 / 27.3994 / 27.4766 / 28.5779 ms。正确性基线均值 28.2610，新算法 27.4380，
+均值下降 2.91%；对照漂移 2.24%。按 prompt bootstrap 的 95% 改善区间为
+[-1.48%, 6.98%]，包含零，因此不能宣称已经获得稳定的性能提升。8 个请求都输出
+128 token，四次 KV blocks 均为 25。后续单独增加 `qwen_cache_update_numpy`，仅改变
+metadata CPU backend，以隔离 CPU 元数据处理收益，避免同时改变 admission 和 drain。
