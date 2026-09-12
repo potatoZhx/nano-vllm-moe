@@ -1,0 +1,535 @@
+{
+  "title": "Qwen cache update: policy and transfer screening",
+  "sources": [
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/completed_comparisons.json",
+      "sha256": "0e679bddecd5cd921dced7b6e7145d2d6f9c229d8437fc1671890556bbbe0b7a"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/completed_comparisons.json",
+      "sha256": "5ed86554fe554d19cc3242a25195777ce9a6885e3999540b6239cec8fdfa715b"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/comparison.json",
+      "sha256": "15cf8269ac9c3e2551d11f01a52aace8b6bb98fee11425b2850a8b20ec944f96"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_margin_prune_abba_r1/comparison.json",
+      "sha256": "28e6d2d6ccdf1ac8021e607b4c406581cb06b2eae64c4c324fb5bf8b7f7d47ce"
+    }
+  ],
+  "comparisons": [
+    {
+      "control_tpot_ms": 24.69396936949196,
+      "variant_tpot_ms": 25.43373441041308,
+      "reduction": -0.029957315887621627,
+      "prompt_bootstrap_95_reduction": [
+        -0.06684883265375174,
+        0.006476787381846982
+      ],
+      "control_drift": 0.00862702772246798,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_stats",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.268311607724744,
+      "variant_tpot_ms": 25.708433600897923,
+      "reduction": -0.0174179422830385,
+      "prompt_bootstrap_95_reduction": [
+        -0.06584979894210541,
+        0.02454104303930682
+      ],
+      "control_drift": 0.06700695747599776,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_system",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": false,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": false,
+      "batch": "idle_gpu2_optimization_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.26506417023942,
+      "variant_tpot_ms": 29.814659590341563,
+      "reduction": -0.18007456420638213,
+      "prompt_bootstrap_95_reduction": [
+        -0.22318277274605847,
+        -0.13828626457117488
+      ],
+      "control_drift": 0.038779470242388106,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_lfu",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.37834258038756,
+      "variant_tpot_ms": 28.726772499622733,
+      "reduction": -0.13194044916955483,
+      "prompt_bootstrap_95_reduction": [
+        -0.1558080045443775,
+        -0.11028230089345548
+      ],
+      "control_drift": 0.010651466005861709,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_margin",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.904930533283924,
+      "variant_tpot_ms": 25.128821749790156,
+      "reduction": -0.00898983501307149,
+      "prompt_bootstrap_95_reduction": [
+        -0.04527338135988712,
+        0.023237983639016524
+      ],
+      "control_drift": 0.0001988088849298732,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_budget2",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.644971799516068,
+      "variant_tpot_ms": 25.578522857637914,
+      "reduction": -0.037879980781320155,
+      "prompt_bootstrap_95_reduction": [
+        -0.07489169393387929,
+        0.002233860851387881
+      ],
+      "control_drift": 0.08560083399029736,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_budget4",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": false,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": false,
+      "batch": "idle_gpu2_optimization_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.96661614685312,
+      "variant_tpot_ms": 26.704538627307656,
+      "reduction": -0.0696098530226168,
+      "prompt_bootstrap_95_reduction": [
+        -0.09543645953046065,
+        -0.04542991439919852
+      ],
+      "control_drift": 0.017340420111022246,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_signal",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.014804777923942,
+      "variant_tpot_ms": 24.992595460654538,
+      "reduction": 0.0008878469157194147,
+      "prompt_bootstrap_95_reduction": [
+        -0.052093820891525366,
+        0.044995273772226674
+      ],
+      "control_drift": 0.025603276773871485,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_gpu_meta",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.47396721380697,
+      "variant_tpot_ms": 24.450533158937834,
+      "reduction": 0.04017568391602666,
+      "prompt_bootstrap_95_reduction": [
+        0.008369826735295405,
+        0.06379119086349871
+      ],
+      "control_drift": 0.005533504339209843,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.203665337107314,
+      "variant_tpot_ms": 24.826521138242615,
+      "reduction": 0.014963863145311285,
+      "prompt_bootstrap_95_reduction": [
+        -0.02241411031374252,
+        0.05491532588788761
+      ],
+      "control_drift": 0.02571516185851159,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_lru_tie",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.192491298607425,
+      "variant_tpot_ms": 24.984223356536464,
+      "reduction": 0.008267064166157856,
+      "prompt_bootstrap_95_reduction": [
+        -0.027716160209870555,
+        0.038859909412898075
+      ],
+      "control_drift": 0.005662843878438897,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_latest_history",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.977874548878432,
+      "variant_tpot_ms": 26.011002817425847,
+      "reduction": -0.04136173662517684,
+      "prompt_bootstrap_95_reduction": [
+        -0.07708484679036531,
+        -0.012718301530818987
+      ],
+      "control_drift": 0.011296707585025476,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_system_yield",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.386056364110605,
+      "variant_tpot_ms": 26.02793516748856,
+      "reduction": -0.02528469937084865,
+      "prompt_bootstrap_95_reduction": [
+        -0.048819058512516555,
+        0.0032077340454612635
+      ],
+      "control_drift": 0.0095685913983429,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_system_yield_early",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.359418995744424,
+      "variant_tpot_ms": 24.944235019818475,
+      "reduction": 0.01637198296994191,
+      "prompt_bootstrap_95_reduction": [
+        -0.008706780276142467,
+        0.038012673733043956
+      ],
+      "control_drift": 0.010218723015405516,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_target_wait",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.649417888402468,
+      "variant_tpot_ms": 25.8791679113106,
+      "reduction": -0.00895731918391851,
+      "prompt_bootstrap_95_reduction": [
+        -0.06619031827081678,
+        0.03429623318317376
+      ],
+      "control_drift": 0.010854642482251707,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_budget4",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_optimization_abba_r3",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 28.57743152765572,
+      "variant_tpot_ms": 26.610968564820336,
+      "reduction": 0.06881174611274443,
+      "prompt_bootstrap_95_reduction": [
+        0.051458688395575325,
+        0.08431482372503962
+      ],
+      "control_drift": 0.002353324284391855,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_margin_prune",
+      "control": "qwen_cache_update_margin",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_margin_prune_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    }
+  ]
+}
