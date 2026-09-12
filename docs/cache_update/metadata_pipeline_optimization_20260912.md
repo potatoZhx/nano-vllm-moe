@@ -147,6 +147,25 @@ snapshot 第一次候选运行出现 previous/current/older/future draft submit
 该 profile 同时启用了 snapshots 必需的 lazy canonical rank，避免 canonical
 和发布 view 各排序一遍；此处比较的是完整 snapshot 实现，不能把差值称为纯锁开销。
 
+后续两项独立 ABBA 均通过检查：
+
+- unchanged object reuse：30.229→25.118 ms/token，+16.91%，95% prompt CI
+  [+12.22%, +21.65%]，control drift 1.56%。verify 每次平均克隆约 4893→197 个
+  候选，build 约 20.21→6.97 ms/verify call。相对的是全量 snapshot 父配置。
+- incremental order：26.190→24.683 ms/token，+5.75%，95% prompt CI
+  [+4.08%, +8.00%]，control drift 2.80%。verify build 总计约 2070→1407 ms/8 请求；
+  draft host-buffer reuse 等待 496→179 ms。相对的是仅复用对象的 snapshot。
+
+这些差值来自不同的新鲜对照，不能串联成一个总加速比。完整快照实现已在小样本
+中恢复到 24–25 ms 范围，最终仍需对原始 cyclic 控制作独立样本确认。
+
+跨 TTL 的补充审计还发现：旧 eager query 会删除部分过期项，而 cursor 只过滤
+其可见性、保留累计；再观测时测试得到 1.0 与 1.688646 的不同分数。因此单次
+查询/事务等价不能推广为长期 history 生命周期等价，既有 streaming/snapshot
+结果包括这一策略差异。开发提交 `fd2fa3c` 增加默认关闭的观测时过期清理，相关
+129 项 CPU 测试通过；其 Qwen probe 和独立 ABBA 记录在
+`expiry_ablation_plan_20260912.json`，等当前冻结的 history 批次完整结束后运行。
+
 针对这一新证据，提交 `388fa0d`（开发提交 `a22cdc5`）增加仅重排变化项、合并旧有序流的独立选项，
 在原 unchanged object reuse 上继续减少全量排序。CPU 12 层、每层变化 8 / 32 / 64
 专家时，完整 publisher 中位数分别为 2417→585、2438→1071、2455→1706 µs。

@@ -1,0 +1,22 @@
+{
+  "gpu": 2,
+  "cpu_list": "64-96",
+  "kv_block_cap": 25,
+  "num_samples": 8,
+  "sample_offset": 16,
+  "repeats": 2,
+  "groups": [
+    {
+      "kind": "probe",
+      "batch": "idle_gpu2_expiry_target_probes_r1",
+      "profiles": ["qwen_cache_update_packed_slab_snapshots_expiry", "qwen_cache_update_packed_slab_lazy_target_wait"]
+    },
+    {
+      "batch": "idle_gpu2_history_expiry_abba_r1",
+      "control": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "profiles": ["qwen_cache_update_packed_slab_snapshots_expiry"]
+    }
+  ],
+  "reason": "A cross-TTL counterexample shows that read-only streaming retains accumulators that eager queries may delete. Test an explicit observation-time expiry policy separately; old streaming results include that lifetime difference. Probe the predeclared lazy-rank/target-wait combination before independent confirmation.",
+  "next_step": "Freeze the selected confirmation profiles before reading independent prompts. Use 32 prompts at offset 24 (24..55), disjoint from exploratory 16..23, with fresh qwen_cache_update controls. No more feature development is planned."
+}
