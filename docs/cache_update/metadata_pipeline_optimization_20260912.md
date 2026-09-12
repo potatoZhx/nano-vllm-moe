@@ -166,6 +166,11 @@ snapshot 第一次候选运行出现 previous/current/older/future draft submit
 129 项 CPU 测试通过；其 Qwen probe 和独立 ABBA 记录在
 `expiry_ablation_plan_20260912.json`，等当前冻结的 history 批次完整结束后运行。
 
+history retention r1 的最后一次对照前，GPU0 外部 PID 3298743 结束；前三次运行
+记录该任务，最后一次为空。虽然 control drift 仅 0.68%，`same_external_gpu_jobs`
+为 false，本组不用于性能收益判断。原始四次结果完整保留，新的独立 retention
+ABBA 已追加到后续计划。无须也没有终止外部任务。
+
 针对这一新证据，提交 `388fa0d`（开发提交 `a22cdc5`）增加仅重排变化项、合并旧有序流的独立选项，
 在原 unchanged object reuse 上继续减少全量排序。CPU 12 层、每层变化 8 / 32 / 64
 专家时，完整 publisher 中位数分别为 2417→585、2438→1071、2455→1706 µs。

@@ -9,14 +9,27 @@
     {
       "kind": "probe",
       "batch": "idle_gpu2_expiry_target_probes_r1",
-      "profiles": ["qwen_cache_update_packed_slab_snapshots_expiry", "qwen_cache_update_packed_slab_lazy_target_wait"]
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_expiry",
+        "qwen_cache_update_packed_slab_lazy_target_wait"
+      ]
     },
     {
       "batch": "idle_gpu2_history_expiry_abba_r1",
       "control": "qwen_cache_update_packed_slab_snapshots_incremental",
-      "profiles": ["qwen_cache_update_packed_slab_snapshots_expiry"]
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_expiry"
+      ]
+    },
+    {
+      "batch": "idle_gpu2_history_retention_abba_r2",
+      "control": "qwen_cache_update_packed_slab_lazy",
+      "profiles": [
+        "qwen_cache_update_packed_slab_lazy_history"
+      ]
     }
   ],
   "reason": "A cross-TTL counterexample shows that read-only streaming retains accumulators that eager queries may delete. Test an explicit observation-time expiry policy separately; old streaming results include that lifetime difference. Probe the predeclared lazy-rank/target-wait combination before independent confirmation.",
-  "next_step": "Freeze the selected confirmation profiles before reading independent prompts. Use 32 prompts at offset 24 (24..55), disjoint from exploratory 16..23, with fresh qwen_cache_update controls. No more feature development is planned."
+  "next_step": "Freeze the selected confirmation profiles before reading independent prompts. Use 32 prompts at offset 24 (24..55), disjoint from exploratory 16..23, with fresh qwen_cache_update controls. No more feature development is planned.",
+  "resource_repeat_note": "GPU0 external PID 3298743 ended before the last control of history retention r1. Despite 0.68% control drift, external-job signatures differ, so retain and exclude r1 and run a fresh independent ABBA."
 }
