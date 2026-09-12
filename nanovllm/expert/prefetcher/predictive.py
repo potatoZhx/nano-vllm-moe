@@ -88,6 +88,18 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         # Written and read by the model-runner thread; does not touch the cache.
         self._latest_verify_step = int(step_id)
 
+    def _record_source_submit(self, source: str, *, phase=None, candidate=None) -> None:
+        super()._record_source_submit(source, phase=phase, candidate=candidate)
+        if not getattr(self.config, "predictive_next_segment", False) or phase is None:
+            return
+        self._profile[f"predictive_cyclic_{phase}_submit_{source}_count"] += 1
+        if source == "verify_history" and candidate is not None:
+            latest = self._latest_verify_step
+            self._profile[f"predictive_cyclic_{phase}_submit_verify_latest_layer_count"] += int(
+                latest >= 0 and self._verify_history_step_by_layer.get(candidate.layer_idx, -1) == latest)
+            self._profile[f"predictive_cyclic_{phase}_submit_verify_latest_expert_count"] += int(
+                latest >= 0 and candidate.last_seen_step == latest)
+
     def publish_verify_history(self, runtime_meta, step_id: int) -> None:
         """Publish once per layer/generation, under the caller's runtime lock.
 

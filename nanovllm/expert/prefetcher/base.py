@@ -577,7 +577,7 @@ class PrefetchRuntime:
 
         return submitted
 
-    def _record_source_submit(self, source: str) -> None:
+    def _record_source_submit(self, source: str, *, phase=None, candidate=None) -> None:
         if source == "prefill_history":
             self._profile["history_prefetch_submit_count"] += 1
         elif source == "verify_history":
@@ -743,7 +743,7 @@ class PrefetchRuntime:
             self._profile["direct_active_prefetch_submit_count"] += 1
             self._profile["draft_direct_active_prefetch_submit_count"] += 1
             self._profile["draft_direct_active_prefetch_est_transfer_ms"] += transfer_ms
-            self._record_source_submit(candidate.source)
+            self._record_source_submit(candidate.source, phase="draft", candidate=candidate)
 
         visible_ms = (time.perf_counter() - submit_t0) * 1000.0
         self._profile["draft_direct_active_prefetch_visible_overhead_ms"] += visible_ms
@@ -914,7 +914,7 @@ class PrefetchRuntime:
             self._profile["draft_segment_indexed_prefetch_submit_count"] += 1
             self._profile["draft_segment_indexed_prefetch_est_transfer_ms"] += transfer_ms
             self._draft_segment_indexed_submit_by_segment[int(segment_id)] += 1
-            self._record_source_submit(candidate.source)
+            self._record_source_submit(candidate.source, phase="draft", candidate=candidate)
 
         visible_ms = (time.perf_counter() - submit_t0) * 1000.0
         self._profile["draft_segment_indexed_prefetch_visible_overhead_ms"] += visible_ms
@@ -1135,7 +1135,7 @@ class PrefetchRuntime:
             self._profile["direct_active_prefetch_submit_count"] += 1
             self._profile["verify_segment_prefetch_submit_count"] += 1
             self._profile["verify_segment_prefetch_est_transfer_ms"] += transfer_ms
-            self._record_source_submit(candidate.source)
+            self._record_source_submit(candidate.source, phase="verify", candidate=candidate)
             bookkeeping_ms += (time.perf_counter() - bookkeeping_t0) * 1000.0
 
         self._profile["verify_segment_prefetch_loop_ms"] += (time.perf_counter() - loop_t0) * 1000.0

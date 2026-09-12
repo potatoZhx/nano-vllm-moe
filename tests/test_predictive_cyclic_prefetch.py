@@ -45,6 +45,34 @@ def test_layer_readiness_suppresses_history_even_if_all_draft_routes_are_hits():
     assert [c.expert_idx for c in candidates(rt, step=12)] == [2]
 
 
+@pytest.mark.parametrize("phase", ["draft", "verify"])
+@pytest.mark.parametrize("latest,refresh_layer,layer_fresh,expert_fresh", [
+    (9, False, 1, 1), (10, False, 0, 0), (10, True, 1, 0),
+])
+def test_actual_history_submissions_record_phase_and_both_generations(
+        phase, latest, refresh_layer, layer_fresh, expert_fresh):
+    rt = runtime()
+    rt.config.draft_prefetch_max_per_boundary = 1
+    rt.config.verify_prefetch_max_per_boundary = 1
+    rt.observe_verify(_meta(1, [2], 9, mode="verify"), 9)
+    if refresh_layer:
+        rt.observe_verify(_meta(1, [3], 10, mode="verify", weights=[.01]), 10)
+    rt.note_verify_step(latest)
+    rt.begin_draft_iteration(11)
+    if phase == "draft":
+        count = rt.submit_draft_segment_indexed_prefetch(
+            step_id=11, phase="draft_segment_start", frontier_layer_idx=0)
+    else:
+        rt.end_draft_iteration()
+        count = rt.submit_verify_segment_prefetch(step_id=11, target_layer_start=1, target_layer_end=2)
+    assert count == 1 and set(rt.inflight) == {(1, 2)}
+    profile = rt.get_profile(reset=True)
+    assert profile[f"predictive_cyclic_{phase}_submit_verify_history_count"] == 1
+    assert profile[f"predictive_cyclic_{phase}_submit_verify_latest_layer_count"] == layer_fresh
+    assert profile[f"predictive_cyclic_{phase}_submit_verify_latest_expert_count"] == expert_fresh
+    assert rt.get_profile().get(f"predictive_cyclic_{phase}_submit_verify_history_count", 0) == 0
+
+
 def test_newest_signal_confidence_discounts_score_and_count_in_verify_rank_limit():
     rt = runtime()
     rt.begin_draft_iteration(10)
