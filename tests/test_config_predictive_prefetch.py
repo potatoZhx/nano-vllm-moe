@@ -116,6 +116,17 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
                 prefetch_verify_attention_ratio=0.0,
             )
 
+    def test_frequency_tie_break_requires_supported_predictive_eviction(self):
+        base = dict(enable_heterogeneous=True, inference_mode='spec',
+                    prefetch_runtime_kind='predictive', cache_strategy='lru',
+                    predictive_lru_frequency_tiebreak=True)
+        self.assertTrue(self._build_config(**base).predictive_lru_frequency_tiebreak)
+        for overrides in ({'cache_strategy': 'lfu'}, {'prefetch_runtime_kind': 'legacy'},
+                          {'predictive_admission_policy': 'signal'},
+                          {'draft_tpot_stop_rule': 'transfer_aware_step'}):
+            with self.subTest(overrides=overrides), self.assertRaises(AssertionError):
+                self._build_config(**{**base, **overrides})
+
     def test_negative_phase1_budget_fails(self):
         with self.assertRaises(AssertionError):
             self._build_config(

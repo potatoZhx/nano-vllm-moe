@@ -164,6 +164,31 @@ def test_lru_admission_margin_keeps_eviction_order(policy, incoming, margin, exp
     assert rt._select_protected_victim(cache, 1, 2, 10) == expected
 
 
+@pytest.mark.parametrize('policy', ['lru', 'lru_margin'])
+def test_frequency_breaks_only_lru_recency_ties_and_preserves_round_protection(policy):
+    rt = runtime()
+    rt.config.cache_strategy = 'lru'
+    rt.config.predictive_lru_frequency_tiebreak = True
+    rt.config.predictive_admission_policy = policy
+    cache = rt.layer_caches[1]
+    cache.put_to_slot(1, 1, _weights()['gate_up'], _weights()['down'])
+    rt.begin_draft_iteration(10)
+    rt.observe_draft(_meta(1, [2], 10), 10)
+    cache.last_access_step[:2] = [3, 3]
+    cache.access_count[:2] = [1000, 1]
+    assert rt._select_protected_victim(cache, 1, 2, 10) == 1
+    # Recency retains absolute precedence over lifetime popularity.
+    cache.last_access_step[:2] = [2, 3]
+    assert rt._select_protected_victim(cache, 1, 2, 10) == 0
+    cache.last_access_step[:2] = [3, 3]
+    rt._round_loaded[1] = {1}
+    assert rt._select_protected_victim(cache, 1, 2, 10) == 0
+    rt._round_loaded[1] = {0, 1}
+    assert rt._select_protected_victim(cache, 1, 2, 10) == 1
+    cache.active_slot_pending_expert[1] = 4
+    assert rt._select_protected_victim(cache, 1, 2, 10) == 0
+
+
 @pytest.mark.parametrize("source", ["draft_live", "verify_history", "prefill_history"])
 @pytest.mark.parametrize("policy", ["lru", "lfu"])
 def test_signal_direct_lookup_matches_full_segment_scoring(source, policy):

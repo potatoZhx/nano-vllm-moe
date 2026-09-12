@@ -301,6 +301,8 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         access_values = (
             cache.access_count if use_lfu else cache.last_access_step
         )
+        tie_values = (cache.access_count if not use_lfu and
+                      getattr(self.config, "predictive_lru_frequency_tiebreak", False) else None)
         policy = getattr(self.config, "predictive_admission_policy", "lru")
         if policy != "lru" and li is not None:
             if li in self._draft_signal_step_by_layer:
@@ -319,7 +321,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 # Only these two scores affect that decision; no full-slot scan.
                 victim = select_predictive_victim_slot(
                     slots=cache.slot_to_expert, pending=cache.active_slot_pending_expert,
-                    access_values=access_values, protected_experts=protected)
+                    access_values=access_values, protected_experts=protected, tie_values=tie_values)
                 experts_to_score = ((cache.slot_to_expert[victim], int(incoming_expert_idx))
                                     if victim is not None else ())
             # The victim selector only reads resident and incoming values.
@@ -357,6 +359,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             pending=cache.active_slot_pending_expert,
             access_values=access_values,
             protected_experts=protected,
+            tie_values=tie_values,
         )
 
     def _select_publish_slot_cpu(self, cache, *, expert_idx, step_id, layer_idx=None) -> int | None:

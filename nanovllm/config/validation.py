@@ -158,6 +158,10 @@ def validate_prefetch(cfg) -> None:
     assert 0.0 < cfg.prefetch_verify_attention_ratio <= 1.0
     assert cfg.predictive_admission_policy in {"lru", "signal", "lru_margin"}
     assert cfg.predictive_admission_margin >= 0.0
+    if cfg.predictive_lru_frequency_tiebreak:
+        assert cfg.prefetch_runtime_kind == "predictive" and cfg.cache_strategy == "lru", "frequency tie-break requires predictive LRU"
+        assert cfg.predictive_admission_policy in {"lru", "lru_margin"}, "signal admission selects a different victim order"
+        assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not model frequency tie-break"
     assert cfg.deferred_weight_copy in {"torch", "triton"}
     if cfg.predictive_target_wait:
         assert cfg.predictive_next_segment, "target stream waits require cyclic segment mode"

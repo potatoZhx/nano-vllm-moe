@@ -88,6 +88,7 @@ def select_predictive_victim_slot(
     pending: list[int] | tuple[int, ...],
     access_values,
     protected_experts: set[int] | frozenset[int] = frozenset(),
+    tie_values=None,
 ) -> int | None:
     """Pure predictive victim rule shared by live and shadow runtimes.
 
@@ -95,8 +96,8 @@ def select_predictive_victim_slot(
     unprotected expert is selected.  If every usable expert is protected, the
     same least-accessed fallback keeps prefetch progressing.
     """
-    selected: tuple[float, int] | None = None
-    fallback: tuple[float, int] | None = None
+    selected: tuple | None = None
+    fallback: tuple | None = None
     for slot_idx, raw_expert in enumerate(slots):
         if slot_idx < len(pending) and int(pending[slot_idx]) >= 0:
             continue
@@ -108,7 +109,8 @@ def select_predictive_victim_slot(
             if 0 <= expert_idx < len(access_values)
             else 0.0
         )
-        candidate = (value, slot_idx)
+        candidate = ((value, float(tie_values[expert_idx]), slot_idx)
+                     if tie_values is not None else (value, slot_idx))
         if fallback is None or candidate < fallback:
             fallback = candidate
         if expert_idx in protected_experts:
@@ -116,7 +118,7 @@ def select_predictive_victim_slot(
         if selected is None or candidate < selected:
             selected = candidate
     chosen = selected if selected is not None else fallback
-    return chosen[1] if chosen is not None else None
+    return chosen[-1] if chosen is not None else None
 
 
 class GlobalWarmStartQueue:
