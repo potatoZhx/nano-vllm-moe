@@ -127,3 +127,9 @@ def test_prefill_is_available_before_any_verify_history():
     publish(runner, rt, "prefill", 1, expert=4)
     rt.begin_draft_iteration(2)
     assert query(rt, step=2)[0].source == "prefill_history"
+
+
+def test_snapshot_install_accounting_is_exported():
+    runner, rt = setup()
+    publish(runner, rt, "verify", 8, expert=4)
+    assert rt.get_profile()["predictive_candidate_snapshot_install_count"] == 1

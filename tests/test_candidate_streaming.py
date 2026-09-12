@@ -94,3 +94,12 @@ def test_linear_age_does_not_rebuild_published_order(monkeypatch):
         list(rt._iter_cyclic_segment_candidates(layer_start=0, layer_end=4,
              step_id=step, inflight_keys=set(), max_candidates=3))
     assert all(index._ranked_cache_by_segment[key] is value for key, value in orders.items())
+
+
+def test_actual_cursor_timing_is_exported_and_reset_with_runtime_profile():
+    rt = build(streaming=True, seed=4)
+    assert rt.submit_draft_segment_indexed_prefetch(step_id=11, phase="start", frontier_layer_idx=0) > 0
+    profile = rt.get_profile(reset=True)
+    assert profile["predictive_candidate_cursor_count"] > 0
+    assert profile["predictive_candidate_cursor_ms"] > 0
+    assert "predictive_candidate_cursor_count" not in rt.get_profile()
