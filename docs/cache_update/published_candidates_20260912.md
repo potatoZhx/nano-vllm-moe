@@ -17,6 +17,11 @@ profile：`qwen_cache_update_streaming`、`qwen_cache_update_early_candidates`�
 不改变顺序，按需路径不因 token 推进重排。TTL 和正分门槛在消费时检查；未来 step
 的诊断查询回退到原 clamped-age 全量排序。更新/清空仍使缓存失效。
 
+后续跨 TTL 审计发现一项生命周期差异：cursor 过滤过期项但保留累计，旧 eager
+查询会删除访问到的过期项；再观测时的分数可能不同。单次候选/事务等价测试不
+覆盖这一差异。明确的观测时清理选项及复现见
+[history_expiry_20260912.md](history_expiry_20260912.md)。
+
 查询开始时冻结各层 resident/pending 资格，避免循环中的驱逐将原本 resident 的专家
 重新引入本批候选；每次实际提交仍检查当前 resident、pending、inflight。resident 已由
 cache 的 dict 增量维护；pending 每层只收集一次，避免每候选扫描 40 个槽位。

@@ -86,8 +86,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
     def observe_prefill(self, runtime_meta, step_id: int) -> dict[str, float]:
         # In cyclic mode prefill is the fallback until first verify history.
         if getattr(self.config, "predictive_next_segment", False):
-            self.long_term_segment_index.update_from_runtime_meta(
+            index_stats = self.long_term_segment_index.update_from_runtime_meta(
                 runtime_meta, "prefill_history", step_id, self.layer_caches)
+            self._profile["predictive_cyclic_history_observe_expired_candidate_count"] += index_stats.get(
+                "segment_index_expired_candidate_count", 0)
         return self.observe_runtime_meta(
             runtime_meta,
             source="prefill_history",
@@ -147,9 +149,11 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                     for key in [key for key in entries if key[0] in layers]:
                         del entries[key]
                     self.verify_segment_index._mark_dirty(segment)
-            self.verify_segment_index.update_from_runtime_meta(
+            index_stats = self.verify_segment_index.update_from_runtime_meta(
                 fresh, "verify_history", step_id, self.layer_caches,
             )
+            self._profile["predictive_cyclic_history_observe_expired_candidate_count"] += index_stats.get(
+                "segment_index_expired_candidate_count", 0)
             for layer in fresh:
                 self._verify_history_step_by_layer[layer] = int(step_id)
 

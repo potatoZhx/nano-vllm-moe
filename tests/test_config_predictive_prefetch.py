@@ -194,6 +194,10 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
         base = dict(enable_heterogeneous=True, inference_mode='spec', prefetch_runtime_kind='predictive')
         with self.assertRaises(AssertionError):
             self._build_config(**base, predictive_history_retain_residents=True)
+        with self.assertRaises(AssertionError):
+            self._build_config(**base, predictive_history_expire_on_observe=True)
+        self.assertTrue(self._build_config(**base, predictive_next_segment=True,
+            predictive_history_expire_on_observe=True).predictive_history_expire_on_observe)
         self.assertTrue(self._build_config(**base, predictive_next_segment=True,
                                           predictive_history_retain_residents=True).predictive_history_retain_residents)
         snapshots = dict(**base, predictive_next_segment=True, predictive_candidate_snapshots=True,

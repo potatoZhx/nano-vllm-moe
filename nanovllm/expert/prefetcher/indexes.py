@@ -368,6 +368,25 @@ class SegmentCandidateIndex:
         self._latest_observation_step = max(self._latest_observation_step, int(step_id))
         updated_segments: set[int] = set()
 
+        if (getattr(self.config, "predictive_history_expire_on_observe", False)
+                and source in {"verify_history", "prefill_history"}):
+            # Make historical lifetime independent of whether a previous query
+            # happened to visit/delete an expired entry. Clean observed layers
+            # before accumulation, including empty/all-hit observations. Other
+            # layers and all cache reservations remain untouched.
+            layers = set(runtime_meta) & set(layer_caches)
+            ttl = int(self.config.prefetch_history_ttl_steps)
+            for segment in {self._segment_id(layer) for layer in layers}:
+                entries = self.entries_by_segment.get(segment, {})
+                expired = [key for key, entry in entries.items()
+                           if key[0] in layers and int(step_id) - entry.last_seen_step > ttl]
+                for key in expired:
+                    del entries[key]
+                if expired:
+                    self._mark_dirty(segment)
+                    updated_segments.add(segment)
+                    stats["segment_index_expired_candidate_count"] += len(expired)
+
         for layer_idx, meta in runtime_meta.items():
             cache = layer_caches.get(layer_idx)
             if cache is None:

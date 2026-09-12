@@ -195,3 +195,4 @@ predictive_snapshot_reuse_unchanged = { type = "bool", default = false, models =
 predictive_snapshot_incremental_order = { type = "bool", default = false, models = ["*"], cli = "--predictive-snapshot-incremental-order" }
 
 predictive_history_retain_residents = { type = "bool", default = false, models = ["*"], cli = "--predictive-history-retain-residents" }
+predictive_history_expire_on_observe = { type = "bool", default = false, models = ["*"], cli = "--predictive-history-expire-on-observe" }

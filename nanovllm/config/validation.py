@@ -165,6 +165,8 @@ def validate_prefetch(cfg) -> None:
         assert cfg.predictive_next_segment, "latest verify history requires cyclic prefetch"
     if cfg.predictive_history_retain_residents:
         assert cfg.predictive_next_segment, "retaining historical residents requires cyclic prefetch"
+    if cfg.predictive_history_expire_on_observe:
+        assert cfg.predictive_next_segment, "observation-time history expiry requires cyclic prefetch"
     if cfg.predictive_history_backfill:
         assert cfg.predictive_next_segment and cfg.predictive_admission_policy == "lru", "history backfill requires cyclic prefetch with plain victim selection"
         assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not model history backfill"
