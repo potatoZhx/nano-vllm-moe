@@ -118,6 +118,14 @@ r4 的 lazy rank 单项为 24.971→24.053 ms/token（+3.68%，95% prompt CI
 权重/LUT，再重跑 streaming、单测 snapshot reuse，以及在 lazy rank 上分开测
 history retention / backfill。每个步骤均有独立的新鲜对照，不直接累计单项加速。
 
+streaming 第二次完整 ABBA（`idle_gpu2_streaming_abba_r2`）通过全部检查：
+24.445→24.968 ms/token，-2.14%，95% prompt CI [-5.59%, +0.97%]，control drift
+0.17%，没有收益证据。draft rank 约 1.162→0.183 ms/call，同时候选的实际 cursor
+工作约 202 ms/8 请求（跨 draft/verify）；不能只读旧 rank timer。published
+127.125→120.212 GiB，verify CPU route fraction 17.94%→19.64%，CPU expert
+57,746→62,084.5。两侧平均 verify calls 均为 292、accepted tokens 均为 724；
+仍不能把路由/时机变化简化成某一个累计计时的变化。
+
 early publication 独立 ABBA 为 24.919→24.676 ms/token（+0.98%，95% prompt CI
 [-2.50%, +3.91%]），control drift 3.03%，协议检查均通过。实际 draft 中 verify
 history 最新 layer 比例约 40.0%→36.2%、最新 expert 比例 27.8%→25.4%；此组未显示
@@ -136,6 +144,8 @@ snapshot 第一次候选运行出现 previous/current/older/future draft submit
 2733/3/6/0，第二次为 1448/0/0/0。此前普通路径的全部 previous_call 计数不能
 推广为所有配置恒定时序；版本化视图会容许继续消费旧的已完成版本。没有 future
 信息，但 worker 变慢和发布时机变化需要同时检查，不能只看候选锁等待。
+该 profile 同时启用了 snapshots 必需的 lazy canonical rank，避免 canonical
+和发布 view 各排序一遍；此处比较的是完整 snapshot 实现，不能把差值称为纯锁开销。
 
 针对这一新证据，提交 `388fa0d`（开发提交 `a22cdc5`）增加仅重排变化项、合并旧有序流的独立选项，
 在原 unchanged object reuse 上继续减少全量排序。CPU 12 层、每层变化 8 / 32 / 64
