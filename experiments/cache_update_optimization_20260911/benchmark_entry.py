@@ -15,6 +15,13 @@ sys.path.insert(0, str(ROOT))
 AUDIT = "--audit-weights" in sys.argv
 if AUDIT:
     sys.argv.remove("--audit-weights")
+KV_CAP = 0
+if "--kv-block-cap" in sys.argv:
+    cap_index = sys.argv.index("--kv-block-cap")
+    KV_CAP = int(sys.argv[cap_index + 1])
+    if KV_CAP <= 0:
+        raise ValueError('--kv-block-cap must be positive when supplied')
+    del sys.argv[cap_index:cap_index + 2]
 OUT = Path(sys.argv[sys.argv.index("--output-dir") + 1])
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -22,6 +29,17 @@ import torch
 import triton
 import triton.language as tl
 from benchmarks.eval_tpot import runner
+
+if KV_CAP:
+    from nanovllm.engine import model_runner
+    original_kv_budget = model_runner._kv_cache_block_budget
+
+    def capped_kv_budget(*args, **kwargs):
+        usable, raw, reserved = original_kv_budget(*args, **kwargs)
+        # Preserve runtime safety reserves; never increase available capacity.
+        return min(usable, KV_CAP), raw, reserved
+
+    model_runner._kv_cache_block_budget = capped_kv_budget
 
 
 @triton.jit
@@ -97,7 +115,12 @@ create, warmup = runner.create_llm, runner.warmup_llm
 
 def create_recorded(*args, **kwargs):
     llm = create(*args, **kwargs)
-    (OUT / "resolved_config.json").write_text(json.dumps(dataclasses.asdict(llm.config), indent=2, default=str) + "\n")
+    recorded_config = dataclasses.asdict(llm.config)
+    if KV_CAP:
+        recorded_config['benchmark_kv_block_cap'] = KV_CAP
+        if llm.config.num_kvcache_blocks != KV_CAP:
+            raise RuntimeError(f'Only {llm.config.num_kvcache_blocks} KV blocks available; comparison requires {KV_CAP}')
+    (OUT / "resolved_config.json").write_text(json.dumps(recorded_config, indent=2, default=str) + "\n")
     if AUDIT and counters is not None:
         torch.cuda.synchronize()
         (OUT / "weight_probe_initialization.json").write_text(json.dumps(counters.cpu().tolist()) + "\n")
