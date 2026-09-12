@@ -179,6 +179,7 @@ class Config:
     prefetch_packed_transfer: bool = False  # adjacent CPU weights + staging for one H2D
     predictive_lru_frequency_tiebreak: bool = False  # frequency only when recency is equal
     predictive_verify_history_window: str = "decay"  # decay | latest (per-layer replacement)
+    predictive_history_backfill: bool = False  # draft-empty layers use fresh history after primary candidates
     predictive_admission_prune: bool = False  # skip lower scores after a layer rejects its best remaining candidate
     # Dual-queue segment prefetcher. A single segment size drives both draft and
     # verify graphs so queue segment ids have identical layer ranges.

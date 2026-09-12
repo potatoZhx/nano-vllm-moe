@@ -135,6 +135,18 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
                 predictive_phase1_budget=-1,
             )
 
+    def test_history_backfill_requires_modeled_plain_cyclic_victims(self):
+        base = dict(enable_heterogeneous=True, inference_mode='spec',
+                    prefetch_runtime_kind='predictive', predictive_next_segment=True,
+                    predictive_history_backfill=True)
+        self.assertTrue(self._build_config(**base).predictive_history_backfill)
+        for overrides in ({'predictive_next_segment': False},
+                          {'predictive_admission_policy': 'signal'},
+                          {'predictive_admission_policy': 'lru_margin'},
+                          {'transfer_aware_profile': True}):
+            with self.subTest(overrides=overrides), self.assertRaises(AssertionError):
+                self._build_config(**{**base, **overrides})
+
 
 if __name__ == "__main__":
     unittest.main()

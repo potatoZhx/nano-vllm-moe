@@ -89,12 +89,14 @@ def select_predictive_victim_slot(
     access_values,
     protected_experts: set[int] | frozenset[int] = frozenset(),
     tie_values=None,
+    allow_protected_fallback: bool = True,
 ) -> int | None:
     """Pure predictive victim rule shared by live and shadow runtimes.
 
     Empty slots win, pending slots are unavailable, then the least-accessed
     unprotected expert is selected.  If every usable expert is protected, the
-    same least-accessed fallback keeps prefetch progressing.
+    same least-accessed fallback keeps prefetch progressing unless the caller
+    explicitly requires strict protection for optional history backfill.
     """
     selected: tuple | None = None
     fallback: tuple | None = None
@@ -117,7 +119,7 @@ def select_predictive_victim_slot(
             continue
         if selected is None or candidate < selected:
             selected = candidate
-    chosen = selected if selected is not None else fallback
+    chosen = selected if selected is not None else (fallback if allow_protected_fallback else None)
     return chosen[-1] if chosen is not None else None
 
 
@@ -399,7 +401,8 @@ class SegmentCandidateIndex:
 
             filter_t0 = time.perf_counter()
             uncached_entries: list[tuple[int, float, int]] = []
-            retain_residents = getattr(self.config, "predictive_admission_policy", "lru") != "lru"
+            retain_residents = (getattr(self.config, "predictive_admission_policy", "lru") != "lru"
+                                or (source == "draft_live" and getattr(self.config, "predictive_history_backfill", False)))
             pending = (set(cache.active_slot_pending_expert)
                        if getattr(self.config, "predictive_index_fast_path", False) and not retain_residents
                        else None)

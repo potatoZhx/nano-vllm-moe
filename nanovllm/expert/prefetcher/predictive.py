@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 import time
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite
 
 import torch
@@ -94,6 +94,9 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             return
         self._profile[f"predictive_cyclic_{phase}_submit_{source}_count"] += 1
         if source == "verify_history" and candidate is not None:
+            if (phase == "draft" and getattr(self.config, "predictive_history_backfill", False)
+                    and candidate.layer_idx in self._draft_signal_step_by_layer):
+                self._profile["predictive_cyclic_draft_submit_history_backfill_count"] += 1
             latest = self._latest_verify_step
             self._profile[f"predictive_cyclic_{phase}_submit_verify_latest_layer_count"] += int(
                 latest >= 0 and self._verify_history_step_by_layer.get(candidate.layer_idx, -1) == latest)
@@ -256,6 +259,8 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         # Each source index is scanned at most once, and nonselected layers are
         # filtered before computing priorities or consuming a rank-limit slot.
         source_layers = {}
+        backfill_enabled = (getattr(self.config, "predictive_history_backfill", False)
+                            and self._draft_iteration_open and self._latest_verify_step >= 0)
         for layer in range(layer_start, layer_end):
             if layer in self._draft_signal_step_by_layer:
                 index = self.draft_segment_index
@@ -269,10 +274,44 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             candidates = index.candidates_for_layer_range(
                 layer_start=layer_start, layer_end=layer_end, step_id=step_id,
                 layer_caches=self.layer_caches, inflight_keys=inflight_keys,
-                max_candidates=max_candidates, selected_layers=layers,
+                max_candidates=None if backfill_enabled and index is self.draft_segment_index else max_candidates,
+                selected_layers=layers,
             )
             selected.extend(candidate for candidate in candidates if candidate.priority > 0)
         selected.sort(key=lambda candidate: (-candidate.priority, candidate.layer_idx, candidate.expert_idx))
+        if backfill_enabled and (max_candidates is None or len(selected) < max_candidates):
+            # An all-hit/fully pending draft layer supplies no transferable
+            # prediction. Backfill only after every primary candidate, using
+            # experts actually seen in the latest completed layer observation.
+            # This changes candidate choice, never the transfer/lease protocol.
+            nonempty = {candidate.layer_idx for candidate in selected}
+            layers = {layer for layer in source_layers.get(self.draft_segment_index, ())
+                      if layer not in nonempty and
+                      self._verify_history_step_by_layer.get(layer) == self._latest_verify_step}
+            if layers:
+                confidence = {}
+                for layer in layers:
+                    entries = self.draft_segment_index.entries_by_segment.get(
+                        self.draft_segment_index._segment_id(layer), {})
+                    confidence[layer] = next((entry.confidence for (li, _), entry in entries.items()
+                                              if li == layer), 0.0)
+                backfill = self.verify_segment_index.candidates_for_layer_range(
+                    layer_start=layer_start, layer_end=layer_end, step_id=step_id,
+                    layer_caches=self.layer_caches, inflight_keys=inflight_keys,
+                    max_candidates=None, selected_layers=layers)
+                backfill = [candidate for candidate in backfill if candidate.priority > 0
+                            and candidate.last_seen_step == self._latest_verify_step]
+                # Apply the current token's causal confidence to history too;
+                # an empty/zero-confidence draft must not bypass the C gate.
+                backfill = [replace(candidate, confidence=confidence[candidate.layer_idx] * candidate.confidence,
+                                    priority=compute_priority(candidate.source, candidate.score_sum,
+                                        candidate.activation_count, max(0, step_id-candidate.last_seen_step),
+                                        self.config, confidence=confidence[candidate.layer_idx] * candidate.confidence))
+                            for candidate in backfill]
+                backfill = [candidate for candidate in backfill if candidate.priority > 0]
+                backfill.sort(key=lambda candidate: (-candidate.priority, candidate.layer_idx, candidate.expert_idx))
+                selected.extend(backfill)
+                self._profile["predictive_cyclic_history_backfill_candidate_count"] += len(backfill)
         if max_candidates is not None:
             selected = selected[:max_candidates]
         for candidate in selected:
@@ -303,6 +342,16 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         li = None if layer_idx is None else int(layer_idx)
 
         protected = set(self._round_loaded.get(li, ())) if li is not None else set()
+        backfill_victim = False
+        if (getattr(self.config, "predictive_history_backfill", False)
+                and self._draft_iteration_open and li in self._draft_signal_step_by_layer):
+            draft_entries = self.draft_segment_index.entries_by_segment.get(
+                self.draft_segment_index._segment_id(li), {})
+            backfill_victim = (li, int(incoming_expert_idx)) not in draft_entries
+            if backfill_victim:
+                # Filling spare budget must not evict the current draft's
+                # known routed experts, even if all available slots are hot.
+                protected.update(expert for (layer, expert) in draft_entries if layer == li)
         if rankguard is not None and li is not None:
             protected.update(
                 int(expert_idx)
@@ -372,6 +421,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             access_values=access_values,
             protected_experts=protected,
             tie_values=tie_values,
+            allow_protected_fallback=not backfill_victim,
         )
 
     def _select_publish_slot_cpu(self, cache, *, expert_idx, step_id, layer_idx=None) -> int | None:
