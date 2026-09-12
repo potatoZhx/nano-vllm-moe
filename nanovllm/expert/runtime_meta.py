@@ -94,6 +94,7 @@ def _aggregate_layer_runtime_meta_cpu(
 class ModelRuntimeMetaRecorder:
     def __init__(self, config: Config, hf_config):
         self.config = config
+        self.metadata_gpu_backend = getattr(config, "prefetch_metadata_gpu_backend", "torch")
         self.reroute_confidence_enabled = bool(getattr(config, "predictive_reroute_confidence", False))
         self.num_layers = int(hf_config.num_hidden_layers)
         self.top_k = int(hf_config.num_experts_per_tok)
@@ -451,6 +452,14 @@ class ModelRuntimeMetaRecorder:
         token_count = min(int(selected_experts.size(0)), capacity)
         if token_count <= 0 or not (0 <= layer_idx < self.num_layers):
             return
+
+        if self.metadata_gpu_backend == "triton":
+            from nanovllm.expert.metadata_histogram import record_small_histogram
+            if record_small_histogram(
+                    dev, selected_experts, routing_weights, uncached_route_mask,
+                    layer=layer_idx, tokens=token_count, logical_tokens=self.active_logical_token_count,
+                    experts=self.num_experts, top_k=self.top_k):
+                return
 
         token_count_tensor = dev["token_count"]
         if token_count_tensor.is_cuda and torch.cuda.is_current_stream_capturing():

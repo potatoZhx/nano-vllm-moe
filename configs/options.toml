@@ -135,6 +135,7 @@ kt_direct_backend = { type = "str", default = "auto", choices = ["auto", "amx_bf
 prefetch_metadata_cpu_backend = { type = "str", default = "torch", choices = ["torch", "numpy"], models = ["*"], cli = "--prefetch-metadata-cpu-backend" }
 prefetch_metadata_stats_backend = { type = "str", default = "torch", choices = ["torch", "numpy"], models = ["*"], cli = "--prefetch-metadata-stats-backend" }
 prefetch_metadata_worker_yield = { type = "bool", default = false, models = ["*"], cli = "--prefetch-metadata-worker-yield" }
+prefetch_metadata_gpu_backend = { type = "str", default = "torch", choices = ["torch", "triton"], models = ["*"], cli = "--prefetch-metadata-gpu-backend" }
 predictive_verify_history_early_publish = { type = "bool", default = false, models = ["*"], cli = "--predictive-verify-history-early-publish" }
 verify_defer_segment_metadata = { type = "bool", default = true, models = ["*"], cli = "--verify-defer-segment-metadata" }
 cuda_readback_mode = { type = "str", default = "pageable", choices = ["pageable", "pinned"], models = ["*"], cli = "--cuda-readback-mode" }
