@@ -22,4 +22,7 @@ profile 计数 `predictive_cyclic_history_observe_expired_candidate_count` 只�
 CPU 相关测试 129 passed、20 subtests：跨 TTL 再观测、没有中间查询、严格 TTL
 边界、partial/empty/all-hit、prefill、重复/迟到、缓存槽和 pending reservation
 保持不变。初次新增 empty 测试误用了不支持空输入的 fixture 默认权重，日志保留；
-显式传入空权重后通过。GPU probe 和 ABBA 等当前冻结批次结束后运行。
+显式传入空权重后通过。集成后的相关 GPU/CPU 测试为 225 passed、20 subtests，
+源码 `c0b1da3`。完整 Qwen expiry probe 检查 46,246,400 个采样权重字和
+11,192,832 个 LUT 项，均零不一致（2×32、含实际 bucket warmup、KV25）。
+独立 ABBA 见 `idle_gpu2_history_expiry_abba_r1`。

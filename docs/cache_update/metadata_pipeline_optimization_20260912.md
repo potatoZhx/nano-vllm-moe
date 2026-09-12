@@ -163,13 +163,19 @@ snapshot 第一次候选运行出现 previous/current/older/future draft submit
 其可见性、保留累计；再观测时测试得到 1.0 与 1.688646 的不同分数。因此单次
 查询/事务等价不能推广为长期 history 生命周期等价，既有 streaming/snapshot
 结果包括这一策略差异。开发提交 `fd2fa3c` 增加默认关闭的观测时过期清理，相关
-129 项 CPU 测试通过；其 Qwen probe 和独立 ABBA 记录在
-`expiry_ablation_plan_20260912.json`，等当前冻结的 history 批次完整结束后运行。
+129 项 CPU 测试通过，现已由 `c0b1da3` 合入；其 Qwen probe 和独立 ABBA 记录在
+`expiry_ablation_plan_20260912.json`，history 批次完整结束后才启动。
 
 history retention r1 的最后一次对照前，GPU0 外部 PID 3298743 结束；前三次运行
 记录该任务，最后一次为空。虽然 control drift 仅 0.68%，`same_external_gpu_jobs`
 为 false，本组不用于性能收益判断。原始四次结果完整保留，新的独立 retention
 ABBA 已追加到后续计划。无须也没有终止外部任务。
+
+随后 retained-history + backfill r2 的 external-job signatures 均为空，但 control
+25.835→24.321 ms，drift 6.04%，也被排除；新的完整 ABBA 已加入收尾计划。
+最终集成检查 225 passed、20 subtests（15.28 s）；expiry 与 lazy+target-wait
+两个 Qwen probes 累计 91,990,016 个采样权重字、22,159,872 个 LUT 项，零不一致。
+模型源码冻结为 `c0b1da3`，性能实验继续保持关闭诊断探针。
 
 针对这一新证据，提交 `388fa0d`（开发提交 `a22cdc5`）增加仅重排变化项、合并旧有序流的独立选项，
 在原 unchanged object reuse 上继续减少全量排序。CPU 12 层、每层变化 8 / 32 / 64
