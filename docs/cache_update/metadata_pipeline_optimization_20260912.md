@@ -108,7 +108,8 @@ layer/expert 比例、worker 和主线程取锁等待、host buffer 复用等待
 通过新鲜 ABBA 的源文件、配置、KV、GPU/CPU 和 drift 检查；最终配置另用独立的
 32 个 prompt 窗口确认，避免在原 8 prompt 多次筛选后直接宣称最优。
 
-组合边界：snapshot + history backfill 尚未实现合并顺序；snapshot + admission prune
-也不支持，因为候选顺序和 canonical admission 分数可能来自不同代，不能沿用原
-单调拒绝证明。相关配置启动时拒绝。所有 H2D、D2D、LUT 与 storage lease 的正确性
-边界继续由已有 cache runtime 管理。
+组合边界：snapshot + history backfill 尚未实现合并顺序，现有配置校验会拒绝。
+snapshot + admission prune 的候选顺序和 canonical admission 分数可能来自不同代，
+不能沿用原单调拒绝证明；对此组合及 transfer-aware shadow 的新增启动校验位于
+开发 commit `fd3ad38`，等待当前冻结的正式批次结束后合入。当前所有正式 profile
+均不使用这些组合。H2D、D2D、LUT 与 storage lease 仍由已有 cache runtime 管理。

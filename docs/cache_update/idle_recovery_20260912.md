@@ -424,3 +424,17 @@ pinned 大小。其 reserved_bytes 仍含 allocator cache。存活模型的占�
 reserved、RSS 混为同一含义。原始数据保持不变。
 
 metadata 专项机制及后续判定见 [metadata_pipeline_optimization_20260912.md](metadata_pipeline_optimization_20260912.md)。
+
+
+## r4 进行中的已完成组（04:40）
+
+- streaming：slab control 25.213→24.950 ms/token，但首尾控制漂移 **9.43%**，
+  不用于性能收益结论，计划重跑。actual draft source 的 previous_call 分别为
+  5861/5588/3861/7145，current/older/future 均为显式 0。
+- lazy rank：同为 slab，24.971→24.053 ms/token，降低 **3.68%**，95% prompt
+  CI [+0.44%, +6.80%]，control drift **4.78%**，各项比较规则通过。它是待独立
+  32 prompt 确认的候选，8 prompt 筛选和接近门限的漂移不足以宣布最终最优。
+
+runtime profile 的 candidate cursor/snapshot 指标导出已在 slab ABBA 完整结束后修复，
+再启动 r4；未中途修改模型测量源码。驱动器暂停/恢复记录保存在
+`idle_gpu2_followup_suite_r1/driver_pause.json`，四次 slab 测量源码保持一致。
