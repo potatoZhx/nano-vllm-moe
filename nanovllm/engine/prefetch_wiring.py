@@ -8,7 +8,7 @@ draft perfect-match tracing family.
 from collections import defaultdict
 from operator import add
 from queue import Queue
-from time import perf_counter
+from time import perf_counter, sleep
 
 import os
 import threading
@@ -1385,6 +1385,7 @@ class PrefetchWiringMixin:
             item = queue_obj.get()
             if item is None:
                 return
+            yield_after_item = bool(getattr(self.config, "prefetch_metadata_worker_yield", False))
             try:
                 self._process_prefetch_metadata_item(item, block=True, processing_origin="worker")
             except BaseException as exc:
@@ -1392,6 +1393,11 @@ class PrefetchWiringMixin:
                     if self._prefetch_worker_error is None:
                         self._prefetch_worker_error = exc
             finally:
+                # Account before outstanding reaches zero, so profile reset at
+                # a request boundary cannot move the count into the next one.
+                if yield_after_item and self.profile_enabled and self.rank == 0:
+                    with self._prefetch_profile_lock:
+                        self._profile["prefetch_metadata_worker_yield_count"] += 1
                 key = item.get("buffer_key")
                 handle = item.get("handle")
                 host_buffer_slot = int(item.get("host_buffer_slot", 0))
@@ -1410,6 +1416,12 @@ class PrefetchWiringMixin:
                         else:
                             self._prefetch_device_handles.pop(key, None)
                     self._prefetch_worker_cv.notify_all()
+
+            if yield_after_item:
+                # Small NumPy calls can repeatedly reacquire the GIL while a
+                # runnable model thread waits. Yield only after releasing both
+                # the runtime lock and the host-buffer lease/condition lock.
+                sleep(0)
 
     def _shutdown_prefetch_worker(self) -> None:
         self._ensure_prefetch_internal_state()

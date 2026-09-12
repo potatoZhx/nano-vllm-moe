@@ -19,12 +19,14 @@ CONFIG_ALLOWED = {
     'predictive_admission_margin', 'cache_strategy',
     'prefetch_metadata_stats_backend',
     'draft_prefetch_visible_budget_ms',
+    'prefetch_metadata_worker_yield', 'predictive_verify_history_early_publish',
 }
 CONFIG_DEFAULTS = dict(predictive_next_segment=False, predictive_reroute_confidence=False,
                        predictive_target_wait=False,
                        predictive_admission_policy='lru', predictive_draft_drain=True,
                        deferred_weight_copy='torch', predictive_index_fast_path=False,
-                       predictive_admission_margin=0.0, prefetch_metadata_stats_backend='torch')
+                       predictive_admission_margin=0.0, prefetch_metadata_stats_backend='torch',
+                       prefetch_metadata_worker_yield=False)
 
 
 def load_run(item):
