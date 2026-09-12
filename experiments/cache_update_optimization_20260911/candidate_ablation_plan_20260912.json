@@ -45,5 +45,6 @@
       ]
     }
   ],
-  "next_step": "Select the measured candidate, then independently confirm against the original cyclic control on 32 prompts at offset 48. Do not promote merely from these exploratory rows."
+  "next_step": "Select the measured candidate, then independently confirm against the original cyclic control on 32 prompts at offset 24. Do not promote merely from these exploratory rows.",
+  "holdout_selection_note": "Validation JSONL has 70 rows. Offset 24 gives 32 disjoint prompts (24..55); exploratory prompts are 16..23. The earlier offset 48 note was corrected before any confirmation run."
 }

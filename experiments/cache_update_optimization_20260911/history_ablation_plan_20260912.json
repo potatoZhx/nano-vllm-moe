@@ -9,28 +9,40 @@
     {
       "kind": "probe",
       "batch": "idle_gpu2_history_reuse_probes_r1",
-      "profiles": ["qwen_cache_update_packed_slab_snapshots_reuse", "qwen_cache_update_packed_slab_lazy_history_backfill"]
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_reuse",
+        "qwen_cache_update_packed_slab_lazy_history_backfill"
+      ]
     },
     {
       "batch": "idle_gpu2_streaming_abba_r2",
       "control": "qwen_cache_update_packed_slab",
-      "profiles": ["qwen_cache_update_packed_slab_streaming"]
+      "profiles": [
+        "qwen_cache_update_packed_slab_streaming"
+      ]
     },
     {
       "batch": "idle_gpu2_snapshot_reuse_abba_r1",
       "control": "qwen_cache_update_packed_slab_snapshots",
-      "profiles": ["qwen_cache_update_packed_slab_snapshots_reuse"]
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_reuse"
+      ]
     },
     {
       "batch": "idle_gpu2_history_retention_abba_r1",
       "control": "qwen_cache_update_packed_slab_lazy",
-      "profiles": ["qwen_cache_update_packed_slab_lazy_history"]
+      "profiles": [
+        "qwen_cache_update_packed_slab_lazy_history"
+      ]
     },
     {
       "batch": "idle_gpu2_history_backfill_abba_r2",
       "control": "qwen_cache_update_packed_slab_lazy_history",
-      "profiles": ["qwen_cache_update_packed_slab_lazy_history_backfill"]
+      "profiles": [
+        "qwen_cache_update_packed_slab_lazy_history_backfill"
+      ]
     }
   ],
-  "next_step": "Independently confirm the selected concrete configuration against qwen_cache_update on 32 prompts at offset 48; do not combine effect estimates from different controls."
+  "next_step": "Independently confirm the selected concrete configuration against qwen_cache_update on 32 prompts at offset 24; do not combine effect estimates from different controls.",
+  "holdout_selection_note": "Validation JSONL has 70 rows. Offset 24 gives 32 disjoint prompts (24..55); exploratory prompts are 16..23. The earlier offset 48 note was corrected before any confirmation run."
 }

@@ -107,6 +107,9 @@ layer/expert 比例、worker 和主线程取锁等待、host buffer 复用等待
 只在 metadata 自身更快、或只在 acceptance 更高时，不宣告性能改善。每个候选必须
 通过新鲜 ABBA 的源文件、配置、KV、GPU/CPU 和 drift 检查；最终配置另用独立的
 32 个 prompt 窗口确认，避免在原 8 prompt 多次筛选后直接宣称最优。
+确认窗口为 offset 24、索引 24–55；筛选窗口为 16–23，互不重叠。输入 validation
+JSONL 实际共 70 条，最初计划文字中的 offset 48 会不足 32 条，已在任何确认运行
+启动前纠正；已执行的筛选实验及原始计划副本保持原样。
 
 r4 的 lazy rank 单项为 24.971→24.053 ms/token（+3.68%，95% prompt CI
 [+0.44%, +6.80%]），是待扩大样本确认的候选。history backfill 为 +0.41%，区间
@@ -114,6 +117,13 @@ r4 的 lazy rank 单项为 24.971→24.053 ms/token（+3.68%，95% prompt CI
 `history_ablation_plan_20260912.json`：先验证复用快照和保留 history 的完整 Qwen
 权重/LUT，再重跑 streaming、单测 snapshot reuse，以及在 lazy rank 上分开测
 history retention / backfill。每个步骤均有独立的新鲜对照，不直接累计单项加速。
+
+early publication 独立 ABBA 为 24.919→24.676 ms/token（+0.98%，95% prompt CI
+[-2.50%, +3.91%]），control drift 3.03%，协议检查均通过。实际 draft 中 verify
+history 最新 layer 比例约 40.0%→36.2%、最新 expert 比例 27.8%→25.4%；此组未显示
+消费新鲜度稳定提高。生成轨迹不同，因此这些是描述性比例，不能归因于一个 CPU
+计时变化。early 路径的 `runtime_lock_hold_ms` 不包含前移的 `history_publish_ms`，
+后者还含取锁等待；不能只比较前者，就声称 metadata 的全部持锁工作减少。
 
 组合边界：snapshot + history backfill 尚未实现合并顺序，现有配置校验会拒绝。
 snapshot + admission prune 的候选顺序和 canonical admission 分数可能来自不同代，
