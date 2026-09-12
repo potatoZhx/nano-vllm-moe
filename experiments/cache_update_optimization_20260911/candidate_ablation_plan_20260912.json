@@ -1,0 +1,49 @@
+{
+  "gpu": 2,
+  "cpu_list": "64-96",
+  "kv_block_cap": 25,
+  "num_samples": 8,
+  "sample_offset": 16,
+  "repeats": 2,
+  "groups": [
+    {
+      "batch": "idle_gpu2_slab_abba_r1",
+      "control": "qwen_cache_update_packed",
+      "profiles": [
+        "qwen_cache_update_packed_slab"
+      ]
+    },
+    {
+      "batch": "idle_gpu2_candidate_abba_r4",
+      "control": "qwen_cache_update_packed_slab",
+      "profiles": [
+        "qwen_cache_update_packed_slab_streaming",
+        "qwen_cache_update_packed_slab_lazy",
+        "qwen_cache_update_packed_slab_backfill",
+        "qwen_cache_update_packed_slab_target_wait"
+      ]
+    },
+    {
+      "batch": "idle_gpu2_early_candidate_abba_r1",
+      "control": "qwen_cache_update_packed_slab_streaming",
+      "profiles": [
+        "qwen_cache_update_packed_slab_published"
+      ]
+    },
+    {
+      "batch": "idle_gpu2_snapshot_abba_r1",
+      "control": "qwen_cache_update_packed_slab_published",
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots"
+      ]
+    },
+    {
+      "batch": "idle_gpu2_margin_prune_abba_r1",
+      "control": "qwen_cache_update_margin",
+      "profiles": [
+        "qwen_cache_update_margin_prune"
+      ]
+    }
+  ],
+  "next_step": "Select the measured candidate, then independently confirm against the original cyclic control on 32 prompts at offset 48. Do not promote merely from these exploratory rows."
+}
