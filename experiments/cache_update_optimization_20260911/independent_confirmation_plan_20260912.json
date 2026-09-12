@@ -1,0 +1,26 @@
+{
+  "gpu": 2,
+  "cpu_list": "64-96",
+  "kv_block_cap": 25,
+  "num_samples": 32,
+  "sample_offset": 24,
+  "repeats": 2,
+  "groups": [
+    {
+      "batch": "idle_gpu2_confirmation_abba_r1",
+      "control": "qwen_cache_update",
+      "profiles": [
+        "qwen_cache_update_packed_slab_lazy",
+        "qwen_cache_update_packed_slab_lazy_target_wait",
+        "qwen_cache_update_packed_slab_snapshots_incremental"
+      ]
+    }
+  ],
+  "frozen_utc": "2026-09-12 13:18 UTC",
+  "model_source_commit": "c0b1da3",
+  "reason": "Predeclare all candidates before any independent prompt results. Lazy had a positive exploratory interval; target-wait combination tests the proposed overlap addition; incremental snapshots test the completed publication path directly against the original safe control.",
+  "selection_rule": "Only eligible groups with a positive 95% paired-prompt bootstrap lower bound support a confirmed TPOT gain. For multiple gains compare their paired reduction estimates; do not rank raw means against different controls. If intervals overlap, do not claim one variant definitively beats another. Prefer the simpler lazy profile when extra complexity has no demonstrated benefit.",
+  "exclusions": "Do not promote history retention/backfill or observation-time expiry from exploratory evidence. Incremental snapshots retain historical accumulators under visibility TTL, a documented policy difference.",
+  "independence": "MMLU-Pro validation indices 24..55 (32 of 70 rows), disjoint from exploratory indices 16..23. This is workload holdout, not cross-dataset validation.",
+  "next_step": "After all groups finish, run one short diagnostic Nsight comparison of the original safe control and the selected candidate, then finalize documentation and plots."
+}
