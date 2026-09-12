@@ -1,0 +1,535 @@
+{
+  "title": "Qwen cache update: metadata and publication screening",
+  "sources": [
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_slab_abba_r1/comparison.json",
+      "sha256": "52c3eb7db04d26b92a3e2fea75f754104c3c5f87d57e5acd05d2d6eea9fb1468"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/comparison.json",
+      "sha256": "e072554291152718da47c1522e4d260a02bd58f463775c989bf560e4264b6f2b"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2/comparison.json",
+      "sha256": "d98e490be3713f45fccf90444cb5b634084b8cfdb5b96a804baa12764fb31dec"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_early_candidate_abba_r1/comparison.json",
+      "sha256": "8295bffd97c8c0ab28f7e48d715a5beb3f2a63fe11f1d3be4aba00dd4d2925ea"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_abba_r1/comparison.json",
+      "sha256": "d1420c6aacfd0b85f253bef6410ea2cdf7aac5f57d17512268605926086fb53b"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1/comparison.json",
+      "sha256": "5c80147d7b30cdc2e1f4c3a44fed397598a838bc945944fefc7ad65464707120"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1/comparison.json",
+      "sha256": "e90a0ca08622e38eadbbb4fc68481cb9e7ead97a6e121c6490f66ffe380b7547"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_history_expiry_abba_r1/comparison.json",
+      "sha256": "35cd5a10610b4027dd59f257eb662c853c5979d814c8457b598c12b532eb6cf9"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1/comparison.json",
+      "sha256": "3c80f45ebd820ab970fa924122a02c3de3227cd957421f2dfaeecacd6320701f"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r2/comparison.json",
+      "sha256": "d03ae83ecee899da16fca15f19efdd07b27f633f5903bfd0b6f772a93f93ec3e"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2/comparison.json",
+      "sha256": "4fe7975c5f2bb4f0389c185745e4437f452a47eaa3ca132b43a30ee6d737343e"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r4/comparison.json",
+      "sha256": "5a3a6448d328fcb1fb5d1c0d200f7ae7bdb288b0fc7ba7265c90573d58ff28e4"
+    }
+  ],
+  "comparisons": [
+    {
+      "control_tpot_ms": 24.664594892661754,
+      "variant_tpot_ms": 24.53060490244222,
+      "reduction": 0.005432482909313752,
+      "prompt_bootstrap_95_reduction": [
+        -0.021822919574469024,
+        0.032041426262739425
+      ],
+      "control_drift": 0.03975514675722332,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab",
+      "control": "qwen_cache_update_packed",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_slab_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.21299393425923,
+      "variant_tpot_ms": 24.95018331110331,
+      "reduction": 0.010423618228012854,
+      "prompt_bootstrap_95_reduction": [
+        -0.010631588213905419,
+        0.026773747574924456
+      ],
+      "control_drift": 0.09431470686694984,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_streaming",
+      "control": "qwen_cache_update_packed_slab",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": false,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": false,
+      "batch": "idle_gpu2_candidate_abba_r4",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.970914034620222,
+      "variant_tpot_ms": 24.052754505610782,
+      "reduction": 0.03676915982076123,
+      "prompt_bootstrap_95_reduction": [
+        0.004401935238375176,
+        0.06797817479013024
+      ],
+      "control_drift": 0.047835606253408255,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_lazy",
+      "control": "qwen_cache_update_packed_slab",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_candidate_abba_r4",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.96969291672668,
+      "variant_tpot_ms": 24.866312429653554,
+      "reduction": 0.004140238625196413,
+      "prompt_bootstrap_95_reduction": [
+        -0.046322707394576224,
+        0.05455761460409392
+      ],
+      "control_drift": 0.0002659168650792338,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_backfill",
+      "control": "qwen_cache_update_packed_slab",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_candidate_abba_r4",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.891071810797737,
+      "variant_tpot_ms": 24.01535105928192,
+      "reduction": 0.03518212305891666,
+      "prompt_bootstrap_95_reduction": [
+        -0.0009092576497622407,
+        0.06651561245935589
+      ],
+      "control_drift": 0.019458381813023857,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_target_wait",
+      "control": "qwen_cache_update_packed_slab",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_candidate_abba_r4",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.444705078847647,
+      "variant_tpot_ms": 24.96805713845666,
+      "reduction": -0.021409628707767858,
+      "prompt_bootstrap_95_reduction": [
+        -0.05593695593352077,
+        0.009726092148281018
+      ],
+      "control_drift": 0.0017447391914476704,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_streaming",
+      "control": "qwen_cache_update_packed_slab",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_streaming_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.919415798448906,
+      "variant_tpot_ms": 24.675905787913994,
+      "reduction": 0.009771898848048854,
+      "prompt_bootstrap_95_reduction": [
+        -0.025028555982603562,
+        0.03909346381585299
+      ],
+      "control_drift": 0.030297715307600864,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_published",
+      "control": "qwen_cache_update_packed_slab_streaming",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_early_candidate_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.460821512419233,
+      "variant_tpot_ms": 31.170104655041175,
+      "reduction": -0.274286909751396,
+      "prompt_bootstrap_95_reduction": [
+        -0.30841041993485696,
+        -0.24108553376022845
+      ],
+      "control_drift": 0.01146685086310115,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_snapshots",
+      "control": "qwen_cache_update_packed_slab_published",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_snapshot_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 30.22945228978757,
+      "variant_tpot_ms": 25.11841407427051,
+      "reduction": 0.1690747872810029,
+      "prompt_bootstrap_95_reduction": [
+        0.12215494719503872,
+        0.21653418984313721
+      ],
+      "control_drift": 0.01557621325939806,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_snapshots_reuse",
+      "control": "qwen_cache_update_packed_slab_snapshots",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_snapshot_reuse_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 26.189949134306058,
+      "variant_tpot_ms": 24.682886663853655,
+      "reduction": 0.05754354323958233,
+      "prompt_bootstrap_95_reduction": [
+        0.0408485299174679,
+        0.08001536260741182
+      ],
+      "control_drift": 0.028032379116637314,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "control": "qwen_cache_update_packed_slab_snapshots_reuse",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_snapshot_incremental_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 23.806002568526882,
+      "variant_tpot_ms": 24.576576384459074,
+      "reduction": -0.03236888737258825,
+      "prompt_bootstrap_95_reduction": [
+        -0.06309569132507109,
+        -0.0049433428017180425
+      ],
+      "control_drift": 0.03607599663033323,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_snapshots_expiry",
+      "control": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_history_expiry_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.611589327403234,
+      "variant_tpot_ms": 25.07281242814795,
+      "reduction": -0.018740077879943362,
+      "prompt_bootstrap_95_reduction": [
+        -0.0679557521563019,
+        0.023609020952641835
+      ],
+      "control_drift": 0.006823714586121181,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_lazy_history",
+      "control": "qwen_cache_update_packed_slab_lazy",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": false,
+      "eligible_for_performance_claim": false,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_history_retention_abba_r1",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.227621594781247,
+      "variant_tpot_ms": 24.36660586647308,
+      "reduction": -0.005736604030573522,
+      "prompt_bootstrap_95_reduction": [
+        -0.052065975627638705,
+        0.031077112818916675
+      ],
+      "control_drift": 0.018894932597373383,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_lazy_history",
+      "control": "qwen_cache_update_packed_slab_lazy",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true,
+      "batch": "idle_gpu2_history_retention_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 25.078154901431244,
+      "variant_tpot_ms": 24.821592084183468,
+      "reduction": 0.01023053004721386,
+      "prompt_bootstrap_95_reduction": [
+        -0.010853691924082698,
+        0.030953651046404018
+      ],
+      "control_drift": 0.06035334638653779,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_lazy_history_backfill",
+      "control": "qwen_cache_update_packed_slab_lazy_history",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": false,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": false,
+      "batch": "idle_gpu2_history_backfill_abba_r2",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    },
+    {
+      "control_tpot_ms": 24.951746477378812,
+      "variant_tpot_ms": 25.158910446536296,
+      "reduction": -0.008302583923145423,
+      "prompt_bootstrap_95_reduction": [
+        -0.07219472018632755,
+        0.0570830855024792
+      ],
+      "control_drift": 0.07699088967681604,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_lazy_history_backfill",
+      "control": "qwen_cache_update_packed_slab_lazy_history",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": false,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": false,
+      "batch": "idle_gpu2_history_backfill_abba_r4",
+      "workload": {
+        "samples": 8,
+        "offset": 16,
+        "tokens": 128
+      }
+    }
+  ]
+}
