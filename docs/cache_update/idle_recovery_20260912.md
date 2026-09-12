@@ -159,7 +159,7 @@ CPU 搜索开销与更差的生成轨迹一起抵消了少传输的收益，不�
 ## 等容量的第二轮新实现比较（r3）
 
 `idle_gpu2_optimization_abba_r3` 对 A/B 都显式设置 KV cap 25；8×128 协议不变。
-以下均为已完整完成的独立 ABBA，其余组仍在运行：
+以下八组独立 ABBA 均已完成；32 次运行及完整资源记录已归档：
 
 | 方向 | 对照→候选 TPOT | 相对降低 | 95% prompt CI | 对照漂移 |
 |---|---:|---:|---:|---:|
@@ -170,6 +170,7 @@ CPU 搜索开销与更差的生成轨迹一起抵消了少传输的收益，不�
 | system + worker yield | 24.978→26.011 | -4.14% | [-7.71%, -1.27%] | 1.13% |
 | system + yield + early verify history | 25.386→26.028 | -2.53% | [-4.88%, +0.32%] | 0.96% |
 | target stream wait | 25.359→24.944 | +1.64% | [-0.87%, +3.80%] | 1.02% |
+| draft budget 4（本次有效） | 25.649→25.879 | -0.90% | [-6.62%, +3.43%] | 1.09% |
 
 GPU histogram 微基准的 6–8× 没有转化为当前小样本 TPOT 加速。
 packed 是目前需要扩大样本确认的候选；8 prompt 筛选多个配置有选择偏差，
@@ -382,3 +383,28 @@ CPU 查询微测整体 update+top3 1844→1190 µs，查询 691→43 µs；191 �
 锁等待以及 worker 锁等待/占用计时，避免用 canonical 更新进度冒充已发布信息。
 细节见 `published_candidates_20260912.md`、`candidate_snapshots_20260912.md`。
 下一轮将与 packed slab、lazy rank、fresh-history backfill 分别配对消融。
+
+
+## r3 完成与新实现 GPU 验证（04:01）
+
+32 次正式运行全部通过源文件、KV cap 25 与启动配置检查；八组均通过同 GPU/CPU、
+外部 GPU 任务集合与 5% control drift 规则。原始 676 个文件逐字节校验后归档为
+`archives/idle_gpu2_optimization_abba_r3.tar.gz`（39,426,222 bytes）。
+budget4 重跑消除了旧无效对照；仍无收益证据，published 从 131.757 增至 157.135 GiB，
+accepted 从 737.5 降至 714，故当前不继续无依据地增大至 budget6。
+
+system + yield 的 draft collect 2.223→0.852 ms/call、rank 1.065→0.766 ms/call，
+但 TPOT 回退 4.14%；其 draft calls 875.5→928.5。加 early history 后 accepted
+745.5→795.5，draft calls 890→955.5，TPOT 仍未改善。单项计时或 acceptance 不能
+代替最终 TPOT。target wait 消除了 host entry drain（467→0 ms/8 请求），但其
+1.64% TPOT 差值区间跨零；删除主机等待并不等于消除了 GPU 数据依赖。
+
+新增六个开发 commit 已合入实验分支，HEAD `b0df09f`。GPU2 相关回归 200 passed、
+17 subtests passed，覆盖 slab 非零 storage offset、异步 H2D/D2D、旧 reader 与 LUT。
+三种独立新进程的 host allocator 微测：14 个 Qwen 专家共 126 MiB 逻辑数据，
+split 实际 168 MiB，单专家 packed 224 MiB，7 专家 slab 128 MiB；完整 H2D 数据均相等。
+原始日志、XML、allocator counters、源码与 GPU provenance 直接保存在
+`idle_gpu2_candidate_validation_r1/`。完整 Qwen slab/backfill/snapshot probes 随后串行运行。
+
+GPU0 新出现外部实验；没有终止它。后续继续 GPU2、CPU64–96，并为每个候选重跑
+新鲜 ABBA 控制，记录外部任务与 CPU counters；不同批次的绝对值不直接相减。

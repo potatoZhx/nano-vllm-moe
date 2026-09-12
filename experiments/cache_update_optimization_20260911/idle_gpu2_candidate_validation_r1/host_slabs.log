@@ -1,0 +1,3 @@
+split {'logical_mib': 126, 'allocated_mib': 168.0, 'h2d_equal': True}
+packed {'logical_mib': 126, 'allocated_mib': 224.0, 'h2d_equal': True}
+slab {'logical_mib': 126, 'allocated_mib': 128.0, 'h2d_equal': True}
