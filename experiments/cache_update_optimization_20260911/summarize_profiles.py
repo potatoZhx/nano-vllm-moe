@@ -55,7 +55,8 @@ def summarize(run):
             suffix: totals.get(f'model_run_{phase}_metadata_{suffix}')
             for suffix in ('wait_ms', 'collect_ms', 'observe_ms', 'observe_call_ms',
                            'history_publish_ms', 'async_turnaround_ms', 'buffer_host_reuse_wait_ms',
-                           'runtime_lock_wait_ms', 'runtime_lock_hold_ms')
+                           'runtime_lock_wait_ms', 'runtime_lock_hold_ms',
+                           'candidate_snapshot_capture_ms', 'candidate_snapshot_build_ms', 'candidate_snapshot_swap_ms')
         }
         for phase in ('draft', 'verify_kt_hybrid')
     }
