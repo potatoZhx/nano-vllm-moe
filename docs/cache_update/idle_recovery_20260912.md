@@ -166,6 +166,10 @@ CPU 搜索开销与更差的生成轨迹一起抵消了少传输的收益，不�
 | 融合 GPU histogram | 25.015→24.993 | +0.09% | [-5.21%, +4.50%] | 2.56% |
 | packed H2D | 25.474→24.451 | +4.02% | [+0.84%, +6.38%] | 0.55% |
 | LRU + frequency ties | 25.204→24.827 | +1.50% | [-2.24%, +5.49%] | 2.57% |
+| latest history window | 25.192→24.984 | +0.83% | [-2.77%, +3.89%] | 0.57% |
+| system + worker yield | 24.978→26.011 | -4.14% | [-7.71%, -1.27%] | 1.13% |
+| system + yield + early verify history | 25.386→26.028 | -2.53% | [-4.88%, +0.32%] | 0.96% |
+| target stream wait | 25.359→24.944 | +1.64% | [-0.87%, +3.80%] | 1.02% |
 
 GPU histogram 微基准的 6–8× 没有转化为当前小样本 TPOT 加速。
 packed 是目前需要扩大样本确认的候选；8 prompt 筛选多个配置有选择偏差，
@@ -311,6 +315,24 @@ miss，所有候选都被拒绝：margin 每边界 16.984→3.143 ms（5.40×）
 46.173→3.526 ms（13.09×）。没有模拟 H2D，也没有据此估计真实 workload 中该情形
 的比例或 TPOT 收益；结果在 `admission_pruning_cpu_20260912.json`。
 
+## 后续隔离开发
+
+在 `nano-vllm-moe-cache-history-backfill` 中完成三个独立选项，尚未加入正在运行的
+r3 源文件快照，也尚未验证完整 Qwen 性能：
+
+- `75f3fa3`：`predictive_history_backfill`，已有 draft snapshot 但无可传输预测时，
+  在原候选之后补充最近 verify generation 中实际出现的专家。沿用该层最新 draft
+  snapshot 的因果 C，并严格保护其已命中专家；不绕过零 C，不污染 ground-truth 频次。
+- `7676283`：`predictive_rank_cache_lazy`，只在有数量上限的查询需要时重建 dirty
+  排序缓存。候选和过滤语义保持一致，避免每个更新生成尚未使用就被替换的排序结果。
+- `96bfd01`：`prefetch_packed_host_slab_experts=7`，7 个 9 MiB 专家共用一个 63 MiB
+  pinned storage，实际取整为 64 MiB。解决单专家 9→16 MiB 取整造成的 24 GiB RSS
+  增量。原始 packed ABBA 中最后 RSS 为对照约 128.414 GiB、候选约 152.410 GiB。
+  理论权重池 pinned 分配由 96 降到 54.875 GiB，整个 Qwen 的实测占用仍待验证。
+
+各自的边界、测试和微基准说明在对应开发分支的 `history_backfill_20260912.md`、
+`lazy_rank_20260912.md`、`packed_host_slabs_20260912.md`。后续合入后与公平对照串行验证。
+
 ## event 等待的额外归因
 
 旧 cyclic trace 的 host API 与 event record 按
@@ -345,3 +367,18 @@ task_dir=experiments/cache_update_optimization_20260911
 
 输出目录必须不存在；不传 `--lease-socket`。完整实验完成后补充候选效果与最终配置，
 当前尚不能把任何新选项称为新的最优配置。
+
+
+## 用户补充的 metadata 优化方向（03:55 进展）
+
+已在隔离开发分支实现 `4e0b2e2` / `e9373db`，当前正式 r3 的源码仍冻结。
+候选按需迭代复用静态年龄顺序、draft/verify 候选先于后续统计发布，并可选在锁外
+构建独立的候选视图。prepare 期间消费上一份完整视图；短暂锁内原子替换整个
+segment 的候选和 generation，epoch/sequence 拒绝跨轮与较旧结果。
+
+CPU 查询微测整体 update+top3 1844→1190 µs，查询 691→43 µs；191 项等价检查及
+后续 184 项快照/并发检查通过。只证明 CPU 行为与边界，尚未证明 GPU TPOT 改善。
+已增加 actual draft previous/current/older/future call 的成功提交计数、主线程 boundary
+锁等待以及 worker 锁等待/占用计时，避免用 canonical 更新进度冒充已发布信息。
+细节见 `published_candidates_20260912.md`、`candidate_snapshots_20260912.md`。
+下一轮将与 packed slab、lazy rank、fresh-history backfill 分别配对消融。
