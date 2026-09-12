@@ -1,0 +1,11 @@
+{
+  "diagnostic_only": true,
+  "gpu_work": false,
+  "validation": [
+    "bash -n",
+    "three datasets --dry-run"
+  ],
+  "profile": "qwen_cache_update_packed_slab_lazy",
+  "cpu_list": "0",
+  "script_sha256": "f79fb5462903c651fef83b4be2ede91ebea29719dc426574516c4d5d7a4b7def"
+}
