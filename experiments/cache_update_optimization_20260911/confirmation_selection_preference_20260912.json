@@ -12,5 +12,9 @@
   "preferred_design": "qwen_cache_update_packed_slab_snapshots_incremental",
   "rationale": "Keep a complete published candidate view while metadata is prepared; reuse unchanged owned observations, merge incremental order, and consume by actual budget. This unifies producer/consumer timing and avoids repeated sorting.",
   "decision_rule": "Keep all protocol/correctness guards and all original performance estimates. Prefer the incremental published-view design when fresh comparisons show no clear TPOT regression, even if no significant gain is established. Report the full confidence interval and any unresolved regression risk; lack of significance alone is not a proof of equivalence. Do not tune parameters from holdout results.",
-  "runtime_change": false
+  "runtime_change": false,
+  "short_window_selection_note": {
+    "recorded_utc": "2026-09-12 14:09:54 UTC",
+    "reason": "User shortened remaining requests; evaluate a fixed common8 window using CPU-only reanalysis. Before the incremental group finishes, fix decision: if both groups pass guards and target-wait minus incremental control-relative benefit interval is not entirely positive, prefer incremental design; otherwise retain the clearly faster/validated target-wait option. This is exploratory, not direct head-to-head proof."
+  }
 }
