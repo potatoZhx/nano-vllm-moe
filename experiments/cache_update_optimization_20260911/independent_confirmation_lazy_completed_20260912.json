@@ -1,0 +1,490 @@
+{
+  "protocol": "MMLU-Pro offset24 32x128, fresh same-GPU controls",
+  "drift_limit": 0.05,
+  "pending": [],
+  "unselected": [
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i0",
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i1",
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i2",
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i3",
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i0",
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i1",
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i2",
+    "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i3"
+  ],
+  "runs": [
+    {
+      "profile": "qwen_cache_update",
+      "repeat": 0,
+      "output": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i0",
+      "comparison_variant": "qwen_cache_update_packed_slab_lazy",
+      "configuration_errors": {},
+      "tpot_by_prompt": {
+        "24": 26.459545865068286,
+        "25": 24.60250437377006,
+        "26": 25.343041515021813,
+        "27": 23.302680776109845,
+        "28": 27.70222698550994,
+        "29": 23.736703818238627,
+        "30": 27.923502570648832,
+        "31": 26.68231470495697,
+        "32": 28.19865399340945,
+        "33": 26.93281542715125,
+        "34": 31.831863930258226,
+        "35": 25.322695622059303,
+        "36": 27.325591409769583,
+        "37": 24.386616731722523,
+        "38": 26.16226420862468,
+        "39": 25.32041763637479,
+        "40": 25.409510051171612,
+        "41": 24.303492686645253,
+        "42": 27.90467194684847,
+        "43": 26.882106364946665,
+        "44": 26.525208139865416,
+        "45": 22.736880532282544,
+        "46": 29.454994800053242,
+        "47": 24.96448550813311,
+        "48": 26.153315870663313,
+        "49": 24.9627108913003,
+        "50": 27.81966740749483,
+        "51": 23.866186329112278,
+        "52": 29.99217900645545,
+        "53": 25.058555072100145,
+        "54": 23.55946999365889,
+        "55": 30.45715570567161
+      },
+      "tpot_ms": 26.29012593359679,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 47.46417514979839,
+          "3": 48.12246114015579,
+          "4": 40.27666933834553,
+          "5": 38.66865187883377,
+          "6": 49.14916455745697,
+          "7": 58.66961516439915,
+          "8": 61.18730381131172,
+          "9": 57.74410478770733,
+          "10": 76.40614621341228
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-d8bb3c97-0da6-ab86-01d3-23fd556be220",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "64-96",
+      "workload": {
+        "samples": 32,
+        "offset": 24,
+        "tokens": 128
+      },
+      "other_gpu_jobs": [
+        [
+          "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+          3585168
+        ]
+      ],
+      "source_snapshot": [
+        "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+        "040000 tree 6d8793db0f87ba9df3f782baa942f85b6420fd9d\tconfigs",
+        "100644 blob 2088e3e6cfb5dc42af579da7ac9f1a075f1ff900\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+        "100644 blob 9b22a704ccc9556c0db0cc16d3785320e13d47cc\texperiments/cache_update_optimization_20260911/lut_probe.py",
+        "100644 blob 65e51410d7496cd4c974fc1a2c78c9ed5c9d3605\texperiments/cache_update_optimization_20260911/trace_entry.py",
+        "040000 tree 622982f6fc0c7a245e72c11ce994446bac805d14\tnanovllm",
+        "040000 tree e6f935f96a787305dde8953e87bb2e976c29acfd\tscripts"
+      ],
+      "source_commit": "7c130e74ff85ed3cc617b0dfcce3b14ad3bc4087"
+    },
+    {
+      "profile": "qwen_cache_update_packed_slab_lazy",
+      "repeat": 0,
+      "output": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i1",
+      "comparison_variant": "qwen_cache_update_packed_slab_lazy",
+      "configuration_errors": {},
+      "tpot_by_prompt": {
+        "24": 24.021298807906355,
+        "25": 24.714488198790026,
+        "26": 25.183790458703605,
+        "27": 22.125626657539467,
+        "28": 24.439082898962216,
+        "29": 23.631128724517783,
+        "30": 25.7024480484602,
+        "31": 23.1868023654138,
+        "32": 28.27093502374615,
+        "33": 26.284987928243133,
+        "34": 24.5990243953044,
+        "35": 28.283555544619485,
+        "36": 28.32119712444741,
+        "37": 24.800571855010947,
+        "38": 28.04901841001248,
+        "39": 27.753200279328766,
+        "40": 27.112995868358087,
+        "41": 23.8014392437428,
+        "42": 29.093399658564508,
+        "43": 24.810112074134857,
+        "44": 27.805744941661676,
+        "45": 28.540758020061208,
+        "46": 25.648186129965183,
+        "47": 25.019508383170827,
+        "48": 24.027064809297013,
+        "49": 24.452928439017356,
+        "50": 30.30535345530416,
+        "51": 27.90748734232478,
+        "52": 24.238358112418744,
+        "53": 24.484129505246642,
+        "54": 28.236166845391114,
+        "55": 27.2464484533691
+      },
+      "tpot_ms": 26.00303868759482,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 47.31179401278496,
+          "3": 40.60628525912762,
+          "4": 40.55880680680275,
+          "5": 42.63917990028858,
+          "6": 37.1125403791666,
+          "7": 49.03913997113705,
+          "8": 48.14454950392246,
+          "9": 53.31147275865078,
+          "10": 64.3586490303278
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-d8bb3c97-0da6-ab86-01d3-23fd556be220",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "64-96",
+      "workload": {
+        "samples": 32,
+        "offset": 24,
+        "tokens": 128
+      },
+      "other_gpu_jobs": [
+        [
+          "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+          3585168
+        ]
+      ],
+      "source_snapshot": [
+        "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+        "040000 tree 6d8793db0f87ba9df3f782baa942f85b6420fd9d\tconfigs",
+        "100644 blob 2088e3e6cfb5dc42af579da7ac9f1a075f1ff900\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+        "100644 blob 9b22a704ccc9556c0db0cc16d3785320e13d47cc\texperiments/cache_update_optimization_20260911/lut_probe.py",
+        "100644 blob 65e51410d7496cd4c974fc1a2c78c9ed5c9d3605\texperiments/cache_update_optimization_20260911/trace_entry.py",
+        "040000 tree 622982f6fc0c7a245e72c11ce994446bac805d14\tnanovllm",
+        "040000 tree e6f935f96a787305dde8953e87bb2e976c29acfd\tscripts"
+      ],
+      "source_commit": "6f6ec7c79e1ba3788e6819991428cdfa45d8bbb3"
+    },
+    {
+      "profile": "qwen_cache_update_packed_slab_lazy",
+      "repeat": 1,
+      "output": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i2",
+      "comparison_variant": "qwen_cache_update_packed_slab_lazy",
+      "configuration_errors": {},
+      "tpot_by_prompt": {
+        "24": 26.393250657582847,
+        "25": 26.19392746018143,
+        "26": 27.012463307052148,
+        "27": 24.230885326745003,
+        "28": 24.44113022464467,
+        "29": 24.743582232026604,
+        "30": 28.44586380295397,
+        "31": 27.365761493721347,
+        "32": 30.056153328751954,
+        "33": 25.41650275839126,
+        "34": 28.475474096893326,
+        "35": 24.32143695535153,
+        "36": 29.398023686188413,
+        "37": 23.826643501914393,
+        "38": 23.78864592219901,
+        "39": 25.958524503576474,
+        "40": 28.859917954431744,
+        "41": 26.451579537095984,
+        "42": 27.412031403207404,
+        "43": 25.36989661945602,
+        "44": 28.764592278308754,
+        "45": 26.579222575886043,
+        "46": 26.546948127389893,
+        "47": 22.514724297316995,
+        "48": 29.53366523124571,
+        "49": 23.8096222252123,
+        "50": 30.40802425990893,
+        "51": 29.130499677981916,
+        "52": 26.751387043027428,
+        "53": 24.338075524474693,
+        "54": 29.812583743821918,
+        "55": 29.295572248382832
+      },
+      "tpot_ms": 26.73895662516634,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 50.51148273050785,
+          "3": 44.53866817057133,
+          "4": 45.59526704251766,
+          "5": 47.79346659779549,
+          "6": 42.13758409023285,
+          "7": 51.4297541230917,
+          "8": 60.06875969469547,
+          "9": 71.6441910713911,
+          "10": 52.13363729417324
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-d8bb3c97-0da6-ab86-01d3-23fd556be220",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "64-96",
+      "workload": {
+        "samples": 32,
+        "offset": 24,
+        "tokens": 128
+      },
+      "other_gpu_jobs": [
+        [
+          "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+          3585168
+        ]
+      ],
+      "source_snapshot": [
+        "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+        "040000 tree 6d8793db0f87ba9df3f782baa942f85b6420fd9d\tconfigs",
+        "100644 blob 2088e3e6cfb5dc42af579da7ac9f1a075f1ff900\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+        "100644 blob 9b22a704ccc9556c0db0cc16d3785320e13d47cc\texperiments/cache_update_optimization_20260911/lut_probe.py",
+        "100644 blob 65e51410d7496cd4c974fc1a2c78c9ed5c9d3605\texperiments/cache_update_optimization_20260911/trace_entry.py",
+        "040000 tree 622982f6fc0c7a245e72c11ce994446bac805d14\tnanovllm",
+        "040000 tree e6f935f96a787305dde8953e87bb2e976c29acfd\tscripts"
+      ],
+      "source_commit": "6f6ec7c79e1ba3788e6819991428cdfa45d8bbb3"
+    },
+    {
+      "profile": "qwen_cache_update",
+      "repeat": 1,
+      "output": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i3",
+      "comparison_variant": "qwen_cache_update_packed_slab_lazy",
+      "configuration_errors": {},
+      "tpot_by_prompt": {
+        "24": 24.67061608560442,
+        "25": 26.949072315350293,
+        "26": 29.377016554197926,
+        "27": 23.31171288910344,
+        "28": 22.613687059424056,
+        "29": 24.712869809485795,
+        "30": 25.301201137032095,
+        "31": 28.274965186522703,
+        "32": 29.077305964480235,
+        "33": 26.95685598676599,
+        "34": 27.109521609826352,
+        "35": 26.839633846259492,
+        "36": 29.238807081472217,
+        "37": 24.73857001526149,
+        "38": 22.08587360077017,
+        "39": 29.663335282619546,
+        "40": 26.41775513317172,
+        "41": 23.904061370243237,
+        "42": 26.842721481257538,
+        "43": 25.89126158593677,
+        "44": 28.191909355324086,
+        "45": 25.689670786730886,
+        "46": 27.36795764035127,
+        "47": 24.977354479469653,
+        "48": 24.647065738993366,
+        "49": 24.307902711700265,
+        "50": 25.739816303445597,
+        "51": 27.823240606216935,
+        "52": 24.823423695024545,
+        "53": 25.98899929952903,
+        "54": 31.986577128331493,
+        "55": 25.58763750542806
+      },
+      "tpot_ms": 26.284637476416584,
+      "warmup": {
+        "warmup_args": {
+          "temperature": 0.8,
+          "prompt": "Warmup request for verify layer profile.",
+          "top_k": 0,
+          "top_p": 1.0,
+          "warmup_verify_buckets": true
+        },
+        "verify_ms_by_len": {
+          "2": 43.891023471951485,
+          "3": 38.020556047558784,
+          "4": 47.804612666368484,
+          "5": 44.4361787289381,
+          "6": 48.27098175883293,
+          "7": 58.712683245539665,
+          "8": 50.736699625849724,
+          "9": 61.41553334891796,
+          "10": 61.47772893309593
+        },
+        "observations_by_len": {
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2,
+          "10": 2
+        }
+      },
+      "gpu": "GPU-d8bb3c97-0da6-ab86-01d3-23fd556be220",
+      "controlled_reservation": null,
+      "kv_blocks": 25,
+      "cpu_list": "64-96",
+      "workload": {
+        "samples": 32,
+        "offset": 24,
+        "tokens": 128
+      },
+      "other_gpu_jobs": [
+        [
+          "GPU-6723430a-7b5a-911c-4872-82dbccf61781",
+          3585168
+        ]
+      ],
+      "source_snapshot": [
+        "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+        "040000 tree 6d8793db0f87ba9df3f782baa942f85b6420fd9d\tconfigs",
+        "100644 blob 2088e3e6cfb5dc42af579da7ac9f1a075f1ff900\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+        "100644 blob 9b22a704ccc9556c0db0cc16d3785320e13d47cc\texperiments/cache_update_optimization_20260911/lut_probe.py",
+        "100644 blob 65e51410d7496cd4c974fc1a2c78c9ed5c9d3605\texperiments/cache_update_optimization_20260911/trace_entry.py",
+        "040000 tree 622982f6fc0c7a245e72c11ce994446bac805d14\tnanovllm",
+        "040000 tree e6f935f96a787305dde8953e87bb2e976c29acfd\tscripts"
+      ],
+      "source_commit": "6f6ec7c79e1ba3788e6819991428cdfa45d8bbb3"
+    }
+  ],
+  "config_differences": [
+    {
+      "output": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i1",
+      "values": {
+        "prefetch_packed_transfer": [
+          false,
+          true
+        ],
+        "predictive_rank_cache_lazy": [
+          false,
+          true
+        ],
+        "dist_port": [
+          59500,
+          59510
+        ],
+        "prefetch_packed_host_slab_experts": [
+          0,
+          7
+        ]
+      }
+    },
+    {
+      "output": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i2",
+      "values": {
+        "prefetch_packed_transfer": [
+          false,
+          true
+        ],
+        "predictive_rank_cache_lazy": [
+          false,
+          true
+        ],
+        "dist_port": [
+          59500,
+          59520
+        ],
+        "prefetch_packed_host_slab_experts": [
+          0,
+          7
+        ]
+      }
+    },
+    {
+      "output": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i3",
+      "values": {
+        "dist_port": [
+          59500,
+          59530
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "control_tpot_ms": 26.287381705006688,
+      "variant_tpot_ms": 26.37099765638058,
+      "reduction": -0.003180839853592854,
+      "prompt_bootstrap_95_reduction": [
+        -0.024299588687133777,
+        0.016679813935905008
+      ],
+      "control_drift": 0.00020878675715204327,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_lazy",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true
+    }
+  ]
+}

@@ -479,3 +479,9 @@ GPU0 的外部 PID 3585168 在本组持续存在，未终止该任务；GPU2 全
 独立确认在同一时刻开始：32×128、offset24，各候选独立 fresh ABBA，均对
 `qwen_cache_update`。候选为 packed_slab_lazy、packed_slab_lazy_target_wait、
 packed_slab_snapshots_incremental；不把筛选收益相加，不根据独立样本调参。
+
+13:44 UTC：独立确认首组 lazy 完成，全部 guard 通过。26.2873817→26.3709977 ms，
+降低 -0.3181%，95% prompt CI [-2.4300%, +1.6680%]，对照漂移仅 0.0209%。
+筛选的速度收益没有在新窗口获得确认；不调参、不改判定门槛。原始控制与 slab 候选
+warmup 后 pinned allocated 分别约 72.0486 / 54.9236 GiB，节省 17.125 GiB。
+模型仍存活时采样，不能与 teardown 后 allocator 数字混用。后两项按冻结计划继续。

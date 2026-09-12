@@ -68,8 +68,11 @@ sequence 拒绝更旧的安装；空/all-hit 观测也推进 readiness，避免�
 
 一次查询先冻结 resident/pending 资格，防止本次驱逐把原本 resident 的专家插入同一批候选；
 reservation 前再检查实时状态。confidence C 仍来自当前 token 严格更早的层，保留 causal 约束。
-previous/current/older/future 来源计数记录实际成功提交；快照路径出现少量 current/older，
-不能把早先某组全部 previous 的结果推广为严格 i−1 时序。已完成探针/筛选未观察到 future 提交。
+previous/current/older/future 来源计数记录实际成功提交；普通路径和快照路径都可能出现少量
+current/older，不能把早先某组全部 previous 的结果推广为严格 i−1 时序。
+已完成探针/筛选及独立确认的首对运行均未观察到 future 提交。首对中基线为
+previous/current/older/future = 21366/12/0/0，lazy 候选为 26248/3/35/0；
+这些只描述实际时序，不作为尚未完成 ABBA 的性能收益证据。
 
 H2D 只写独立 staging/private storage，compute stream 建立 ready 依赖后执行 D2D，
 再发布 LUT，再允许后续 reader。旧 reader 先于覆盖；storage lease 持续到 consumed event。
