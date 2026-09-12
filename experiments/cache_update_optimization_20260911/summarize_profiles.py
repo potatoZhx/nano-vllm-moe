@@ -22,7 +22,7 @@ def summarize(run):
     draft = totals['spec_run_draft_calls']
     verify = totals['spec_run_verify_calls']
     observed = totals['model_predictive_cyclic_observed_layer_count']
-    return dict(
+    result = dict(
         run=run.name, profile=invocation['profile'],
         requests=len(rows), profiles=len(profiles),
         kv_blocks=config.get('num_kvcache_blocks'),
@@ -43,6 +43,25 @@ def summarize(run):
         signal_admission_rejects=totals['model_predictive_cyclic_signal_admission_rejects'],
         mean_observed_confidence=totals['model_predictive_cyclic_observed_confidence_sum'] / observed if observed else None,
     )
+    result['metadata'] = {
+        phase: {
+            suffix: totals.get(f'model_run_{phase}_metadata_{suffix}')
+            for suffix in ('wait_ms', 'collect_ms', 'observe_ms', 'observe_call_ms',
+                           'history_publish_ms', 'async_turnaround_ms', 'buffer_host_reuse_wait_ms')
+        }
+        for phase in ('draft', 'verify_kt_hybrid')
+    }
+    result['verify_stats_host_ms'] = totals.get('model_verify_metadata_profile_async_loop_ms')
+    result['worker_yield_count'] = totals.get('model_prefetch_metadata_worker_yield_count')
+    result['actual_prefetch_sources'] = {
+        phase: {
+            source: totals.get(f'model_predictive_cyclic_{phase}_submit_{source}_count')
+            for source in ('draft_live', 'verify_history', 'prefill_history',
+                           'verify_latest_layer', 'verify_latest_expert')
+        }
+        for phase in ('draft', 'verify')
+    }
+    return result
 
 
 def main():
@@ -58,7 +77,7 @@ def main():
         if exit_path.exists() and json.loads(exit_path.read_text())['valid_performance_run']:
             runs.append(summarize(run))
     result = dict(
-        caution='CPU timers can overlap and include enqueue or worker waits; do not sum them as critical-path GPU time. Published bytes count enqueued prefetch weight publications, not total PCIe traffic or uniquely useful transfers. Missing target-wait counters are null, not proof of zero waits.',
+        caution='CPU timers can overlap and include enqueue or worker waits; do not sum them as critical-path GPU time. Published bytes count enqueued prefetch weight publications, not total PCIe traffic or uniquely useful transfers. Missing counters are null, not proof of zero events. Actual prefetch source counters count successful submissions; freshness is against the latest started verify (previous round during draft, possibly current round during verify). A fresh layer can still supply a decayed older expert.',
         runs=runs,
     )
     rendered = json.dumps(result, indent=2) + '\n'

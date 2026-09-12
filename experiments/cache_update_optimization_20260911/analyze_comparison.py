@@ -104,8 +104,17 @@ def paired_statistics(controls, variants):
                 caution='Bootstrap resamples prompts; it does not establish independence of shared-host noise.')
 
 
-def analyze(batch, control, drift_limit):
+def analyze(batch, control, drift_limit, profiles=None):
     commands = json.loads((batch/'commands.json').read_text())
+    unselected = []
+    if profiles:
+        # Select whole ABBA groups, including their fresh controls. Never silently
+        # drop a failed run inside a selected comparison.
+        unselected = [item['output'] for item in commands
+                      if item.get('comparison_variant') not in profiles]
+        commands = [item for item in commands if item.get('comparison_variant') in profiles]
+        if not commands:
+            raise ValueError('No ABBA groups match --profiles')
     exclusion_path = batch/'protocol_exclusions.json'
     exclusions = json.loads(exclusion_path.read_text()) if exclusion_path.exists() else {}
     runs, pending = [], []
@@ -116,7 +125,7 @@ def analyze(batch, control, drift_limit):
         else:
             runs.append(row)
     if not runs:
-        return dict(pending=pending, runs=[], comparisons=[])
+        return dict(pending=pending, unselected=unselected, runs=[], comparisons=[])
     reference = runs[0]
     differences = []
     for row in runs[1:]:
@@ -157,7 +166,7 @@ def analyze(batch, control, drift_limit):
                      fresh_control_stable=stats['control_drift'] <= drift_limit)
         comparisons.append(stats)
     return dict(protocol=f"MMLU-Pro offset{reference['workload']['offset']} {reference['workload']['samples']}x128, fresh same-GPU controls",
-                drift_limit=drift_limit, pending=pending,
+                drift_limit=drift_limit, pending=pending, unselected=unselected,
                 runs=[{k:v for k,v in row.items() if k != 'config'} for row in runs],
                 config_differences=differences, comparisons=comparisons)
 
@@ -167,9 +176,10 @@ def main():
     parser.add_argument('batch', type=Path)
     parser.add_argument('--control', default='baseline')
     parser.add_argument('--max-control-drift', type=float, default=0.05)
+    parser.add_argument('--profiles', nargs='+', help='Explicitly select complete ABBA groups from a stopped batch')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    result = analyze(args.batch, args.control, args.max_control_drift)
+    result = analyze(args.batch, args.control, args.max_control_drift, args.profiles)
     if args.output:
         args.output.write_text(json.dumps(result, indent=2)+'\n')
     for row in result['runs']:
