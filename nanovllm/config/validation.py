@@ -163,6 +163,8 @@ def validate_prefetch(cfg) -> None:
     assert cfg.predictive_verify_history_window in {"decay", "latest"}
     if cfg.predictive_verify_history_window != "decay":
         assert cfg.predictive_next_segment, "latest verify history requires cyclic prefetch"
+    if cfg.predictive_history_retain_residents:
+        assert cfg.predictive_next_segment, "retaining historical residents requires cyclic prefetch"
     if cfg.predictive_history_backfill:
         assert cfg.predictive_next_segment and cfg.predictive_admission_policy == "lru", "history backfill requires cyclic prefetch with plain victim selection"
         assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not model history backfill"
@@ -170,6 +172,8 @@ def validate_prefetch(cfg) -> None:
         assert cfg.predictive_candidate_snapshots, "unchanged candidate reuse requires published snapshots"
     if cfg.predictive_candidate_snapshots:
         assert cfg.predictive_candidate_streaming and cfg.predictive_rank_cache_lazy and cfg.predictive_metadata_early_publish, "candidate snapshots require streaming, lazy rank, and early publication"
+        assert not cfg.predictive_admission_prune, "snapshot candidate order and canonical admission can have different generations; pruning is unsupported"
+        assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not consume published candidate versions"
     if cfg.predictive_metadata_early_publish:
         assert cfg.predictive_next_segment, "early metadata candidates require cyclic prefetch"
     if cfg.predictive_candidate_streaming:

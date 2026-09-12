@@ -186,6 +186,20 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(AssertionError):
                 self._build_config(**{**base, name: False})
 
+    def test_history_retention_requires_cyclic_and_snapshots_reject_unmodeled_combinations(self):
+        base = dict(enable_heterogeneous=True, inference_mode='spec', prefetch_runtime_kind='predictive')
+        with self.assertRaises(AssertionError):
+            self._build_config(**base, predictive_history_retain_residents=True)
+        self.assertTrue(self._build_config(**base, predictive_next_segment=True,
+                                          predictive_history_retain_residents=True).predictive_history_retain_residents)
+        snapshots = dict(**base, predictive_next_segment=True, predictive_candidate_snapshots=True,
+                         predictive_candidate_streaming=True, predictive_rank_cache_lazy=True,
+                         predictive_metadata_early_publish=True)
+        for overrides in ({'predictive_admission_prune': True, 'predictive_admission_policy': 'lru_margin'},
+                          {'transfer_aware_profile': True}, {'draft_tpot_stop_rule': 'transfer_aware_step'}):
+            with self.subTest(overrides=overrides), self.assertRaises(AssertionError):
+                self._build_config(**{**snapshots, **overrides})
+
 
 if __name__ == "__main__":
     unittest.main()

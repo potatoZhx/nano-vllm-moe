@@ -406,7 +406,9 @@ class SegmentCandidateIndex:
             filter_t0 = time.perf_counter()
             uncached_entries: list[tuple[int, float, int]] = []
             retain_residents = (getattr(self.config, "predictive_admission_policy", "lru") != "lru"
-                                or (source == "draft_live" and getattr(self.config, "predictive_history_backfill", False)))
+                                or (source == "draft_live" and getattr(self.config, "predictive_history_backfill", False))
+                                or (source in {"verify_history", "prefill_history"}
+                                    and getattr(self.config, "predictive_history_retain_residents", False)))
             pending = (set(cache.active_slot_pending_expert)
                        if getattr(self.config, "predictive_index_fast_path", False) and not retain_residents
                        else None)
