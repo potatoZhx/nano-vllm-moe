@@ -188,3 +188,5 @@ draft_tpot_model_free_route_cost_feature = { type = "str", default = "ratio", ch
 draft_tpot_verify_model_mode = { type = "str", default = "off", choices = ["off", "shadow", "active"], models = ["qwen3_moe"], cli = "--draft-tpot-verify-model-mode" }
 draft_tpot_verify_model_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--draft-tpot-verify-model-path" }
 draft_tpot_alpha_calibration_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--draft-tpot-alpha-calibration-path" }
+
+predictive_candidate_snapshots = { type = "bool", default = false, models = ["*"], cli = "--predictive-candidate-snapshots" }

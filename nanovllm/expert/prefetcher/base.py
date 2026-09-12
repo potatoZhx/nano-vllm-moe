@@ -853,7 +853,8 @@ class PrefetchRuntime:
         submitted = 0
         used_transfer_ms = 0.0
         rejected_layers = set() if getattr(self.config, "predictive_admission_prune", False) else None
-        for candidate in self._timed_candidate_iteration(ranked, phase="draft"):
+        for candidate in (self._timed_candidate_iteration(ranked, phase="draft")
+                          if getattr(self.config, "predictive_candidate_streaming", False) else ranked):
             if submitted >= dispatch_budget:
                 break
 
@@ -1087,7 +1088,8 @@ class PrefetchRuntime:
         reservation_ms = 0.0
         transfer_call_ms = 0.0
         bookkeeping_ms = 0.0
-        for candidate in self._timed_candidate_iteration(ranked, phase="verify"):
+        for candidate in (self._timed_candidate_iteration(ranked, phase="verify")
+                          if getattr(self.config, "predictive_candidate_streaming", False) else ranked):
             if submitted >= dispatch_budget:
                 break
 

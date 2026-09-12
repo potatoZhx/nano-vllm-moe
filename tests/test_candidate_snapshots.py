@@ -1,0 +1,129 @@
+"""Versioned candidate publication while decode consumes the previous view."""
+from dataclasses import asdict
+import threading
+from unittest.mock import MagicMock
+
+import pytest
+
+from nanovllm.engine.model_runner import ModelRunner
+from nanovllm.expert.prefetcher.candidate_snapshot import build_candidate_segments
+from test_predictive_cyclic_prefetch import runtime
+from test_predictive_prefetch import _meta
+
+
+def setup():
+    rt = runtime()
+    rt.config.predictive_candidate_streaming = True
+    rt.config.predictive_rank_cache_lazy = True
+    rt.config.predictive_metadata_early_publish = True
+    rt.config.predictive_candidate_snapshots = True
+    runner = object.__new__(ModelRunner)
+    runner.config = rt.config
+    runner.prefetch_runtime = rt
+    runner.profile_enabled = False
+    runner._prefetch_runtime_lock = threading.RLock()
+    return runner, rt
+
+
+def query(rt, step=11, layer=1):
+    return list(rt._iter_cyclic_segment_candidates(layer_start=layer, layer_end=layer+1,
+                                                   step_id=step, inflight_keys=set()))
+
+
+def publish(runner, rt, mode, step, layer=1, expert=2):
+    metadata = _meta(layer, [expert], step, mode=mode)
+    with runner._prefetch_runtime_lock:
+        getattr(rt, "observe_" + mode)(metadata, step)
+    runner._publish_prefetch_candidate_view(metadata, mode=mode, step_id=step)
+    return metadata
+
+
+@pytest.mark.parametrize("new_round", [False, True])
+def test_decode_can_consume_old_published_view_while_new_sort_is_paused(monkeypatch, new_round):
+    runner, rt = setup()
+    publish(runner, rt, "verify", 8, expert=4)
+    rt.begin_draft_iteration(9)
+    publish(runner, rt, "draft", 9, expert=2)
+    rt.begin_draft_iteration(10)
+    newer = _meta(1, [3], 10)
+    rt.publish_draft_snapshot(newer, 10)
+    entered, release = threading.Event(), threading.Event()
+    failures = []
+    def paused(captured, config):
+        entered.set()
+        assert release.wait(2)
+        return build_candidate_segments(captured, config)
+    monkeypatch.setattr("nanovllm.expert.prefetcher.candidate_snapshot.build_candidate_segments", paused)
+    def worker():
+        try:
+            runner._publish_prefetch_candidate_view(newer, mode="draft", step_id=10)
+        except BaseException as error:
+            failures.append(error)
+    thread = threading.Thread(target=worker)
+    thread.start()
+    try:
+        assert entered.wait(2)
+        assert runner._prefetch_runtime_lock.acquire(timeout=.2)
+        try:
+            assert [c.expert_idx for c in query(rt)] == [2]
+            if new_round:
+                rt.end_draft_iteration()
+                rt.begin_draft_iteration(12)
+                assert [c.expert_idx for c in query(rt, step=12)] == [4]
+        finally:
+            runner._prefetch_runtime_lock.release()
+    finally:
+        release.set()
+        thread.join(2)
+    assert not thread.is_alive() and not failures
+    assert [c.expert_idx for c in query(rt, step=12)] == ([4] if new_round else [3])
+    if new_round:
+        assert rt._profile["predictive_candidate_snapshot_stale_round_count"] == 1
+
+
+def test_late_prepared_segment_cannot_overwrite_newer_publication():
+    runner, rt = setup()
+    rt.begin_draft_iteration(10)
+    old = _meta(1, [2], 10)
+    rt.observe_draft(old, 10)
+    captured = rt.capture_candidate_snapshot(old, mode="draft", step_id=10)
+    prepared = build_candidate_segments(captured, rt.config)
+    rt.begin_draft_iteration(11)
+    publish(runner, rt, "draft", 11, expert=3)
+    assert not rt.install_candidate_snapshot(prepared)
+    assert [c.expert_idx for c in query(rt)] == [3]
+
+
+def test_partial_and_all_hit_snapshots_replace_only_the_ready_layers():
+    runner, rt = setup()
+    rt.begin_draft_iteration(10)
+    publish(runner, rt, "verify", 8, layer=1, expert=4)
+    publish(runner, rt, "verify", 8, layer=2, expert=4)
+    publish(runner, rt, "draft", 10, layer=1, expert=2)
+    assert [c.source for c in query(rt, layer=2)] == ["verify_history"]
+    rt.begin_draft_iteration(11)
+    publish(runner, rt, "draft", 11, layer=1, expert=0)
+    assert query(rt) == []
+    assert rt._published_candidate_versions["draft"][1] == 11
+    assert [c.expert_idx for c in query(rt, layer=2)] == [4]
+
+
+def test_snapshot_owns_values_across_later_canonical_observations():
+    runner, rt = setup()
+    rt.begin_draft_iteration(10)
+    publish(runner, rt, "verify", 8, expert=4)
+    old = [asdict(c) for c in query(rt)]
+    # Decay updates the same canonical candidate object. The published value
+    # must remain unchanged until an explicit complete replacement is installed.
+    metadata = _meta(1, [4], 9, mode="verify", weights=[5.])
+    rt.observe_verify(metadata, 9)
+    assert [asdict(c) for c in query(rt)] == old
+    runner._publish_prefetch_candidate_view(metadata, mode="verify", step_id=9)
+    assert query(rt)[0].score_sum > old[0]["score_sum"]
+
+
+def test_prefill_is_available_before_any_verify_history():
+    runner, rt = setup()
+    publish(runner, rt, "prefill", 1, expert=4)
+    rt.begin_draft_iteration(2)
+    assert query(rt, step=2)[0].source == "prefill_history"

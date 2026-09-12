@@ -166,6 +166,8 @@ def validate_prefetch(cfg) -> None:
     if cfg.predictive_history_backfill:
         assert cfg.predictive_next_segment and cfg.predictive_admission_policy == "lru", "history backfill requires cyclic prefetch with plain victim selection"
         assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not model history backfill"
+    if cfg.predictive_candidate_snapshots:
+        assert cfg.predictive_candidate_streaming and cfg.predictive_rank_cache_lazy and cfg.predictive_metadata_early_publish, "candidate snapshots require streaming, lazy rank, and early publication"
     if cfg.predictive_metadata_early_publish:
         assert cfg.predictive_next_segment, "early metadata candidates require cyclic prefetch"
     if cfg.predictive_candidate_streaming:

@@ -1130,6 +1130,31 @@ class PrefetchWiringMixin:
                         else:
                             layer_execution_all_route_counts_rec[key] = list(incoming_all)
 
+    def _publish_prefetch_candidate_view(self, runtime_meta, *, mode, step_id):
+        if not getattr(self.config, "predictive_candidate_snapshots", False):
+            return
+        from nanovllm.expert.prefetcher.candidate_snapshot import build_candidate_segments
+        runtime = self.prefetch_runtime
+        capture_t0 = perf_counter()
+        with self._prefetch_runtime_lock:
+            captured = runtime.capture_candidate_snapshot(runtime_meta, mode=mode, step_id=step_id)
+        capture_ms = (perf_counter()-capture_t0)*1000
+        if captured is None:
+            return
+        build_t0 = perf_counter()
+        prepared = build_candidate_segments(captured, self.config)
+        build_ms = (perf_counter()-build_t0)*1000
+        swap_t0 = perf_counter()
+        with self._prefetch_runtime_lock:
+            runtime.install_candidate_snapshot(prepared)
+        swap_ms = (perf_counter()-swap_t0)*1000
+        if self.profile_enabled and self.rank == 0:
+            with self._prefetch_profile_lock:
+                prefix = f"run_{mode}_metadata_candidate_snapshot"
+                self._profile[f"{prefix}_capture_ms"] += capture_ms
+                self._profile[f"{prefix}_build_ms"] += build_ms
+                self._profile[f"{prefix}_swap_ms"] += swap_ms
+
     def _process_prefetch_metadata_item(
         self,
         item: dict[str, object],
@@ -1177,6 +1202,7 @@ class PrefetchWiringMixin:
                 if mode == "draft":
                     early_draft_meta = published
             history_publish_ms = (perf_counter() - publish_t0) * 1000.0
+            self._publish_prefetch_candidate_view(runtime_meta, mode=mode, step_id=int(item["step_id"]))
         self._observe_perfect_match_metadata(
             mode=str(item["mode"]),
             step_id=int(item["step_id"]),
@@ -1331,6 +1357,8 @@ class PrefetchWiringMixin:
             )
 
         runtime_lock_done = perf_counter()
+        if publish is None and not getattr(self, "_skip_metadata_observe", False):
+            self._publish_prefetch_candidate_view(runtime_meta, mode=mode, step_id=int(item["step_id"]))
         if self.profile_enabled and self.rank == 0:
             prefix = f"run_{item['mode']}_metadata"
             turnaround_ms = (perf_counter() * 1000.0) - float(item["enqueue_ts_ms"])

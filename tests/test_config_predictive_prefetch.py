@@ -173,6 +173,16 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
             self._build_config(**base, predictive_next_segment=True,
                                predictive_candidate_streaming=True, predictive_history_backfill=True)
 
+    def test_candidate_snapshots_require_the_complete_publication_path(self):
+        base = dict(enable_heterogeneous=True, inference_mode='spec', prefetch_runtime_kind='predictive',
+                    predictive_next_segment=True, predictive_candidate_streaming=True,
+                    predictive_rank_cache_lazy=True, predictive_metadata_early_publish=True,
+                    predictive_candidate_snapshots=True)
+        self.assertTrue(self._build_config(**base).predictive_candidate_snapshots)
+        for name in ('predictive_candidate_streaming', 'predictive_rank_cache_lazy', 'predictive_metadata_early_publish'):
+            with self.subTest(name=name), self.assertRaises(AssertionError):
+                self._build_config(**{**base, name: False})
+
 
 if __name__ == "__main__":
     unittest.main()

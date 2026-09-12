@@ -24,6 +24,7 @@ from nanovllm.scheduling.prefetch_strategy import PrefetchStrategy
 
 
 
+from nanovllm.expert.prefetcher.candidate_snapshot import CandidateBuildInput
 from nanovllm.expert.prefetcher.base import PrefetchRuntime
 from nanovllm.expert.prefetcher.indexes import (
     PrefetchCandidate,
@@ -69,6 +70,13 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         self._draft_signal_step_by_layer: dict[int, int] = {}
         self._current_draft_step = -1
         self._previous_draft_step = -1
+        self._candidate_snapshot_epoch = 0
+        self._candidate_snapshot_sequence = 0
+        self._published_candidate_indexes = {source: SegmentCandidateIndex(self.config)
+            for source in ("draft", "verify", "prefill")}
+        self._published_candidate_versions = {source: {} for source in ("draft", "verify", "prefill")}
+        self._published_candidate_sequences = {source: {} for source in ("draft", "verify", "prefill")}
+
 
     # Always use the segment-indexed plumbing regardless of the config string.
     def _segment_indexed_enabled(self) -> bool:
@@ -109,7 +117,9 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 self._profile["predictive_cyclic_draft_submit_history_backfill_count"] += 1
             latest = self._latest_verify_step
             self._profile[f"predictive_cyclic_{phase}_submit_verify_latest_layer_count"] += int(
-                latest >= 0 and self._verify_history_step_by_layer.get(candidate.layer_idx, -1) == latest)
+                latest >= 0 and (self._published_candidate_versions["verify"]
+                    if getattr(self.config, "predictive_candidate_snapshots", False)
+                    else self._verify_history_step_by_layer).get(candidate.layer_idx, -1) == latest)
             self._profile[f"predictive_cyclic_{phase}_submit_verify_latest_expert_count"] += int(
                 latest >= 0 and candidate.last_seen_step == latest)
 
@@ -221,6 +231,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         if not self._draft_iteration_open:
             # New round: clear draft queue + round protection.
             self.draft_segment_index.clear()
+            self._candidate_snapshot_epoch += 1
+            self._published_candidate_indexes["draft"].clear()
+            self._published_candidate_versions["draft"].clear()
+            self._published_candidate_sequences["draft"].clear()
             self._draft_signal_step_by_layer.clear()
             self._active_draft_iteration_steps.clear()
             self._valid_draft_iteration_steps.clear()
@@ -341,6 +355,55 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             self._profile["predictive_cyclic_confidence_sum"] += candidate.confidence
         return selected
 
+    def capture_candidate_snapshot(self, runtime_meta, *, mode, step_id):
+        """Copy small maps under the runtime lock, retaining the last ready view."""
+        source = "verify" if mode in {"verify", "verify_kt_hybrid"} else mode
+        if source not in self._published_candidate_indexes:
+            return None
+        if source == "draft" and step_id not in self._valid_draft_iteration_steps:
+            return None
+        canonical = {"draft": self.draft_segment_index, "verify": self.verify_segment_index,
+                     "prefill": self.long_term_segment_index}[source]
+        segments = {canonical._segment_id(layer) for layer in runtime_meta or {}}
+        versions = ({"draft": self._draft_signal_step_by_layer,
+                     "verify": self._verify_history_step_by_layer}.get(source)
+                    or {layer: step_id for layer in runtime_meta or {}})
+        versions = {layer: generation for layer, generation in versions.items()
+                    if canonical._segment_id(layer) in segments}
+        if not segments:
+            return None
+        self._candidate_snapshot_sequence += 1
+        return CandidateBuildInput(source, self._candidate_snapshot_epoch,
+            self._candidate_snapshot_sequence,
+            {segment: dict(canonical.entries_by_segment.get(segment, {})) for segment in segments},
+            versions)
+
+    def install_candidate_snapshot(self, prepared):
+        """Atomically install complete segment versions under the runtime lock."""
+        captured, built = prepared
+        source = captured.source
+        if source == "draft" and captured.epoch != self._candidate_snapshot_epoch:
+            self._profile["predictive_candidate_snapshot_stale_round_count"] += 1
+            return False
+        destination = self._published_candidate_indexes[source]
+        installed = False
+        for segment in captured.entries:
+            if captured.sequence <= self._published_candidate_sequences[source].get(segment, -1):
+                continue
+            destination.entries_by_segment[segment] = built.entries_by_segment[segment]
+            destination._ranked_cache_by_segment[segment] = built._ranked_cache_by_segment.get(segment, [])
+            destination._dirty_segments.discard(segment)
+            self._published_candidate_sequences[source][segment] = captured.sequence
+            # Empty snapshots also advance layer readiness and suppress old draft/history.
+            self._published_candidate_versions[source].update({layer: generation
+                for layer, generation in captured.versions.items()
+                if destination._segment_id(layer) == segment})
+            installed = True
+        destination._latest_observation_step = max(
+            self._published_candidate_versions[source].values(), default=-1)
+        self._profile["predictive_candidate_snapshot_install_count"] += int(installed)
+        return installed
+
     def _iter_cyclic_segment_candidates(
         self, *, layer_start, layer_end, step_id, inflight_keys, max_candidates=None,
     ):
@@ -351,10 +414,15 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         loop still rechecks live eligibility before reserving a slot.
         """
         source_layers = {}
+        snapshots = getattr(self.config, "predictive_candidate_snapshots", False)
+        draft_steps = self._published_candidate_versions["draft"] if snapshots else self._draft_signal_step_by_layer
+        verify_steps = self._published_candidate_versions["verify"] if snapshots else self._verify_history_step_by_layer
+        draft_index = self._published_candidate_indexes["draft"] if snapshots else self.draft_segment_index
+        verify_index = self._published_candidate_indexes["verify"] if snapshots else self.verify_segment_index
+        prefill_index = self._published_candidate_indexes["prefill"] if snapshots else self.long_term_segment_index
         for layer in range(layer_start, layer_end):
-            index = (self.draft_segment_index if layer in self._draft_signal_step_by_layer else
-                     self.verify_segment_index if layer in self._verify_history_step_by_layer else
-                     self.long_term_segment_index)
+            index = (draft_index if layer in draft_steps else
+                     verify_index if layer in verify_steps else prefill_index)
             source_layers.setdefault(index, set()).add(layer)
         streams = [index.iter_ranked_candidates(
             layer_start=layer_start, layer_end=layer_end, step_id=step_id,
