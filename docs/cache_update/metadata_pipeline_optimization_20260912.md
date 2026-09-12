@@ -125,6 +125,23 @@ history 最新 layer 比例约 40.0%→36.2%、最新 expert 比例 27.8%→25.4
 计时变化。early 路径的 `runtime_lock_hold_ms` 不包含前移的 `history_publish_ms`，
 后者还含取锁等待；不能只比较前者，就声称 metadata 的全部持锁工作减少。
 
+snapshot 的独立 ABBA 明确回退：24.461→31.170 ms/token（-27.43%，95% prompt
+CI [-30.84%, -24.11%]），control drift 1.15%，各项检查通过。verify 候选克隆
+约 196 万 / 236 万次，锁外 build 累计 7.95 / 9.21 秒；draft boundary 锁等待从
+均值 135.7→57.7 ms，仍未弥补全部复制排序的成本。draft buffer reuse 等待从
+105.7→449.0 ms，async turnaround 累计 35.65→62.37 秒；后者跨多份 handle
+叠加，不能视为 8 请求的墙钟延迟。
+
+snapshot 第一次候选运行出现 previous/current/older/future draft submit
+2733/3/6/0，第二次为 1448/0/0/0。此前普通路径的全部 previous_call 计数不能
+推广为所有配置恒定时序；版本化视图会容许继续消费旧的已完成版本。没有 future
+信息，但 worker 变慢和发布时机变化需要同时检查，不能只看候选锁等待。
+
+针对这一新证据，开发提交 `a22cdc5` 增加仅重排变化项、合并旧有序流的独立选项，
+在原 unchanged object reuse 上继续减少全量排序。CPU 12 层、每层变化 8 / 32 / 64
+专家时，完整 publisher 中位数分别为 2417→585、2438→1071、2455→1706 µs。
+当前冻结的 GPU 批次保持原源码；此项的 Qwen probe / ABBA 已加入后续有限计划。
+
 组合边界：snapshot + history backfill 尚未实现合并顺序，现有配置校验会拒绝。
 snapshot + admission prune 的候选顺序和 canonical admission 分数可能来自不同代，
 不能沿用原单调拒绝证明；对此组合及 transfer-aware shadow 的新增启动校验位于
