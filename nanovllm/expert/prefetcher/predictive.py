@@ -112,6 +112,18 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             if int(step_id) > self._verify_history_step_by_layer.get(int(layer), -1)
         }
         if fresh:
+            if getattr(self.config, "predictive_verify_history_window", "decay") == "latest":
+                # Replace only layers with a newer completed observation. Empty
+                # and all-hit observations also invalidate older predictions;
+                # delayed or duplicate segments never roll the window backward.
+                replaced = defaultdict(set)
+                for layer in fresh:
+                    replaced[self.verify_segment_index._segment_id(layer)].add(layer)
+                for segment, layers in replaced.items():
+                    entries = self.verify_segment_index.entries_by_segment.get(segment, {})
+                    for key in [key for key in entries if key[0] in layers]:
+                        del entries[key]
+                    self.verify_segment_index._mark_dirty(segment)
             self.verify_segment_index.update_from_runtime_meta(
                 fresh, "verify_history", step_id, self.layer_caches,
             )

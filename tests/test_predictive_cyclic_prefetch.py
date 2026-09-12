@@ -45,6 +45,24 @@ def test_layer_readiness_suppresses_history_even_if_all_draft_routes_are_hits():
     assert [c.expert_idx for c in candidates(rt, step=12)] == [2]
 
 
+def test_latest_history_replaces_only_arriving_layers_without_changing_access_counts():
+    rt = runtime()
+    rt.config.predictive_verify_history_window = 'latest'
+    rt.observe_verify({**_meta(1, [2], 9, mode='verify'), **_meta(2, [4], 9, mode='verify')}, 9)
+    old_count = rt.layer_caches[1].access_count[2]
+    rt.observe_verify(_meta(1, [3], 10, mode='verify'), 10)
+    assert [c.expert_idx for c in candidates(rt, step=10)] == [3]
+    assert [c.expert_idx for c in candidates(rt, layer=2, step=10)] == [4]
+    assert rt.layer_caches[1].access_count[2] == old_count
+    # Early publication and the normal observation path share generation checks.
+    rt.publish_verify_history(_meta(1, [2], 9, mode='verify'), 9)
+    rt.publish_verify_history(_meta(1, [2], 10, mode='verify'), 10)
+    assert [c.expert_idx for c in candidates(rt, step=10)] == [3]
+    rt.publish_verify_history(_meta(1, [0], 11, mode='verify'), 11)
+    assert candidates(rt, step=11) == []
+    assert rt._verify_history_step_by_layer[1] == 11
+
+
 @pytest.mark.parametrize("phase", ["draft", "verify"])
 @pytest.mark.parametrize("latest,refresh_layer,layer_fresh,expert_fresh", [
     (9, False, 1, 1), (10, False, 0, 0), (10, True, 1, 0),
