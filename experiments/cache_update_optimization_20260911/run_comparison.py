@@ -146,11 +146,12 @@ def main():
                  else 'experiments/cache_update_optimization_20260911/benchmark_entry.py')
         cmd[4] = str(cwd / entry)
         cmd[cmd.index('--engine-config')+1] = engine_profile
-        # The benchmark has a narrower CLI than the engine. Its preset overrides
-        # this budget even when an engine profile specifies it. Other explicit
+        # The benchmark has a narrower CLI than the engine. Its defaults override
+        # these options even when an engine profile specifies them. Other explicit
         # values travel through --engine-config; validate all of them at startup.
         for key, value in intended_config.items():
-            option = {'draft_prefetch_max_per_boundary': '--draft-prefetch-max-per-boundary',
+            option = {'cache_strategy': '--cache-strategy',
+                      'draft_prefetch_max_per_boundary': '--draft-prefetch-max-per-boundary',
                       'draft_prefetch_visible_budget_ms': '--draft-prefetch-visible-budget-ms'}.get(key)
             if option is None:
                 continue
