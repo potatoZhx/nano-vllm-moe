@@ -1,0 +1,73 @@
+{
+  "caution": "Synthetic all-rejected boundary, 12 layers x 88 candidates with 40 resident slots. No real H2D or model. This measures a costly admission case, not its frequency in real workloads.",
+  "iterations": 80,
+  "cpus": [
+    0
+  ],
+  "source_sha256": {
+    "nanovllm/expert/prefetcher/base.py": "66169162ec1e7434c8f15859353aa55f6e488f9bb1ed9227cea97af2e6bb487c",
+    "nanovllm/expert/prefetcher/predictive.py": "dfcd5fd08139d32f158b18fcf36f8c75d8c007fc35ae586b1cb7cde263c3b5bb"
+  },
+  "results": [
+    {
+      "policy": "lru_margin",
+      "timings_ms": {
+        "original": [
+          17.093918635509908,
+          17.02271206304431,
+          16.915428219363093,
+          16.9448702596128
+        ],
+        "pruned": [
+          3.153211041353643,
+          3.1406775349751115,
+          3.144406294450164,
+          3.13143462408334
+        ]
+      },
+      "median_ms": {
+        "original": 16.983791161328554,
+        "pruned": 3.1425419147126377
+      },
+      "speedup": 5.404475619502309,
+      "admission_checks": [
+        337920.0,
+        3840.0
+      ],
+      "skipped": [
+        0.0,
+        334080.0
+      ]
+    },
+    {
+      "policy": "signal",
+      "timings_ms": {
+        "original": [
+          46.13050117623061,
+          46.17593940347433,
+          46.16916214581579,
+          46.281624655239284
+        ],
+        "pruned": [
+          3.5153625067323446,
+          3.529965039342642,
+          3.5286146216094494,
+          3.5240428522229195
+        ]
+      },
+      "median_ms": {
+        "original": 46.17255077464506,
+        "pruned": 3.5263287369161844
+      },
+      "speedup": 13.093660353125074,
+      "admission_checks": [
+        337920.0,
+        3840.0
+      ],
+      "skipped": [
+        0.0,
+        334080.0
+      ]
+    }
+  ]
+}

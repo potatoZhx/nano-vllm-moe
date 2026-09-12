@@ -1,0 +1,200 @@
+{
+  "input": "idle_gpu2_cuda_traces_r1/r0_qwen_cache_update/trace.sqlite",
+  "source_commit": "02c5609 plus tracked analyzer diff",
+  "source": "https://docs.nvidia.com/cupti/13.1.0/api/structCUpti__ActivitySynchronization2.html",
+  "caution": "Host API durations; event record linked uniquely by globalPid/contextId/eventId/eventSyncId. Not GPU stall time. Unattributed remains unattributed. Original archived trace summaries are unchanged.",
+  "decode_host_envelope_ms": 2150.414631,
+  "host_synchronization_api_decode": {
+    "cudaEventSynchronize": {
+      "total": {
+        "count": 403,
+        "mean_us": 3707.115910669975,
+        "p50_us": 9.444,
+        "p95_us": 24225.116,
+        "max_us": 40446.859,
+        "sum_ms": 1493.967712
+      },
+      "by_enclosing_range": {
+        "run_draft": {
+          "count": 87,
+          "mean_us": 1490.417448275862,
+          "p50_us": 3.305,
+          "p95_us": 5354.708,
+          "max_us": 5575.311,
+          "sum_ms": 129.666318
+        },
+        "run_verify": {
+          "count": 0
+        },
+        "_process_prefetch_metadata_item": {
+          "count": 196,
+          "mean_us": 3964.2517857142857,
+          "p50_us": 1024.616,
+          "p95_us": 25123.892,
+          "max_us": 40446.859,
+          "sum_ms": 776.99335
+        },
+        "collect": {
+          "count": 0
+        },
+        "drain_direct_active_ready": {
+          "count": 45,
+          "mean_us": 1.6193555555555557,
+          "p50_us": 1.132,
+          "p95_us": 3.235,
+          "max_us": 3.525,
+          "sum_ms": 0.072871
+        },
+        "_commit_deferred_weights": {
+          "count": 0
+        }
+      }
+    },
+    "cudaStreamSynchronize": {
+      "total": {
+        "count": 14,
+        "mean_us": 5.203785714285715,
+        "p50_us": 4.2915,
+        "p95_us": 9.645,
+        "max_us": 9.645,
+        "sum_ms": 0.072853
+      },
+      "by_enclosing_range": {
+        "run_draft": {
+          "count": 14,
+          "mean_us": 5.203785714285715,
+          "p50_us": 4.2915,
+          "p95_us": 9.645,
+          "max_us": 9.645,
+          "sum_ms": 0.072853
+        },
+        "run_verify": {
+          "count": 0
+        },
+        "_process_prefetch_metadata_item": {
+          "count": 0
+        },
+        "collect": {
+          "count": 0
+        },
+        "drain_direct_active_ready": {
+          "count": 0
+        },
+        "_commit_deferred_weights": {
+          "count": 0
+        }
+      }
+    },
+    "cudaDeviceSynchronize": {
+      "total": {
+        "count": 0
+      },
+      "by_enclosing_range": {
+        "run_draft": {
+          "count": 0
+        },
+        "run_verify": {
+          "count": 0
+        },
+        "_process_prefetch_metadata_item": {
+          "count": 0
+        },
+        "collect": {
+          "count": 0
+        },
+        "drain_direct_active_ready": {
+          "count": 0
+        },
+        "_commit_deferred_weights": {
+          "count": 0
+        }
+      }
+    },
+    "cudaStreamWaitEvent": {
+      "total": {
+        "count": 1127,
+        "mean_us": 1.609574977817214,
+        "p50_us": 1.472,
+        "p95_us": 2.343,
+        "max_us": 13.781,
+        "sum_ms": 1.813991
+      },
+      "by_enclosing_range": {
+        "run_draft": {
+          "count": 591,
+          "mean_us": 1.6638037225042301,
+          "p50_us": 1.502,
+          "p95_us": 2.824,
+          "max_us": 13.781,
+          "sum_ms": 0.983308
+        },
+        "run_verify": {
+          "count": 455,
+          "mean_us": 1.5120835164835165,
+          "p50_us": 1.382,
+          "p95_us": 2.173,
+          "max_us": 4.657,
+          "sum_ms": 0.687998
+        },
+        "_process_prefetch_metadata_item": {
+          "count": 0
+        },
+        "collect": {
+          "count": 0
+        },
+        "drain_direct_active_ready": {
+          "count": 45,
+          "mean_us": 1.635888888888889,
+          "p50_us": 1.502,
+          "p95_us": 2.354,
+          "max_us": 2.504,
+          "sum_ms": 0.073615
+        },
+        "_commit_deferred_weights": {
+          "count": 932,
+          "mean_us": 1.5284678111587982,
+          "p50_us": 1.4125,
+          "p95_us": 2.073,
+          "max_us": 13.781,
+          "sum_ms": 1.424532
+        }
+      }
+    }
+  },
+  "host_event_sync_by_record_origin": {
+    "_process_prefetch_metadata_item <- offload_async": {
+      "count": 196,
+      "mean_us": 3964.2517857142857,
+      "p50_us": 1024.616,
+      "p95_us": 25123.892,
+      "max_us": 40446.859,
+      "sum_ms": 776.99335
+    },
+    "drain_direct_active_ready <- _begin_prefetch_transfer": {
+      "count": 45,
+      "mean_us": 1.6193555555555557,
+      "p50_us": 1.132,
+      "p95_us": 3.235,
+      "max_us": 3.525,
+      "sum_ms": 0.072871
+    },
+    "outside_annotated_calls <- unattributed": {
+      "count": 120,
+      "mean_us": 4894.2337,
+      "p50_us": 2.4585,
+      "p95_us": 27071.601,
+      "max_us": 39160.067,
+      "sum_ms": 587.308044
+    },
+    "run_draft <- unattributed": {
+      "count": 42,
+      "mean_us": 3085.5582619047623,
+      "p50_us": 2576.5325,
+      "p95_us": 5463.573,
+      "max_us": 5575.311,
+      "sum_ms": 129.593447
+    }
+  },
+  "host_event_sync_unmatched_record_count": 0,
+  "analyzer_sha256": "f2d6eeceadcab431dd710dc7b6f6d8873f8c615bc91e98c405ebb79b028851d1"
+}

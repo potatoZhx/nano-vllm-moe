@@ -4,7 +4,10 @@
 
 2026-09-12 UTC 重新测试。GPU 占位服务已停止，不再启动假任务；所有性能测试串行运行。
 沿用历史最优的 GPU2、CPU 64–96、KT 16 threads，而不是把此前共享主机上的 GPU0
-结果直接与 GPU2 的 24 ms 相比。ratio 为 0.3125，KV 为 25 blocks。
+结果直接与 GPU2 的 24 ms 相比。ratio 为 0.3125，性能比较的 KV 固定为 25 blocks。
+新增 packed probe 的自动分配曾达到 27 blocks（少占用约 48 MiB）；因此 r3 起
+显式使用 `--kv-block-cap 25`，wrapper 在保留原 runtime reserve 后只缩减容量，
+不增加容量。若可用 KV 少于 25 则拒绝运行。该上限和实际分配均进入启动校验。
 
 固定协议：Qwen3-30B-A3B，MMLU-Pro validation offset 16，8 条请求，每条强制 128
 输出 token，temperature 0.8，真实 verify bucket 2–10 warmup，Dynamic K 1–9。
@@ -276,6 +279,30 @@ admission pruning 相关 72 passed、8 subtests passed。以上测试集合有�
 packed 的可见收益主要是减少主机提交，而不是使 PCIe 带宽翻倍。metadata 融合
 减少 graph 内 bookkeeping kernel，仍须完整 Qwen 运行判断是否改善 TPOT 和历史及时性。
 原始测试日志、失败与修复说明、微基准结果见 `idle_gpu2_new_kernels_validation_r1/`。
+
+Qwen 探针均包含真实 verify bucket warmup：GPU metadata 检查 56,105,984 个
+BF16 采样字与 13,741,056 个 LUT 项；packed 检查 47,032,576 个采样字与
+11,257,344 个 LUT 项，全部零不一致。两项原始探针及配置归档于
+`archives/idle_gpu2_new_kernels_probes_r1.tar.gz`；它们不作为 TPOT 数据。
+
+admission pruning 的独立 CPU 微基准使用 12 层、每层 40 resident slots、88 个低分
+miss，所有候选都被拒绝：margin 每边界 16.984→3.143 ms（5.40×），signal
+46.173→3.526 ms（13.09×）。没有模拟 H2D，也没有据此估计真实 workload 中该情形
+的比例或 TPOT 收益；结果在 `admission_pruning_cpu_20260912.json`。
+
+## event 等待的额外归因
+
+旧 cyclic trace 的 host API 与 event record 按
+`globalPid/contextId/eventId/eventSyncId` 唯一关联，403 次 EventSynchronize
+全部找到对应 record。显式权重 drain 的 45 次等待来自 H2D enqueue event，
+累计 0.073 ms；worker 处理 metadata 的 196 次等待来自 offload event，累计
+776.993 ms。另有主线程 draft 内 129.593 ms 及其他调用 587.308 ms 尚未归因。
+这些是可重叠的 host API 时长，不能称作 GPU 空转时间，也不能推出 H2D 不在 GPU
+依赖链上。CUPTI 对 start/end 的定义见
+[官方 synchronization record 文档](https://docs.nvidia.com/cupti/13.1.0/api/structCUpti__ActivitySynchronization2.html)。
+该版本 Nsight 导出的 syncType 数字标签将不同实际 API 混在一起，因此按关联的
+runtime API 名称分类；没有用 `Stream wait sync` 标签直接估算 GPU 阻塞。
+补充结果在 `idle_trace_sync_attribution_20260912.json`，原 trace 归档保持不变。
 
 ## 运行入口
 
