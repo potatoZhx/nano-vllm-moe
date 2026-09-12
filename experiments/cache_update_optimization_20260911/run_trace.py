@@ -12,12 +12,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gpu', type=int, default=2)
     parser.add_argument('--cpu-list', default='64-96')
+    parser.add_argument('--kv-block-cap', type=int, default=0)
     parser.add_argument('--profiles', nargs='+', choices=[p for p in PROFILES if p not in {'baseline', 'historical_best'}], required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     commands = json.loads(subprocess.check_output([
         sys.executable, str(HERE/'run_comparison.py'), '--dry-run', '--repeats', '1',
-        '--gpu', str(args.gpu), '--cpu-list', args.cpu_list,
+        '--gpu', str(args.gpu), '--cpu-list', args.cpu_list, '--kv-block-cap', str(args.kv_block_cap),
         '--profiles', *args.profiles, '--output', str(args.output)], text=True))
     for item in commands:
         cmd = item['argv']

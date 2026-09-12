@@ -5,7 +5,7 @@
 2026-09-12 UTC 重新测试。GPU 占位服务已停止，不再启动假任务；所有性能测试串行运行。
 沿用历史最优的 GPU2、CPU 64–96、KT 16 threads，而不是把此前共享主机上的 GPU0
 结果直接与 GPU2 的 24 ms 相比。ratio 为 0.3125，性能比较的 KV 固定为 25 blocks。
-新增 packed probe 的自动分配曾达到 27 blocks（少占用约 48 MiB）；因此 r3 起
+新增 packed probe 的自动分配曾达到 27 blocks（自动 KV 容量多出 48 MiB）；因此 r3 起
 显式使用 `--kv-block-cap 25`，wrapper 在保留原 runtime reserve 后只缩减容量，
 不增加容量。若可用 KV 少于 25 则拒绝运行。该上限和实际分配均进入启动校验。
 
@@ -155,6 +155,27 @@ margin 使 published 127.784→96.917 GiB，约减少 24.2%，但每 8 请求 ad
 检查约 120,244.5 次、拒绝 108,855 次；draft victim 主机计时 159.4→1593.0 ms，
 rank 1.275→2.205 ms/draft call。accepted token 707→641，verify calls 309→375。
 CPU 搜索开销与更差的生成轨迹一起抵消了少传输的收益，不能只以 bytes 评价 admission。
+
+## 等容量的第二轮新实现比较（r3）
+
+`idle_gpu2_optimization_abba_r3` 对 A/B 都显式设置 KV cap 25；8×128 协议不变。
+以下均为已完整完成的独立 ABBA，其余组仍在运行：
+
+| 方向 | 对照→候选 TPOT | 相对降低 | 95% prompt CI | 对照漂移 |
+|---|---:|---:|---:|---:|
+| 融合 GPU histogram | 25.015→24.993 | +0.09% | [-5.21%, +4.50%] | 2.56% |
+| packed H2D | 25.474→24.451 | +4.02% | [+0.84%, +6.38%] | 0.55% |
+| LRU + frequency ties | 25.204→24.827 | +1.50% | [-2.24%, +5.49%] | 2.57% |
+
+GPU histogram 微基准的 6–8× 没有转化为当前小样本 TPOT 加速。
+packed 是目前需要扩大样本确认的候选；8 prompt 筛选多个配置有选择偏差，
+不能以单次正区间直接宣布新的最终最优。
+
+packed 的 per-run 主机 transfer enqueue 累计均值并未下降（1074.8→1126.5 ms），
+因此不能把 4% TPOT 差值全部归因于 copy API 数减半。观察到 draft calls
+882→846.5、verify calls 289→300.5、verify CPU route 比例 17.69%→17.00%、
+published 130.957→128.580 GiB；异步 cache 路径和生成轨迹也发生变化。
+实际带宽、复制条数和主机计时需分别解释，最终收益以更大样本对照为准。
 
 ## 新的 CUDA 诊断
 
