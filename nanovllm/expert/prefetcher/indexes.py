@@ -9,9 +9,10 @@ across the three queue classes; unifying it is a tracked follow-up.
 from __future__ import annotations
 
 import os
+import heapq
 import time
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite
 
 import torch
@@ -312,11 +313,13 @@ class SegmentCandidateIndex:
         self.entries_by_segment: dict[int, dict[tuple[int, int], PrefetchCandidate]] = defaultdict(dict)
         self._ranked_cache_by_segment: dict[int, list[PrefetchCandidate]] = {}
         self._dirty_segments: set[int] = set()
+        self._latest_observation_step = -1
 
     def clear(self) -> None:
         self.entries_by_segment.clear()
         self._ranked_cache_by_segment.clear()
         self._dirty_segments.clear()
+        self._latest_observation_step = -1
 
     def _segment_id(self, layer_idx: int) -> int:
         return int(layer_idx) // int(self.segment_size)
@@ -362,6 +365,7 @@ class SegmentCandidateIndex:
         stats = defaultdict(float)
         if not runtime_meta:
             return stats
+        self._latest_observation_step = max(self._latest_observation_step, int(step_id))
         updated_segments: set[int] = set()
 
         for layer_idx, meta in runtime_meta.items():
@@ -561,6 +565,53 @@ class SegmentCandidateIndex:
         if stale_keys:
             self._mark_dirty(segment_id)
         return out
+
+    def iter_ranked_candidates(
+        self, *, layer_start, layer_end, step_id, layer_caches, inflight_keys,
+        selected_layers=None,
+    ):
+        """Reuse metadata-published ordering without per-token full sorting.
+
+        The common -age_penalty * step term does not affect order. This is a
+        normal function returning an iterator, so snapshot capture happens now,
+        before the first dispatch changes cache state. Entries are stable while
+        the caller holds the runtime lock, including between iterator yields.
+        """
+        start, end = max(0, int(layer_start)), max(0, int(layer_end))
+        allowed = {layer for layer in range(start, end)
+                   if (selected_layers is None or layer in selected_layers)
+                   and layer in layer_caches}
+        excluded = {layer: set(layer_caches[layer].expert_to_slot) |
+                          set(layer_caches[layer].active_slot_pending_expert)
+                    for layer in allowed}
+        ttl = int(self.config.prefetch_history_ttl_steps)
+        streams = []
+        for segment in range(self._segment_id(start), self._segment_id(max(start, end-1)) + 1):
+            entries = self.entries_by_segment.get(segment, {})
+            ordered = self._ranked_entries_for_segment(segment)
+            # The static formula assumes observation_step <= query_step.
+            # Keep exact clamped-age semantics for out-of-order diagnostic calls.
+            if self._latest_observation_step > step_id:
+                fallback = self.candidates_for_layer_range(
+                    layer_start=start, layer_end=end, step_id=step_id,
+                    layer_caches=layer_caches, inflight_keys=inflight_keys,
+                    selected_layers=selected_layers)
+                return iter(sorted(fallback, key=lambda c: (-c.priority, c.layer_idx, c.expert_idx)))
+
+            def eligible(ordered=ordered, entries=entries):
+                for entry in ordered:
+                    layer, expert = entry.layer_idx, entry.expert_idx
+                    key = (layer, expert)
+                    if layer not in allowed or entries.get(key) is not entry:
+                        continue
+                    age = int(step_id) - int(entry.last_seen_step)
+                    if age > ttl or expert in excluded[layer] or key in inflight_keys:
+                        continue
+                    yield replace(entry, priority=compute_priority(
+                        entry.source, entry.score_sum, entry.activation_count,
+                        age, self.config, confidence=entry.confidence))
+            streams.append(eligible())
+        return heapq.merge(*streams, key=lambda c: (-c.priority, c.layer_idx, c.expert_idx))
 
     def candidates_for_layer_range(
         self,

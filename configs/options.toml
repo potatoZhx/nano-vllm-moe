@@ -83,6 +83,8 @@ predictive_admission_prune = { type = "bool", default = false, models = ["*"], c
 predictive_lru_frequency_tiebreak = { type = "bool", default = false, models = ["*"], cli = "--predictive-lru-frequency-tiebreak" }
 predictive_verify_history_window = { type = "str", default = "decay", choices = ["decay", "latest"], models = ["*"], cli = "--predictive-verify-history-window" }
 predictive_history_backfill = { type = "bool", default = false, models = ["*"], cli = "--predictive-history-backfill" }
+predictive_metadata_early_publish = { type = "bool", default = false, models = ["*"], cli = "--predictive-metadata-early-publish" }
+predictive_candidate_streaming = { type = "bool", default = false, models = ["*"], cli = "--predictive-candidate-streaming" }
 predictive_rank_cache_lazy = { type = "bool", default = false, models = ["*"], cli = "--predictive-rank-cache-lazy" }
 predictive_admission_margin = { type = "float", default = 0.0, min = 0.0, models = ["*"], cli = "--predictive-admission-margin" }
 predictive_draft_drain = { type = "bool", default = true, models = ["*"], cli = "--predictive-draft-drain" }

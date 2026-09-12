@@ -181,6 +181,8 @@ class Config:
     predictive_lru_frequency_tiebreak: bool = False  # frequency only when recency is equal
     predictive_verify_history_window: str = "decay"  # decay | latest (per-layer replacement)
     predictive_history_backfill: bool = False  # draft-empty layers use fresh history after primary candidates
+    predictive_metadata_early_publish: bool = False
+    predictive_candidate_streaming: bool = False
     predictive_rank_cache_lazy: bool = False  # rebuild bounded-query ordering only when queried
     predictive_admission_prune: bool = False  # skip lower scores after a layer rejects its best remaining candidate
     # Dual-queue segment prefetcher. A single segment size drives both draft and

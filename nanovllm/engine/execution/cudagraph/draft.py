@@ -168,7 +168,9 @@ class DraftGraphMixin:
             elif prefetch_runtime is not None:
                 # Deferred weights stay in staging until this compute-stream
                 # boundary. Copy + LUT publication precede the next graph.
+                lock_t0 = perf_counter()
                 with self._prefetch_runtime_lock:
+                    lock_acquired = perf_counter()
                     if getattr(self.config, "predictive_target_wait", False):
                         prefetch_runtime.publish_direct_active_ready(
                             step_id=step_id, wait_for_layer_range=(int(layer_start), int(layer_end)))
@@ -180,6 +182,9 @@ class DraftGraphMixin:
                             frontier_layer_idx=int(layer_end) - 1,
                             visible_budget_ms=float(self.config.draft_prefetch_visible_budget_ms),
                         )
+                if self.profile_enabled and self.rank == 0:
+                    with self._prefetch_profile_lock:
+                        self._profile["draft_boundary_runtime_lock_wait_ms"] += (lock_acquired-lock_t0)*1000
             timing_start = self._start_dual_queue_segment_timing()
             segment_t0 = perf_counter()
             self._nvtx_push(

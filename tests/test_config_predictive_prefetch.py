@@ -163,6 +163,16 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
         cfg = self._build_config(**base, prefetch_packed_transfer=True, prefetch_packed_host_slab_experts=7)
         self.assertEqual(cfg.prefetch_packed_host_slab_experts, 7)
 
+    def test_published_candidate_options_require_supported_modes(self):
+        base = dict(enable_heterogeneous=True, inference_mode='spec', prefetch_runtime_kind='predictive')
+        for name in ('predictive_metadata_early_publish', 'predictive_candidate_streaming'):
+            with self.subTest(name=name), self.assertRaises(AssertionError):
+                self._build_config(**base, **{name: True})
+            self.assertTrue(getattr(self._build_config(**base, predictive_next_segment=True, **{name: True}), name))
+        with self.assertRaises(AssertionError):
+            self._build_config(**base, predictive_next_segment=True,
+                               predictive_candidate_streaming=True, predictive_history_backfill=True)
+
 
 if __name__ == "__main__":
     unittest.main()

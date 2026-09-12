@@ -54,9 +54,17 @@ def summarize(run):
         phase: {
             suffix: totals.get(f'model_run_{phase}_metadata_{suffix}')
             for suffix in ('wait_ms', 'collect_ms', 'observe_ms', 'observe_call_ms',
-                           'history_publish_ms', 'async_turnaround_ms', 'buffer_host_reuse_wait_ms')
+                           'history_publish_ms', 'async_turnaround_ms', 'buffer_host_reuse_wait_ms',
+                           'runtime_lock_wait_ms', 'runtime_lock_hold_ms')
         }
         for phase in ('draft', 'verify_kt_hybrid')
+    }
+    result['candidate_cursor_ms'] = totals.get('model_predictive_candidate_cursor_ms')
+    result['candidate_cursor_count'] = totals.get('model_predictive_candidate_cursor_count')
+    result['draft_boundary_lock_wait_ms'] = totals.get('model_draft_boundary_runtime_lock_wait_ms')
+    result['actual_draft_source_versions'] = {
+        relation: totals.get(f'model_predictive_cyclic_draft_submit_draft_{relation}_count')
+        for relation in ('previous_call', 'current_call', 'older_call', 'future_call')
     }
     result['verify_stats_host_ms'] = totals.get('model_verify_metadata_profile_async_loop_ms')
     result['worker_yield_count'] = totals.get('model_prefetch_metadata_worker_yield_count')

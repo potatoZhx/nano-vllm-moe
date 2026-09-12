@@ -102,3 +102,56 @@ def test_history_publication_precedes_profile_work_without_extra_transfers(early
         publish_ms = runner._profile["run_verify_kt_hybrid_metadata_history_publish_ms"]
         assert (publish_ms > 0) == (early and not skip)
         assert runner._profile["run_verify_kt_hybrid_metadata_observe_ms"] >= publish_ms
+
+
+@pytest.mark.parametrize("early", [False, True])
+@pytest.mark.parametrize("mode", ["draft", "verify", "verify_kt_hybrid"])
+def test_early_candidates_available_before_accounting_and_previous_call_is_consumed(early, mode):
+    from nanovllm.engine.model_runner import ModelRunner
+    from test_predictive_cyclic_prefetch import runtime, candidates
+    from test_predictive_prefetch import _meta
+    from nanovllm.expert.runtime_meta import _ImmediateEvent
+
+    rt = runtime()
+    rt.config.predictive_metadata_early_publish = early
+    rt.begin_draft_iteration(10)
+    metadata = _meta(1, [2], 10, mode=mode)
+    runner = object.__new__(ModelRunner)
+    runner.config = rt.config
+    runner.profile_enabled = False
+    runner.runtime_meta_recorder = MagicMock()
+    runner.runtime_meta_recorder.collect.return_value = metadata
+    runner.prefetch_runtime = rt
+    runner._observe_perfect_match_metadata = lambda **kw: None
+    observed = []
+    runner._record_verify_metadata_profile_from_runtime_meta = lambda *a, **kw: observed.append(
+        [c.expert_idx for c in candidates(rt, step=10)])
+    item = dict(handle=SimpleNamespace(event=_ImmediateEvent(), buffer_bytes=32),
+                mode=mode, step_id=10, record_verify_consumed=False,
+                submit_after_phase=None, enqueue_ms=0, enqueue_ts_ms=0)
+    assert runner._process_prefetch_metadata_item(item, block=False, processing_origin="worker")
+    assert observed == ([[2]] if early else [[]])
+    assert [c.expert_idx for c in candidates(rt, step=10)] == [2]
+    assert not rt.inflight
+    if mode == "draft":
+        assert rt._draft_m3_layers_by_step[10] == {1: False}
+        rt.begin_draft_iteration(11)
+        assert rt.submit_draft_segment_indexed_prefetch(step_id=11, phase="start", frontier_layer_idx=0) == 1
+        assert rt._profile["predictive_cyclic_draft_submit_draft_previous_call_count"] == 1
+        assert rt._profile["predictive_cyclic_draft_submit_draft_future_call_count"] == 0
+
+
+def test_late_early_snapshot_cannot_restore_previous_round_or_duplicate_confidence():
+    from test_predictive_cyclic_prefetch import runtime, candidates
+    from test_predictive_prefetch import _meta
+    rt = runtime()
+    rt.begin_draft_iteration(10)
+    metadata = _meta(1, [2], 10)
+    published = rt.publish_draft_snapshot(metadata, 10)
+    rt.observe_draft(metadata, 10, _published_runtime_meta=published)
+    assert rt._profile["predictive_cyclic_observed_layer_count"] == 1
+    rt.end_draft_iteration()
+    rt.begin_draft_iteration(12)
+    rt.observe_draft(metadata, 10, _published_runtime_meta=published)
+    assert candidates(rt, step=12) == []
+    assert rt._profile["predictive_cyclic_observed_layer_count"] == 1

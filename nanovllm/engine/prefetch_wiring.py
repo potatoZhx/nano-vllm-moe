@@ -1158,18 +1158,25 @@ class PrefetchWiringMixin:
         runtime_meta = runtime_meta_recorder.collect(handle, wait=False)
         collect_ms = (perf_counter() - collect_t0) * 1000.0
         history_publish_ms = 0.0
-        # Make the small history index available before optional per-layer
-        # profiling/ground-truth accounting. CUDA copies still belong to the
-        # existing submit path, and pooled host storage stays leased here.
-        if (str(item["mode"]) in {"verify", "verify_kt_hybrid"}
-                and not getattr(self, "_skip_metadata_observe", False)
-                and bool(getattr(self.config, "predictive_verify_history_early_publish", False))):
-            publish = getattr(prefetch_runtime, "publish_verify_history", None)
-            if publish is not None:
-                publish_t0 = perf_counter()
-                with self._prefetch_runtime_lock:
-                    publish(runtime_meta, step_id=int(item["step_id"]))
-                history_publish_ms = (perf_counter() - publish_t0) * 1000.0
+        # Candidate publication is independent of later diagnostic/controller
+        # accounting, which still completes before the host lease is released.
+        mode = str(item["mode"])
+        early_all = bool(getattr(self.config, "predictive_metadata_early_publish", False))
+        early_verify = bool(getattr(self.config, "predictive_verify_history_early_publish", False))
+        publish = None
+        early_draft_meta = None
+        if not getattr(self, "_skip_metadata_observe", False):
+            if mode in {"verify", "verify_kt_hybrid"} and (early_all or early_verify):
+                publish = getattr(prefetch_runtime, "publish_verify_history", None)
+            elif mode == "draft" and early_all:
+                publish = getattr(prefetch_runtime, "publish_draft_snapshot", None)
+        if publish is not None:
+            publish_t0 = perf_counter()
+            with self._prefetch_runtime_lock:
+                published = publish(runtime_meta, step_id=int(item["step_id"]))
+                if mode == "draft":
+                    early_draft_meta = published
+            history_publish_ms = (perf_counter() - publish_t0) * 1000.0
         self._observe_perfect_match_metadata(
             mode=str(item["mode"]),
             step_id=int(item["step_id"]),
@@ -1187,6 +1194,7 @@ class PrefetchWiringMixin:
         record_consumed_ms = 0.0
         observe_t0 = perf_counter()
         with self._prefetch_runtime_lock:
+            runtime_lock_entered = perf_counter()
             record_model_free_route = bool(
                 item.get("record_model_free_route", False)
             )
@@ -1257,7 +1265,11 @@ class PrefetchWiringMixin:
                     observe_call_ms = (perf_counter() - observe_call_t0) * 1000.0
                 elif mode == "draft":
                     observe_call_t0 = perf_counter()
-                    observe_stats = prefetch_runtime.observe_draft(runtime_meta, step_id=step_id)
+                    if early_draft_meta is None:
+                        observe_stats = prefetch_runtime.observe_draft(runtime_meta, step_id=step_id)
+                    else:
+                        observe_stats = prefetch_runtime.observe_draft(runtime_meta, step_id=step_id,
+                            _published_runtime_meta=early_draft_meta)
                     observe_call_ms = (perf_counter() - observe_call_t0) * 1000.0
                 elif mode in ("verify", "verify_kt_hybrid"):
                     observe_call_t0 = perf_counter()
@@ -1318,6 +1330,7 @@ class PrefetchWiringMixin:
                 observe_ms=observe_ms,
             )
 
+        runtime_lock_done = perf_counter()
         if self.profile_enabled and self.rank == 0:
             prefix = f"run_{item['mode']}_metadata"
             turnaround_ms = (perf_counter() * 1000.0) - float(item["enqueue_ts_ms"])
@@ -1326,6 +1339,8 @@ class PrefetchWiringMixin:
                 self._profile[f"{prefix}_wait_ms"] += transfer_wait_ms
                 self._profile[f"{prefix}_collect_ms"] += collect_ms
                 self._profile[f"{prefix}_history_publish_ms"] += history_publish_ms
+                self._profile[f"{prefix}_runtime_lock_wait_ms"] += (runtime_lock_entered-observe_t0)*1000
+                self._profile[f"{prefix}_runtime_lock_hold_ms"] += (runtime_lock_done-runtime_lock_entered)*1000
                 self._profile[f"{prefix}_observe_ms"] += observe_ms
                 self._profile[f"{prefix}_observe_call_ms"] += observe_call_ms
                 self._profile[f"{prefix}_record_consumed_ms"] += record_consumed_ms

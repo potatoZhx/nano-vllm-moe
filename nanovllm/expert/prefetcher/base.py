@@ -587,6 +587,26 @@ class PrefetchRuntime:
 
         return submitted
 
+    def _timed_candidate_iteration(self, candidates, *, phase):
+        if not getattr(self.config, "predictive_candidate_streaming", False):
+            yield from candidates
+            return
+        iterator = iter(candidates)
+        count = 0
+        while True:
+            start = time.perf_counter()
+            try:
+                candidate = next(iterator)
+            except StopIteration:
+                if phase == "verify" and count == 0:
+                    self._profile["verify_segment_prefetch_no_candidate_count"] += 1
+                self._profile["predictive_candidate_cursor_ms"] += (time.perf_counter()-start)*1000
+                return
+            self._profile["predictive_candidate_cursor_ms"] += (time.perf_counter()-start)*1000
+            self._profile["predictive_candidate_cursor_count"] += 1
+            count += 1
+            yield candidate
+
     def _record_source_submit(self, source: str, *, phase=None, candidate=None) -> None:
         if source == "prefill_history":
             self._profile["history_prefetch_submit_count"] += 1
@@ -803,7 +823,9 @@ class PrefetchRuntime:
         rank_t0 = time.perf_counter()
         if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
             size = self.draft_segment_index.segment_size
-            ranked = self._cyclic_segment_candidates(
+            query = (self._iter_cyclic_segment_candidates if getattr(self.config, "predictive_candidate_streaming", False)
+                     else self._cyclic_segment_candidates)
+            ranked = query(
                 layer_start=segment_id * size, layer_end=(segment_id + 1) * size,
                 step_id=step_id, inflight_keys=inflight_keys,
             )
@@ -824,13 +846,14 @@ class PrefetchRuntime:
                     if prev is None or candidate.priority > prev.priority:
                         ranked_by_key[key] = candidate
             ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
-        self._profile["draft_segment_indexed_candidate_merge_count"] += len(ranked)
+        if not getattr(self.config, "predictive_candidate_streaming", False):
+            self._profile["draft_segment_indexed_candidate_merge_count"] += len(ranked)
         self._profile["draft_segment_indexed_rank_ms"] += (time.perf_counter() - rank_t0) * 1000.0
 
         submitted = 0
         used_transfer_ms = 0.0
         rejected_layers = set() if getattr(self.config, "predictive_admission_prune", False) else None
-        for candidate in ranked:
+        for candidate in self._timed_candidate_iteration(ranked, phase="draft"):
             if submitted >= dispatch_budget:
                 break
 
@@ -1020,7 +1043,9 @@ class PrefetchRuntime:
 
         rank_t0 = time.perf_counter()
         if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
-            ranked = self._cyclic_segment_candidates(
+            query = (self._iter_cyclic_segment_candidates if getattr(self.config, "predictive_candidate_streaming", False)
+                     else self._cyclic_segment_candidates)
+            ranked = query(
                 layer_start=target_start, layer_end=target_end,
                 step_id=step_id, inflight_keys=inflight_keys, max_candidates=rank_limit,
             )
@@ -1047,7 +1072,8 @@ class PrefetchRuntime:
             sort_t0 = time.perf_counter()
             ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
             self._profile["verify_segment_prefetch_rank_sort_ms"] += (time.perf_counter() - sort_t0) * 1000.0
-        self._profile["verify_segment_prefetch_candidate_merge_count"] += len(ranked)
+        if not getattr(self.config, "predictive_candidate_streaming", False):
+            self._profile["verify_segment_prefetch_candidate_merge_count"] += len(ranked)
         self._profile["verify_segment_prefetch_rank_ms"] += (time.perf_counter() - rank_t0) * 1000.0
         if not ranked:
             self._profile["verify_segment_prefetch_no_candidate_count"] += 1
@@ -1061,7 +1087,7 @@ class PrefetchRuntime:
         reservation_ms = 0.0
         transfer_call_ms = 0.0
         bookkeeping_ms = 0.0
-        for candidate in ranked:
+        for candidate in self._timed_candidate_iteration(ranked, phase="verify"):
             if submitted >= dispatch_budget:
                 break
 

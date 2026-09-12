@@ -6,6 +6,8 @@ separation, phase-1 cold start, round-loaded eviction protection.
 from __future__ import annotations
 
 import os
+import heapq
+import itertools
 import time
 from collections import defaultdict
 from dataclasses import dataclass, replace
@@ -65,6 +67,8 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         self._verify_history_step_by_layer: dict[int, int] = {}
         self._latest_verify_step: int = -1
         self._draft_signal_step_by_layer: dict[int, int] = {}
+        self._current_draft_step = -1
+        self._previous_draft_step = -1
 
     # Always use the segment-indexed plumbing regardless of the config string.
     def _segment_indexed_enabled(self) -> bool:
@@ -93,6 +97,12 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         if not getattr(self.config, "predictive_next_segment", False) or phase is None:
             return
         self._profile[f"predictive_cyclic_{phase}_submit_{source}_count"] += 1
+        if phase == "draft" and source == "draft_live" and candidate is not None:
+            generation = candidate.last_seen_step
+            relation = ("previous_call" if generation == self._previous_draft_step else
+                        "current_call" if generation == self._current_draft_step else
+                        "older_call" if generation < self._current_draft_step else "future_call")
+            self._profile[f"predictive_cyclic_draft_submit_draft_{relation}_count"] += 1
         if source == "verify_history" and candidate is not None:
             if (phase == "draft" and getattr(self.config, "predictive_history_backfill", False)
                     and candidate.layer_idx in self._draft_signal_step_by_layer):
@@ -145,7 +155,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         self._update_rank_guard_scores(runtime_meta)
         return out
 
-    def observe_draft(self, runtime_meta, step_id: int) -> dict[str, float]:
+    def publish_draft_snapshot(self, runtime_meta, step_id: int) -> dict[str, float]:
         # Draft prediction queue only; no mark_access (no ground-truth pollution).
         if not runtime_meta:
             return {}
@@ -185,17 +195,29 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 self._profile["predictive_cyclic_observed_layer_count"] += 1
                 self._profile["predictive_cyclic_observed_confidence_sum"] += meta.draft_route_confidence
                 self._profile["predictive_cyclic_observed_deviation_sum"] += meta.draft_reroute_deviation
-        self._record_draft_m3_cache_hits(runtime_meta, step_id)
         self.draft_segment_index.update_from_runtime_meta(
             runtime_meta=runtime_meta,
             source="draft_live",
             step_id=step_id,
             layer_caches=self.layer_caches,
         )
+        return runtime_meta
+
+    def observe_draft(self, runtime_meta, step_id: int, *, _published_runtime_meta=None) -> dict[str, float]:
+        if not runtime_meta or int(step_id) not in self._valid_draft_iteration_steps:
+            self.publish_draft_snapshot(runtime_meta, step_id)
+            return {}
+        fresh = (self.publish_draft_snapshot(runtime_meta, step_id)
+                 if _published_runtime_meta is None else _published_runtime_meta)
+        # Required statistics consume the same accepted layer snapshot once.
+        self._record_draft_m3_cache_hits(fresh, step_id)
         return {}
 
     # ----- round lifecycle (queue lives draft->verify; E.3) ---------------
     def begin_draft_iteration(self, step_id: int) -> None:
+        if int(step_id) != self._current_draft_step:
+            self._previous_draft_step = self._current_draft_step
+            self._current_draft_step = int(step_id)
         if not self._draft_iteration_open:
             # New round: clear draft queue + round protection.
             self.draft_segment_index.clear()
@@ -318,6 +340,29 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             self._profile[f"predictive_cyclic_{candidate.source}_candidate_count"] += 1
             self._profile["predictive_cyclic_confidence_sum"] += candidate.confidence
         return selected
+
+    def _iter_cyclic_segment_candidates(
+        self, *, layer_start, layer_end, step_id, inflight_keys, max_candidates=None,
+    ):
+        """Merge published static orders; eligibility is frozen at query entry.
+
+        A dispatch can evict an expert while iterating. It must not introduce
+        a candidate that the old eager query excluded as resident. The submit
+        loop still rechecks live eligibility before reserving a slot.
+        """
+        source_layers = {}
+        for layer in range(layer_start, layer_end):
+            index = (self.draft_segment_index if layer in self._draft_signal_step_by_layer else
+                     self.verify_segment_index if layer in self._verify_history_step_by_layer else
+                     self.long_term_segment_index)
+            source_layers.setdefault(index, set()).add(layer)
+        streams = [index.iter_ranked_candidates(
+            layer_start=layer_start, layer_end=layer_end, step_id=step_id,
+            layer_caches=self.layer_caches, inflight_keys=inflight_keys,
+            selected_layers=layers) for index, layers in source_layers.items()]
+        merged = heapq.merge(*streams, key=lambda c: (-c.priority, c.layer_idx, c.expert_idx))
+        positive = itertools.takewhile(lambda candidate: candidate.priority > 0, merged)
+        return positive if max_candidates is None else itertools.islice(positive, max_candidates)
 
     def _rollback_round_loaded_prefetch(self, layer_idx: int, expert_idx: int) -> None:
         loaded = self._round_loaded.get(int(layer_idx))
