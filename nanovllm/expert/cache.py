@@ -38,6 +38,7 @@ class _DeferredActiveWrite:
     staging: StagingReservation | None = None
     gate_up: torch.Tensor | None = None
     down: torch.Tensor | None = None
+    flat: torch.Tensor | None = None
     ready: object | None = None
 
 
@@ -79,6 +80,7 @@ class LayerExpertCache:
         fused_lut_updates: bool = False,
         device_lut_scalar_copy: bool = False,
         deferred_weight_copy: str = "torch",
+        prefetch_packed_transfer: bool = False,
     ) -> None:
         self.num_experts = num_experts
         self.num_slots = max(1, min(slots_per_layer, self.num_experts))
@@ -89,6 +91,7 @@ class LayerExpertCache:
         if deferred_weight_copy not in {"torch", "triton"}:
             raise ValueError("unsupported deferred weight copy backend")
         self.deferred_weight_copy = deferred_weight_copy
+        self.prefetch_packed_transfer = bool(prefetch_packed_transfer)
         if self.fused_lut_updates and self.device_lut_scalar_copy:
             raise ValueError(
                 "device_lut_scalar_copy and fused_lut_updates are mutually exclusive"
@@ -157,7 +160,19 @@ class LayerExpertCache:
         self._cache_fill_no_cpu_flag_device: torch.Tensor | None = None
         self._cache_fill_no_cpu_flag_host: torch.Tensor | None = None
 
-        if self.num_staging_slots > 0:
+        self.staging_packed_buffer = None
+        if self.num_staging_slots > 0 and self.prefetch_packed_transfer:
+            gate_numel = gate_up_shape[0] * gate_up_shape[1]
+            down_numel = down_shape[0] * down_shape[1]
+            self.staging_packed_buffer = torch.empty(
+                (self.num_staging_slots, gate_numel + down_numel), device=device, dtype=dtype)
+            # Each expert view is contiguous. The full [S, ...] views have a
+            # larger outer stride; active fused-GEMM buffers remain unchanged.
+            self.staging_gate_up_buffer = self.staging_packed_buffer[:, :gate_numel].view(
+                self.num_staging_slots, *gate_up_shape)
+            self.staging_down_buffer = self.staging_packed_buffer[:, gate_numel:].view(
+                self.num_staging_slots, *down_shape)
+        elif self.num_staging_slots > 0:
             self.staging_gate_up_buffer = torch.empty(
                 (self.num_staging_slots, gate_up_shape[0], gate_up_shape[1]),
                 device=device,
@@ -412,6 +427,8 @@ class LayerExpertCache:
         gate_up_cpu: ExpertTensor,
         down_cpu: ExpertTensor,
         stream: torch.cuda.Stream | None,
+        *,
+        packed_cpu: torch.Tensor | None = None,
     ) -> torch.cuda.Event | _ImmediateEvent:
         if self.staging_gate_up_buffer is None or self.staging_down_buffer is None:
             raise RuntimeError("staging buffers are not initialized")
@@ -421,18 +438,19 @@ class LayerExpertCache:
 
         target_gate_up = self.staging_gate_up_buffer[idx]
         target_down = self.staging_down_buffer[idx]
+        target_flat = self.staging_packed_buffer[idx] if self.staging_packed_buffer is not None else None
         if target_gate_up.is_cuda:
             active_stream = stream if stream is not None else torch.cuda.current_stream()
             with torch.cuda.stream(active_stream):
-                copy_expert_tensor(target_gate_up, gate_up_cpu, non_blocking=True)
-                copy_expert_tensor(target_down, down_cpu, non_blocking=True)
+                self._copy_prefetch_weights(target_gate_up, target_down, gate_up_cpu, down_cpu,
+                                            target_flat, packed_cpu, non_blocking=True)
                 event = torch.cuda.Event(blocking=False)
                 event.record(active_stream)
             self._staging_write_events[idx] = event
             return event
 
-        copy_expert_tensor(target_gate_up, gate_up_cpu)
-        copy_expert_tensor(target_down, down_cpu)
+        self._copy_prefetch_weights(target_gate_up, target_down, gate_up_cpu, down_cpu,
+                                    target_flat, packed_cpu, non_blocking=False)
         event = _ImmediateEvent()
         self._staging_write_events[idx] = event
         return event
@@ -610,6 +628,8 @@ class LayerExpertCache:
         gate_up_cpu: ExpertTensor,
         down_cpu: ExpertTensor,
         stream: torch.cuda.Stream | None,
+        *,
+        packed_cpu: torch.Tensor | None = None,
     ) -> torch.cuda.Event | _ImmediateEvent:
         idx = reservation.active_slot_idx
         if not (0 <= idx < self.num_slots):
@@ -628,17 +648,28 @@ class LayerExpertCache:
                 sidx = deferred.staging.staging_slot_idx
                 deferred.gate_up = self.staging_gate_up_buffer[sidx]
                 deferred.down = self.staging_down_buffer[sidx]
+                if self.staging_packed_buffer is not None:
+                    deferred.flat = self.staging_packed_buffer[sidx]
             else:
                 # Explicit zero-staging configurations still require private
                 # storage. Its allocator lifetime is protected below.
-                deferred.gate_up = torch.empty_like(self.gate_up_buffer[idx])
-                deferred.down = torch.empty_like(self.down_buffer[idx])
+                if self.prefetch_packed_transfer:
+                    gate_shape, down_shape = self.gate_up_buffer[idx].shape, self.down_buffer[idx].shape
+                    gate_numel = self.gate_up_buffer[idx].numel()
+                    deferred.flat = torch.empty(gate_numel + self.down_buffer[idx].numel(),
+                                                device=self.gate_up_buffer.device, dtype=self.gate_up_buffer.dtype)
+                    deferred.gate_up = deferred.flat[:gate_numel].view(gate_shape)
+                    deferred.down = deferred.flat[gate_numel:].view(down_shape)
+                else:
+                    deferred.gate_up = torch.empty_like(self.gate_up_buffer[idx])
+                    deferred.down = torch.empty_like(self.down_buffer[idx])
             target_gate_up, target_down = deferred.gate_up, deferred.down
         else:
             if key not in self._active_unmap_events:
                 raise RuntimeError("active prefetch has no unmap fence")
             target_gate_up = self.gate_up_buffer[idx]
             target_down = self.down_buffer[idx]
+        target_flat = deferred.flat if deferred is not None else None
         if target_gate_up.is_cuda:
             active_stream = stream if stream is not None else torch.cuda.current_stream()
             allocation_stream = torch.cuda.current_stream(target_gate_up.device)
@@ -647,8 +678,8 @@ class LayerExpertCache:
                     active_stream.wait_event(self._active_unmap_events[key])
                 elif deferred.staging is None:
                     active_stream.wait_stream(allocation_stream)
-                copy_expert_tensor(target_gate_up, gate_up_cpu, non_blocking=True)
-                copy_expert_tensor(target_down, down_cpu, non_blocking=True)
+                self._copy_prefetch_weights(target_gate_up, target_down, gate_up_cpu, down_cpu,
+                                            target_flat, packed_cpu, non_blocking=True)
                 if deferred is not None and deferred.staging is None:
                     target_gate_up.record_stream(active_stream)
                     target_down.record_stream(active_stream)
@@ -660,14 +691,28 @@ class LayerExpertCache:
                 self._active_write_events[key] = event
             return event
 
-        copy_expert_tensor(target_gate_up, gate_up_cpu)
-        copy_expert_tensor(target_down, down_cpu)
+        self._copy_prefetch_weights(target_gate_up, target_down, gate_up_cpu, down_cpu,
+                                    target_flat, packed_cpu, non_blocking=False)
         event = _ImmediateEvent()
         if deferred is not None:
             deferred.ready = event
         else:
             self._active_write_events[key] = event
         return event
+
+    @staticmethod
+    def _copy_prefetch_weights(target_gate, target_down, gate_cpu, down_cpu,
+                               target_flat, packed_cpu, *, non_blocking):
+        if (target_flat is not None and packed_cpu is not None
+                and tuple(target_gate.shape) == tuple(gate_cpu.shape)
+                and tuple(target_down.shape) == tuple(down_cpu.shape)):
+            if (packed_cpu.device.type != "cpu" or packed_cpu.ndim != 1
+                    or not packed_cpu.is_contiguous() or packed_cpu.numel() != target_flat.numel()):
+                raise ValueError("invalid packed CPU expert weights")
+            target_flat.copy_(packed_cpu, non_blocking=non_blocking)
+        else:
+            copy_expert_tensor(target_gate, gate_cpu, non_blocking=non_blocking)
+            copy_expert_tensor(target_down, down_cpu, non_blocking=non_blocking)
 
     def _commit_deferred_weights(self, reservation: ActiveReservation, *, wait_on_compute: bool = False) -> bool:
         """Enqueue weights before LUT publication on the reader compute stream.

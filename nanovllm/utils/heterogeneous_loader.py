@@ -9,7 +9,7 @@ from safetensors import safe_open
 
 from nanovllm.config import Config
 from nanovllm.expert.cache import LayerExpertCache
-from nanovllm.expert.cpu_weights import CpuExpertWeights
+from nanovllm.expert.cpu_weights import CpuExpertWeights, pack_cpu_expert_weights
 from nanovllm.scheduling.draft_reroute_profile import DraftRerouteProfile
 from nanovllm.utils.loader import default_weight_loader
 
@@ -28,6 +28,7 @@ class HeterogeneousModelLoader:
         self.config = config
         self.hf_config = config.hf_config
         self.pin_memory = config.cpu_expert_pin_memory
+        self.pack_prefetch_weights = bool(getattr(config, "prefetch_packed_transfer", False))
         self.draft_reroute_profile = draft_reroute_profile
 
     def load(
@@ -117,7 +118,11 @@ class HeterogeneousModelLoader:
                 dtype=self._target_expert_dtype(),
             )
             packed.validate()
-            cpu_pool[layer_idx][expert_idx]["gate_up"] = gate_up_cpu
+            if self.pack_prefetch_weights:
+                packed = pack_cpu_expert_weights(expert_idx, gate_up_cpu, down_cpu,
+                                                 pin_memory=self.pin_memory)
+            cpu_pool[layer_idx][expert_idx]["gate_up"] = packed.gate_up
+            cpu_pool[layer_idx][expert_idx]["down"] = packed.down
             cpu_pool[layer_idx][expert_idx]["packed"] = packed
 
         return cpu_pool
@@ -180,6 +185,7 @@ class HeterogeneousModelLoader:
                     getattr(self.config, "device_lut_scalar_copy", False)
                 ),
                 deferred_weight_copy=getattr(self.config, "deferred_weight_copy", "torch"),
+                prefetch_packed_transfer=getattr(self.config, "prefetch_packed_transfer", False),
             )
         return layer_caches
 
@@ -310,7 +316,9 @@ class HeterogeneousModelLoader:
         if dtype is None:
             dtype = self._target_expert_dtype()
         x = x.to(device="cpu", dtype=dtype).contiguous()
-        return x.pin_memory() if self.pin_memory else x
+        # Packing allocates the final pinned storage directly. Avoid caching a
+        # second model-sized collection of temporary pinned allocations.
+        return x.pin_memory() if self.pin_memory and not self.pack_prefetch_weights else x
 
     def _target_expert_dtype(self) -> torch.dtype:
         dtype = getattr(self.hf_config, "torch_dtype", None)

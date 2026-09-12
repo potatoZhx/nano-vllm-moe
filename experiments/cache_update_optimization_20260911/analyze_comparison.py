@@ -13,7 +13,7 @@ CONFIG_ALLOWED = {
     'dist_port', 'num_kvcache_blocks',
     'predictive_next_segment', 'predictive_reroute_confidence',
     'predictive_admission_policy', 'predictive_draft_drain',
-    'predictive_target_wait',
+    'predictive_target_wait', 'prefetch_packed_transfer',
     'prefetch_metadata_cpu_backend', 'draft_prefetch_max_per_boundary',
     'deferred_weight_copy', 'predictive_index_fast_path',
     'predictive_admission_margin', 'cache_strategy',
@@ -26,7 +26,7 @@ CONFIG_DEFAULTS = dict(predictive_next_segment=False, predictive_reroute_confide
                        predictive_admission_policy='lru', predictive_draft_drain=True,
                        deferred_weight_copy='torch', predictive_index_fast_path=False,
                        predictive_admission_margin=0.0, prefetch_metadata_stats_backend='torch',
-                       prefetch_metadata_worker_yield=False)
+                       prefetch_metadata_worker_yield=False, prefetch_packed_transfer=False)
 
 
 def load_run(item):

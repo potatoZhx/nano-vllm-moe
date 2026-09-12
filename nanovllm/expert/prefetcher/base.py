@@ -16,7 +16,7 @@ import torch
 
 from nanovllm.config import Config
 from nanovllm.expert.cache import ActiveReservation, LayerExpertCache, PublishedExpert, StagingReservation
-from nanovllm.expert.cpu_weights import copy_expert_tensor
+from nanovllm.expert.cpu_weights import CpuExpertWeights, copy_expert_tensor
 from nanovllm.expert.runtime_meta import LayerRuntimeMetaCPU, ModelRuntimeMetaRecorder
 from nanovllm.scheduling.cache_strategy import CacheStrategy, LFURankGuardStrategy
 from nanovllm.scheduling.prefetch_strategy import PrefetchStrategy
@@ -150,12 +150,21 @@ class PrefetchRuntime:
         stream_idx, transfer_stream = self._acquire_transfer_stream()
         submit_ts_ms = time.perf_counter() * 1000.0
         enqueue_t0 = time.perf_counter()
+        packed_kwargs = {}
+        if getattr(self.config, "prefetch_packed_transfer", False):
+            packed = weights.get("packed")
+            # A backend may replace pool tensors with NUMA shards. Never use a
+            # packed snapshot after that replacement; preserve its normal copy.
+            if (isinstance(packed, CpuExpertWeights) and packed.flat is not None
+                    and packed.gate_up is weights["gate_up"] and packed.down is weights["down"]):
+                packed_kwargs["packed_cpu"] = packed.flat
         if direct_active:
             ready_event = cache.begin_async_put_to_active(
                 reservation=reservation,
                 gate_up_cpu=weights["gate_up"],
                 down_cpu=weights["down"],
                 stream=transfer_stream,
+                **packed_kwargs,
             )
         else:
             ready_event = cache.begin_async_put_to_staging(
@@ -163,6 +172,7 @@ class PrefetchRuntime:
                 gate_up_cpu=weights["gate_up"],
                 down_cpu=weights["down"],
                 stream=transfer_stream,
+                **packed_kwargs,
             )
         enqueue_ms = (time.perf_counter() - enqueue_t0) * 1000.0
         num_bytes = self._expert_weight_bytes(weights)

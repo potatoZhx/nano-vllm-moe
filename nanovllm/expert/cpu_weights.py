@@ -12,6 +12,7 @@ class CpuExpertWeights:
     gate_up: torch.Tensor
     down: torch.Tensor
     dtype: torch.dtype
+    flat: torch.Tensor | None = None
 
     def validate(self) -> None:
         if self.gate_up.device.type != "cpu":
@@ -26,6 +27,28 @@ class CpuExpertWeights:
             raise ValueError(f"gate_up dtype mismatch: {self.gate_up.dtype} != {self.dtype}")
         if self.down.dtype != self.dtype:
             raise ValueError(f"down dtype mismatch: {self.down.dtype} != {self.dtype}")
+        if self.flat is not None:
+            if (self.flat.device.type != "cpu" or self.flat.dtype != self.dtype
+                    or self.flat.ndim != 1 or not self.flat.is_contiguous()
+                    or self.flat.numel() != self.gate_up.numel() + self.down.numel()
+                    or self.gate_up.data_ptr() != self.flat.data_ptr()
+                    or self.down.data_ptr() != self.flat.data_ptr() + self.gate_up.numel() * self.flat.element_size()):
+                raise ValueError("flat weights must own adjacent gate_up/down views")
+
+
+def pack_cpu_expert_weights(expert_idx: int, gate_up: torch.Tensor, down: torch.Tensor,
+                            *, pin_memory: bool) -> CpuExpertWeights:
+    """Pack once during loading; the pool retains views, not duplicate weights."""
+    CpuExpertWeights(expert_idx, gate_up, down, gate_up.dtype).validate()
+    flat = torch.empty(gate_up.numel() + down.numel(), dtype=gate_up.dtype,
+                       device="cpu", pin_memory=pin_memory)
+    gate_view = flat[:gate_up.numel()].view_as(gate_up)
+    down_view = flat[gate_up.numel():].view_as(down)
+    gate_view.copy_(gate_up)
+    down_view.copy_(down)
+    result = CpuExpertWeights(expert_idx, gate_view, down_view, gate_up.dtype, flat)
+    result.validate()
+    return result
 
 
 @dataclass(frozen=True)
