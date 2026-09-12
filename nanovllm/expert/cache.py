@@ -78,6 +78,7 @@ class LayerExpertCache:
         enable_prefetch: bool = False,
         fused_lut_updates: bool = False,
         device_lut_scalar_copy: bool = False,
+        deferred_weight_copy: str = "torch",
     ) -> None:
         self.num_experts = num_experts
         self.num_slots = max(1, min(slots_per_layer, self.num_experts))
@@ -85,6 +86,9 @@ class LayerExpertCache:
         self.enable_prefetch = bool(enable_prefetch)
         self.fused_lut_updates = bool(fused_lut_updates)
         self.device_lut_scalar_copy = bool(device_lut_scalar_copy)
+        if deferred_weight_copy not in {"torch", "triton"}:
+            raise ValueError("unsupported deferred weight copy backend")
+        self.deferred_weight_copy = deferred_weight_copy
         if self.fused_lut_updates and self.device_lut_scalar_copy:
             raise ValueError(
                 "device_lut_scalar_copy and fused_lut_updates are mutually exclusive"
@@ -681,8 +685,12 @@ class LayerExpertCache:
         if self.gate_up_buffer.is_cuda:
             compute = torch.cuda.current_stream(self.gate_up_buffer.device)
             compute.wait_event(state.ready)
-            self.gate_up_buffer[idx].copy_(state.gate_up, non_blocking=True)
-            self.down_buffer[idx].copy_(state.down, non_blocking=True)
+            if self.deferred_weight_copy == "triton":
+                from nanovllm.expert.cache_copy import copy_expert_pair
+                copy_expert_pair(self.gate_up_buffer[idx], self.down_buffer[idx], state.gate_up, state.down)
+            else:
+                self.gate_up_buffer[idx].copy_(state.gate_up, non_blocking=True)
+                self.down_buffer[idx].copy_(state.down, non_blocking=True)
             consumed = torch.cuda.Event()
             consumed.record(compute)
             if state.staging is None:

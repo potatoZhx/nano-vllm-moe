@@ -133,12 +133,25 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 int(layer): meta for layer, meta in runtime_meta.items()
                 if int(step_id) > self._draft_signal_step_by_layer.get(int(layer), -1)
             }
+            if getattr(self.config, "predictive_index_fast_path", False):
+                replaced = defaultdict(set)
+                for layer in runtime_meta:
+                    replaced[self.draft_segment_index._segment_id(layer)].add(layer)
+                # One scan per segment, not one scan per arriving layer. The
+                # caller holds the runtime lock across snapshot replacement.
+                for segment, layers in replaced.items():
+                    entries = self.draft_segment_index.entries_by_segment.get(segment, {})
+                    for key in [key for key in entries if key[0] in layers]:
+                        del entries[key]
+                    self.draft_segment_index._mark_dirty(segment)
+            else:
+                for layer in runtime_meta:
+                    segment = self.draft_segment_index._segment_id(layer)
+                    entries = self.draft_segment_index.entries_by_segment.get(segment, {})
+                    for key in [key for key in entries if key[0] == layer]:
+                        del entries[key]
+                    self.draft_segment_index._mark_dirty(segment)
             for layer in runtime_meta:
-                segment = self.draft_segment_index._segment_id(layer)
-                entries = self.draft_segment_index.entries_by_segment.get(segment, {})
-                for key in [key for key in entries if key[0] == layer]:
-                    del entries[key]
-                self.draft_segment_index._mark_dirty(segment)
                 self._draft_signal_step_by_layer[layer] = int(step_id)
         if getattr(self.config, "predictive_reroute_confidence", False):
             for meta in runtime_meta.values():
@@ -276,7 +289,8 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         access_values = (
             cache.access_count if use_lfu else cache.last_access_step
         )
-        if getattr(self.config, "predictive_admission_policy", "lru") == "signal" and li is not None:
+        policy = getattr(self.config, "predictive_admission_policy", "lru")
+        if policy != "lru" and li is not None:
             if li in self._draft_signal_step_by_layer:
                 index = self.draft_segment_index
             elif li in self._verify_history_step_by_layer:
@@ -285,10 +299,21 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 index = self.long_term_segment_index
             entries = index.entries_by_segment.get(index._segment_id(li), {})
             values = {}
+            margin = float(getattr(self.config, "predictive_admission_margin", 0.0))
+            victim = None
+            experts_to_score = (*cache.slot_to_expert, int(incoming_expert_idx))
+            if policy == "lru_margin":
+                # Preserve the original eviction decision, then gate admission.
+                # Only these two scores affect that decision; no full-slot scan.
+                victim = select_predictive_victim_slot(
+                    slots=cache.slot_to_expert, pending=cache.active_slot_pending_expert,
+                    access_values=access_values, protected_experts=protected)
+                experts_to_score = ((cache.slot_to_expert[victim], int(incoming_expert_idx))
+                                    if victim is not None else ())
             # The victim selector only reads resident and incoming values.
             # Direct lookup avoids rescoring every expert of the entire segment
             # for each admission attempt, while preserving the exact policy.
-            for expert in (*cache.slot_to_expert, int(incoming_expert_idx)):
+            for expert in experts_to_score:
                 expert = int(expert)
                 entry = entries.get((li, expert))
                 if entry is None:
@@ -299,11 +324,18 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 values[expert] = compute_priority(
                     entry.source, entry.score_sum, entry.activation_count, age,
                     self.config, confidence=entry.confidence)
-            selected = select_signal_victim_slot(
-                slots=cache.slot_to_expert, pending=cache.active_slot_pending_expert,
-                access_values=access_values, protected_experts=protected,
-                signal_values=values, incoming_value=values.get(int(incoming_expert_idx), 0.0),
-            )
+            if policy == "lru_margin":
+                incoming = values.get(int(incoming_expert_idx), 0.0)
+                resident = (max(0.0, values.get(cache.slot_to_expert[victim], 0.0))
+                            if victim is not None else 0.0)
+                selected = victim if incoming > resident * (1.0 + margin) else None
+            else:
+                selected = select_signal_victim_slot(
+                    slots=cache.slot_to_expert, pending=cache.active_slot_pending_expert,
+                    access_values=access_values, protected_experts=protected,
+                    signal_values=values, incoming_value=values.get(int(incoming_expert_idx), 0.0),
+                    margin=margin,
+                )
             self._profile["predictive_cyclic_signal_admission_checks"] += 1
             if selected is None:
                 self._profile["predictive_cyclic_signal_admission_rejects"] += 1

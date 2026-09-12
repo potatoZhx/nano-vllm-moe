@@ -275,7 +275,7 @@ class GlobalWarmStartQueue:
 
 
 def select_signal_victim_slot(*, slots, pending, access_values, protected_experts,
-                            signal_values, incoming_value) -> int | None:
+                            signal_values, incoming_value, margin=0.0) -> int | None:
     """Admit only positive marginal prediction value; protection is strict.
 
     Missing resident prediction has value zero. Among unprotected, nonpending
@@ -297,7 +297,7 @@ def select_signal_victim_slot(*, slots, pending, access_values, protected_expert
     if not eligible:
         return None
     value, _, slot = min(eligible)
-    return slot if float(incoming_value) > value else None
+    return slot if float(incoming_value) > value * (1.0 + float(margin)) else None
 
 
 class SegmentCandidateIndex:
@@ -397,10 +397,14 @@ class SegmentCandidateIndex:
 
             filter_t0 = time.perf_counter()
             uncached_entries: list[tuple[int, float, int]] = []
-            retain_residents = getattr(self.config, "predictive_admission_policy", "lru") == "signal"
+            retain_residents = getattr(self.config, "predictive_admission_policy", "lru") != "lru"
+            pending = (set(cache.active_slot_pending_expert)
+                       if getattr(self.config, "predictive_index_fast_path", False) and not retain_residents
+                       else None)
             for expert_idx, new_score, new_count in zip(unique_ids.tolist(), score_sum.tolist(), counts.tolist()):
                 expert_idx = int(expert_idx)
-                if not retain_residents and (cache.is_cached_cpu(expert_idx) or cache.is_pending_cpu(expert_idx)):
+                if not retain_residents and (cache.is_cached_cpu(expert_idx) or
+                        (expert_idx in pending if pending is not None else cache.is_pending_cpu(expert_idx))):
                     continue
                 uncached_entries.append((expert_idx, float(new_score), int(new_count)))
             stats["segment_index_filter_ms"] += (time.perf_counter() - filter_t0) * 1000.0
@@ -513,6 +517,11 @@ class SegmentCandidateIndex:
         if not segment_entries:
             return []
 
+        pending_by_layer = ({layer: set(cache.active_slot_pending_expert)
+                             for layer, cache in layer_caches.items()
+                             if self._segment_id(layer) == int(segment_id)
+                             and (selected_layers is None or layer in selected_layers)}
+                            if getattr(self.config, "predictive_index_fast_path", False) else None)
         ttl = int(self.config.prefetch_history_ttl_steps)
         stale_keys = []
         out: list[PrefetchCandidate] = []
@@ -527,7 +536,10 @@ class SegmentCandidateIndex:
             if int(step_id) - int(entry.last_seen_step) > ttl:
                 stale_keys.append(key)
                 continue
-            if key in inflight_keys or cache.is_cached_cpu(expert_idx) or cache.is_pending_cpu(expert_idx):
+            if key in inflight_keys or cache.is_cached_cpu(expert_idx) or (
+                expert_idx in pending_by_layer[layer_idx] if pending_by_layer is not None
+                else cache.is_pending_cpu(expert_idx)
+            ):
                 continue
             age = max(0, int(step_id) - int(entry.last_seen_step))
             entry.priority = compute_priority(

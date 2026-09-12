@@ -14,15 +14,20 @@ from nanovllm.scheduling.prefetch_strategy import create_prefetch_strategy
 from nanovllm.config.file_config import build_config
 
 
-def cache_fixture(staging=1):
+def cache_fixture(staging=1, weight_copy="torch"):
     cache = LayerExpertCache(4, 2, (4, 4), (4, 4), torch.device("cuda"),
                              torch.float32, staging_slots_per_layer=staging,
-                             enable_prefetch=True, fused_lut_updates=True)
+                             enable_prefetch=True, fused_lut_updates=True,
+                             deferred_weight_copy=weight_copy)
     old = torch.ones((4, 4), pin_memory=True)
     new = torch.full((4, 4), 7.0, pin_memory=True)
     cache.put_to_slot(0, 0, old, old)
     cache.put_to_slot(1, 2, old, old)
     warmup_cache_lut_kernels(torch.device("cuda"))
+    if weight_copy == "triton":
+        from nanovllm.expert.cache_copy import copy_expert_pair
+        copy_expert_pair(cache.gate_up_buffer[1], cache.down_buffer[1],
+                         cache.gate_up_buffer[0], cache.down_buffer[0])
     torch.cuda.synchronize()
     return cache, old, new
 
@@ -36,8 +41,9 @@ def read_pair(cache, expert=0):
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 @pytest.mark.parametrize("staging", [0, 1])
-def test_deferred_graph_reader_keeps_old_weights_until_compute_publication(staging):
-    cache, old, new = cache_fixture(staging)
+@pytest.mark.parametrize("weight_copy", ["torch", "triton"])
+def test_deferred_graph_reader_keeps_old_weights_until_compute_publication(staging, weight_copy):
+    cache, old, new = cache_fixture(staging, weight_copy)
     compute, transfer = torch.cuda.Stream(), torch.cuda.Stream()
     with torch.cuda.stream(compute):
         for _ in range(3):
@@ -63,8 +69,9 @@ def test_deferred_graph_reader_keeps_old_weights_until_compute_publication(stagi
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 @pytest.mark.parametrize("staging", [0, 1])
 @pytest.mark.parametrize("batched", [False, True])
-def test_target_wait_orders_unfinished_h2d_after_old_reader_without_host_wait(staging, batched):
-    cache, old, new = cache_fixture(staging)
+@pytest.mark.parametrize("weight_copy", ["torch", "triton"])
+def test_target_wait_orders_unfinished_h2d_after_old_reader_without_host_wait(staging, batched, weight_copy):
+    cache, old, new = cache_fixture(staging, weight_copy)
     compute, transfer = torch.cuda.Stream(), torch.cuda.Stream()
     with torch.cuda.stream(compute):
         for _ in range(3):

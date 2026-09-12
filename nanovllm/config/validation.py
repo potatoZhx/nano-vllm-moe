@@ -155,7 +155,9 @@ def validate_prefetch(cfg) -> None:
     assert cfg.prefetch_metadata_host_buffer_pool_size >= 1
     assert cfg.prefetch_runtime_kind in {"legacy", "predictive", "dual_queue"}
     assert 0.0 < cfg.prefetch_verify_attention_ratio <= 1.0
-    assert cfg.predictive_admission_policy in {"lru", "signal"}
+    assert cfg.predictive_admission_policy in {"lru", "signal", "lru_margin"}
+    assert cfg.predictive_admission_margin >= 0.0
+    assert cfg.deferred_weight_copy in {"torch", "triton"}
     if cfg.predictive_target_wait:
         assert cfg.predictive_next_segment, "target stream waits require cyclic segment mode"
         assert not cfg.batch_deferred_publish, "target stream waits require per-ticket LUT publication"

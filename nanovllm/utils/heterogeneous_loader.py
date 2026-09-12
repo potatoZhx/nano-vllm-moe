@@ -179,6 +179,7 @@ class HeterogeneousModelLoader:
                 device_lut_scalar_copy=bool(
                     getattr(self.config, "device_lut_scalar_copy", False)
                 ),
+                deferred_weight_copy=getattr(self.config, "deferred_weight_copy", "torch"),
             )
         return layer_caches
 

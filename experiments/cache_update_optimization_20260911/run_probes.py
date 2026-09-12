@@ -10,10 +10,10 @@ from run_comparison import HERE, PROFILES, lease_guard, run_batch
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--profiles', nargs='+', choices=[p for p in PROFILES if p != 'baseline'], required=True)
+    parser.add_argument('--profiles', nargs='+', choices=[p for p in PROFILES if p not in {'baseline', 'historical_best'}], required=True)
     parser.add_argument('--gpu', type=int, default=0)
     parser.add_argument('--cpu-list', default='0-32')
-    parser.add_argument('--lease-socket', required=True)
+    parser.add_argument('--lease-socket', help='Optional reservation socket; omit on an idle GPU')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     commands = json.loads(subprocess.check_output([

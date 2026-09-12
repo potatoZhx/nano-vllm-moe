@@ -150,11 +150,13 @@ class Config:
     # MoE-stage demand-load keeps PCIe bandwidth (E.13, approach A).
     prefetch_verify_attention_ratio: float = 0.3
     # Phase-1 cold-start prefetch budget (number of experts) for segment n-1.
-    predictive_admission_policy: str = "lru"  # lru | signal
+    predictive_admission_policy: str = "lru"  # lru | signal | lru_margin
+    predictive_admission_margin: float = 0.0
     predictive_draft_drain: bool = True
     predictive_target_wait: bool = False
     predictive_next_segment: bool = False
     predictive_reroute_confidence: bool = False
+    predictive_index_fast_path: bool = False
     predictive_phase1_budget: int = 4
     # Prefer recent verify-route candidates over lifetime access frequency for
     # predictive phase-1. Opt-in so existing deployments keep their policy.
@@ -170,6 +172,7 @@ class Config:
     # Commit deferred host mappings in ticket order, then batch device LUT
     # publication by layer. Experimental and disabled by default.
     batch_deferred_publish: bool = False
+    deferred_weight_copy: str = "torch"  # torch | triton (paired D2D kernel)
     # Dual-queue segment prefetcher. A single segment size drives both draft and
     # verify graphs so queue segment ids have identical layer ranges.
     # The whole dual_queue block is DEPRECATED(P2-L): full implementation with

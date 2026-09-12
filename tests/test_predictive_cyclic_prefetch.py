@@ -117,6 +117,25 @@ def test_signal_victim_strict_protection_pending_and_lru_ties():
     assert select_signal_victim_slot(**args) is None
 
 
+@pytest.mark.parametrize("policy,incoming,margin,expected", [
+    ("signal", .4, 0., 1),
+    ("lru_margin", .4, 0., None),
+    ("lru_margin", .65, .5, None),
+    ("lru_margin", .65, .25, 0),
+])
+def test_lru_admission_margin_keeps_eviction_order(policy, incoming, margin, expected):
+    rt = runtime()
+    rt.config.predictive_admission_policy = policy
+    rt.config.predictive_admission_margin = margin
+    cache = rt.layer_caches[1]
+    cache.put_to_slot(1, 1, _weights()["gate_up"], _weights()["down"])
+    cache.last_access_step[0], cache.last_access_step[1] = 1, 2
+    rt.begin_draft_iteration(10)
+    rt.observe_draft(_meta(1, [0, 1, 2], 10, weights=[.5, .1, incoming]), 10)
+    assert set(rt.draft_segment_index.entries_by_segment[1]) == {(1, 0), (1, 1), (1, 2)}
+    assert rt._select_protected_victim(cache, 1, 2, 10) == expected
+
+
 @pytest.mark.parametrize("source", ["draft_live", "verify_history", "prefill_history"])
 @pytest.mark.parametrize("policy", ["lru", "lfu"])
 def test_signal_direct_lookup_matches_full_segment_scoring(source, policy):
