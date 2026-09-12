@@ -1,0 +1,123 @@
+{
+  "caution": "No model compute. Identical packed source/target layout isolates API count; GPU stream time includes gaps while the host enqueues.",
+  "torch_version": "2.9.1+cu128",
+  "torch_cuda": "12.8",
+  "gpu": "0, GPU-6723430a-7b5a-911c-4872-82dbccf61781, NVIDIA GeForce RTX 4090, 2235 MHz\n1, GPU-8bc20170-8d8b-acf1-8538-5f5aad171841, NVIDIA GeForce RTX 4090, 210 MHz\n2, GPU-d8bb3c97-0da6-ab86-01d3-23fd556be220, NVIDIA GeForce RTX 4090, 2775 MHz\n3, GPU-05601d90-7d22-690c-d452-0ae2d1dc7e74, NVIDIA GeForce RTX 4090, 210 MHz\n",
+  "cuda_visible_devices": "2",
+  "cpus": [
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96
+  ],
+  "source_commit": "b8b87795d38a2b5537cdceeee190650340e5ee98",
+  "source_sha256": "0fe95657dc86370559d3939133551fe2f4ba91a2acbf0a8be8b934738f72f15b",
+  "source_bytes": 603979776,
+  "rows": [
+    {
+      "packed": false,
+      "repeat": 0,
+      "copies": 256,
+      "host_enqueue_ms": 1.5914775431156158,
+      "gpu_stream_ms": 90.9372787475586,
+      "logical_gbps": 26.56687265413537
+    },
+    {
+      "packed": true,
+      "repeat": 0,
+      "copies": 256,
+      "host_enqueue_ms": 0.8100196719169617,
+      "gpu_stream_ms": 90.48678588867188,
+      "logical_gbps": 26.69913712011348
+    },
+    {
+      "packed": true,
+      "repeat": 1,
+      "copies": 256,
+      "host_enqueue_ms": 0.8005965501070023,
+      "gpu_stream_ms": 90.48054504394531,
+      "logical_gbps": 26.70097867808618
+    },
+    {
+      "packed": false,
+      "repeat": 1,
+      "copies": 256,
+      "host_enqueue_ms": 1.5822649002075195,
+      "gpu_stream_ms": 90.91232299804688,
+      "logical_gbps": 26.574165353270125
+    },
+    {
+      "packed": false,
+      "repeat": 2,
+      "copies": 256,
+      "host_enqueue_ms": 1.5853475779294968,
+      "gpu_stream_ms": 90.91149139404297,
+      "logical_gbps": 26.574408437856786
+    },
+    {
+      "packed": true,
+      "repeat": 2,
+      "copies": 256,
+      "host_enqueue_ms": 0.7988344877958298,
+      "gpu_stream_ms": 90.49584197998047,
+      "logical_gbps": 26.696465286597928
+    },
+    {
+      "packed": true,
+      "repeat": 3,
+      "copies": 256,
+      "host_enqueue_ms": 0.7988736033439636,
+      "gpu_stream_ms": 90.48384094238281,
+      "logical_gbps": 26.7000060876989
+    },
+    {
+      "packed": false,
+      "repeat": 3,
+      "copies": 256,
+      "host_enqueue_ms": 1.569073647260666,
+      "gpu_stream_ms": 90.91133117675781,
+      "logical_gbps": 26.574455271177996
+    }
+  ],
+  "medians": {
+    "split": {
+      "host_enqueue_ms": 1.5838062390685081,
+      "gpu_stream_ms": 90.91190719604492,
+      "logical_gbps": 26.574286895563453
+    },
+    "packed": {
+      "host_enqueue_ms": 0.7997350767254829,
+      "gpu_stream_ms": 90.48531341552734,
+      "logical_gbps": 26.69957160390619
+    }
+  }
+}

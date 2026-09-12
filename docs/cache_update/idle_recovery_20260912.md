@@ -1,0 +1,299 @@
+# 空闲 GPU 下的基线恢复与 cache update 优化
+
+## 实验约束
+
+2026-09-12 UTC 重新测试。GPU 占位服务已停止，不再启动假任务；所有性能测试串行运行。
+沿用历史最优的 GPU2、CPU 64–96、KT 16 threads，而不是把此前共享主机上的 GPU0
+结果直接与 GPU2 的 24 ms 相比。ratio 为 0.3125，KV 为 25 blocks。
+
+固定协议：Qwen3-30B-A3B，MMLU-Pro validation offset 16，8 条请求，每条强制 128
+输出 token，temperature 0.8，真实 verify bucket 2–10 warmup，Dynamic K 1–9。
+命令、随机种子、resolved config、warmup prior、逐请求结果、逐请求 profile、每 5 秒
+所有 GPU 状态和 CPU counters 均保存。正式 TPOT 不开启额外权重探针。
+
+每个候选使用独立 ABBA。配置差异必须在允许范围内，启动后的实际值必须符合 profile；
+运行前、中、后核验源文件快照，GPU 上出现外部任务立即停止本方实验。
+首尾对照漂移超过 5%、KV 不同、源文件不一致的批次不用于性能结论。
+8 个 prompt 的配对 bootstrap 不能消除异步调度和生成路径变化，也不是跨数据集证据。
+
+## 先重放历史性能
+
+历史生产版本 `31e8c0c` 使用独立 checkout
+`/home/linke/nano-vllm-moe-cache-historical-baseline`，冻结 commit `ddceb33`。
+后者只把历史未跟踪的 benchmark wrapper 纳入版本控制，生产代码与 `31e8c0c` 相同。
+正确性基线是独立 checkout 的 `e2526df`。
+
+| 版本 | 第一次 TPOT | 第二次 TPOT | 均值 |
+|---|---:|---:|---:|
+| 历史最优重放 | 25.315 | 24.998 | 25.156 ms/token |
+| 正确性修复基线 | 25.545 | 24.867 | 25.206 ms/token |
+
+ABBA 对照漂移 1.26%；修复版相对降低 -0.20%，95% prompt bootstrap 区间
+[-4.26%, +3.77%]。没有证据表明正确性修复使整机性能显著退化。
+历史记录 24.257 是另一次两遍均值；此次历史版本本身为 25.156，仍高约 3.7%，
+因此不能把全部差值归因于新代码，也不能声称已经精确复现 24.257。
+此前 GPU0 的约 28–29 ms 也不能作为此次优化的对照。
+
+补查此前 `gpu0_refined_abba_r1` 的资源日志，budget1 ABBA 四次运行的 GPU0 SM
+时钟 min/median/max 均为 2235 MHz；本轮 GPU2 可以达到 2760–2775 MHz。
+GPU0 当前空闲时也报告 P0 / 2235 MHz。尚未确定这一设备状态由何处设置，未修改
+其他卡的时钟设置。旧跨卡差异同时混有时钟、KV 容量和主机环境因素，不能只归因于负载。
+
+历史版存在已审计的权重/LUT 发布边界问题，只作为性能锚点，不作为回退目标。
+修复后主机 publication 累计约 1.518 s/8 请求，历史约 0.769 s；该计时有重叠，
+不是等量新增关键路径。entry drain 约 0.969 s 对历史 0.685 s。
+verify 次数、接收 token 和异步预取会改变，必须同时看完整 TPOT。
+
+原始结果与复算：
+
+- `experiments/cache_update_optimization_20260911/idle_gpu2_historical_correctness_abba_r1/`
+- 同目录 `comparison.json`、`profile_summary.json`
+- `archives/idle_gpu2_historical_correctness_abba_r1.tar.gz` 及 SHA-256 manifest。
+
+## 可插拔候选实现
+
+实现 commit `52eebf7`。所有新选项默认关闭，原有对照行为保留。
+
+| 方向 | 选项 | 要验证的机制 |
+|---|---|---|
+| 权重发布 | `deferred_weight_copy="triton"` | 一次 kernel 复制 gate/up 与 down，减少两次 D2D memcpy 的主机提交 |
+| metadata / index | `predictive_index_fast_path=true` | 批量替换同 segment 的 draft 快照；一次扫描建立 pending 集合 |
+| admission | `predictive_admission_policy="lru_margin"` | 原 LRU/LFU 选 victim，只评分 incoming 和该 victim，再决定是否传输 |
+| admission 强度 | `predictive_admission_margin=0.25` | 新价值必须大于旧价值的 1.25 倍；缺失/负的 resident 价值按 0 |
+| eviction | `cache_strategy="lfu"` | 与原 LRU 独立比较；影响预取与 demand cache fill |
+| prefetch 预算 | `draft_prefetch_max_per_boundary=2` | 测中间预算，避免从通常 3 个专家直接压至 1 个 |
+
+进一步候选在隔离的 `nano-vllm-moe-cache-metadata-stats` worktree 开发，commit
+`284112a` / `43a69bf`，随后合入主实验 worktree；每批正式运行各自冻结源文件快照。
+`prefetch_metadata_stats_backend="numpy"` 独立于 collect backend，优化 verify 路由统计
+与 draft M3 统计。只对完整 CPU 整数 histogram 使用 NumPy；raw、诊断覆盖和其他
+表示走原路径。logical/含 padding execution 两种统计及 Dynamic K 的全部输入保留。
+int64 `.tolist()` 已得到 Python int，因此避免再次逐项 `int()`；已拥有的整数列表
+用 `map(add, ...)` 合并，不删减统计内容。48 层、35 logical / 48 execution tokens
+微测从 3459→1588 µs（2.18×）。该结果仍只是 CPU 方法，不是 TPOT 收益。
+
+`budget4` / `budget6` 同时调整专家数上限与 visible budget 为 4/4 ms、6/6 ms，
+并从 benchmark CLI 显式透传、启动后校验，避免 profile 被 CLI 的 3 ms 覆盖。
+这是探索更多预取能否提高 acceptance；不是假定减少传输一定更快。
+
+配对 D2D kernel **不合并 LUT 发布**。保持 H2D ready event → compute stream
+D2D → LUT → 后续 reader 的顺序；前一 graph reader 在同 compute stream 的 D2D 之前。
+staging/private storage 仍由 consumed event 管理，取消和 supersede 的生命周期不变。
+跨 CTA 的普通 store 没有全局栅栏，不能在一个普通 copy kernel 的某个 CTA 中随意
+提前发布 LUT。此候选只减少提交次数，不改变该边界。
+
+快速索引使用每次调用的 pending 快照，不维护易失效的跨调用集合。保留候选分值、
+排序和过滤语义；有上限的 ranked 查询仍保留原路径，避免只取少数候选时额外扫描。
+12 层、128 专家、40 slots、每层 96 个 verify unique + 8 个 draft unique 的 CPU
+微测中，LRU 路径中位数 2768→2572 µs（1.076×）；signal 为 1.013×，lru_margin
+为 1.005×。这不是 TPOT 收益，完整输入和源码哈希见 `index_update_cpu_20260912.json`。
+上述微测输入是 raw routes；另用已聚合 histogram 测量 LRU 为 2319→2097 µs（1.106×），
+signal 1.016×，lru_margin 1.007×，见 `index_update_histogram_cpu_20260912.json`。
+
+`lru_margin` 保留原 eviction 的软保护兜底，先选 victim 再做准入判断；
+`signal` 会按预测价值重新选择 victim，且在全部保护时拒绝替换。两者语义不同。
+`signal` 的原阈值也可通过同一个 margin 调整，默认 0 保留原行为。
+
+## 正确性验证
+
+- GPU2：cache ordering、paired copy、cyclic prefetch、index 等价性和配置测试
+  首轮 78 passed；新增配置测试另测 11 passed、3 subtests passed。
+- copy 对 BF16/FP16/FP32 随机原始位模式逐位比较，覆盖尾部和 Qwen 6+3 MiB 大小。
+- ordering 覆盖 old graph reader、未完成 H2D、无 staging / 有 staging、target wait。
+- index 对 60 次部分 metadata、late metadata、pending 变化逐项比较完整三个索引和候选，
+  覆盖 LRU、signal、lru_margin。
+- 新配置拒绝未知 backend/admission 与负 margin；cyclic 模式前置条件保持有效。
+- metadata statistics：90 passed、4 subtests passed；后续整数列表合并优化后相关
+  31 passed、4 subtests passed。逐字段比较完整累计 profile 与逐 step 统计，包含
+  partial/empty/duplicate histograms、padding、可选字段缺失和 diagnostic fallback。
+
+## 初步性能结果
+
+配对 D2D kernel 的独立 ABBA（`idle_gpu2_baseline_paths_abba_r1` 首组）：
+正确性基线 25.122 / 24.780，kernel 24.617 / 24.357 ms/token。
+均值 24.951→24.487，降低 1.86%，95% prompt bootstrap [-1.61%, +6.29%]，
+control drift 1.37%，KV 均为 25。已回到约 24.5 ms 的安全实现，但小样本区间
+跨零，不能声称 1.86% 是稳定加速，更不能把历史 24.257 当作本轮对照。
+
+cyclic + causal confidence 的独立 ABBA：正确性基线 25.523 / 25.575，候选
+25.061 / 24.781，均值 25.549→24.921 ms/token（+2.46%，95% CI [-1.00%, +6.05%]），
+首尾对照漂移 0.20%，同为 KV 25。也未达到稳定显著收益的证据强度。
+
+只启用 `prefetch_metadata_stats_backend="numpy"` 的新 ABBA 均值
+24.694→25.434 ms/token（-3.00%，95% CI [-6.68%, +0.65%]），对照漂移 0.86%。
+CPU 微测更快并没有转化为 TPOT 改善，因此不能直接把该选项设为默认。
+原批次 `idle_gpu2_optimization_abba_r1` 在 LFU 启动校验时停止：benchmark CLI 默认
+LRU 覆盖了 profile 的 LFU，保护器在接纳性能结果前终止运行。`79eb96a` 显式透传
+`--cache-strategy`，保留完整配置校验。该失败及未启动命令原样保存在
+`archives/idle_gpu2_optimization_abba_r1_stopped.tar.gz`，manifest 逐项记录状态。
+同批 system 组首尾对照漂移 6.70%，不作为性能证据；不能只保留其中较快的一次对照。
+
+修复后 `idle_gpu2_optimization_abba_r2` 的已完成独立 ABBA：
+
+| 方向 | 对照→候选 TPOT | 相对降低 | 95% prompt CI | 对照漂移 |
+|---|---:|---:|---:|---:|
+| LFU | 25.265→29.815 | -18.01% | [-22.32%, -13.83%] | 3.88% |
+| LRU victim + margin 0.25 | 25.378→28.727 | -13.19% | [-15.58%, -11.03%] | 1.07% |
+| draft budget 2 | 24.905→25.129 | -0.90% | [-4.53%, +2.32%] | 0.02% |
+| draft budget 4（无效，待重跑） | 24.645→25.579 | — | — | **8.56%** |
+| signal admission | 24.967→26.705 | -6.96% | [-9.54%, -4.54%] | 1.73% |
+
+r2 在 overlap 启动阶段因 TCP rendezvous 端口 59710 被占用而停止；21 次有效运行、
+1 次失败、2 次未运行全部保留于 `idle_gpu2_optimization_abba_r2_stopped.tar.gz`。
+overlap 没有完整对照；budget4 漂移超限，两组均需重跑。运行器现于每次启动前
+检测端口占用并选择空闲端口，实际命令同时写入 batch 与 invocation。端口 bind
+最终仍由 PyTorch 完成，预检查不能原子预留到子进程绑定。
+
+LFU 的 verify CPU 路由比例由 17.8% 增至 31.1%，CPU 专家累计 58,388→98,529.5，
+published 127.762→137.562 GiB；主要证据指向更差的驻留集合，而不是更省传输。
+累计频次跨请求保留、带有初始化频次，可能迟滞于当前局部需求；此因果细分仍需消融。
+
+margin 使 published 127.784→96.917 GiB，约减少 24.2%，但每 8 请求 admission
+检查约 120,244.5 次、拒绝 108,855 次；draft victim 主机计时 159.4→1593.0 ms，
+rank 1.275→2.205 ms/draft call。accepted token 707→641，verify calls 309→375。
+CPU 搜索开销与更差的生成轨迹一起抵消了少传输的收益，不能只以 bytes 评价 admission。
+
+## 新的 CUDA 诊断
+
+`idle_gpu2_cuda_traces_r1` 含三条独立的 1×64 请求，`nsys` 在 warmup 后开始捕获；
+额外 NVTX 覆盖 draft、verify、metadata collect/统计/观察、H2D enqueue、权重发布和 drain。
+保存 `.nsys-rep`、只读导出的 SQLite、原始日志、调用计数和派生 `trace_summary.json`。
+本次没有 native CPU body 探针，也不以空白区间推断具体等待原因。
+
+| 诊断指标 | cyclic | + paired copy | system + target wait |
+|---|---:|---:|---:|
+| 权重 H2D 与其他 kernel 重叠 | 48.77% | 53.92% | 57.92% |
+| metadata D2H 实际 busy 累计 | 2.20 ms | 2.57 ms | 3.30 ms |
+| 每个 metadata copy 提交返回→DMA 开始均值 | 5.68 ms | 5.61 ms | 5.96 ms |
+| 每专家 D2D GPU 时间 | 约 13.04 µs（两个 DMA） | 13.66 µs（一个 kernel） | 13.70 µs |
+
+这些比值来自不同生成轨迹，不能代替正式 TPOT 对照。GPU 区间裁到首个 host draft
+至最后一个 host verify 的包络；包络外延迟完成的工作未计入。H2D 专家权重按 Qwen
+6/3 MiB 大小识别，重叠不代表已经赶上消费时刻，也不代表这些传输都有效。
+metadata D2H 通过 CUDA runtime correlation 与同线程 `offload_async` NVTX 范围关联。
+同一 offload 的多个 DMA 可等待同一前置依赖，不能把逐 DMA 排队时长相加当关键路径。
+三个 trace 的权重 H2D payload / DMA busy 约为 26.46–26.47 GB/s；基线权重 H2D
+busy 为 332.27 ms / 2150.4 ms host decode 包络。仅看忙碌时段的吞吐不是持续吞吐，
+也不能据此直接把策略的保守 12 GB/s 预算估计改成物理峰值。
+
+配对 copy 没有显示更快的 GPU 复制速度；无 profiler 的 publication 主机累计计时
+也从对照约 1505 ms 增至约 1626 ms/8 请求。不能把前面的 1.86% 均值差直接解释为
+copy kernel 加速。CUDA graph 内部 copy 对应的是 parent `cudaGraphLaunch`，分析器
+仅对显式 `cudaMemcpy*` API 去重计时，避免把一个 graph launch 乘以节点数。
+
+图见 `experiments/cache_update_optimization_20260911/plots/idle_baseline_and_transfer_20260912.png`，
+同目录有 PDF/SVG。绘图使用单独的历史 plot venv，未修改 benchmark Python 环境。
+
+## metadata worker 调度：新的可验证假设
+
+独立 CPU 双线程实验：一条线程连续处理 12 层 histogram，另一条每 1 ms 请求唤醒。
+Torch 统计约 1103 segment/s；NumPy 约 2374 segment/s，但 observer 的唤醒可能长时间
+延迟。每个 segment 后 `sleep(0)` 时，NumPy 仍约 2083 segment/s，observer 的 p95
+唤醒延迟中位数约 0.44 ms。单独将 Python switch interval 从 5 改为 1 ms 没解决该现象。
+这支持检验“细小 C 操作反复取得 GIL、连续处理队列使主线程迟迟得不到执行机会”这一机制。
+
+这是无限积压的合成队列；真实引擎队列有限，且有 CUDA event 等待，不能把合成实验中
+数百 ms 的延迟当作引擎实测。NumPy 某些组 observer 样本数很少，p95 只是该组记录的
+分位值，不能看成稳定尾延迟估计。原始数据用 `metadata_scheduling_cpu_20260912_r2.json`；
+初版 r1 的吞吐分母漏计 thread.start 返回延迟，保留原始文件但不用其吞吐结论。
+
+隔离 worktree 的 `7ea6501`（主实验 worktree `a16c0c2`）新增 `prefetch_metadata_worker_yield=false`，可在 item
+处理完、runtime lock 与 host-buffer lease/condition lock 都释放后 `sleep(0)`。
+计数在 outstanding 降为零前记录，避免跨请求 reset 串计数；不改变 metadata 内容、
+消费顺序、LUT 顺序或 Python 的全局 switch interval。41 passed、4 subtests passed，
+包括成功/异常两条路径上锁和 lease 均已释放的检查。合入后相关组合测试
+86 passed、4 subtests passed；端到端效果仍待公平比较。
+
+`idle_gpu2_yield_probe_r1`：system + target wait + worker yield 的独立 Qwen 探针覆盖
+49,443,072 个抽样权重值、12,063,744 个 LUT 项，均零错误；数目含 verify bucket warmup。
+该短探针 draft 的 195 次 history 提交目标层均已更新到最新 verify，但额外 GEMM 前后
+探针会改变时序，这个 100% 不能外推为正式运行的新鲜度。
+
+新增 `2d62d75` 直接计数成功 H2D 提交的 phase、source、layer generation 和 expert
+last-seen generation。无探针正式 LFU 对照组的两次基线 draft history 提交分别
+3,780 / 4,794 次，其中目标层最新的为 696 / 822 次；合并仅 17.7%。因此当前算法
+确实在 draft 消费 history，但多数提交发生时最新 verify history 尚未发布。
+同一个层已更新，不代表其中每个保留的衰减专家都来自最新轮；两种新鲜度分别报告。
+
+## 根据退化原因追加的候选
+
+开发 worktree：`/home/linke/nano-vllm-moe-cache-packed-transfer`。以下在当前 r2 批次
+之外开发，尚未合入其冻结源文件；所有默认关闭，最终是否采用以 GPU 验证和新 ABBA 为准。
+
+| 选项 | 实现及约束 |
+|---|---|
+| `prefetch_packed_transfer=true` | 加载时让 CPU gate/up、down 成为同一 flat allocation 的两个 view；staging 同样按专家连续布局，预取一次 H2D。active GEMM buffers 和之后的 D2D/LUT 发布不变。 |
+| `predictive_lru_frequency_tiebreak=true` | 仅在预取 LRU recency 相同时按频次选 victim，recency 仍有绝对优先级；pending、round protection 和软兜底不变。demand cache fill 保持原策略。 |
+| `predictive_verify_history_window="latest"` | 每个更新到达的层只保留该轮预测，避免旧专家分值长期累加；重复/迟到 generation 不回滚，空/all-hit 观察也替换旧预测，不清 ground-truth access count。它不解决 worker 本身迟到的问题。 |
+| `prefetch_metadata_gpu_backend="triton"` | 小 decode histogram 一次 kernel 写 logical count、score、可选 execution count/status 和 token count；支持 ≤32 tokens、≤16 top-k、≤256 experts 的连续 CUDA 输入，其他路径回退 Torch。 |
+| `predictive_admission_prune=true` | signal/margin 拒绝某层最高剩余候选后，后续同层更低分候选无需再次选 victim。仍先执行原 transfer-budget stop 检查，并保留 round-loaded rollback 副作用。 |
+
+packed transfer 不保留另一份长期 CPU 权重副本，加载过程中也不先 pin 一整份临时
+未打包权重。CPU backend 若把 pool 替换为 NUMA shards，则旧 packed wrapper 被移除；
+runtime 还核验 wrapper 与当前 gate/down 的对象身份，不会使用旧的 packed snapshot。
+零 staging 时分配单个 private flat buffer，其两部分 view 沿用 ready/consumed event
+和 allocator stream tracking。实际 pinned allocator/RSS 与 GPU KV 分配仍须实测记录。
+
+LRU tie-break 当前不支持 transfer-aware shadow profile/stop model，配置校验会拒绝
+该组合；该模型尚未实现相同的 tie-break 预测。Qwen 当前 model-free 配置不受此限制。
+
+融合 histogram 沿用每专家 cached status 一致的路由约束。CUDA graph replay 直接读取
+当前 logical-count device scalar，padding execution count 与 logical count 分离。
+保留 capture 中 `weight * mask` 的 NaN 行为；FP32 reduction 次序可能产生舍入差，
+按明确容差与原 scatter 结果比较，不声称 score 逐位相同。因果 reroute confidence
+原本已经是单个 Triton kernel，本次保持其定义及计算不变。
+
+admission pruning 的单次提交循环由现有 runtime lock 保护；同层没有后续成功提交前，
+victim 阈值和驻留专家的保护状态不变，因此更低分不能越过刚刚拒绝的阈值。
+CPU 差分覆盖 160 对场景（draft/verify、signal/margin、LRU/LFU、draft/history source），
+逐项比较实际 reservation 顺序、slot generation、pending 和 round protection。
+主机耗时降低可能使原 adaptive budget 在后续边界作出不同调整，这不等于跨运行轨迹相同。
+
+目前 packed transfer 相关 CPU 测试 41 passed、8 GPU tests skipped；LRU tie-break 相关
+92 passed、8 subtests passed；latest history 相关 79 passed、8 subtests passed；
+融合 histogram 及已有接口的 CPU 回归 33 passed、53 GPU tests skipped，另 32 项实际
+Triton kernel 的 CPU interpreter 测试通过（只验证代数，不代替 CUDA 编译/graph replay）；
+admission pruning 相关 72 passed、8 subtests passed。以上测试集合有交集，不相加。
+
+## 新增 CUDA 实现验证
+
+上述五个方向已合入实验分支，均通过独立配置启用。GPU2 首次相关回归 220 passed、
+8 subtests passed、1 failed；失败来自 packed 测试的首次 Triton 指针对齐特化编译
+超过人为 GPU sleep。`b8b8779` 让测试预热真实 packed source 对齐与目标 slot，
+完整 packed 文件随后 18 passed。未改动生产发布逻辑来规避断言；初次失败日志保留。
+融合 histogram 的 CUDA 数值与动态 graph replay 测试在首次运行中全部通过。
+
+独立微基准（CPU64–96、GPU2，模型实验之间串行）：
+
+| 方法 | 原路径 | 候选 | 范围 |
+|---|---:|---:|---|
+| 48 层 draft histogram graph | 0.395 ms | 0.051 ms | 7.78×；不含模型 |
+| 48 层 verify 8/5 logical histogram | 0.591 ms | 0.079 ms | 7.52×；不含模型 |
+| 48 层 verify 10/7 logical histogram | 0.594 ms | 0.094 ms | 6.30×；不含模型 |
+| 256 个专家 H2D host enqueue | 1.584 ms | 0.800 ms | 两次→一次 copy API；同一源/目标布局 |
+| 同一 H2D GPU stream | 90.912 ms | 90.485 ms | 26.57→26.70 GB/s，传输速度基本不变 |
+
+packed 的可见收益主要是减少主机提交，而不是使 PCIe 带宽翻倍。metadata 融合
+减少 graph 内 bookkeeping kernel，仍须完整 Qwen 运行判断是否改善 TPOT 和历史及时性。
+原始测试日志、失败与修复说明、微基准结果见 `idle_gpu2_new_kernels_validation_r1/`。
+
+## 运行入口
+
+```bash
+cd /home/linke/nano-vllm-moe-cache-update
+task_python=/home/linke/miniconda3/envs/nano_moe_refactor/bin/python
+task_dir=experiments/cache_update_optimization_20260911
+
+# 精确历史锚点与正确性基线。
+"$task_python" "$task_dir/run_comparison.py" --gpu 2 --cpu-list 64-96 \
+  --control historical_best --profiles baseline --repeats 2 \
+  --output "$PWD/$task_dir/idle_historical_new_run"
+
+# 分别检查安全发布优化与 cyclic + confidence 算法。
+"$task_python" "$task_dir/run_comparison.py" --gpu 2 --cpu-list 64-96 \
+  --control baseline --profiles qwen_cache_correctness_copy qwen_cache_update --repeats 2 \
+  --output "$PWD/$task_dir/idle_baseline_paths_new_run"
+```
+
+输出目录必须不存在；不传 `--lease-socket`。完整实验完成后补充候选效果与最终配置，
+当前尚不能把任何新选项称为新的最优配置。

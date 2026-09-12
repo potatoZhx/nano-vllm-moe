@@ -1,0 +1,264 @@
+{
+  "caution": "Metadata-only graph, not model TPOT. No CPU execution counts; logical padding and status retained.",
+  "torch_version": "2.9.1+cu128",
+  "torch_cuda": "12.8",
+  "cuda_visible_devices": "2",
+  "cpus": [
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96
+  ],
+  "commit": "b8b87795d38a2b5537cdceeee190650340e5ee98",
+  "sha256": {
+    "nanovllm/expert/metadata_histogram.py": "3c9a4f3bcd8829273a40bb83740e9e6b17944ded4a35bb474ec4753d7164bf22",
+    "nanovllm/expert/runtime_meta.py": "1f66e04f6e99423984a8cb034f0d697ac7af856d298d4632378ba9937437f680"
+  },
+  "replays": 100,
+  "rows": [
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "torch",
+      "repeat": 0,
+      "gpu_ms_per_48_layers": 0.4059033584594727
+    },
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "triton",
+      "repeat": 0,
+      "gpu_ms_per_48_layers": 0.0531660795211792
+    },
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "triton",
+      "repeat": 1,
+      "gpu_ms_per_48_layers": 0.05313536167144775
+    },
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "torch",
+      "repeat": 1,
+      "gpu_ms_per_48_layers": 0.40588287353515623
+    },
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "torch",
+      "repeat": 2,
+      "gpu_ms_per_48_layers": 0.3832115173339844
+    },
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "triton",
+      "repeat": 2,
+      "gpu_ms_per_48_layers": 0.04828159809112549
+    },
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "triton",
+      "repeat": 3,
+      "gpu_ms_per_48_layers": 0.04826911926269531
+    },
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "logical": 1,
+      "backend": "torch",
+      "repeat": 3,
+      "gpu_ms_per_48_layers": 0.3692544174194336
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "torch",
+      "repeat": 0,
+      "gpu_ms_per_48_layers": 0.5906739044189453
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "triton",
+      "repeat": 0,
+      "gpu_ms_per_48_layers": 0.0785203218460083
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "triton",
+      "repeat": 1,
+      "gpu_ms_per_48_layers": 0.07849984169006348
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "torch",
+      "repeat": 1,
+      "gpu_ms_per_48_layers": 0.5906924819946289
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "torch",
+      "repeat": 2,
+      "gpu_ms_per_48_layers": 0.5906636810302734
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "triton",
+      "repeat": 2,
+      "gpu_ms_per_48_layers": 0.0785203218460083
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "triton",
+      "repeat": 3,
+      "gpu_ms_per_48_layers": 0.0785100793838501
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "logical": 5,
+      "backend": "torch",
+      "repeat": 3,
+      "gpu_ms_per_48_layers": 0.5906636810302734
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "torch",
+      "repeat": 0,
+      "gpu_ms_per_48_layers": 0.5936640167236328
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "triton",
+      "repeat": 0,
+      "gpu_ms_per_48_layers": 0.09419679641723633
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "triton",
+      "repeat": 1,
+      "gpu_ms_per_48_layers": 0.09417728424072265
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "torch",
+      "repeat": 1,
+      "gpu_ms_per_48_layers": 0.5936332702636719
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "torch",
+      "repeat": 2,
+      "gpu_ms_per_48_layers": 0.5936742401123047
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "triton",
+      "repeat": 2,
+      "gpu_ms_per_48_layers": 0.0941977596282959
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "triton",
+      "repeat": 3,
+      "gpu_ms_per_48_layers": 0.0941875171661377
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "logical": 7,
+      "backend": "torch",
+      "repeat": 3,
+      "gpu_ms_per_48_layers": 0.5936947250366211
+    }
+  ],
+  "medians": [
+    {
+      "mode": "draft",
+      "tokens": 1,
+      "torch": 0.3945471954345703,
+      "triton": 0.05070847988128662,
+      "speedup": 7.780694597003161
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 8,
+      "torch": 0.5906687927246094,
+      "triton": 0.0785152006149292,
+      "speedup": 7.522986480305792
+    },
+    {
+      "mode": "verify_kt_hybrid",
+      "tokens": 10,
+      "torch": 0.5936691284179687,
+      "triton": 0.09419215679168702,
+      "speedup": 6.302744821215978
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "source_commit": "3c022e11832e7291c6b54c3986f638c7a1efec63",
+  "cpu_affinity": "0,1",
+  "CUDA_VISIBLE_DEVICES": "",
+  "files": {
+    "benchmark_metadata_scheduling.py": "b4ea367ff7d30d89904a5c46c76443031e8387a0699441e8e15d530e81d9fc81",
+    "../../nanovllm/expert/metadata_stats.py": "9280e85fc24ded4db992183ff81a73590e4e7567de5a714748cc5956959e90c8",
+    "../../nanovllm/engine/prefetch_wiring.py": "902514bed9be04f0cc18e0d9cb1420bd4e1f4dc948a0e0e6a2e4f4f3ca9e7edc"
+  },
+  "notes": {
+    "metadata_scheduling_cpu_20260912.json": "Observer delays are diagnostic only; throughput denominator excluded thread.start return latency. Do not use its throughput.",
+    "metadata_scheduling_cpu_20260912_r2.json": "Denominator includes thread startup and all worker updates. Observer sample counts can be small during starvation; synthetic unbounded queue, not actual engine latency."
+  }
+}
