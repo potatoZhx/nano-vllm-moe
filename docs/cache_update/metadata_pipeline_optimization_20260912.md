@@ -149,3 +149,8 @@ commit `183cf8a`（开发提交 `fd3ad38`）合入。当前所有正式 profile 
 H2D、D2D、LUT 与 storage lease 仍由已有 cache runtime 管理。最终合入后的相关
 GPU/CPU 回归为 218 passed、20 subtests，源码 `388fa0d`；日志与 provenance 位于
 `idle_gpu2_history_validation_r1/`，后续 metadata 实验继续冻结这份模型源码。
+
+新增三个完整 Qwen probes（reuse / incremental / lazy+history+backfill）已完成：
+累计 140,324,608 个采样权重字、33,965,568 个 LUT 项，均零不一致；每配置 2×32、
+含实际 verify bucket warmup、KV25。原始 batch 为 `idle_gpu2_history_reuse_probes_r1`，
+56 files、530,447 bytes 的压缩包与 SHA-256 manifest 已归档。探针时延不进入性能结论。

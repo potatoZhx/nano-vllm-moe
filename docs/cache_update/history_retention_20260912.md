@@ -18,7 +18,9 @@ latest-history 比例提高就断言 TPOT 改善；需要测量 CPU 更新开销
 
 CPU 测试覆盖 resident→evicted、pending→cancelled、cached expert 的新一代观测、
 重复/迟到 history、latest window、GT 计数一致及 zero-C backfill 不绕过门槛。
-GPU Qwen probe 与正式 ABBA 待现有串行批次完成后运行。
+完整 Qwen `packed_slab_lazy_history_backfill` probe 已通过：49,403,904 个采样权重字、
+12,063,744 个 LUT 项均零不一致（2×32，含实际 verify bucket warmup，KV25）。
+正式 ABBA 在 `history_ablation_plan_20260912.json` 中分别比较 retention 和 backfill。
 
 同次配置审计还补充了 snapshots 的组合边界：published 候选顺序和 canonical
 admission 分值可能来自不同代，因此拒绝 snapshots + admission pruning。原 pruning

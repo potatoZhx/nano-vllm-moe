@@ -33,6 +33,8 @@ CPU 相关测试 112 passed、20 subtests，新增 160 轮 128 专家变化、�
 | 32 | 2438 | 1319 | 1071 |
 | 64 | 2455 | 1752 | 1706 |
 
-这些不含 collect/observation/model execution，不证明 TPOT 加速。GPU Qwen
-权重/LUT probe 与独立 ABBA 将在当前冻结批次结束后串行验证；不会因为相对一个
+这些不含 collect/observation/model execution，不证明 TPOT 加速。完整 Qwen
+incremental probe 已检查 44,527,360 个采样权重字、10,676,736 个 LUT 项，均零
+不一致（2×32，含实际 verify bucket warmup，KV25）。集成后的相关 GPU/CPU
+回归 218 passed、20 subtests。独立 ABBA 已进入后续串行计划；不会因为相对一个
 已经回退的 snapshot 父配置有改善，就自动宣称优于未启用 snapshots 的控制。
