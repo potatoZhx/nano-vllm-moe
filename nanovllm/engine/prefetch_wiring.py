@@ -1154,6 +1154,8 @@ class PrefetchWiringMixin:
                 self._profile[f"{prefix}_capture_ms"] += capture_ms
                 self._profile[f"{prefix}_build_ms"] += build_ms
                 self._profile[f"{prefix}_swap_ms"] += swap_ms
+                self._profile[f"{prefix}_reused_candidates"] += prepared[1].snapshot_reused_candidates
+                self._profile[f"{prefix}_cloned_candidates"] += prepared[1].snapshot_cloned_candidates
 
     def _process_prefetch_metadata_item(
         self,

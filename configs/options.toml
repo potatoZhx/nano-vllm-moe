@@ -190,3 +190,5 @@ draft_tpot_verify_model_path = { type = "str", default = "", models = ["qwen3_mo
 draft_tpot_alpha_calibration_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--draft-tpot-alpha-calibration-path" }
 
 predictive_candidate_snapshots = { type = "bool", default = false, models = ["*"], cli = "--predictive-candidate-snapshots" }
+
+predictive_snapshot_reuse_unchanged = { type = "bool", default = false, models = ["*"], cli = "--predictive-snapshot-reuse-unchanged" }

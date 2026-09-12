@@ -184,6 +184,7 @@ class Config:
     predictive_metadata_early_publish: bool = False
     predictive_candidate_streaming: bool = False
     predictive_candidate_snapshots: bool = False
+    predictive_snapshot_reuse_unchanged: bool = False
     predictive_rank_cache_lazy: bool = False  # rebuild bounded-query ordering only when queried
     predictive_admission_prune: bool = False  # skip lower scores after a layer rejects its best remaining candidate
     # Dual-queue segment prefetcher. A single segment size drives both draft and

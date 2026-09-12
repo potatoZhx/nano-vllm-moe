@@ -133,3 +133,48 @@ def test_snapshot_install_accounting_is_exported():
     runner, rt = setup()
     publish(runner, rt, "verify", 8, expert=4)
     assert rt.get_profile()["predictive_candidate_snapshot_install_count"] == 1
+
+
+@pytest.mark.parametrize("reuse", [False, True])
+def test_unchanged_owned_candidates_can_be_shared_without_canonical_aliasing(reuse):
+    runner, rt = setup()
+    rt.config.predictive_snapshot_reuse_unchanged = reuse
+    initial = _meta(1, [2, 3, 4], 8, mode="verify")
+    rt.observe_verify(initial, 8)
+    runner._publish_prefetch_candidate_view(initial, mode="verify", step_id=8)
+    before = rt._published_candidate_indexes["verify"].entries_by_segment[1]
+    before_values = {key: asdict(value) for key, value in before.items()}
+    newer = _meta(1, [3], 9, mode="verify", weights=[5.])
+    rt.observe_verify(newer, 9)
+    captured = rt.capture_candidate_snapshot(newer, mode="verify", step_id=9)
+    prepared = build_candidate_segments(captured, rt.config)
+    rt.install_candidate_snapshot(prepared)
+    after = rt._published_candidate_indexes["verify"].entries_by_segment[1]
+    assert (before[(1, 2)] is after[(1, 2)]) == reuse
+    assert before[(1, 3)] is not after[(1, 3)]
+    assert prepared[1].snapshot_reused_candidates == (2 if reuse else 0)
+    rt.observe_verify(_meta(1, [2], 10, mode="verify", weights=[8.]), 10)
+    assert {key: asdict(value) for key, value in before.items()} == before_values
+    assert asdict(after[(1, 2)]) == before_values[(1, 2)]
+
+
+def test_reuse_matches_full_cloning_across_partial_delayed_and_repeated_observations():
+    import random
+    rng = random.Random(62)
+    pair = [setup(), setup()]
+    pair[1][1].config.predictive_snapshot_reuse_unchanged = True
+    for step in range(2, 82):
+        layer, expert = rng.choice([1, 2]), rng.choice([2, 3, 4])
+        weight = rng.random()
+        for runner, rt in pair:
+            rt.begin_draft_iteration(step)
+            metadata = _meta(layer, [expert], step, mode="verify", weights=[weight])
+            rt.observe_verify(metadata, step)
+            runner._publish_prefetch_candidate_view(metadata, mode="verify", step_id=step)
+            if step % 4 == 0:
+                # Same-generation duplicate capture and a delayed older call
+                # must neither apply decay twice nor reuse a changed value.
+                rt.observe_verify(metadata, step)
+                runner._publish_prefetch_candidate_view(metadata, mode="verify", step_id=step-1)
+        for layer in [1, 2]:
+            assert [asdict(c) for c in query(pair[0][1], step=step, layer=layer)] == [asdict(c) for c in query(pair[1][1], step=step, layer=layer)]

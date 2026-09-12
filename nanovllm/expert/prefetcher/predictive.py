@@ -378,10 +378,12 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
         if not segments:
             return None
         self._candidate_snapshot_sequence += 1
-        return CandidateBuildInput(source, self._candidate_snapshot_epoch,
-            self._candidate_snapshot_sequence,
-            {segment: dict(canonical.entries_by_segment.get(segment, {})) for segment in segments},
-            versions)
+        return CandidateBuildInput(source=source, epoch=self._candidate_snapshot_epoch,
+            sequence=self._candidate_snapshot_sequence, step_id=int(step_id),
+            entries={segment: dict(canonical.entries_by_segment.get(segment, {})) for segment in segments},
+            versions=versions, previous=({segment: dict(self._published_candidate_indexes[source].entries_by_segment.get(segment, {}))
+                                         for segment in segments}
+                                        if getattr(self.config, "predictive_snapshot_reuse_unchanged", False) else {}))
 
     def install_candidate_snapshot(self, prepared):
         """Atomically install complete segment versions under the runtime lock."""

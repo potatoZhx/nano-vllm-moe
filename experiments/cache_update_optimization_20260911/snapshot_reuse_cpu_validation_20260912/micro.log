@@ -1,0 +1,121 @@
+{
+  "iterations": 50,
+  "layers": 12,
+  "experts_per_layer": 128,
+  "resident_slots": 40,
+  "results": [
+    {
+      "changed_experts_per_layer": 8,
+      "timings_us": {
+        "clone_all": [
+          2298.315651714802,
+          3223.572298884392,
+          2318.2832077145576,
+          2316.6868090629578,
+          2313.1000250577927,
+          2326.7558217048645
+        ],
+        "reuse": [
+          960.1045772433281,
+          958.8238596916199,
+          960.8783200383186,
+          958.8836878538132,
+          963.9798477292061,
+          961.490198969841
+        ]
+      },
+      "median_us": {
+        "clone_all": 2317.4850083887577,
+        "reuse": 960.4914486408234
+      },
+      "speedup": 2.4128117034963665,
+      "counts": {
+        "clone_all": {
+          "reused": 0,
+          "cloned": 316800
+        },
+        "reuse": {
+          "reused": 297300,
+          "cloned": 19500
+        }
+      }
+    },
+    {
+      "changed_experts_per_layer": 32,
+      "timings_us": {
+        "clone_all": [
+          3751.906082034111,
+          2357.2494834661484,
+          2355.188801884651,
+          2349.146194756031,
+          2338.8459533452988,
+          2363.4884878993034
+        ],
+        "reuse": [
+          1291.2038713693619,
+          1291.4776802062988,
+          1290.791928768158,
+          1285.6409326195717,
+          1289.3178313970566,
+          1297.529712319374
+        ]
+      },
+      "median_us": {
+        "clone_all": 2356.2191426754,
+        "reuse": 1290.99790006876
+      },
+      "speedup": 1.8251146206743676,
+      "counts": {
+        "clone_all": {
+          "reused": 0,
+          "cloned": 316800
+        },
+        "reuse": {
+          "reused": 236400,
+          "cloned": 80400
+        }
+      }
+    },
+    {
+      "changed_experts_per_layer": 64,
+      "timings_us": {
+        "clone_all": [
+          3314.8418366909027,
+          2372.123748064041,
+          2370.086647570133,
+          2435.806468129158,
+          2361.2655699253082,
+          2389.7401615977287
+        ],
+        "reuse": [
+          1751.2544989585876,
+          1689.874827861786,
+          1701.3739421963692,
+          1758.110523223877,
+          1701.1293768882751,
+          1711.956448853016
+        ]
+      },
+      "median_us": {
+        "clone_all": 2380.931954830885,
+        "reuse": 1706.6651955246925
+      },
+      "speedup": 1.39507851983757,
+      "counts": {
+        "clone_all": {
+          "reused": 0,
+          "cloned": 316800
+        },
+        "reuse": {
+          "reused": 154500,
+          "cloned": 162300
+        }
+      }
+    }
+  ],
+  "source_sha256": {
+    "nanovllm/expert/prefetcher/predictive.py": "0d196173bbdb873c9ccc6d912201c36ea95cc1c74b9e287da110eeeac01f4e11",
+    "nanovllm/expert/prefetcher/candidate_snapshot.py": "2a6e6669b91073b7171ee6a3e26f72b53b1c0c9520e8a4fb6ef40bf3f48750cf"
+  },
+  "caution": "Measures capture/build/install only; excludes metadata collect/observation and model execution. No TPOT conclusion."
+}
