@@ -28,6 +28,16 @@ LABELS = {
     'qwen_cache_update_margin_prune': 'Pruned margin admission',
     'qwen_cache_update_backfill': 'Fresh history backfill',
     'qwen_cache_update_lazy_rank': 'Lazy rank cache',
+    'qwen_cache_update_packed_slab': 'Packed H2D + host slabs',
+    'qwen_cache_update_packed_slab_lazy': 'Slabs + lazy rank cache',
+    'qwen_cache_update_packed_slab_backfill': 'Slabs + fresh-history backfill',
+    'qwen_cache_update_packed_slab_streaming': 'Slabs + candidate cursor',
+    'qwen_cache_update_packed_slab_published': 'Slabs + cursor + early publication',
+    'qwen_cache_update_packed_slab_snapshots': 'Slabs + versioned snapshots',
+    'qwen_cache_update_packed_slab_snapshots_reuse': 'Reuse unchanged snapshot candidates',
+    'qwen_cache_update_packed_slab_target_wait': 'Slabs + target-stream wait',
+    'qwen_cache_update_packed_slab_history': 'Retain resident history observations',
+    'qwen_cache_update_packed_slab_history_backfill': 'Retain history + protected backfill',
 }
 
 
@@ -61,7 +71,18 @@ def main():
         point = row['reduction'] * 100
         low, high = [v*100 for v in row['prompt_bootstrap_95_reduction']]
         if not row['eligible_for_performance_claim']:
-            ax.text(.99, index, f"Excluded; control drift {row['control_drift']*100:.1f}%",
+            reasons = []
+            if not row.get('fresh_control_stable', False):
+                reasons.append(f"control drift {row['control_drift']*100:.1f}%")
+            if not row.get('same_external_gpu_jobs', True):
+                reasons.append("external GPU jobs changed")
+            if not row.get('same_kv_capacity', True):
+                reasons.append("KV capacity changed")
+            if not row.get('source_consistent', True):
+                reasons.append("source changed")
+            if row.get('protocol_exclusions') or not row.get('configuration_valid', True):
+                reasons.append("protocol/configuration mismatch")
+            ax.text(.99, index, "Excluded; " + "; ".join(reasons or ["incomplete resource evidence"]),
                     transform=ax.get_yaxis_transform(), ha='right', va='center', color='#7b7b7b', fontsize=9)
             continue
         color = '#1f7750' if low > 0 else '#ad3b38' if high < 0 else '#416b86'
