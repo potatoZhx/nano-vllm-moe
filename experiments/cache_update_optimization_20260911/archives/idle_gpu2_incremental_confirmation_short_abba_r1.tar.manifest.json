@@ -1,0 +1,519 @@
+{
+  "batch": "idle_gpu2_incremental_confirmation_short_abba_r1",
+  "files": [
+    {
+      "path": "commands.json",
+      "bytes": 15414,
+      "sha256": "f7be05d96d53b5f7907831378cbee230356f5e8c7d184a2d507aa6b9d8cff31f"
+    },
+    {
+      "path": "comparison.json",
+      "bytes": 14223,
+      "sha256": "ad0e9c4d87c426b4b258e3c1c4d1fd278e857c42c92723f137e554d6aa98b3c4"
+    },
+    {
+      "path": "profile_summary.json",
+      "bytes": 15434,
+      "sha256": "d264f7f9d47ecc3d6296170f2111a76ad4447a0e626a3a51331b8a4e8ede4593"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/exit.json",
+      "bytes": 205,
+      "sha256": "e2f85429b0a9fa086ad361d2cb15741fbf2cccabe557eee155459f3663f570d8"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/gpu_before.txt",
+      "bytes": 2793,
+      "sha256": "ae547c7bafff9c4ab437dfe360ffd70557cd345b8dd97beb12a62883081f8925"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/implementation.patch",
+      "bytes": 1893,
+      "sha256": "5dbd57c09a2b8f890a9d645ed3a93adf1bc4919fceeace656d840731ad09af37"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/invocation.json",
+      "bytes": 3655,
+      "sha256": "85c13fe54630898cc4744e4d4e0887fe4b1b6fb15880a42f75212044b54c9100"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/resources.jsonl",
+      "bytes": 387139,
+      "sha256": "af33704141ffc3a9cc1a021e044fe205a1bcfb73aa1e3ddb3839752cbdd58f6e"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0.json",
+      "bytes": 75278,
+      "sha256": "fac85b3a17666038699544b8b0c797ae0b16d83b381a38911597cb99eb8393c7"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0000.json",
+      "bytes": 1307438,
+      "sha256": "1424762d1178b666c0c1b3ff2257b723e0bbc70250be32292bc0887a48eef5c3"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0001.json",
+      "bytes": 1280039,
+      "sha256": "4478ed2dde8966a7ab7ac6020c2dbd8255f725a3d8a9939fa232656ad9b822ce"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0002.json",
+      "bytes": 1209721,
+      "sha256": "4328fcdf85759aab8a361299aed6fa9f02396ce8a494925d99233062a862bb5d"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0003.json",
+      "bytes": 1231157,
+      "sha256": "3691e36a59f60b9b91383a4e8ac63a0e14850c0a3fe286775897cc1bc1e10ae3"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0004.json",
+      "bytes": 1171672,
+      "sha256": "d622916b1b733249bca419fefbf6ffa018a207c882306d4facba966cfc55fbab"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0005.json",
+      "bytes": 1044475,
+      "sha256": "a4bc9a68be2958da0a9f429db84f672d38b4bf083ce253e230e860af2ac33ad9"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0006.json",
+      "bytes": 1303378,
+      "sha256": "c90bc75e80647ba8a9e1b8f59f749fefdc6d9b9b580539d9e34aa9621f8cbfa9"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0007.json",
+      "bytes": 1106017,
+      "sha256": "2bd365b871fe7d77cc5b68a4bb364a1d75b02f50a497643b51940efb50820509"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/resolved_config.json",
+      "bytes": 9304,
+      "sha256": "63ee16bea626382abf8425302c4f02e1624ac876b496d46b1d021a113b66f485"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/rows.csv",
+      "bytes": 15249,
+      "sha256": "190520ec379d1a3d33fa183c513e3d25598b54825b039a6d6ff34aaa6a733f5b"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/runtime_memory.json",
+      "bytes": 4120,
+      "sha256": "5aadb3ef61f8fb57c1cb38af0d7cf39a989af49cc27a8349a2d74bc2a9e4fdcb"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/summary.csv",
+      "bytes": 660,
+      "sha256": "6031fdb886f97f93b6d1c2ebd1bd2eca1cb8f044794e9efa3a9de8dfa78d0a26"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/summary.json",
+      "bytes": 84243,
+      "sha256": "732fa49aa5d05a8e10963d6dda1f591a92d0d23c48b3edffd80e617b25ab3f18"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/summary.md",
+      "bytes": 1462,
+      "sha256": "dc8a2bb7517b55417552a56dc45200fd6f9c9c0b2a75d5822b21dc964ff5189d"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/warmup_cost_prior.json",
+      "bytes": 599,
+      "sha256": "9be9a84c6a83a400b1ad41478073393709f1d2b1576d57d772266225aa53f445"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/run.log",
+      "bytes": 11899,
+      "sha256": "bd917c26665e7857eb57f0f4c6e3bf322e5045ed774579c101e0b74326614bb5"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/exit.json",
+      "bytes": 205,
+      "sha256": "a08b7ff0dc71e195ab3677ac6c891c38dd6927e86d1ea5ee0497dd56d4b8f27d"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/gpu_before.txt",
+      "bytes": 2793,
+      "sha256": "788d1dfba8c05c6d0aa7df5148261c3718310eacb3b1e06b1a073ea3ea849b44"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/implementation.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/invocation.json",
+      "bytes": 4080,
+      "sha256": "c8119c016148cbe66a588c611420725b98ac9411c6c8d6e6097d96d8855322cf"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/resources.jsonl",
+      "bytes": 356268,
+      "sha256": "8d71ff4950445cc35eafd66ac51828979bb21cb89ee961bffbf1c0fedfbfe27a"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0.json",
+      "bytes": 74907,
+      "sha256": "6ec4fd4970c69ad1d48f2ab7013ed07034f827d0670e99f615c85e9843f7d523"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0000.json",
+      "bytes": 1161242,
+      "sha256": "f2d5d04f9556ec64318497adef7aa0a72220130605c8959a8962b17323a57a5e"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0001.json",
+      "bytes": 1286721,
+      "sha256": "eb1a1cdf48fd3247745111c166cb6a6123bf17ef4ec1ac50dcd5ec54cf8321a4"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0002.json",
+      "bytes": 1173205,
+      "sha256": "1110e71eb481ed0a5157bc062cb56077951c4fefb5350e5f482b15767d7a4388"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0003.json",
+      "bytes": 1249688,
+      "sha256": "40b76841702d4ea7a157802199bd4db04ceabdf7cd610ce9beae2502c6380cfd"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0004.json",
+      "bytes": 1282990,
+      "sha256": "19d362a3ec8d55d5f148f2b35857faa5536499618140005d4b5ff1fc698e2114"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0005.json",
+      "bytes": 1083452,
+      "sha256": "be3ff90a5ae4e0a9629bfe555f69138797850ea4ee01924ca95b3dfc2b9c2b79"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0006.json",
+      "bytes": 1167146,
+      "sha256": "b29a4fec5ec63c09b80411349ee5b78b98ea47d05c72835dfb8519371dff7324"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0007.json",
+      "bytes": 1101043,
+      "sha256": "656acdd9e219191660b7fa6fd5b1c54cd038ecec3957b4445d8b3f64431823ea"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/resolved_config.json",
+      "bytes": 9297,
+      "sha256": "1b9453d117d0940ebccab612cbba7f30b97aaf85fec3d59cb33352480f99452f"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/rows.csv",
+      "bytes": 15249,
+      "sha256": "36d05faffc6a6a73d3d0847efba08716809087d57b282f3c00cbcaaf6f9fb5f5"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/runtime_memory.json",
+      "bytes": 4097,
+      "sha256": "536458a76f5dd6cbc27e0c59cb6b3bbd971b4db1431060660ece5501c3d1004b"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/summary.csv",
+      "bytes": 663,
+      "sha256": "2d41cdebf52de5cdb3f826f707bce7094df8ef98a41fc99b583dd14cec1835df"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/summary.json",
+      "bytes": 83940,
+      "sha256": "76f595c1b95c7fc0d2ed642ed4be25975e1fea5fccb4184e7bd2a9c71930189b"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/summary.md",
+      "bytes": 1462,
+      "sha256": "10fe9e5b573b556fa66caf4d7f1766e5f7b8018a74060f8f6770115cde801652"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/warmup_cost_prior.json",
+      "bytes": 599,
+      "sha256": "ea008525f6d797ea44da5fdacc6d67e1a5737d955a74e04b15a79e1d4b3ae8ee"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/run.log",
+      "bytes": 11935,
+      "sha256": "4506ef5c9ada464960c2112ed89c78c63f60c829fc79e10df7f36ca1122c897a"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/exit.json",
+      "bytes": 205,
+      "sha256": "0ca8c71570bc21a3a5f5605bba7e46be213bba01f7a176b09e1455a54fad85bb"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/gpu_before.txt",
+      "bytes": 2793,
+      "sha256": "bc982f1411c0d561f6758ade29494555ffef43000b6bda1f9713c611dcc1241a"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/implementation.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/invocation.json",
+      "bytes": 4080,
+      "sha256": "62bf71ea37b72254652cc751006394898da0e04846269457b14bb92428c1aa7d"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/resources.jsonl",
+      "bytes": 356260,
+      "sha256": "f46a8c1af48dcd6083322cfefb07f25ed634a0f5c641ceecd0f85819896b7134"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0.json",
+      "bytes": 75140,
+      "sha256": "8dc087fa2fcb8433680788a9d1dd9656b37165225c33e6526207f9129e573211"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0000.json",
+      "bytes": 1147253,
+      "sha256": "5cc513daa206dd05ae930a1a2e3fda49083d12138005ade92db4fdfcbf150093"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0001.json",
+      "bytes": 1240701,
+      "sha256": "1e63e8cc953556b6e5181cde398b800336e20dd08e16e86de2e113cb8dcbce4c"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0002.json",
+      "bytes": 1101927,
+      "sha256": "18be56fe717b1950a610e2506f5db41fd421590ac6b7ed7dbab9561f0b4ba700"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0003.json",
+      "bytes": 1198212,
+      "sha256": "ac0ab38e406fc22ad758f573fd94a803019f81b71bb1798611979fea58e98d72"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0004.json",
+      "bytes": 1303342,
+      "sha256": "4c473d7fb35a960a17c2e47258e9d93e3467e85117cde1ced029fc4ad8c5a937"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0005.json",
+      "bytes": 1154432,
+      "sha256": "2afbfe56c3809483b455d6800d6ef1557bd177a8796a2fba4e13a85ef4649d85"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0006.json",
+      "bytes": 1155777,
+      "sha256": "8f2c436bd65732e9b40b31c3919094cf976eae7479aa95d9df013bfc94f01418"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0007.json",
+      "bytes": 1197590,
+      "sha256": "5f8c424afdacb229d363661403b8b002667de4708963d4ba1d08d63a480b639c"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/resolved_config.json",
+      "bytes": 9297,
+      "sha256": "789974d2d50890451940991002befda8899da3321582c547e09fd8049aeac432"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/rows.csv",
+      "bytes": 15245,
+      "sha256": "96d97a814e9ae1eb607713dc67ab0ae85a6bf364f94b2bd2f1480b4eb6cedd13"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/runtime_memory.json",
+      "bytes": 4097,
+      "sha256": "315753364b4c5fc7a6d0540f9afd2342b541fdad86422e7762f66d71e7f2934b"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/summary.csv",
+      "bytes": 663,
+      "sha256": "f5b248525292802055a962b8812b8c23e2bd7c8cbc8a106fb88055e2a8188027"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/summary.json",
+      "bytes": 84175,
+      "sha256": "e7e179561f9a25b490c31b7fcced572c4ce963a2af29f2b2cd86b35a95549024"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/summary.md",
+      "bytes": 1462,
+      "sha256": "a201d0697a2f080633048eac2da8ec547e6b15e14eb99d31149bcc5bd626d4ef"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/warmup_cost_prior.json",
+      "bytes": 599,
+      "sha256": "a554f302dc2adb4206802b3770724dbca5f1e70a4de1a573eee53fafe8a37d8a"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/run.log",
+      "bytes": 11935,
+      "sha256": "57cda22ebb89af8bc31fd1f2f6ae8a3f619d901efa38eb78bf1cf4f07c8365cf"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/exit.json",
+      "bytes": 205,
+      "sha256": "5efe5f2176758eb29cda1aa7511b1ab89aeebfc4b11b59d0ce28e28b9adeaa86"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/gpu_before.txt",
+      "bytes": 2793,
+      "sha256": "d08df60ad9ca8359183847147de265d430caccd6327f14b87ae5685524291a13"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/implementation.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/invocation.json",
+      "bytes": 3655,
+      "sha256": "085369483d3332d1ea6de7662e25bba4b3382a94766b9929cf25ee5b423125e2"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/resources.jsonl",
+      "bytes": 387142,
+      "sha256": "4595a896a55478e8c66740cbe792a6e537f2363b29c48b6498f2c0e8d089e37e"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0.json",
+      "bytes": 75025,
+      "sha256": "9d087bb53ae2c5e0bb08a7e39f33bb7b73a0b6d6a78ba08e751608a1b790afda"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0000.json",
+      "bytes": 1268196,
+      "sha256": "50073bd1c774d7785a458aceb3c48ee3200a5f91db193d98fd74f9bbb5ff57d2"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0001.json",
+      "bytes": 1201561,
+      "sha256": "34175fa84815b1e20d8183220c54850228f7f8d10907c72906cd5c27d3aa3098"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0002.json",
+      "bytes": 1163236,
+      "sha256": "1bce3ae307cf6bc9e9eb43bb7281fd72a4e607c7ffd05c307d636d0e1f9973d9"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0003.json",
+      "bytes": 1233174,
+      "sha256": "8a2fb576906e117dc3e4fc7e18f1da8fcc3f057be4edc5f42ee035c80e51374a"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0004.json",
+      "bytes": 1109998,
+      "sha256": "d8d507fd6189553a4e8b5a9528328b2e8a7e4d26c368c557df558d397be6613f"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0005.json",
+      "bytes": 1241785,
+      "sha256": "70678d435c9f7f4f0371d7b274dae67fd76e043907ffbc78f792d19692ac0e6e"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0006.json",
+      "bytes": 1078962,
+      "sha256": "b7a20e7ad470a0cf8db7a4869e11cb1f93c6d93d6b24ba0a6523b3ade57f542e"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout128_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0007.json",
+      "bytes": 1126159,
+      "sha256": "e72154e8efd4cbef3e3153ab3e2a291fcd91d216959b3a08258f42dadcbeddcd"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/resolved_config.json",
+      "bytes": 9304,
+      "sha256": "814e27e987e85694bab52338158c987c2cf928867f17b45b3abbf8e18f87a8ff"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/rows.csv",
+      "bytes": 15262,
+      "sha256": "e31e92391739677feed52bd09bab90a3ad1fd4721edb90f048b3de51d1b668b0"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/runtime_memory.json",
+      "bytes": 4120,
+      "sha256": "5d24e2677269c5cccfd1c7de94acf7a17c359c812d3efdaf5ae459f2ac508f67"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/summary.csv",
+      "bytes": 665,
+      "sha256": "87db6ff7529a316b499f764eac10431ef3d9213b625ed1e57d7b7a8d8e22727d"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/summary.json",
+      "bytes": 83990,
+      "sha256": "e3e20f39d2a79ca7b9a5baeb5b82bcad6277e3f3857248bd091725c8a58d0c54"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/summary.md",
+      "bytes": 1462,
+      "sha256": "9e9cb811f8fcef2fa47338cf7bbdf1056cb8bd4cb2b3822a17c56f1ac6af763e"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/warmup_cost_prior.json",
+      "bytes": 600,
+      "sha256": "7e47e682faa7b5f4426b1ad5012572f61753c6cf671bea0b0715383cd6dde6b1"
+    },
+    {
+      "path": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/run.log",
+      "bytes": 11389,
+      "sha256": "a635a9ab781e6a7d5bc26b8518c37cfd86778355fb085b175abc274481746975"
+    },
+    {
+      "path": "source_snapshot.json",
+      "bytes": 704,
+      "sha256": "2bc40a780c4f855cb572f18f51bcb2c7c5bfe04c309b5d8b7c9177831800a147"
+    }
+  ],
+  "archive": "idle_gpu2_incremental_confirmation_short_abba_r1.tar.gz",
+  "allow_incomplete": false,
+  "run_statuses": [
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0",
+      "status": {
+        "returncode": 0,
+        "elapsed_seconds": 153.82535529136658,
+        "source_errors": [],
+        "external_load": [],
+        "configuration_errors": {},
+        "configuration_checked": true,
+        "valid_performance_run": true
+      }
+    },
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1",
+      "status": {
+        "returncode": 0,
+        "elapsed_seconds": 141.08155989646912,
+        "source_errors": [],
+        "external_load": [],
+        "configuration_errors": {},
+        "configuration_checked": true,
+        "valid_performance_run": true
+      }
+    },
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2",
+      "status": {
+        "returncode": 0,
+        "elapsed_seconds": 138.62072682380676,
+        "source_errors": [],
+        "external_load": [],
+        "configuration_errors": {},
+        "configuration_checked": true,
+        "valid_performance_run": true
+      }
+    },
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3",
+      "status": {
+        "returncode": 0,
+        "elapsed_seconds": 154.93413376808167,
+        "source_errors": [],
+        "external_load": [],
+        "configuration_errors": {},
+        "configuration_checked": true,
+        "valid_performance_run": true
+      }
+    }
+  ],
+  "archive_bytes": 4944138,
+  "archive_sha256": "57166f9f5bf9e9abea2cc4e8c25fc7eca684d5dd6c880b36436a6bd76ec1b2ad"
+}

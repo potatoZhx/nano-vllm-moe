@@ -1,0 +1,131 @@
+{
+  "analysis": "Exploratory comparison of control-relative effects, not a direct head-to-head ABBA or another independent confirmation.",
+  "sources": [
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/completed_comparisons.json",
+      "sha256": "d14f16ddee1864bdd6dbd74abdbbfecffa48f3c16a3a3238bdfbbd8fabcdd777"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_incremental_confirmation_short_abba_r1/comparison.json",
+      "sha256": "ad0e9c4d87c426b4b258e3c1c4d1fd278e857c42c92723f137e554d6aa98b3c4"
+    }
+  ],
+  "indices": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "target": {
+    "result": {
+      "control_tpot_ms": 26.684897490245415,
+      "variant_tpot_ms": 25.79373778366506,
+      "reduction": 0.03339565785876142,
+      "prompt_bootstrap_95_reduction": [
+        0.011725320429862074,
+        0.053968461457064576
+      ],
+      "control_drift": 0.007727308680519664,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_lazy_target_wait",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true
+    },
+    "a": [
+      26.602095146993484,
+      26.36994411215538,
+      25.037759196335877,
+      23.98202833022893,
+      26.476814521579293,
+      25.82528717874542,
+      28.86051817349796,
+      26.030850692058173
+    ],
+    "b": [
+      25.176739562156165,
+      25.184493115919782,
+      25.849168929528062,
+      23.09847891506717,
+      24.646306615762825,
+      23.901957813210373,
+      26.00841606255826,
+      25.31981741730857
+    ],
+    "common_control_drift": 0.0276619488244647,
+    "eligible": true
+  },
+  "incremental": {
+    "result": {
+      "control_tpot_ms": 27.11335596111493,
+      "variant_tpot_ms": 25.08638625850857,
+      "reduction": 0.0747590857256244,
+      "prompt_bootstrap_95_reduction": [
+        0.036679179209209045,
+        0.10358665775494491
+      ],
+      "control_drift": 0.024552282865994975,
+      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "control": "qwen_cache_update",
+      "control_runs": 2,
+      "variant_runs": 2,
+      "source_consistent": true,
+      "protocol_exclusions": [],
+      "configuration_valid": true,
+      "resources_recorded": true,
+      "same_external_gpu_jobs": true,
+      "eligible_for_performance_claim": true,
+      "kv_blocks": [
+        25
+      ],
+      "same_kv_capacity": true,
+      "fresh_control_stable": true
+    },
+    "a": [
+      30.162675225535246,
+      28.554555446672158,
+      27.013407272147383,
+      26.04507666638517,
+      24.569998773944192,
+      25.547589468733065,
+      29.26631535102767,
+      25.747229484474566
+    ],
+    "b": [
+      25.995507359680698,
+      26.3051003892356,
+      24.30778974300529,
+      23.83876967383182,
+      25.62629531218311,
+      23.3265659221866,
+      26.421689582387295,
+      24.869372085558147
+    ],
+    "common_control_drift": 0.024552282865994975,
+    "eligible": true
+  },
+  "target_minus_incremental_reduction": -0.02695496637934136,
+  "prompt_bootstrap_95_difference": [
+    -0.06828646478308953,
+    0.01958814604886172
+  ],
+  "selected_profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+  "selection_reason": "No clear target-wait advantage on the common window, or incremental is faster; prefer the coherent published-view design per user instruction.",
+  "caution": "Each cohort has fresh controls, but prompt bootstrap does not remove run-level/shared-host noise. Full 32-prompt results remain primary evidence for target wait. Small-window uncertainty and observed raw TPOT must be reported."
+}
