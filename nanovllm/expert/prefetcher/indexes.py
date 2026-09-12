@@ -458,7 +458,7 @@ class SegmentCandidateIndex:
             self._mark_dirty(segment_id)
             updated_segments.add(segment_id)
             stats["segment_index_entry_update_ms"] += (time.perf_counter() - update_t0) * 1000.0
-        if updated_segments:
+        if updated_segments and not getattr(self.config, "predictive_rank_cache_lazy", False):
             rebuild_t0 = time.perf_counter()
             for segment_id in updated_segments:
                 self._ranked_entries_for_segment(segment_id)

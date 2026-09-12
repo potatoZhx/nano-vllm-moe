@@ -13,7 +13,7 @@ CONFIG_ALLOWED = {
     'dist_port', 'num_kvcache_blocks',
     'predictive_next_segment', 'predictive_reroute_confidence',
     'predictive_admission_policy', 'predictive_draft_drain',
-    'predictive_target_wait', 'predictive_history_backfill', 'prefetch_packed_transfer', 'predictive_lru_frequency_tiebreak', 'predictive_verify_history_window', 'prefetch_metadata_gpu_backend', 'predictive_admission_prune',
+    'predictive_target_wait', 'predictive_history_backfill', 'predictive_rank_cache_lazy', 'prefetch_packed_transfer', 'predictive_lru_frequency_tiebreak', 'predictive_verify_history_window', 'prefetch_metadata_gpu_backend', 'predictive_admission_prune',
     'prefetch_metadata_cpu_backend', 'draft_prefetch_max_per_boundary',
     'deferred_weight_copy', 'predictive_index_fast_path',
     'predictive_admission_margin', 'cache_strategy',
@@ -22,7 +22,7 @@ CONFIG_ALLOWED = {
     'prefetch_metadata_worker_yield', 'predictive_verify_history_early_publish',
 }
 CONFIG_DEFAULTS = dict(predictive_next_segment=False, predictive_reroute_confidence=False,
-                       predictive_target_wait=False, predictive_history_backfill=False,
+                       predictive_target_wait=False, predictive_history_backfill=False, predictive_rank_cache_lazy=False,
                        predictive_admission_policy='lru', predictive_draft_drain=True,
                        deferred_weight_copy='torch', predictive_index_fast_path=False,
                        predictive_admission_margin=0.0, prefetch_metadata_stats_backend='torch',

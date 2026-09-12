@@ -18,6 +18,9 @@ from test_predictive_prefetch import _build_runtime, _config, _make_cache, _meta
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--optimization', choices=['index', 'lazy', 'both'], default='index')
+    parser.add_argument('--bounded-every', type=int, default=0,
+                        help='Also query bounded rankings for all three indexes every N iterations; 0 disables')
     parser.add_argument('--iterations', type=int, default=120)
     parser.add_argument('--format', choices=['raw', 'histogram'], default='raw')
     parser.add_argument('--output', type=Path, required=True)
@@ -51,7 +54,9 @@ def main():
                     cache.put_to_slot(slot, slot, _weights()['gate_up'], _weights()['down'])
                 cache.active_slot_pending_expert[:4] = [100, 101, 102, 103]
             cfg = _config(predictive_next_segment=True, predictive_reroute_confidence=True,
-                          predictive_index_fast_path=fast, predictive_admission_policy=policy,
+                          predictive_index_fast_path=fast and args.optimization in {'index', 'both'},
+                          predictive_rank_cache_lazy=fast and args.optimization in {'lazy', 'both'},
+                          predictive_admission_policy=policy,
                           draft_prefetch_segment_size=12, verify_prefetch_segment_size=12)
             runtimes.append(_build_runtime(caches, pool, cfg))
         timings = defaultdict(list)
@@ -66,6 +71,11 @@ def main():
                     rt.observe_draft(draft, step)
                     candidates = rt._cyclic_segment_candidates(
                         layer_start=0, layer_end=12, step_id=step, inflight_keys=set())
+                    if args.bounded_every and (offset+1) % args.bounded_every == 0:
+                        for name in ('draft_segment_index', 'verify_segment_index', 'long_term_segment_index'):
+                            getattr(rt, name).candidates_for_layer_range(
+                                layer_start=0, layer_end=12, step_id=step,
+                                layer_caches=rt.layer_caches, inflight_keys=set(), max_candidates=4)
                 timings['fast' if index else 'reference'].append(
                     (time.perf_counter() - start) * 1e6 / args.iterations)
             # Equal algorithm state after every AB/BA pair, not just equal counts.
@@ -76,7 +86,8 @@ def main():
         medians = {key: statistics.median(values) for key, values in timings.items()}
         results.append(dict(policy=policy, timings_us=dict(timings), median_us=medians,
                             speedup=medians['reference']/medians['fast']))
-    result = dict(iterations=args.iterations, metadata_format=args.format, layers=12, slots=40, experts=128,
+    result = dict(optimization=args.optimization, bounded_every=args.bounded_every,
+                  iterations=args.iterations, metadata_format=args.format, layers=12, slots=40, experts=128,
                   verify_unique_per_layer=96, draft_unique_per_layer=8,
                   source_sha256={name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
                                  for name in ['nanovllm/expert/prefetcher/indexes.py',

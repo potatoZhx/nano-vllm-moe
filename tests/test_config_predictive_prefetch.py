@@ -147,6 +147,13 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
             with self.subTest(overrides=overrides), self.assertRaises(AssertionError):
                 self._build_config(**{**base, **overrides})
 
+    def test_lazy_rank_requires_cyclic_mode(self):
+        base = dict(enable_heterogeneous=True, inference_mode='spec',
+                    prefetch_runtime_kind='predictive', predictive_rank_cache_lazy=True)
+        with self.assertRaises(AssertionError):
+            self._build_config(**base)
+        self.assertTrue(self._build_config(**base, predictive_next_segment=True).predictive_rank_cache_lazy)
+
 
 if __name__ == "__main__":
     unittest.main()

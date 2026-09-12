@@ -166,6 +166,8 @@ def validate_prefetch(cfg) -> None:
     if cfg.predictive_history_backfill:
         assert cfg.predictive_next_segment and cfg.predictive_admission_policy == "lru", "history backfill requires cyclic prefetch with plain victim selection"
         assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not model history backfill"
+    if cfg.predictive_rank_cache_lazy:
+        assert cfg.predictive_next_segment, "lazy prefetch rank cache requires cyclic prefetch"
     if cfg.predictive_lru_frequency_tiebreak:
         assert cfg.prefetch_runtime_kind == "predictive" and cfg.cache_strategy == "lru", "frequency tie-break requires predictive LRU"
         assert cfg.predictive_admission_policy in {"lru", "lru_margin"}, "signal admission selects a different victim order"
