@@ -26,3 +26,10 @@ CPU 相关测试 129 passed、20 subtests：跨 TTL 再观测、没有中间查�
 源码 `c0b1da3`。完整 Qwen expiry probe 检查 46,246,400 个采样权重字和
 11,192,832 个 LUT 项，均零不一致（2×32、含实际 bucket warmup、KV25）。
 独立 ABBA 见 `idle_gpu2_history_expiry_abba_r1`。
+
+该 ABBA 为 incremental control 23.806→expiry 24.577 ms/token，-3.24%，95%
+prompt CI [-6.31%, -0.49%]，control drift 3.61%，全部 guard 通过，因此保持关闭。
+两次运行分别清理 34,103 / 33,398 项；verify snapshot build 均值 1433→568 ms，
+draft host-buffer reuse wait 220→52 ms。与此同时，published 119.773→127.090 GiB，
+draft calls 832.5→859，TPOT 仍回退。verify CPU route fraction 17.92%→16.95%，
+也未转化为更好的整机延迟；减少发布工作或 CPU routes 不能单独作为优化目标。

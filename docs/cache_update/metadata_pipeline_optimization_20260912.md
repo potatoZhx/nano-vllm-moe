@@ -177,6 +177,13 @@ ABBA 已追加到后续计划。无须也没有终止外部任务。
 两个 Qwen probes 累计 91,990,016 个采样权重字、22,159,872 个 LUT 项，零不一致。
 模型源码冻结为 `c0b1da3`，性能实验继续保持关闭诊断探针。
 
+观测时 expiry 的独立比较为 23.806→24.577 ms/token（-3.24%，95% prompt CI
+[-6.31%, -0.49%]），control drift 3.61%，全部 guard 通过。verify build 1433→568 ms，
+draft buffer reuse wait 220→52 ms，但 published 119.773→127.090 GiB，draft calls
+832.5→859，最终 TPOT 回退。CPU route fraction 同时从 17.92% 降到 16.95%，说明
+不能只按 CPU 工作、route 比例或传输量其中一项评价整机效果。expiry 保持关闭；
+incremental 路径的 TTL 当前控制可见性，长期累计仍可在新观测时再次利用。
+
 针对这一新证据，提交 `388fa0d`（开发提交 `a22cdc5`）增加仅重排变化项、合并旧有序流的独立选项，
 在原 unchanged object reuse 上继续减少全量排序。CPU 12 层、每层变化 8 / 32 / 64
 专家时，完整 publisher 中位数分别为 2417→585、2438→1071、2455→1706 µs。
