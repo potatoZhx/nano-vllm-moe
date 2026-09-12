@@ -45,9 +45,9 @@ def annotate(cls, method):
 for cls, methods in [
     (ModelRunner, ['run_draft', 'run_verify']),
     (PrefetchWiringMixin, ['_process_prefetch_metadata_item', '_record_verify_metadata_profile_from_runtime_meta']),
-    (LayerExpertCache, ['begin_active_prefetch', '_commit_deferred_weights']),
+    (LayerExpertCache, ['_commit_deferred_weights']),
     (ModelRuntimeMetaRecorder, ['offload_async', 'collect']),
-    (PrefetchRuntime, ['publish_direct_active_ready', 'drain_direct_active_prefetch']),
+    (PrefetchRuntime, ['publish_direct_active_ready', 'drain_direct_active_ready', '_begin_prefetch_transfer']),
     (PredictivePrefetchRuntime, ['observe_draft', 'observe_verify', 'submit_draft_segment_indexed_prefetch']),
 ]:
     for name in methods:
