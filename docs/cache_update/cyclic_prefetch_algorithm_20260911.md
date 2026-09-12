@@ -1,5 +1,7 @@
 # 两阶段循环预取与因果 reroute 置信度
 
+后续默认设计、独立窗口确认和metadata发布改进见 [2026-09-12结果报告](cache_update_results_20260912.md)。本文保留原算法及当时的实验记录。
+
 本文描述 `research/cache-update-20260911` 的 Qwen cache-update 算法。正确性基线为
 `e2526df`；原最优配置快照为 `31e8c0c`。`qwen_cache_update` 实验配置继承 Qwen auto
 的模型、cache ratio、dynamic-K、CPU backend、mapped output 与 pinned readback 参数，

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Three-dataset workload for an explicitly selected cache-update profile.
+# Three-dataset workload; defaults to the selected incremental publication design.
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,12 +14,10 @@ if [[ "${1:-}" == "--dry-run" ]]; then
     dry_run=(--dry-run)
     shift
 fi
-if [[ $# -eq 0 ]]; then
-    echo "Usage: $0 [--dry-run] PROFILE [mmlu_pro|mt_bench|humaneval ...]" >&2
-    exit 2
+engine_profile="${1:-qwen_cache_update_packed_slab_snapshots_incremental}"
+if [[ $# -gt 0 ]]; then
+    shift
 fi
-engine_profile="$1"
-shift
 engine_config="configs/experiments/$engine_profile.toml"
 if [[ ! -f "$engine_config" ]]; then
     echo "Missing experiment profile: $engine_config" >&2

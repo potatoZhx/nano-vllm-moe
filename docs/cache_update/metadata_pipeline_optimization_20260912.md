@@ -1,6 +1,7 @@
 # Metadata worker 与已发布候选：机制、效果和边界
 
-模型源码已冻结到 `c0b1da3`；新增功能均由独立选项控制，默认关闭。
+模型源码已冻结到 `c0b1da3`；基础 Config 默认值保留，benchmark 默认选择完整增量快照 profile。
+最终选择、不同样本量和完整区间见 [结果报告](cache_update_results_20260912.md)。
 完整实验历史见 [基线恢复与消融记录](idle_recovery_20260912.md)，
 独立确认计划见 [预先冻结的计划](../../experiments/cache_update_optimization_20260911/independent_confirmation_plan_20260912.json)。
 该计划先于任何独立样本结果提交，确认窗口为 MMLU-Pro 24–55，筛选窗口为 16–23。
@@ -117,12 +118,12 @@ r3 被用户中断后仅完成首个对照；r4 完整重跑仍出现 7.70% 对�
 
 | 改动及对照 | TPOT ms/token | 降低 | 95% CI | 判定 |
 |---|---:|---:|---:|---|
-| slab → lazy rank | 24.971→24.053 | +3.68% | [+0.44%, +6.80%] | 独立样本待确认 |
+| slab → lazy rank | 24.971→24.053 | +3.68% | [+0.44%, +6.80%] | 后续32请求未确认速度收益 |
 | slab → streaming，有效重复 | 24.445→24.968 | -2.14% | [-5.59%, +0.97%] | 未证明收益 |
 | streaming → early publication | 24.919→24.676 | +0.98% | [-2.50%, +3.91%] | 未证明收益 |
 | early publication → 全量 snapshots | 24.461→31.170 | -27.43% | [-30.84%, -24.11%] | 全量复制明显回退 |
 | 全量 snapshots → 复用未变对象 | 30.229→25.118 | +16.91% | [+12.22%, +21.65%] | 修复昂贵父配置 |
-| 复用对象 → 增量顺序 | 26.190→24.683 | +5.75% | [+4.08%, +8.00%] | 相对父配置有效，需对原基线确认 |
+| 复用对象 → 增量顺序 | 26.190→24.683 | +5.75% | [+4.08%, +8.00%] | 后续8请求对原基线确认见下 |
 
 全量 snapshots 降低了 draft boundary 取锁等待（136→58 ms/8 请求），但每轮 verify
 复制约 4893 个候选，build 约 20.21 ms/verify。复用后约 197 个、6.97 ms/verify。
@@ -162,13 +163,28 @@ target-wait 组合的 32 请求确认随后完成：26.685→25.794 ms，降低 
 publication8030→7455 ms；这些累计时间仍不能作为可相加的关键路径收益。
 用户要求尽快完成后，完整增量快照改为独立 8×128、offset24，前两组32请求原始结果保留。
 
+增量快照的短确认最终为27.113→25.086 ms，降低7.48%，95% CI[3.67%,10.36%]，
+drift2.46%，全部 guard通过。边界锁等待115→50 ms/8请求，但draft host-buffer reuse
+wait38→338 ms，verify snapshot build1601 ms/8请求；worker影响仍未完全消除。
+实际draft提交两遍合计 previous/current/older/future = 8751/0/21/0。
+完整发布设计按用户偏好成为默认benchmark配置，选择过程及小样本限制见结果报告。
+
 ## 进一步优化的判据
 
-先完成已冻结的 32 prompt 确认，再决定推广。若增量快照没有整机收益，仍保留为实验开关，
-不因发布架构更完整就替代简单的 lazy rank。进一步开发应由确认 profile 和 trace 定位：
+确认已完成，默认选择完整增量快照；32请求target-wait作为有较大样本收益证据的可选配置。
+下一步应由实际profile和trace定位，优先处理新增的host-buffer复用等待：
 
 - worker 的 collect / canonical 更新仍占主要 CPU 时间时，考虑固定布局的拥有型数组、批量更新，避免每次 Python 对象转换；原 NumPy/GPU histogram 微测加速未带来 TPOT 收益，不能直接重推。
 - runtime 锁或 GIL 仍阻塞边界时，测量发布延迟分位数及实际消费版本，再考虑 native publisher；多 worker 需要先重新证明捕获值的所有权。
 - 已就绪但未消费的 history 很多时，先区分 resident、pending、C、预算及 source precedence；保留观测和受保护 backfill 已可独立消融，不以“更多/更新”作为目标。
 - metadata D2H 排队仍长时，沿生产者 event 和 stream 依赖继续定位；增加 stream/优先级不保证绕过前置计算。不得提前释放 host buffer 或删除必要 fence。
 - eviction/admission 继续优化时，用实际避免的 CPU expert 工作与额外传输/决策成本评价；LFU、margin、signal 的已有回退不支持直接增加更复杂评分。
+
+## 最后一次传输诊断
+
+原安全控制/默认增量方案各1×64的Nsight诊断中，metadata D2H busy为2.616/2.754 ms，
+API返回至DMA启动均值5.490/5.310 ms，p95为24.984/24.733 ms。H2D与其他kernel
+重叠54.92%/56.60%；worker等待metadata event的host累计877.947/740.306 ms。
+物理DMA、队列依赖与CPU消费必须分开；这些量跨线程、跨handle重叠，不能相加为
+关键路径。这次没有证实metadata物理传输显著加速，默认设计主要改变发布与消费组织，
+并减少重复构建。详细表、图和原始归档见结果报告。

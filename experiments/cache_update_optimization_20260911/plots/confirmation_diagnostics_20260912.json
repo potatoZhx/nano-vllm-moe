@@ -1,0 +1,64 @@
+{
+  "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+  "control": "qwen_cache_update",
+  "sources": [
+    {
+      "path": "experiments/cache_update_optimization_20260911/confirmation_result_catalog_20260912.json",
+      "sha256": "06afbce2333b85d9119e62153dc79439e9b5400ef8362f54371656512db99920"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_cuda_traces_r1/commands.json",
+      "sha256": "05ccbdef28b743d4ad5af8975427eb43531c47dfbacff4d4d2f88aebd8a58b93"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_cuda_traces_r1/r0_qwen_cache_update/invocation.json",
+      "sha256": "07210e9b6df4a27ee690ed0a94bfc166234011a89a539e3ff969c9b70d74cf97"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_cuda_traces_r1/r0_qwen_cache_update/trace.analysis.json",
+      "sha256": "0970688dbf363032b190cf97d05b099be03c91d7f4c8da185b01879242ded695"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_cuda_traces_r1/r0_qwen_cache_update_packed_slab_snapshots_incremental/invocation.json",
+      "sha256": "b06bbfb682bbcc13e33cc099f4010f8a76be5d4d1bfb25f939a26f4ec59af187"
+    },
+    {
+      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_cuda_traces_r1/r0_qwen_cache_update_packed_slab_snapshots_incremental/trace.analysis.json",
+      "sha256": "dc9ef3b796a8b09984b167cf8fdb81de6bd533698973c0b25864dcf9771701ba"
+    }
+  ],
+  "plotted_values": [
+    [
+      "Pinned host allocation after warmup",
+      "GiB",
+      [
+        72.04859940521419,
+        54.92359939403832
+      ]
+    ],
+    [
+      "Weight H2D overlap with other kernels",
+      "% of H2D busy time",
+      [
+        54.91981799266614,
+        56.60041524449314
+      ]
+    ],
+    [
+      "Metadata D2H GPU busy time",
+      "ms / diagnostic request",
+      [
+        2.615575,
+        2.754295
+      ]
+    ],
+    [
+      "Metadata API return to DMA start",
+      "mean ms / copy",
+      [
+        5.490004985159817,
+        5.310075562770563
+      ]
+    ]
+  ]
+}
