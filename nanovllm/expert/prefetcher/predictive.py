@@ -225,6 +225,11 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
 
     # ----- round lifecycle (queue lives draft->verify; E.3) ---------------
     def begin_draft_iteration(self, step_id: int) -> None:
+        if getattr(self.config, "predictive_next_segment", False):
+            for relation in ("previous_call", "current_call", "older_call", "future_call"):
+                self._profile.setdefault(f"predictive_cyclic_draft_submit_draft_{relation}_count", 0.0)
+            if getattr(self.config, "predictive_history_backfill", False):
+                self._profile.setdefault("predictive_cyclic_draft_submit_history_backfill_count", 0.0)
         if int(step_id) != self._current_draft_step:
             self._previous_draft_step = self._current_draft_step
             self._current_draft_step = int(step_id)
