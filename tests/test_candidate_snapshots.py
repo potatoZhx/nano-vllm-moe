@@ -158,11 +158,13 @@ def test_unchanged_owned_candidates_can_be_shared_without_canonical_aliasing(reu
     assert asdict(after[(1, 2)]) == before_values[(1, 2)]
 
 
-def test_reuse_matches_full_cloning_across_partial_delayed_and_repeated_observations():
+@pytest.mark.parametrize("incremental", [False, True])
+def test_reuse_matches_full_cloning_across_partial_delayed_and_repeated_observations(incremental):
     import random
     rng = random.Random(62)
     pair = [setup(), setup()]
     pair[1][1].config.predictive_snapshot_reuse_unchanged = True
+    pair[1][1].config.predictive_snapshot_incremental_order = incremental
     for step in range(2, 82):
         layer, expert = rng.choice([1, 2]), rng.choice([2, 3, 4])
         weight = rng.random()
@@ -178,3 +180,47 @@ def test_reuse_matches_full_cloning_across_partial_delayed_and_repeated_observat
                 runner._publish_prefetch_candidate_view(metadata, mode="verify", step_id=step-1)
         for layer in [1, 2]:
             assert [asdict(c) for c in query(pair[0][1], step=step, layer=layer)] == [asdict(c) for c in query(pair[1][1], step=step, layer=layer)]
+
+
+def test_incremental_static_order_matches_full_sort_with_changes_removals_and_ties():
+    import copy
+    import random
+    from nanovllm.expert.prefetcher.candidate_snapshot import CandidateBuildInput
+    from nanovllm.expert.prefetcher.indexes import PrefetchCandidate
+    rng = random.Random(912)
+    configs = [copy.copy(setup()[1].config) for _ in range(2)]
+    configs[1].predictive_snapshot_reuse_unchanged = True
+    configs[1].predictive_snapshot_incremental_order = True
+    canonical, previous = {}, [None, None]
+    for step in range(1, 161):
+        frozen = [{key: asdict(entry) for key, entry in old.entries_by_segment[0].items()}
+                  if old else {} for old in previous]
+        for expert in rng.sample(range(128), rng.choice([1, 8, 32, 128])):
+            key = (0, expert)
+            if expert % 7 == step % 7:
+                canonical.pop(key, None)
+                continue
+            # Small discrete values intentionally create many exact ties.
+            if key not in canonical:
+                canonical[key] = PrefetchCandidate(0, expert, 'verify_history', 0., 0, step, step, 0.)
+            entry = canonical[key]
+            entry.score_sum = float(rng.randrange(4))
+            entry.activation_count = rng.randrange(4)
+            entry.confidence = rng.choice([0., .5, 1.])
+            entry.last_seen_step = step
+        if step % 19 == 0:
+            canonical.clear()
+        built = []
+        for index, config in enumerate(configs):
+            old = previous[index]
+            captured = CandidateBuildInput('verify', 0, step, step, {0:dict(canonical)}, {0:step},
+                {0:old.entries_by_segment[0]} if old else {},
+                {0:old._ranked_cache_by_segment.get(0, [])} if old else {},
+                old.snapshot_static_ranks if old else {})
+            new = build_candidate_segments(captured, config)[1]
+            if old:
+                assert {key:asdict(entry) for key, entry in old.entries_by_segment[0].items()} == frozen[index]
+            built.append(new)
+        assert [asdict(entry) for entry in built[0]._ranked_cache_by_segment.get(0, [])] == [
+            asdict(entry) for entry in built[1]._ranked_cache_by_segment.get(0, [])]
+        previous = built

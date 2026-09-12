@@ -192,5 +192,6 @@ draft_tpot_alpha_calibration_path = { type = "str", default = "", models = ["qwe
 predictive_candidate_snapshots = { type = "bool", default = false, models = ["*"], cli = "--predictive-candidate-snapshots" }
 
 predictive_snapshot_reuse_unchanged = { type = "bool", default = false, models = ["*"], cli = "--predictive-snapshot-reuse-unchanged" }
+predictive_snapshot_incremental_order = { type = "bool", default = false, models = ["*"], cli = "--predictive-snapshot-incremental-order" }
 
 predictive_history_retain_residents = { type = "bool", default = false, models = ["*"], cli = "--predictive-history-retain-residents" }

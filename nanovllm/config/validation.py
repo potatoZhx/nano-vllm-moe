@@ -170,6 +170,8 @@ def validate_prefetch(cfg) -> None:
         assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not model history backfill"
     if cfg.predictive_snapshot_reuse_unchanged:
         assert cfg.predictive_candidate_snapshots, "unchanged candidate reuse requires published snapshots"
+    if cfg.predictive_snapshot_incremental_order:
+        assert cfg.predictive_snapshot_reuse_unchanged, "incremental candidate order requires unchanged candidate reuse"
     if cfg.predictive_candidate_snapshots:
         assert cfg.predictive_candidate_streaming and cfg.predictive_rank_cache_lazy and cfg.predictive_metadata_early_publish, "candidate snapshots require streaming, lazy rank, and early publication"
         assert not cfg.predictive_admission_prune, "snapshot candidate order and canonical admission can have different generations; pruning is unsupported"

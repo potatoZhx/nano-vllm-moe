@@ -383,7 +383,13 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
             entries={segment: dict(canonical.entries_by_segment.get(segment, {})) for segment in segments},
             versions=versions, previous=({segment: dict(self._published_candidate_indexes[source].entries_by_segment.get(segment, {}))
                                          for segment in segments}
-                                        if getattr(self.config, "predictive_snapshot_reuse_unchanged", False) else {}))
+                                        if getattr(self.config, "predictive_snapshot_reuse_unchanged", False) else {}),
+            previous_order=({segment: self._published_candidate_indexes[source]._ranked_cache_by_segment.get(segment, ())
+                             for segment in segments}
+                            if getattr(self.config, "predictive_snapshot_incremental_order", False) else {}),
+            previous_ranks=({segment: getattr(self._published_candidate_indexes[source], "snapshot_static_ranks", {}).get(segment, {})
+                             for segment in segments}
+                            if getattr(self.config, "predictive_snapshot_incremental_order", False) else {}))
 
     def install_candidate_snapshot(self, prepared):
         """Atomically install complete segment versions under the runtime lock."""
@@ -399,6 +405,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                 continue
             destination.entries_by_segment[segment] = built.entries_by_segment[segment]
             destination._ranked_cache_by_segment[segment] = built._ranked_cache_by_segment.get(segment, [])
+            if getattr(self.config, "predictive_snapshot_incremental_order", False):
+                if not hasattr(destination, "snapshot_static_ranks"):
+                    destination.snapshot_static_ranks = {}
+                destination.snapshot_static_ranks[segment] = built.snapshot_static_ranks[segment]
             destination._dirty_segments.discard(segment)
             self._published_candidate_sequences[source][segment] = captured.sequence
             # Empty snapshots also advance layer readiness and suppress old draft/history.

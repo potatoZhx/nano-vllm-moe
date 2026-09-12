@@ -180,6 +180,10 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
                     predictive_candidate_snapshots=True)
         self.assertTrue(self._build_config(**base).predictive_candidate_snapshots)
         self.assertTrue(self._build_config(**base, predictive_snapshot_reuse_unchanged=True).predictive_snapshot_reuse_unchanged)
+        self.assertTrue(self._build_config(**base, predictive_snapshot_reuse_unchanged=True,
+            predictive_snapshot_incremental_order=True).predictive_snapshot_incremental_order)
+        with self.assertRaisesRegex(AssertionError, "requires unchanged"):
+            self._build_config(**base, predictive_snapshot_incremental_order=True)
         with self.assertRaises(AssertionError):
             self._build_config(**{**base, "predictive_candidate_snapshots": False, "predictive_snapshot_reuse_unchanged": True})
         for name in ('predictive_candidate_streaming', 'predictive_rank_cache_lazy', 'predictive_metadata_early_publish'):

@@ -38,7 +38,7 @@ def main():
     results = []
     for changed in (8, 32, 64):
         pair = []
-        for reuse in (False, True):
+        for reuse, incremental in ((False, False), (True, False), (True, True)):
             pool = {layer: {e: _weights() for e in range(128)} for layer in range(12)}
             caches = {layer: _make_cache(num_experts=128, slots=40, cpu_pool=weights)
                       for layer, weights in pool.items()}
@@ -49,17 +49,19 @@ def main():
                 predictive_reroute_confidence=True, predictive_candidate_streaming=True,
                 predictive_rank_cache_lazy=True, predictive_metadata_early_publish=True,
                 predictive_candidate_snapshots=True, predictive_snapshot_reuse_unchanged=reuse,
+                predictive_snapshot_incremental_order=incremental,
                 draft_prefetch_segment_size=12))
             m = metadata({layer:list(range(128)) for layer in range(12)},1)
             rt.observe_verify(m,1)
             rt.install_candidate_snapshot(build_candidate_segments(rt.capture_candidate_snapshot(m,mode="verify",step_id=1),rt.config))
             pair.append(rt)
         m = metadata({layer:rng.sample(range(128),changed) for layer in range(12)},2)
-        timings = {"clone_all":[],"reuse":[]}
+        names = ["clone_all", "reuse", "incremental"]
+        timings = {name:[] for name in names}
         counts = {name:dict(reused=0,cloned=0) for name in timings}
         for repeat in range(6):
-            for index in ([0,1] if repeat%2==0 else [1,0]):
-                rt=pair[index];name="reuse" if index else "clone_all";duration=0
+            for index in ([0,1,2] if repeat%2==0 else [2,1,0]):
+                rt=pair[index];name=names[index];duration=0
                 for offset in range(args.iterations):
                     step=2+repeat*args.iterations+offset
                     rt.observe_verify(m,step)
@@ -72,10 +74,13 @@ def main():
                     counts[name]["cloned"]+=prepared[1].snapshot_cloned_candidates
                 timings[name].append(duration*1e6/args.iterations)
             snapshots=[{k:asdict(v) for k,v in rt._published_candidate_indexes["verify"].entries_by_segment[0].items()} for rt in pair]
-            assert snapshots[0]==snapshots[1]
+            assert snapshots[0]==snapshots[1]==snapshots[2]
+            ordered = [[asdict(e) for e in rt._published_candidate_indexes["verify"]._ranked_cache_by_segment[0]] for rt in pair]
+            assert ordered[0] == ordered[1] == ordered[2]
         medians={k:statistics.median(v) for k,v in timings.items()}
         results.append(dict(changed_experts_per_layer=changed,timings_us=timings,median_us=medians,
-                            speedup=medians["clone_all"]/medians["reuse"],counts=counts))
+                            speedup=medians["clone_all"]/medians["reuse"],
+                            incremental_speedup=medians["clone_all"]/medians["incremental"],counts=counts))
     out=dict(iterations=args.iterations,layers=12,experts_per_layer=128,resident_slots=40,results=results,
              source_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in [ROOT/"nanovllm/expert/prefetcher/predictive.py",ROOT/"nanovllm/expert/prefetcher/candidate_snapshot.py"]},
