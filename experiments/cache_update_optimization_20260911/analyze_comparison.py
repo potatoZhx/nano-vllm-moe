@@ -18,6 +18,7 @@ CONFIG_ALLOWED = {
     'deferred_weight_copy', 'predictive_index_fast_path',
     'predictive_admission_margin', 'cache_strategy',
     'prefetch_metadata_stats_backend',
+    'draft_prefetch_visible_budget_ms',
 }
 CONFIG_DEFAULTS = dict(predictive_next_segment=False, predictive_reroute_confidence=False,
                        predictive_target_wait=False,

@@ -30,7 +30,8 @@ PROFILES = ['historical_best', 'baseline', 'qwen_cache_update', 'qwen_cache_upda
             'qwen_cache_correctness_copy', 'qwen_cache_update_copy',
             'qwen_cache_update_index', 'qwen_cache_update_margin',
             'qwen_cache_update_lfu', 'qwen_cache_update_budget2',
-            'qwen_cache_update_stats', 'qwen_cache_update_metadata']
+            'qwen_cache_update_stats', 'qwen_cache_update_metadata',
+            'qwen_cache_update_budget4', 'qwen_cache_update_budget6']
 SOURCE_PATHS = ['nanovllm', 'configs', 'benchmarks', 'scripts',
                 'experiments/cache_update_optimization_20260911/benchmark_entry.py',
                 'experiments/cache_update_optimization_20260911/lut_probe.py']
@@ -138,7 +139,8 @@ def main():
         # this budget even when an engine profile specifies it. Other explicit
         # values travel through --engine-config; validate all of them at startup.
         for key, value in intended_config.items():
-            option = {'draft_prefetch_max_per_boundary': '--draft-prefetch-max-per-boundary'}.get(key)
+            option = {'draft_prefetch_max_per_boundary': '--draft-prefetch-max-per-boundary',
+                      'draft_prefetch_visible_budget_ms': '--draft-prefetch-visible-budget-ms'}.get(key)
             if option is None:
                 continue
             rendered = str(value).lower() if isinstance(value, bool) else str(value)
