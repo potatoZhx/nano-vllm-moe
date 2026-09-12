@@ -1,0 +1,21 @@
+{
+  "gpu": 2,
+  "cpu_list": "64-96",
+  "kv_block_cap": 25,
+  "num_samples": 8,
+  "sample_offset": 24,
+  "repeats": 2,
+  "groups": [
+    {
+      "batch": "idle_gpu2_incremental_confirmation_short_abba_r1",
+      "control": "qwen_cache_update",
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_incremental"
+      ]
+    }
+  ],
+  "reason": "User requested fewer requests to finish faster. Preserve both complete 32-prompt groups. Incremental group had just entered model loading and had no measured requests; stop only that owned model and replace it with a fresh 8-prompt ABBA at offset24.",
+  "selection": "User preference recorded in confirmation_selection_preference_20260912.json: choose coherent incremental published candidates when there is no clear regression. Keep all guards and report uncertainty.",
+  "comparison_scope": "This 8-prompt window is disjoint from original tuning indices16..23. Do not compare its raw TPOT mean with the prior 32-prompt means; each group uses its own fresh controls.",
+  "common_window_analysis": "After completing the new 8-prompt group, optionally recompute the already complete 32-prompt groups on their fixed first 8 source indices24..31. Keep full results; label this as a post-hoc common-window comparison, not a second independent confirmation. This window is fixed before observing the shortened incremental results."
+}
