@@ -485,3 +485,23 @@ packed_slab_snapshots_incremental；不把筛选收益相加，不根据独立�
 筛选的速度收益没有在新窗口获得确认；不调参、不改判定门槛。原始控制与 slab 候选
 warmup 后 pinned allocated 分别约 72.0486 / 54.9236 GiB，节省 17.125 GiB。
 模型仍存活时采样，不能与 teardown 后 allocator 数字混用。后两项按冻结计划继续。
+
+## 14:01 UTC：确认 target-wait 收益，并按用户要求缩短剩余实验
+
+第二组 32×128、offset24 完整 ABBA：安全控制 26.6848975→lazy+target-wait
+25.7937378 ms，降低 **3.3396%**，95% CI **[1.1725%, 5.3968%]**，control drift
+0.7727%，全部 guard 通过。两遍平均 entry drain 1897.94→0 ms/32 请求，
+publication 8029.57→7455.20 ms；target waits 0→27582，draft calls3450→3493，
+verify1198→1146.5，published523.402→520.704 GiB。累计 host 时间不相加为关键路径。
+
+用户要求更快完成、减少请求数。第三组刚进入模型加载且没有生成任何测量请求，
+于 14:01:46 UTC 只停止本方 PID3705161；GPU2 释放后启动独立 8×128、offset24 ABBA。
+前两组 32 请求完整结果保留于 `idle_gpu2_confirmation_abba_r1/completed_comparisons.json`，
+未完成的第三组及停止原因保留，归档379 files、38,025,121 bytes。suite 的原始非零
+退出状态也保留，状态中另注明这是用户要求缩短的主动停止，而非已完成组的失败。
+
+在看到短增量快照结果前，固定将已完成组的前8条（24..31）作补充同窗口汇总：
+lazy25.685→25.114 ms，+2.22%，CI[+0.30%,+4.43%]，drift0.26%；
+lazy+target-wait26.148→24.898 ms，+4.78%，CI[+2.04%,+7.12%]，drift2.77%。
+这不是第二份独立确认，不能替代完整32条结果。尤其 lazy 在8条中正向、完整32条
+却无明确收益，说明短窗口的外推限制。原始数据和完整区间均不删除。

@@ -144,6 +144,24 @@ expiry / lazy+target-wait probes 累计 91,990,016 与 22,159,872，全部零不
 探针每配置 2×32、含实际 verify bucket warmup；这些是诊断覆盖，不是全状态形式化证明，
 其延迟不进入正式 TPOT 比较。
 
+## 独立样本中的首项确认
+
+32×128、offset24 的 lazy 完整 ABBA 通过全部 guard：安全基线 26.287→lazy 26.371 ms，
+降低 -0.32%，95% CI [-2.43%, +1.67%]，control drift 仅 0.02%。没有确认筛选的速度收益。
+Draft rank 1.394→1.083 ms/call，boundary lock wait 527→206 ms/32 请求；
+verify metadata observe 4853→2696 ms/32 请求。与此同时 draft calls 3323.5→3515.5、
+verify calls 1216→1145、accepted tokens 2848→2919、published 510.842→521.477 GiB。
+CPU expert 次数 270437→263822、CPU route fraction 20.98%→20.31%，仍未降低 TPOT。
+这些量描述调度/生成轨迹的共同变化，不证明单项因果；accepted 与 verify 数在固定输出
+工作量下相互关联，不能算作两份独立的质量改善证据。累计 CPU 时间也不能相加为节省的墙钟时间。
+
+两遍合计实际 draft 来源：控制 previous/current/older/future = 41933/21/0/0，
+lazy = 54551/3/56/0。模型 warmup 后 pinned 内存约 72.049→54.924 GiB，节省 17.125 GiB。
+target-wait 组合的 32 请求确认随后完成：26.685→25.794 ms，降低 3.34%，
+95% CI [1.17%, 5.40%]，drift0.77%，各项 guard 通过。entry drain 1898→0 ms/32 请求，
+publication8030→7455 ms；这些累计时间仍不能作为可相加的关键路径收益。
+用户要求尽快完成后，完整增量快照改为独立 8×128、offset24，前两组32请求原始结果保留。
+
 ## 进一步优化的判据
 
 先完成已冻结的 32 prompt 确认，再决定推广。若增量快照没有整机收益，仍保留为实验开关，

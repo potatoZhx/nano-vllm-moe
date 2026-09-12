@@ -1,0 +1,114 @@
+{
+  "analysis": "Post-hoc common window; this is not another independent confirmation.",
+  "reason": "User shortened the unstarted incremental comparison to 8 prompts. Use the fixed first 8 indices24..31 of the already completed groups for context; never replace their complete 32-prompt results.",
+  "source": "experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/completed_comparisons.json",
+  "source_sha256": "d14f16ddee1864bdd6dbd74abdbbfecffa48f3c16a3a3238bdfbbd8fabcdd777",
+  "indices": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "comparisons": [
+    {
+      "profile": "qwen_cache_update_packed_slab_lazy",
+      "control": "qwen_cache_update",
+      "full_workload": {
+        "samples": 32,
+        "offset": 24,
+        "tokens": 128
+      },
+      "full_result": {
+        "control_tpot_ms": 26.287381705006688,
+        "variant_tpot_ms": 26.37099765638058,
+        "reduction": -0.003180839853592854,
+        "prompt_bootstrap_95_reduction": [
+          -0.024299588687133777,
+          0.016679813935905008
+        ],
+        "control_drift": 0.00020878675715204327,
+        "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+        "profile": "qwen_cache_update_packed_slab_lazy",
+        "control": "qwen_cache_update",
+        "control_runs": 2,
+        "variant_runs": 2,
+        "source_consistent": true,
+        "protocol_exclusions": [],
+        "configuration_valid": true,
+        "resources_recorded": true,
+        "same_external_gpu_jobs": true,
+        "eligible_for_performance_claim": true,
+        "kv_blocks": [
+          25
+        ],
+        "same_kv_capacity": true,
+        "fresh_control_stable": true
+      },
+      "subset_statistics": {
+        "control_tpot_ms": 25.68522885287782,
+        "variant_tpot_ms": 25.11447066657509,
+        "reduction": 0.022221261471796483,
+        "prompt_bootstrap_95_reduction": [
+          0.0029568531348718174,
+          0.044296048843838975
+        ],
+        "control_drift": 0.002634683419138458,
+        "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise."
+      },
+      "subset_controls_stable": true,
+      "underlying_full_group_eligible": true
+    },
+    {
+      "profile": "qwen_cache_update_packed_slab_lazy_target_wait",
+      "control": "qwen_cache_update",
+      "full_workload": {
+        "samples": 32,
+        "offset": 24,
+        "tokens": 128
+      },
+      "full_result": {
+        "control_tpot_ms": 26.684897490245415,
+        "variant_tpot_ms": 25.79373778366506,
+        "reduction": 0.03339565785876142,
+        "prompt_bootstrap_95_reduction": [
+          0.011725320429862074,
+          0.053968461457064576
+        ],
+        "control_drift": 0.007727308680519664,
+        "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
+        "profile": "qwen_cache_update_packed_slab_lazy_target_wait",
+        "control": "qwen_cache_update",
+        "control_runs": 2,
+        "variant_runs": 2,
+        "source_consistent": true,
+        "protocol_exclusions": [],
+        "configuration_valid": true,
+        "resources_recorded": true,
+        "same_external_gpu_jobs": true,
+        "eligible_for_performance_claim": true,
+        "kv_blocks": [
+          25
+        ],
+        "same_kv_capacity": true,
+        "fresh_control_stable": true
+      },
+      "subset_statistics": {
+        "control_tpot_ms": 26.148162168949316,
+        "variant_tpot_ms": 24.8981723039389,
+        "reduction": 0.047804119346283036,
+        "prompt_bootstrap_95_reduction": [
+          0.020409549465639,
+          0.07117800655292705
+        ],
+        "control_drift": 0.0276619488244647,
+        "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise."
+      },
+      "subset_controls_stable": true,
+      "underlying_full_group_eligible": true
+    }
+  ]
+}
