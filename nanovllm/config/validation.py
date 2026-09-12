@@ -158,6 +158,8 @@ def validate_prefetch(cfg) -> None:
     assert 0.0 < cfg.prefetch_verify_attention_ratio <= 1.0
     assert cfg.predictive_admission_policy in {"lru", "signal", "lru_margin"}
     assert cfg.predictive_admission_margin >= 0.0
+    if cfg.predictive_admission_prune:
+        assert cfg.predictive_next_segment and cfg.predictive_admission_policy in {"signal", "lru_margin"}, "admission pruning requires cyclic signal/margin admission"
     assert cfg.predictive_verify_history_window in {"decay", "latest"}
     if cfg.predictive_verify_history_window != "decay":
         assert cfg.predictive_next_segment, "latest verify history requires cyclic prefetch"

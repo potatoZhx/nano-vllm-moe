@@ -829,6 +829,7 @@ class PrefetchRuntime:
 
         submitted = 0
         used_transfer_ms = 0.0
+        rejected_layers = set() if getattr(self.config, "predictive_admission_prune", False) else None
         for candidate in ranked:
             if submitted >= dispatch_budget:
                 break
@@ -860,6 +861,14 @@ class PrefetchRuntime:
                 self._profile["draft_segment_indexed_prefetch_skipped_by_budget_count"] += 1
                 break
 
+            # Under the caller's runtime lock, a rejected layer's resident
+            # threshold cannot change before another successful submission to
+            # that layer. All its remaining candidates have no higher priority.
+            # Keep the original transfer-budget stop check before this shortcut.
+            if rejected_layers is not None and layer_idx in rejected_layers:
+                self._rollback_round_loaded_prefetch(layer_idx, expert_idx)
+                self._profile["predictive_cyclic_draft_admission_pruned_candidate_count"] += 1
+                continue
             victim_t0 = time.perf_counter()
             victim_slot = self._select_publish_slot_cpu(
                 cache,
@@ -870,6 +879,8 @@ class PrefetchRuntime:
             self._profile["draft_segment_indexed_victim_select_ms"] += (time.perf_counter() - victim_t0) * 1000.0
             if victim_slot is None:
                 self._rollback_round_loaded_prefetch(layer_idx, expert_idx)
+                if rejected_layers is not None:
+                    rejected_layers.add(layer_idx)
                 self._profile["draft_segment_indexed_prefetch_skipped_by_pending_count"] += 1
                 continue
 
@@ -1044,6 +1055,7 @@ class PrefetchRuntime:
         submitted = 0
         used_transfer_ms = 0.0
         loop_t0 = time.perf_counter()
+        rejected_layers = set() if getattr(self.config, "predictive_admission_prune", False) else None
         filter_ms = 0.0
         victim_select_ms = 0.0
         reservation_ms = 0.0
@@ -1089,6 +1101,10 @@ class PrefetchRuntime:
                 break
             filter_ms += (time.perf_counter() - filter_t0) * 1000.0
 
+            if rejected_layers is not None and layer_idx in rejected_layers:
+                self._rollback_round_loaded_prefetch(layer_idx, expert_idx)
+                self._profile["predictive_cyclic_verify_admission_pruned_candidate_count"] += 1
+                continue
             victim_t0 = time.perf_counter()
             victim_slot = self._select_publish_slot_cpu(
                 cache, expert_idx=expert_idx, step_id=step_id, layer_idx=layer_idx,
@@ -1096,6 +1112,8 @@ class PrefetchRuntime:
             victim_select_ms += (time.perf_counter() - victim_t0) * 1000.0
             if victim_slot is None:
                 self._rollback_round_loaded_prefetch(layer_idx, expert_idx)
+                if rejected_layers is not None:
+                    rejected_layers.add(layer_idx)
                 self._profile["verify_segment_prefetch_skipped_by_pending_count"] += 1
                 continue
 

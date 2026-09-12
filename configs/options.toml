@@ -79,6 +79,7 @@ prefetch_runtime_mode = { type = "str", default = "baseline_staging", choices = 
 prefetch_runtime_kind = { type = "str", default = "legacy", choices = ["legacy", "predictive", "dual_queue"], models = ["*"], cli = "--prefetch-runtime-kind" }
 prefetch_verify_attention_ratio = { type = "float", default = 0.3, min = 0.0, max = 1.0, models = ["*"], cli = "--prefetch-verify-attention-ratio" }
 predictive_admission_policy = { type = "str", default = "lru", choices = ["lru", "signal", "lru_margin"], models = ["*"], cli = "--predictive-admission-policy" }
+predictive_admission_prune = { type = "bool", default = false, models = ["*"], cli = "--predictive-admission-prune" }
 predictive_lru_frequency_tiebreak = { type = "bool", default = false, models = ["*"], cli = "--predictive-lru-frequency-tiebreak" }
 predictive_verify_history_window = { type = "str", default = "decay", choices = ["decay", "latest"], models = ["*"], cli = "--predictive-verify-history-window" }
 predictive_admission_margin = { type = "float", default = 0.0, min = 0.0, models = ["*"], cli = "--predictive-admission-margin" }

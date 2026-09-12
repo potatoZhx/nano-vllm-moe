@@ -35,7 +35,7 @@ PROFILES = ['historical_best', 'baseline', 'qwen_cache_update', 'qwen_cache_upda
             'qwen_cache_update_system', 'qwen_cache_update_system_target_wait',
             'qwen_cache_update_yield', 'qwen_cache_update_stats_yield',
             'qwen_cache_update_system_yield', 'qwen_cache_update_system_target_wait_yield',
-            'qwen_cache_update_system_yield_early', 'qwen_cache_update_packed', 'qwen_cache_update_lru_tie', 'qwen_cache_update_latest_history', 'qwen_cache_update_gpu_meta']
+            'qwen_cache_update_system_yield_early', 'qwen_cache_update_packed', 'qwen_cache_update_lru_tie', 'qwen_cache_update_latest_history', 'qwen_cache_update_gpu_meta', 'qwen_cache_update_margin_prune']
 SOURCE_PATHS = ['nanovllm', 'configs', 'benchmarks', 'scripts',
                 'experiments/cache_update_optimization_20260911/benchmark_entry.py',
                 'experiments/cache_update_optimization_20260911/lut_probe.py']
