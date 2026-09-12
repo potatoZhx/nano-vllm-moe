@@ -37,11 +37,18 @@ class CpuExpertWeights:
 
 
 def pack_cpu_expert_weights(expert_idx: int, gate_up: torch.Tensor, down: torch.Tensor,
-                            *, pin_memory: bool) -> CpuExpertWeights:
+                            *, pin_memory: bool, flat_buffer: torch.Tensor | None = None) -> CpuExpertWeights:
     """Pack once during loading; the pool retains views, not duplicate weights."""
     CpuExpertWeights(expert_idx, gate_up, down, gate_up.dtype).validate()
-    flat = torch.empty(gate_up.numel() + down.numel(), dtype=gate_up.dtype,
-                       device="cpu", pin_memory=pin_memory)
+    total = gate_up.numel() + down.numel()
+    if flat_buffer is None:
+        flat = torch.empty(total, dtype=gate_up.dtype, device="cpu", pin_memory=pin_memory)
+    else:
+        flat = flat_buffer
+        if (flat.device.type != 'cpu' or flat.dtype != gate_up.dtype or flat.ndim != 1
+                or not flat.is_contiguous() or flat.numel() != total
+                or (pin_memory and not flat.is_pinned())):
+            raise ValueError('flat_buffer must be a contiguous CPU expert-sized buffer with the requested dtype/pinning')
     gate_view = flat[:gate_up.numel()].view_as(gate_up)
     down_view = flat[gate_up.numel():].view_as(down)
     gate_view.copy_(gate_up)
@@ -49,6 +56,37 @@ def pack_cpu_expert_weights(expert_idx: int, gate_up: torch.Tensor, down: torch.
     result = CpuExpertWeights(expert_idx, gate_view, down_view, gate_up.dtype, flat)
     result.validate()
     return result
+
+
+class CpuExpertSlabPacker:
+    """Group experts into pinned allocations; each returned expert owns views.
+
+    Qwen's 9 MiB expert otherwise rounds to a 16 MiB host allocator block.
+    Seven experts use 63 MiB of a 64 MiB block. The loader may discard this
+    packer after initialization: tensor views retain every older slab.
+    """
+
+    def __init__(self, experts_per_slab: int, *, pin_memory: bool):
+        if experts_per_slab < 1:
+            raise ValueError('experts_per_slab must be positive')
+        self.experts_per_slab = experts_per_slab
+        self.pin_memory = pin_memory
+        self._slab = None
+        self._signature = None
+        self._next = 0
+
+    def pack(self, expert_idx: int, gate_up: torch.Tensor, down: torch.Tensor) -> CpuExpertWeights:
+        CpuExpertWeights(expert_idx, gate_up, down, gate_up.dtype).validate()
+        signature = (gate_up.numel(), down.numel(), gate_up.dtype)
+        if self._signature != signature or self._next == self.experts_per_slab:
+            self._slab = torch.empty((self.experts_per_slab, signature[0] + signature[1]),
+                                     dtype=gate_up.dtype, device='cpu', pin_memory=self.pin_memory)
+            self._signature = signature
+            self._next = 0
+        flat = self._slab[self._next]
+        self._next += 1
+        return pack_cpu_expert_weights(expert_idx, gate_up, down,
+                                       pin_memory=self.pin_memory, flat_buffer=flat)
 
 
 @dataclass(frozen=True)

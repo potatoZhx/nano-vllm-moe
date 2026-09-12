@@ -9,7 +9,7 @@ from safetensors import safe_open
 
 from nanovllm.config import Config
 from nanovllm.expert.cache import LayerExpertCache
-from nanovllm.expert.cpu_weights import CpuExpertWeights, pack_cpu_expert_weights
+from nanovllm.expert.cpu_weights import CpuExpertWeights, CpuExpertSlabPacker, pack_cpu_expert_weights
 from nanovllm.scheduling.draft_reroute_profile import DraftRerouteProfile
 from nanovllm.utils.loader import default_weight_loader
 
@@ -83,6 +83,9 @@ class HeterogeneousModelLoader:
         cpu_pool: dict[int, dict[int, dict[str, torch.Tensor]]] = {}
         pending_gate: dict[tuple[int, int], torch.Tensor] = {}
         pending_up: dict[tuple[int, int], torch.Tensor] = {}
+        slab_experts = int(getattr(self.config, 'prefetch_packed_host_slab_experts', 0))
+        slab_packer = (CpuExpertSlabPacker(slab_experts, pin_memory=self.pin_memory)
+                       if self.pack_prefetch_weights and slab_experts else None)
 
         for file in glob(os.path.join(path, "*.safetensors")):
             with safe_open(file, "pt", "cpu") as f:
@@ -119,8 +122,9 @@ class HeterogeneousModelLoader:
             )
             packed.validate()
             if self.pack_prefetch_weights:
-                packed = pack_cpu_expert_weights(expert_idx, gate_up_cpu, down_cpu,
-                                                 pin_memory=self.pin_memory)
+                packed = (slab_packer.pack(expert_idx, gate_up_cpu, down_cpu) if slab_packer is not None
+                          else pack_cpu_expert_weights(expert_idx, gate_up_cpu, down_cpu,
+                                                       pin_memory=self.pin_memory))
             cpu_pool[layer_idx][expert_idx]["gate_up"] = packed.gate_up
             cpu_pool[layer_idx][expert_idx]["down"] = packed.down
             cpu_pool[layer_idx][expert_idx]["packed"] = packed

@@ -30,6 +30,22 @@ import triton
 import triton.language as tl
 from benchmarks.eval_tpot import runner
 
+memory_snapshots = {}
+
+
+def record_runtime_memory(stage):
+    # Called outside timed requests. Allocator bytes distinguish live pinned
+    # blocks and cached reservations; /proc RSS also contains unrelated maps.
+    host_stats = getattr(torch.cuda.memory, 'host_memory_stats', None)
+    fields = {'VmRSS', 'VmHWM', 'VmPin', 'VmLck', 'RssAnon', 'RssFile', 'RssShmem'}
+    memory_snapshots[stage] = dict(
+        pinned_allocator=host_stats() if host_stats is not None else None,
+        cuda_allocated_bytes=torch.cuda.memory_allocated(),
+        cuda_reserved_bytes=torch.cuda.memory_reserved(),
+        process_status={key: value.strip() for line in Path('/proc/self/status').read_text().splitlines()
+                        if ':' in line for key, value in [line.split(':', 1)] if key in fields})
+    (OUT / 'runtime_memory.json').write_text(json.dumps(memory_snapshots, indent=2)+'\n')
+
 if KV_CAP:
     from nanovllm.engine import model_runner
     original_kv_budget = model_runner._kv_cache_block_budget
@@ -121,6 +137,7 @@ def create_recorded(*args, **kwargs):
         if llm.config.num_kvcache_blocks != KV_CAP:
             raise RuntimeError(f'Only {llm.config.num_kvcache_blocks} KV blocks available; comparison requires {KV_CAP}')
     (OUT / "resolved_config.json").write_text(json.dumps(recorded_config, indent=2, default=str) + "\n")
+    record_runtime_memory('after_llm_init')
     if AUDIT and counters is not None:
         torch.cuda.synchronize()
         (OUT / "weight_probe_initialization.json").write_text(json.dumps(counters.cpu().tolist()) + "\n")
@@ -132,6 +149,7 @@ def create_recorded(*args, **kwargs):
 
 def warmup_recorded(llm, **kwargs):
     warmup(llm, **kwargs)
+    record_runtime_memory('after_bucket_warmup')
     engine = llm.spec_engine
     (OUT / "warmup_cost_prior.json").write_text(json.dumps(dict(
         warmup_args=kwargs, verify_ms_by_len=engine._tpot_system_verify_ms_by_len,
@@ -144,6 +162,8 @@ try:
     runpy.run_path(str(ROOT / "scripts/bench_eval_workload_tpot.py"), run_name="__main__")
     completed = True
 finally:
+    if completed:
+        record_runtime_memory('after_workload')
     if AUDIT and counters is not None:
         torch.cuda.synchronize()
         values = counters.cpu().tolist()

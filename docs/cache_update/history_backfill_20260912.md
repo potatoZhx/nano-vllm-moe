@@ -13,7 +13,7 @@
 2. 只考虑已有 draft snapshot、但没有可传输正分 draft 候选的层。
 3. 该层 history generation 必须等于最后一次已经开始的 verify，专家本身也必须
    确实在该 generation 被观察到；衰减窗口中的更旧专家不参与补充。
-4. 将该层当前 draft 的因果 confidence 乘入 history confidence 后重新计算 priority。
+4. 将该层最新已观察 draft snapshot 的因果 confidence 乘入 history confidence 后重新计算 priority。
    不修改 history index 内的 confidence 或条目；零 confidence 不会绕过门槛。
 5. 将补充候选放在所有原候选之后，沿用原专家数、inflight、visible transfer budget。
 

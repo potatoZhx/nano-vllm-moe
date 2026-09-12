@@ -174,6 +174,9 @@ def validate_prefetch(cfg) -> None:
         assert not cfg.transfer_aware_profile and cfg.draft_tpot_stop_rule != "transfer_aware_step", "shadow transfer model does not model frequency tie-break"
     assert cfg.deferred_weight_copy in {"torch", "triton"}
     assert cfg.prefetch_metadata_gpu_backend in {"torch", "triton"}
+    assert cfg.prefetch_packed_host_slab_experts >= 0
+    if cfg.prefetch_packed_host_slab_experts:
+        assert cfg.prefetch_packed_transfer, "packed host slabs require packed transfers"
     if cfg.predictive_target_wait:
         assert cfg.predictive_next_segment, "target stream waits require cyclic segment mode"
         assert not cfg.batch_deferred_publish, "target stream waits require per-ticket LUT publication"

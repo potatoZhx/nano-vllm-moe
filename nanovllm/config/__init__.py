@@ -177,6 +177,7 @@ class Config:
     batch_deferred_publish: bool = False
     deferred_weight_copy: str = "torch"  # torch | triton (paired D2D kernel)
     prefetch_packed_transfer: bool = False  # adjacent CPU weights + staging for one H2D
+    prefetch_packed_host_slab_experts: int = 0  # 0: per-expert allocation; Qwen 7 experts nearly fills 64 MiB
     predictive_lru_frequency_tiebreak: bool = False  # frequency only when recency is equal
     predictive_verify_history_window: str = "decay"  # decay | latest (per-layer replacement)
     predictive_history_backfill: bool = False  # draft-empty layers use fresh history after primary candidates

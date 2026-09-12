@@ -154,6 +154,15 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
             self._build_config(**base)
         self.assertTrue(self._build_config(**base, predictive_next_segment=True).predictive_rank_cache_lazy)
 
+    def test_packed_slabs_require_packed_transfer_and_nonnegative_size(self):
+        base = dict(enable_heterogeneous=True, inference_mode='spec')
+        with self.assertRaises(AssertionError):
+            self._build_config(**base, prefetch_packed_host_slab_experts=-1)
+        with self.assertRaises(AssertionError):
+            self._build_config(**base, prefetch_packed_host_slab_experts=7)
+        cfg = self._build_config(**base, prefetch_packed_transfer=True, prefetch_packed_host_slab_experts=7)
+        self.assertEqual(cfg.prefetch_packed_host_slab_experts, 7)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -97,6 +97,7 @@ device_lut_scalar_copy = { type = "bool", default = false, models = ["*"], cli =
 batch_deferred_publish = { type = "bool", default = false, models = ["*"], cli = "--batch-deferred-publish" }
 deferred_weight_copy = { type = "str", default = "torch", choices = ["torch", "triton"], models = ["*"], cli = "--deferred-weight-copy" }
 prefetch_packed_transfer = { type = "bool", default = false, models = ["*"], cli = "--prefetch-packed-transfer" }
+prefetch_packed_host_slab_experts = { type = "int", default = 0, min = 0, models = ["*"], cli = "--prefetch-packed-host-slab-experts" }
 dual_queue_segment_size = { type = "int", default = 12, min = 1, models = ["*"], cli = "--dual-queue-segment-size" }
 dual_queue_ground_truth_decay = { type = "float", default = 0.9, min = 0.0, max = 1.0, models = ["*"], cli = "--dual-queue-ground-truth-decay" }
 dual_queue_ground_truth_ttl_rounds = { type = "int", default = 64, min = 1, models = ["*"], cli = "--dual-queue-ground-truth-ttl-rounds" }

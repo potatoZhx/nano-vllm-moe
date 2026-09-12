@@ -301,7 +301,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
                     max_candidates=None, selected_layers=layers)
                 backfill = [candidate for candidate in backfill if candidate.priority > 0
                             and candidate.last_seen_step == self._latest_verify_step]
-                # Apply the current token's causal confidence to history too;
+                # Apply the latest observed draft snapshot's confidence to history;
                 # an empty/zero-confidence draft must not bypass the C gate.
                 backfill = [replace(candidate, confidence=confidence[candidate.layer_idx] * candidate.confidence,
                                     priority=compute_priority(candidate.source, candidate.score_sum,

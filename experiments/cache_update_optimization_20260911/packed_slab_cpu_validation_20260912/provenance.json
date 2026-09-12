@@ -1,0 +1,49 @@
+{
+  "base": "7676283",
+  "cuda_visible_devices": "",
+  "cpus": "0",
+  "tests": [
+    "test_packed_prefetch_transfer.py",
+    "test_config_predictive_prefetch.py",
+    "test_file_config.py"
+  ],
+  "allocator_header": "/home/linke/miniconda3/envs/nano_moe_refactor/lib/python3.12/site-packages/torch/include/ATen/core/CachingHostAllocator.h",
+  "allocator_header_sha256": "a063d33f1b6a6f85e3c793a3f853a677fc7f901200fae3dd7e904e7c2912c063",
+  "qwen_experts": 6144,
+  "logical_expert_mib": 9,
+  "theoretical_pinned_weight_gib": {
+    "split": 72,
+    "per_expert_packed": 96,
+    "slab7": 54.875
+  },
+  "original_complete_packed_abba_rss": [
+    {
+      "run": "qwen_cache_update_packed_p0_i0",
+      "resources_sha256": "67898d20aeb75babce9fbf5b109b34b67b2d3e30ce4b1941d9e77d2f46e2ef2a",
+      "rss_gib_last": 128.41439819335938,
+      "sampled_rss_gib_max": 128.41475296020508,
+      "vmhwm_gib_max": 128.41475296020508
+    },
+    {
+      "run": "qwen_cache_update_packed_p0_i1",
+      "resources_sha256": "ce8a51ba1d94af161af2d9b0eb7733c1c03efa35682875e2b09ddba91730eb99",
+      "rss_gib_last": 152.41022109985352,
+      "sampled_rss_gib_max": 152.41022109985352,
+      "vmhwm_gib_max": 152.41022109985352
+    },
+    {
+      "run": "qwen_cache_update_packed_p0_i2",
+      "resources_sha256": "3c7af10ba1de690deba3d3ed769efec16930b1fc29308325661c0dc451d45057",
+      "rss_gib_last": 152.41388320922852,
+      "sampled_rss_gib_max": 152.41424942016602,
+      "vmhwm_gib_max": 152.41424942016602
+    },
+    {
+      "run": "qwen_cache_update_packed_p0_i3",
+      "resources_sha256": "5beabc850e3fc2beb4314f3163c9e7ec5ccde0a95ab52bb80b28f98b8c3703bd",
+      "rss_gib_last": 128.41418075561523,
+      "sampled_rss_gib_max": 128.41418075561523,
+      "vmhwm_gib_max": 128.41418075561523
+    }
+  ]
+}
