@@ -99,11 +99,15 @@ def main():
     parser.add_argument('--python', default='/home/linke/miniconda3/envs/nano_moe_refactor/bin/python')
     parser.add_argument('--profiles', nargs='+', choices=PROFILES, default=['baseline', 'qwen_cache_update'])
     parser.add_argument('--repeats', type=int, default=2)
+    parser.add_argument('--num-samples', type=int, default=8, help='Default historical 8; use more for confirmation')
+    parser.add_argument('--sample-offset', type=int, default=16)
     parser.add_argument('--control', choices=PROFILES, help='Use a fresh control/variant/variant/control block for each profile')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--lease-socket', help='Optional GPU reservation socket; releases idle memory for this batch')
     args = parser.parse_args()
+    if args.num_samples < 8 or args.sample_offset < 0:
+        raise SystemExit('Formal comparisons require at least 8 samples and a nonnegative offset')
     # Freeze the exact historical 8x128 protocol, including the six manual
     # overrides needed to keep the older benchmark preset aligned with Qwen auto.
     template = json.loads((HERE/'correctness_baseline_r1/invocation.json').read_text())['argv']
@@ -132,6 +136,8 @@ def main():
         out = batch / name
         cmd = list(template)
         cmd[cmd.index('--cpu-list')+1] = args.cpu_list
+        cmd[cmd.index('--num-samples')+1] = str(args.num_samples)
+        cmd[cmd.index('--sample-offset')+1] = str(args.sample_offset)
         cmd[3] = args.python
         entry = ('experiments/baseline_recovery_20260911/benchmark_entry.py' if profile == 'historical_best'
                  else 'experiments/cache_update_optimization_20260911/benchmark_entry.py')

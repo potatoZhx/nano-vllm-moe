@@ -35,17 +35,34 @@ def load_run(item):
     if not status['valid_performance_run']:
         raise ValueError(f'Invalid run: {path}: {status}')
     summary = json.loads((path/'result/summary.json').read_text())
+    invocation = json.loads((path/'invocation.json').read_text())
+    assert not invocation.get('diagnostic_only', False), 'Diagnostics are not performance comparisons'
+    argv = invocation['argv']
+    workload = dict(samples=int(argv[argv.index('--num-samples')+1]),
+                    offset=int(argv[argv.index('--sample-offset')+1]),
+                    tokens=int(argv[argv.index('--output-lens')+1]))
+    assert workload['samples'] >= 8 and workload['tokens'] == 128, workload
     rows = list(csv.DictReader((path/'result/rows.csv').open()))
-    assert len(rows) == 8 and not summary['failures'], path
+    assert len(rows) == workload['samples'] and not summary['failures'], path
     for row in rows:
         assert row['status'] == 'ok' and row['output_fixed_length_ok'].lower() == 'true', (path, row)
         assert int(row['generated_output_tokens']) == 128, path
-    assert sorted(int(row['source_index']) for row in rows) == list(range(16, 24)), path
+    assert sorted(int(row['source_index']) for row in rows) == list(
+        range(workload['offset'], workload['offset'] + workload['samples'])), path
     tpot = {int(row['source_index']): float(row['tpot_ms']) for row in rows}
     config = {**CONFIG_DEFAULTS, **json.loads((path/'result/resolved_config.json').read_text())}
     priors = json.loads((path/'result/warmup_cost_prior.json').read_text())
     assert all(str(i) in priors['verify_ms_by_len'] for i in range(2, 11)), path
-    invocation = json.loads((path/'invocation.json').read_text())
+    other_gpu_jobs = None
+    resource_path = path/'resources.jsonl'
+    if resource_path.exists():
+        other_gpu_jobs = set()
+        for line in resource_path.read_text().splitlines():
+            for process in json.loads(line)['gpu_processes'].splitlines():
+                uuid, pid, _ = (part.strip() for part in process.split(','))
+                if uuid != invocation['gpu_before']['uuid']:
+                    other_gpu_jobs.add((uuid, int(pid)))
+        other_gpu_jobs = sorted(other_gpu_jobs)
     intended = invocation.get('intended_config')
     if intended is None:
         name = 'qwen_best_20260911' if item['profile'] == 'baseline' else item['profile']
@@ -61,6 +78,7 @@ def load_run(item):
                 controlled_reservation=invocation.get('controlled_reservation'),
                 kv_blocks=config['num_kvcache_blocks'],
                 cpu_list=invocation['argv'][invocation['argv'].index('--cpu-list')+1],
+                workload=workload, other_gpu_jobs=other_gpu_jobs,
                 source_snapshot=invocation.get('source_snapshot'),
                 source_commit=invocation['commit'])
 
@@ -101,6 +119,7 @@ def analyze(batch, control, drift_limit):
     differences = []
     for row in runs[1:]:
         assert (row['gpu'], row['cpu_list']) == (reference['gpu'], reference['cpu_list'])
+        assert row['workload'] == reference['workload'], 'Measured workloads differ'
         assert row['controlled_reservation'] == reference['controlled_reservation'], 'GPU reservation state differs'
         diff = {k: [reference['config'].get(k), row['config'].get(k)]
                 for k in reference['config'].keys() | row['config'].keys()
@@ -120,18 +139,22 @@ def analyze(batch, control, drift_limit):
         stats = paired_statistics(controls, variants)
         kv_blocks = sorted({r['kv_blocks'] for r in controls + variants})
         configuration_valid = not any(r['configuration_errors'] for r in controls + variants)
+        resources_recorded = all(r['other_gpu_jobs'] is not None for r in controls + variants)
+        same_external_gpu_jobs = len({json.dumps(r['other_gpu_jobs']) for r in controls + variants}) == 1
         source_consistent = all(len({json.dumps(r['source_snapshot'] or r['source_commit'], sort_keys=True)
                                     for r in group}) == 1 for group in (controls, variants))
         protocol_exclusions = exclusions.get(profile, [])
         stats.update(profile=profile, control=control, control_runs=len(controls), variant_runs=len(variants),
                      source_consistent=source_consistent, protocol_exclusions=protocol_exclusions,
                      configuration_valid=configuration_valid,
+                     resources_recorded=resources_recorded, same_external_gpu_jobs=same_external_gpu_jobs,
                      eligible_for_performance_claim=configuration_valid and len(kv_blocks) == 1
-                     and stats['control_drift'] <= drift_limit and source_consistent and not protocol_exclusions,
+                     and stats['control_drift'] <= drift_limit and source_consistent and not protocol_exclusions
+                     and same_external_gpu_jobs,
                      kv_blocks=kv_blocks, same_kv_capacity=len(kv_blocks) == 1,
                      fresh_control_stable=stats['control_drift'] <= drift_limit)
         comparisons.append(stats)
-    return dict(protocol='MMLU-Pro offset16 8x128, fresh same-GPU controls',
+    return dict(protocol=f"MMLU-Pro offset{reference['workload']['offset']} {reference['workload']['samples']}x128, fresh same-GPU controls",
                 drift_limit=drift_limit, pending=pending,
                 runs=[{k:v for k,v in row.items() if k != 'config'} for row in runs],
                 config_differences=differences, comparisons=comparisons)
