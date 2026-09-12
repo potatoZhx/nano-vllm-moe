@@ -11,6 +11,7 @@ import argparse
 from contextlib import contextmanager
 import json
 import os
+import socket
 from pathlib import Path
 import subprocess
 import sys
@@ -105,6 +106,16 @@ def process_memory_status(pid):
         return None
     return {key: value.strip() for row in rows if ':' in row
             for key, value in [row.split(':', 1)] if key in wanted}
+
+
+def available_dist_port(preferred):
+    """Avoid known listeners before launch; rendezvous still owns the bind."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        try:
+            probe.bind(('localhost', preferred))
+        except OSError:
+            probe.bind(('localhost', 0))
+        return probe.getsockname()[1]
 
 
 def main():
@@ -211,6 +222,11 @@ def run_batch(args, commands, batch, lease):
         if source_snapshot(cwd) != frozen_sources[str(cwd)]:
             raise RuntimeError(f'Benchmark source changed during batch: {cwd}')
         out.mkdir(parents=True, exist_ok=False)
+        port_index = item['argv'].index('--dist-port-base') + 1
+        item['argv'][port_index] = str(available_dist_port(int(item['argv'][port_index])))
+        # Keep the batch manifest and per-run invocation consistent if a busy
+        # rendezvous port had to be replaced. No other process is terminated.
+        (batch/'commands.json').write_text(json.dumps(commands, indent=2)+'\n')
         item['commit'] = subprocess.check_output(['git','rev-parse','HEAD'],cwd=cwd,text=True).strip()
         item['source_snapshot'] = frozen_sources[str(cwd)]
         item['gpu_before'] = state

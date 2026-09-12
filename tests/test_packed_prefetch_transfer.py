@@ -108,7 +108,12 @@ def test_packed_h2d_preserves_old_reader_and_cancelled_storage(staging, weight_c
     warmup_cache_lut_kernels(torch.device('cuda'))
     if weight_copy == 'triton':
         from nanovllm.expert.cache_copy import copy_expert_pair
-        copy_expert_pair(cache.gate_up_buffer[1], cache.down_buffer[1], cache.gate_up_buffer[0], cache.down_buffer[0])
+        # Match the packed down-view alignment and the actual destination slot.
+        # Warming from two separate buffers can leave a different Triton pointer
+        # specialization uncompiled, making host JIT time outlast the GPU sleep.
+        packed_warmup = torch.cat((cache.gate_up_buffer[0].flatten(), cache.down_buffer[0].flatten()))
+        copy_expert_pair(cache.gate_up_buffer[0], cache.down_buffer[0],
+                         packed_warmup[:42], packed_warmup[42:])
     torch.cuda.synchronize()
     compute, transfer = torch.cuda.Stream(), torch.cuda.Stream()
     with torch.cuda.stream(compute):
