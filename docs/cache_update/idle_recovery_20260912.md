@@ -408,3 +408,19 @@ split 实际 168 MiB，单专家 packed 224 MiB，7 专家 slab 128 MiB；完整
 
 GPU0 新出现外部实验；没有终止它。后续继续 GPU2、CPU64–96，并为每个候选重跑
 新鲜 ABBA 控制，记录外部任务与 CPU counters；不同批次的绝对值不直接相减。
+
+
+## Packed slab 的独立对照与 memory snapshot 语义
+
+`idle_gpu2_slab_abba_r1`：packed 24.665→slab 24.531 ms/token，降低 0.54%，
+95% prompt CI [-2.18%, +3.20%]，control drift 3.98%，各项协议检查通过。
+尚无额外 TPOT 收益证据；init/warmup 后 pinned reserved 为 96.048→54.924 GiB，
+相差 41.125 GiB；RSS 约 152.41→111.25 GiB。
+
+`runtime_memory.json` 的 `after_workload` 在整个 benchmark runner 返回后记录，此时
+runner 已可能执行 llm.exit，不能把这个阶段的 allocated_bytes 当成存活模型的全部
+pinned 大小。其 reserved_bytes 仍含 allocator cache。存活模型的占用对照使用
+`after_llm_init` / `after_bucket_warmup`，另辅以资源日志中的 RSS/HWM；不把 allocated、
+reserved、RSS 混为同一含义。原始数据保持不变。
+
+metadata 专项机制及后续判定见 [metadata_pipeline_optimization_20260912.md](metadata_pipeline_optimization_20260912.md)。

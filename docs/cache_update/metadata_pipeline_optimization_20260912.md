@@ -1,0 +1,114 @@
+# Metadata worker 与已发布候选：优化机制及验证边界
+
+本文聚焦 metadata 路径；全部 TPOT 结果及环境约束见
+[idle_recovery_20260912.md](idle_recovery_20260912.md)。代码按独立选项启用，新增选项默认关闭。
+
+## 当前证据
+
+- r4 首个已完成 ABBA 的四次运行中，所有 draft_live 成功提交来自 previous draft call；
+  current/older/future 均为显式记录的 0。各次 previous 数量分别为 5861、5588、3861、7145。
+  此组首尾 TPOT 对照漂移 9.43%，不用于收益结论；这些来源计数只描述实际执行的时序。
+- 普通 cyclic 路径在没有当前 round 的 draft snapshot 时，本来就会使用 verify history。
+  候选发布与预取提交共享 runtime 锁，所以未等待新 metadata 的完成事件，并不代表
+  主线程无法被 metadata 工作间接阻塞。
+- 原 Nsight 诊断中 metadata D2H busy 约 2.2–3.3 ms，而提交返回到 DMA 启动均值
+  约 5.6–6.0 ms/次。排队和生产者依赖是必要诊断对象，不能把后者当成 PCIe 小包传输时长。
+  各 DMA 可等待同一个前置条件，不能逐个相加为关键路径。
+
+因此稳态 draft 的设计目标是立即消费上一份完整候选；轮首则关注上一轮 verify history
+何时真正可用。统计吞吐、取锁等待、host buffer 复用等待与 GPU 数据依赖要分开测量。
+
+## 实现的发布和消费流程
+
+```mermaid
+flowchart TD
+    M[metadata D2H 完成] --> C[collect 成为独立 CPU 数据]
+    C --> U[锁内更新 canonical 观测并捕获版本]
+    U --> B[锁外克隆或复用候选并构建静态顺序]
+    B --> V[锁内检查 epoch / sequence 并替换完整视图]
+    V --> S[已发布候选视图]
+    S --> Q[draft / verify 边界立即查询]
+    Q --> K[冻结资格并按预算取候选]
+    K --> R[实时复查缓存和 pending 后 reservation]
+    R --> H[H2D 到 staging / private storage]
+    H --> W[消费边界建立 ready 依赖]
+    W --> D[compute stream 上 D2D 再发布 LUT]
+    D --> G[后续 graph reader]
+    V --> A[完成 GT / controller / diagnostic 统计]
+    A --> L[释放 metadata host lease 并减少 outstanding]
+    S -. 新版本构建时继续读取旧视图 .-> Q
+```
+
+`predictive_candidate_snapshots` 保留一份完整已发布的 segment view。worker 构建下一版
+时，主线程仍可查询旧 view；短暂锁内一起替换 candidate data、顺序和 readiness version。
+新 round 清除 draft view 并改变 epoch，旧 round 的 prepared 结果不能装回；segment
+sequence 拒绝较旧的安装结果。空/all-hit 的 snapshot 也推进 readiness。
+
+此方案没有把所有 CPU 工作移出锁：canonical 观测更新、GT 计数等仍有必要的临界区，
+锁外 Python 构建也可能争用 GIL。是否改善主线程进度以正式 profile 和 TPOT 为准。
+
+`predictive_metadata_early_publish` 让 draft 与 verify 的必需候选先于后续统计发布；
+主机 buffer 的 lease 和 worker outstanding 仍等全部统计完成才释放，控制器的
+消费/完成边界未提前。旧 `predictive_verify_history_early_publish` 继续作为独立历史选项。
+
+## 年龄、增量观测与少量候选
+
+当查询步 t 不早于 observation step t_e 时，原优先级可写为：
+
+`p_e(t) = C_e * (source_weight * score_sum + count_weight * count) + age_penalty * t_e - age_penalty * t`
+
+最后一项对全部 expert 相同。原 bounded index 已利用这个静态排序公式；新增 streaming
+路径让 draft 也复用该顺序，而不再每次重新收集和全量排序。TTL 与正分门槛在取用时
+检查，时间推进不要求重建排序。未来 observation step 的诊断调用回退到 clamped-age
+排序，正常执行只使用已经完成的观测。
+
+`predictive_candidate_streaming` 对已选 source 的有序流作小规模 merge，提交预算
+耗尽即停止。候选被 admission 拒绝后继续取下一项，避免固定过小的 top-k 导致预算
+本可使用却被过早截断。资格在一次查询开始时冻结，防止本轮驱逐把原本 resident 的
+expert 新增到同一批候选；最终 reservation 前仍做实时资格检查。
+
+resident 资格已有 `expert_to_slot` 字典增量维护；pending 每层仅收集一次，避免对每个
+候选扫描所有槽位。`predictive_snapshot_reuse_unchanged` 进一步复用旧 view 中尚未被
+新观测更新的独立 candidate 值，减少全量 Python 对象复制。其前提是 canonical 每次
+预测字段更新都会写 last_seen_step；已发布值不能被后续观测原地修改。
+
+`predictive_history_retain_residents` 在另一开发提交中取消 verify/prefill 入索引时的
+cached/pending 过滤。驻留不是“没有历史观测”的理由；保留观测后，expert 被驱逐或
+pending 取消时即可重新成为候选。消费时的过滤和实际提交检查保留。该选项改变策略，
+需独立验证新增信息是否值得更大的索引和可能更多的传输，尚不能由机制直接推断收益。
+
+## CPU 微测说明
+
+| 工作 | 原路径 | 候选 | 解释 |
+|---|---:|---:|---|
+| 12 层更新后取前三候选 | 1844 µs | 1190 µs | 一次更新一次查询，混合 draft/history |
+| 其中查询 | 691 µs | 43 µs | 复用已有顺序并按需取用 |
+| 每层更新 8 专家的 snapshot publisher | 2317 µs | 960 µs | 复用未变候选，含 capture/build/install |
+| 每层更新 32 专家 | 2356 µs | 1291 µs | 同上 |
+| 每层更新 64 专家 | 2381 µs | 1707 µs | 同上 |
+
+128 个候选取前四，Python sort、Python heap、已有 NumPy array、临时转换后再选，
+分别约 15.2 / 12.9 / 7.2 / 27.3 µs。连续数组已经存在时有优势；每次从 Python 对象
+新建数组则可能抵消收益。当前使用已有顺序的小型 merge，没有把全量 Python heap
+当作必然更快，也没有把 tie 不稳定的 argpartition 直接作为等价排序替代。
+
+以上都是 CPU 微测，不代表模型 TPOT 加速。三个完整 Qwen slab/backfill/snapshot
+探针累计检查 135,028,480 个采样权重字与 32,546,304 个 LUT 项，全部零不一致；
+这些是正确性诊断，开启额外检查后的延迟不进入性能比较。
+
+## 消融与判定
+
+已记录串行运行计划 `candidate_ablation_plan_20260912.json`：slab、streaming、lazy rank、
+backfill、target wait、early publication、snapshot build、admission prune 分别配对。
+后两项使用相邻配置作为控制，分开估计提前发布与锁外准备的效果。
+
+需同时看 TPOT、接受 token / draft / verify 次数、实际 source generation、latest verify
+layer/expert 比例、worker 和主线程取锁等待、host buffer 复用等待、H2D 发布 bytes。
+只在 metadata 自身更快、或只在 acceptance 更高时，不宣告性能改善。每个候选必须
+通过新鲜 ABBA 的源文件、配置、KV、GPU/CPU 和 drift 检查；最终配置另用独立的
+32 个 prompt 窗口确认，避免在原 8 prompt 多次筛选后直接宣称最优。
+
+组合边界：snapshot + history backfill 尚未实现合并顺序；snapshot + admission prune
+也不支持，因为候选顺序和 canonical admission 分数可能来自不同代，不能沿用原
+单调拒绝证明。相关配置启动时拒绝。所有 H2D、D2D、LUT 与 storage lease 的正确性
+边界继续由已有 cache runtime 管理。
