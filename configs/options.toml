@@ -130,6 +130,7 @@ kt_threadpool_count = { type = "int", default = 1, min = 1, models = ["*"], cli 
 kt_chunked_prefill_size = { type = "int", default = 4096, min = 1, models = ["*"], cli = "--kt-chunked-prefill-size" }
 kt_direct_backend = { type = "str", default = "auto", choices = ["auto", "amx_bf16", "avx2_bf16", "llamafile_bf16", "llamafile_f16"], models = ["*"], cli = "--kt-direct-backend" }
 prefetch_metadata_cpu_backend = { type = "str", default = "torch", choices = ["torch", "numpy"], models = ["*"], cli = "--prefetch-metadata-cpu-backend" }
+prefetch_metadata_stats_backend = { type = "str", default = "torch", choices = ["torch", "numpy"], models = ["*"], cli = "--prefetch-metadata-stats-backend" }
 predictive_verify_history_early_publish = { type = "bool", default = false, models = ["*"], cli = "--predictive-verify-history-early-publish" }
 verify_defer_segment_metadata = { type = "bool", default = true, models = ["*"], cli = "--verify-defer-segment-metadata" }
 cuda_readback_mode = { type = "str", default = "pageable", choices = ["pageable", "pinned"], models = ["*"], cli = "--cuda-readback-mode" }

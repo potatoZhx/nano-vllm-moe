@@ -6,6 +6,7 @@ threads, metadata enqueue/flush, runtime-meta processing, and the
 draft perfect-match tracing family.
 """
 from collections import defaultdict
+from operator import add
 from queue import Queue
 from time import perf_counter
 
@@ -15,6 +16,7 @@ import torch
 
 from nanovllm.expert.prefetcher import PrefetchRuntime
 from nanovllm.expert.placement import apply_verify_cache_fill_policy
+from nanovllm.expert.metadata_stats import histogram_statistics_numpy
 
 
 def runtime_cached_route_features(runtime_meta, layer_caches) -> dict[str, float]:
@@ -823,6 +825,8 @@ class PrefetchWiringMixin:
         layer_logical_route_rows: dict[int, list[list[int]]] = {}
         layer_execution_route_rows: dict[int, list[list[int]]] = {}
         layer_execution_route_status: dict[int, list[list[int]]] = {}
+        fast_stats_enabled = (getattr(self.config, "prefetch_metadata_stats_backend", "torch") == "numpy"
+                              and not getattr(self.config, "transfer_aware_profile", False))
         for _layer_idx, meta in runtime_meta.items():
             layer_idx = int(_layer_idx)
             layer_count += 1
@@ -834,23 +838,28 @@ class PrefetchWiringMixin:
             active_experts = 0.0
             miss_routes = 0.0
             miss_experts = 0.0
-            if counts is not None:
-                if counts.device.type != "cpu":
-                    counts = counts.to(device="cpu")
-                total_routes = float(counts.sum().item())
-                active_experts = float((counts > 0).sum().item())
-            if status is not None and ids is not None and counts is not None:
-                if ids.device.type != "cpu" or ids.dtype != torch.int64:
-                    ids = ids.to(device="cpu", dtype=torch.int64)
-                if status.device.type != "cpu":
-                    status = status.to(device="cpu")
-                status_for_ids = status.index_select(0, ids)
-                miss_mask = status_for_ids == 2
-                if miss_mask.numel() > 0:
-                    miss_routes = float(counts[miss_mask].sum().item())
-                    miss_experts = float(miss_mask.sum().item())
+            fast_stats = (histogram_statistics_numpy(meta)
+                          if fast_stats_enabled else None)
+            if fast_stats is not None:
+                total_routes, active_experts, miss_routes, miss_experts = fast_stats[0]
             else:
-                miss_experts = float(getattr(meta, "miss_count", 0.0) or 0.0)
+                if counts is not None:
+                    if counts.device.type != "cpu":
+                        counts = counts.to(device="cpu")
+                    total_routes = float(counts.sum().item())
+                    active_experts = float((counts > 0).sum().item())
+                if status is not None and ids is not None and counts is not None:
+                    if ids.device.type != "cpu" or ids.dtype != torch.int64:
+                        ids = ids.to(device="cpu", dtype=torch.int64)
+                    if status.device.type != "cpu":
+                        status = status.to(device="cpu")
+                    status_for_ids = status.index_select(0, ids)
+                    miss_mask = status_for_ids == 2
+                    if miss_mask.numel() > 0:
+                        miss_routes = float(counts[miss_mask].sum().item())
+                        miss_experts = float(miss_mask.sum().item())
+                else:
+                    miss_experts = float(getattr(meta, "miss_count", 0.0) or 0.0)
             execution_counts = getattr(meta, "execution_activation_count", None)
             execution_cpu_counts_override = None
             if bool(getattr(self.config, "transfer_aware_profile", False)):
@@ -902,26 +911,29 @@ class PrefetchWiringMixin:
                         minlength=num_experts,
                     )
             if execution_counts is not None:
-                if execution_counts.device.type != "cpu":
-                    execution_counts = execution_counts.to(device="cpu")
-                execution_counts = execution_counts.to(dtype=torch.int64)
+                if fast_stats is not None:
+                    execution_counts, execution_cpu_counts = fast_stats[1:]
+                else:
+                    if execution_counts.device.type != "cpu":
+                        execution_counts = execution_counts.to(device="cpu")
+                    execution_counts = execution_counts.to(dtype=torch.int64)
+                    if execution_cpu_counts_override is not None:
+                        execution_cpu_counts = (
+                            execution_cpu_counts_override.to(dtype=torch.int64)
+                        )
+                    elif status is not None:
+                        status_cpu = status
+                        if status_cpu.device.type != "cpu":
+                            status_cpu = status_cpu.to(device="cpu")
+                        execution_cpu_counts = torch.where(
+                            status_cpu == 2,
+                            execution_counts,
+                            torch.zeros_like(execution_counts),
+                        )
+                    else:
+                        execution_cpu_counts = torch.zeros_like(execution_counts)
                 execution_layer_count += 1
                 execution_total_routes = float(execution_counts.sum().item())
-                if execution_cpu_counts_override is not None:
-                    execution_cpu_counts = (
-                        execution_cpu_counts_override.to(dtype=torch.int64)
-                    )
-                elif status is not None:
-                    status_cpu = status
-                    if status_cpu.device.type != "cpu":
-                        status_cpu = status_cpu.to(device="cpu")
-                    execution_cpu_counts = torch.where(
-                        status_cpu == 2,
-                        execution_counts,
-                        torch.zeros_like(execution_counts),
-                    )
-                else:
-                    execution_cpu_counts = torch.zeros_like(execution_counts)
                 execution_cpu_routes = float(execution_cpu_counts.sum().item())
                 execution_cpu_experts = float(
                     (execution_cpu_counts > 0).sum().item()
@@ -931,12 +943,17 @@ class PrefetchWiringMixin:
                 execution_cpu_experts_sum += execution_cpu_experts
                 layer_execution_cpu_routes[layer_idx] = execution_cpu_routes
                 layer_execution_cpu_experts[layer_idx] = execution_cpu_experts
-                layer_execution_cpu_route_counts[layer_idx] = [
-                    int(value) for value in execution_cpu_counts.tolist()
-                ]
-                layer_execution_route_counts[layer_idx] = [
-                    int(value) for value in execution_counts.tolist()
-                ]
+                if fast_stats is not None:
+                    # int64 ndarray.tolist() already returns owned Python ints.
+                    layer_execution_cpu_route_counts[layer_idx] = execution_cpu_counts.tolist()
+                    layer_execution_route_counts[layer_idx] = execution_counts.tolist()
+                else:
+                    layer_execution_cpu_route_counts[layer_idx] = [
+                        int(value) for value in execution_cpu_counts.tolist()
+                    ]
+                    layer_execution_route_counts[layer_idx] = [
+                        int(value) for value in execution_counts.tolist()
+                    ]
             total_routes = max(total_routes, 1.0)
             total_routes_sum += total_routes
             miss_routes_sum += miss_routes
@@ -1095,7 +1112,7 @@ class PrefetchWiringMixin:
                         current = layer_execution_route_counts_rec.get(key)
                         incoming = layer_execution_cpu_route_counts[layer_idx]
                         if isinstance(current, list) and len(current) == len(incoming):
-                            layer_execution_route_counts_rec[key] = [
+                            layer_execution_route_counts_rec[key] = list(map(add, current, incoming)) if fast_stats_enabled else [
                                 int(left) + int(right)
                                 for left, right in zip(current, incoming, strict=True)
                             ]
@@ -1104,7 +1121,7 @@ class PrefetchWiringMixin:
                         current_all = layer_execution_all_route_counts_rec.get(key)
                         incoming_all = layer_execution_route_counts[layer_idx]
                         if isinstance(current_all, list) and len(current_all) == len(incoming_all):
-                            layer_execution_all_route_counts_rec[key] = [
+                            layer_execution_all_route_counts_rec[key] = list(map(add, current_all, incoming_all)) if fast_stats_enabled else [
                                 int(left) + int(right)
                                 for left, right in zip(
                                     current_all, incoming_all, strict=True

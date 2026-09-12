@@ -1,0 +1,34 @@
+{
+  "iterations": 150,
+  "layers": 48,
+  "logical_tokens": 35,
+  "execution_tokens": 48,
+  "timings_us": {
+    "torch": [
+      3537.89700816075,
+      3556.2040905157724,
+      3478.0663003524146,
+      3478.7465259432793,
+      3483.534144858519,
+      3481.054330865542
+    ],
+    "numpy": [
+      2614.9846240878105,
+      2610.700490574042,
+      2627.382737894853,
+      2616.307809948921,
+      2614.5396133263907,
+      2615.7240072886148
+    ]
+  },
+  "median_us": {
+    "torch": 3482.2942378620305,
+    "numpy": 2615.3543156882124
+  },
+  "speedup": 1.3314808693313467,
+  "source_sha256": {
+    "nanovllm/engine/prefetch_wiring.py": "7d968bdb4d4dae60c763eed82b276ec578163e53376c43c77989756151677425",
+    "nanovllm/expert/metadata_stats.py": "9280e85fc24ded4db992183ff81a73590e4e7567de5a714748cc5956959e90c8"
+  },
+  "caution": "CPU statistics only; this is not a TPOT gain."
+}

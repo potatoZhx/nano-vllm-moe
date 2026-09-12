@@ -53,6 +53,7 @@ def validate_engine(cfg) -> None:
 
     assert cfg.cuda_readback_mode in {"pageable", "pinned"}
     assert cfg.prefetch_metadata_cpu_backend in {"torch", "numpy"}
+    assert cfg.prefetch_metadata_stats_backend in {"torch", "numpy"}
     assert cfg.perf_profile_level in {"basic", "detailed"}
     if cfg.profile_nvtx_ranges or cfg.draft_torch_profile_dir or cfg.verify_torch_profile_dir:
         assert cfg.engine_profile, (

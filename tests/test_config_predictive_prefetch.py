@@ -95,12 +95,15 @@ class TestConfigPredictivePrefetch(unittest.TestCase):
     def test_optional_cache_update_backends(self):
         cfg = self._build_config(deferred_weight_copy="triton", predictive_index_fast_path=True,
                                  predictive_next_segment=True, prefetch_runtime_kind="predictive",
+                                 prefetch_metadata_stats_backend="numpy",
                                  predictive_admission_policy="lru_margin", predictive_admission_margin=0.25)
         self.assertEqual(cfg.deferred_weight_copy, "triton")
+        self.assertEqual(cfg.prefetch_metadata_stats_backend, "numpy")
         self.assertTrue(cfg.predictive_index_fast_path)
         self.assertEqual(cfg.predictive_admission_policy, "lru_margin")
         self.assertEqual(cfg.predictive_admission_margin, 0.25)
         for kwargs in ({"deferred_weight_copy": "unknown"}, {"predictive_admission_policy": "unknown"},
+                       {"prefetch_metadata_stats_backend": "unknown"},
                        {"predictive_admission_margin": -0.1}):
             with self.subTest(kwargs=kwargs), self.assertRaises(AssertionError):
                 self._build_config(**kwargs)

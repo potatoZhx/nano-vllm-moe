@@ -163,6 +163,7 @@ class Config:
     predictive_phase1_recent_verify: bool = False
     predictive_verify_history_early_publish: bool = False
     prefetch_metadata_cpu_backend: str = "torch"  # torch | numpy
+    prefetch_metadata_stats_backend: str = "torch"  # CPU route statistics: torch | numpy
     # Fuse each CUDA cache mapping commit into one prewarmed tiny kernel.
     # Opt-in so existing deployments retain their mapping update path.
     fused_cache_lut_updates: bool = False

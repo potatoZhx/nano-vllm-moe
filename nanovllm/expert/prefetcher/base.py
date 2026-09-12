@@ -312,8 +312,11 @@ class PrefetchRuntime:
                 continue
             if expert_ids.numel() <= 0:
                 continue
-            unique_ids = torch.unique(expert_ids.to(device=torch.device("cpu"), dtype=torch.int64))
-            layer_hits[li] = all(cache.is_cached_cpu(int(eid)) for eid in unique_ids.tolist())
+            if getattr(self.config, "prefetch_metadata_stats_backend", "torch") == "numpy" and expert_ids.device.type == "cpu":
+                unique = set(expert_ids.to(dtype=torch.int64).tolist())
+            else:
+                unique = torch.unique(expert_ids.to(device=torch.device("cpu"), dtype=torch.int64)).tolist()
+            layer_hits[li] = all(cache.is_cached_cpu(int(eid)) for eid in unique)
 
         expected_layers = len(self.layer_caches)
         if len(layer_hits) < expected_layers:

@@ -17,12 +17,13 @@ CONFIG_ALLOWED = {
     'prefetch_metadata_cpu_backend', 'draft_prefetch_max_per_boundary',
     'deferred_weight_copy', 'predictive_index_fast_path',
     'predictive_admission_margin', 'cache_strategy',
+    'prefetch_metadata_stats_backend',
 }
 CONFIG_DEFAULTS = dict(predictive_next_segment=False, predictive_reroute_confidence=False,
                        predictive_target_wait=False,
                        predictive_admission_policy='lru', predictive_draft_drain=True,
                        deferred_weight_copy='torch', predictive_index_fast_path=False,
-                       predictive_admission_margin=0.0)
+                       predictive_admission_margin=0.0, prefetch_metadata_stats_backend='torch')
 
 
 def load_run(item):

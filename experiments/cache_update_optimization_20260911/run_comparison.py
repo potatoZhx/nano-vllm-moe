@@ -29,7 +29,8 @@ PROFILES = ['historical_best', 'baseline', 'qwen_cache_update', 'qwen_cache_upda
             'qwen_cache_update_numpy', 'qwen_cache_update_target_wait',
             'qwen_cache_correctness_copy', 'qwen_cache_update_copy',
             'qwen_cache_update_index', 'qwen_cache_update_margin',
-            'qwen_cache_update_lfu', 'qwen_cache_update_budget2']
+            'qwen_cache_update_lfu', 'qwen_cache_update_budget2',
+            'qwen_cache_update_stats', 'qwen_cache_update_metadata']
 SOURCE_PATHS = ['nanovllm', 'configs', 'benchmarks', 'scripts',
                 'experiments/cache_update_optimization_20260911/benchmark_entry.py',
                 'experiments/cache_update_optimization_20260911/lut_probe.py']
