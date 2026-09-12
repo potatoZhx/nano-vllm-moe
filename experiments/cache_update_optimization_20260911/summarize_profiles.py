@@ -71,6 +71,7 @@ def summarize(run):
     result['verify_stats_host_ms'] = totals.get('model_verify_metadata_profile_async_loop_ms')
     result['worker_yield_count'] = totals.get('model_prefetch_metadata_worker_yield_count')
     result['history_backfill_submissions'] = totals.get('model_predictive_cyclic_draft_submit_history_backfill_count')
+    result['history_observe_expired_candidates'] = totals.get('model_predictive_cyclic_history_observe_expired_candidate_count')
     result['admission_pruned_candidates'] = {
         phase: totals.get(f'model_predictive_cyclic_{phase}_admission_pruned_candidate_count')
         for phase in ('draft', 'verify')

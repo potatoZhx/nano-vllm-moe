@@ -1,0 +1,13 @@
+{
+  "started_utc": "2026-09-12 05:29:19 UTC",
+  "completed": [
+    "idle_gpu2_history_reuse_probes_r1",
+    "idle_gpu2_streaming_abba_r2",
+    "idle_gpu2_snapshot_reuse_abba_r1",
+    "idle_gpu2_snapshot_incremental_abba_r1",
+    "idle_gpu2_history_retention_abba_r1",
+    "idle_gpu2_history_backfill_abba_r2"
+  ],
+  "running": null,
+  "finished_utc": "2026-09-12 06:20:49 UTC"
+}
