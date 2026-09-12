@@ -426,7 +426,7 @@ reserved、RSS 混为同一含义。原始数据保持不变。
 metadata 专项机制及后续判定见 [metadata_pipeline_optimization_20260912.md](metadata_pipeline_optimization_20260912.md)。
 
 
-## r4 进行中的已完成组（04:40）
+## r4 完成结果
 
 - streaming：slab control 25.213→24.950 ms/token，但首尾控制漂移 **9.43%**，
   不用于性能收益结论，计划重跑。actual draft source 的 previous_call 分别为
@@ -434,6 +434,17 @@ metadata 专项机制及后续判定见 [metadata_pipeline_optimization_20260912
 - lazy rank：同为 slab，24.971→24.053 ms/token，降低 **3.68%**，95% prompt
   CI [+0.44%, +6.80%]，control drift **4.78%**，各项比较规则通过。它是待独立
   32 prompt 确认的候选，8 prompt 筛选和接近门限的漂移不足以宣布最终最优。
+- fresh history backfill：24.970→24.866 ms/token，降低 0.41%，95% prompt CI
+  [-4.63%, +5.46%]，control drift 0.03%。实际新增 backfill 提交为 93 / 120 次，
+  暂无 TPOT 改善证据。保留驻留专家 history 的后续选项会另行消融。
+- target wait：24.891→24.015 ms/token，降低 3.52%，95% prompt CI
+  [-0.09%, +6.65%]，control drift 1.95%。host entry drain 从均值 456.5 ms
+  降到 0，publication 1890.9→1881.4 ms/8 请求；GPU ready 依赖仍保留。
+  TPOT 区间略跨零，尚不能视为稳定收益。
+
+四组共 16 次运行已完整归档（356 files，19,642,758 bytes）：
+`archives/idle_gpu2_candidate_abba_r4.tar.gz` 及逐文件 SHA-256 manifest。
+early publication、snapshot build、admission prune 仍按已冻结计划串行运行。
 
 runtime profile 的 candidate cursor/snapshot 指标导出已在 slab ABBA 完整结束后修复，
 再启动 r4；未中途修改模型测量源码。驱动器暂停/恢复记录保存在

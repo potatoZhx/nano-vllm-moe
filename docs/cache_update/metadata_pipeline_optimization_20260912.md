@@ -108,6 +108,13 @@ layer/expert 比例、worker 和主线程取锁等待、host buffer 复用等待
 通过新鲜 ABBA 的源文件、配置、KV、GPU/CPU 和 drift 检查；最终配置另用独立的
 32 个 prompt 窗口确认，避免在原 8 prompt 多次筛选后直接宣称最优。
 
+r4 的 lazy rank 单项为 24.971→24.053 ms/token（+3.68%，95% prompt CI
+[+0.44%, +6.80%]），是待扩大样本确认的候选。history backfill 为 +0.41%，区间
+跨零；streaming 因 control drift 9.43% 被排除。后续的有限计划保存在
+`history_ablation_plan_20260912.json`：先验证复用快照和保留 history 的完整 Qwen
+权重/LUT，再重跑 streaming、单测 snapshot reuse，以及在 lazy rank 上分开测
+history retention / backfill。每个步骤均有独立的新鲜对照，不直接累计单项加速。
+
 组合边界：snapshot + history backfill 尚未实现合并顺序，现有配置校验会拒绝。
 snapshot + admission prune 的候选顺序和 canonical admission 分数可能来自不同代，
 不能沿用原单调拒绝证明；对此组合及 transfer-aware shadow 的新增启动校验位于
