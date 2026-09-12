@@ -1,0 +1,18 @@
+{
+  "gpu": 2,
+  "cpu_list": "64-96",
+  "kv_block_cap": 25,
+  "num_samples": 8,
+  "sample_offset": 16,
+  "repeats": 2,
+  "groups": [
+    {
+      "batch": "idle_gpu2_history_backfill_abba_r4",
+      "control": "qwen_cache_update_packed_slab_lazy_history",
+      "profiles": [
+        "qwen_cache_update_packed_slab_lazy_history_backfill"
+      ]
+    }
+  ],
+  "reason": "Repeat the incomplete r3 group after user interruption; never combine controls across the interruption."
+}

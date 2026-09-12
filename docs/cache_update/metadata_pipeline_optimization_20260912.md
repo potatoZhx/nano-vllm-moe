@@ -104,7 +104,8 @@ verify build 1433→568 ms/8 请求、draft buffer reuse wait 220→52 ms，但�
 `predictive_history_backfill` 只为无正分可用 draft 候选的层补最新 verify history，
 primary 优先，history C 乘最新 draft C，并严格保护 draft routed experts。
 原 slab backfill 筛选降低 +0.41%，区间跨零。retained-history 的 r2 因 6.04% 对照漂移排除，
-r3 被用户中断后仅完成首个对照；两组原始记录均保留，r4 重新运行完整 ABBA。
+r3 被用户中断后仅完成首个对照；r4 完整重跑仍出现 7.70% 对照漂移，因此也被排除。
+全部原始记录保留；本轮不继续重复筛选，backfill 保持关闭，其有效增益仍未确认。
 
 ## 性能证据：减少 metadata 工作不等于降低 TPOT
 

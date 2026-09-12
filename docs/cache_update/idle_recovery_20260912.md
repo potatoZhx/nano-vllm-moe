@@ -461,3 +461,21 @@ Qwen probes 与五组 ABBA，候选均保留 causal C，新选项默认关闭。
 runtime profile 的 candidate cursor/snapshot 指标导出已在 slab ABBA 完整结束后修复，
 再启动 r4；未中途修改模型测量源码。驱动器暂停/恢复记录保存在
 `idle_gpu2_followup_suite_r1/driver_pause.json`，四次 slab 测量源码保持一致。
+
+## 13:26 UTC 恢复后的有限收尾
+
+用户中断后，最后 backfill r3 仅有首个对照完成，模型及 suite 进程均已退出。原始不完整
+批次保留为 `archives/idle_gpu2_history_backfill_abba_r3.tar.gz`（29 files、1,272,584 bytes）。
+恢复计划与预先冻结的独立确认候选已提交 `593b623`；不复用中断前的控制。
+
+此前有效 retention r2：24.228→24.367 ms，降低 -0.57%，95% CI [-5.21%, +3.11%]，
+对照漂移 1.89%，各项 guard 通过。最新 history layer/expert 消费比例上升，但没有明确 TPOT 收益。
+归档 92 files、4,901,341 bytes；保留选项默认关闭。
+
+完整 backfill r4 重跑在 13:26:29 UTC 结束，源文件、配置、KV、外部 GPU 任务集合一致，
+但 control drift 7.70%，因此排除，不宣称收益。归档 92 files、4,870,976 bytes。
+GPU0 的外部 PID 3585168 在本组持续存在，未终止该任务；GPU2 全程仅运行本方模型。
+
+独立确认在同一时刻开始：32×128、offset24，各候选独立 fresh ABBA，均对
+`qwen_cache_update`。候选为 packed_slab_lazy、packed_slab_lazy_target_wait、
+packed_slab_snapshots_incremental；不把筛选收益相加，不根据独立样本调参。
