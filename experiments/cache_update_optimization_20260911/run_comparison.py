@@ -36,6 +36,7 @@ SOURCE_PATHS = ['nanovllm', 'configs', 'benchmarks', 'scripts',
                 'experiments/cache_update_optimization_20260911/benchmark_entry.py',
                 'experiments/cache_update_optimization_20260911/lut_probe.py']
 SOURCE_PATHS.append('experiments/baseline_recovery_20260911/benchmark_entry.py')
+SOURCE_PATHS.append('experiments/cache_update_optimization_20260911/trace_entry.py')
 
 
 def source_snapshot(cwd):
