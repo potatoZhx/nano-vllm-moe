@@ -28,6 +28,13 @@ def summarize(run):
         kv_blocks=config.get('num_kvcache_blocks'),
         draft_calls=draft, verify_calls=verify,
         accepted_tokens=totals['spec_accepted_tokens_total'],
+        verify_cpu_routes=totals.get('model_verify_cpu_routes_sum'),
+        verify_total_routes=totals.get('model_verify_pre_transfer_active_count_sum'),
+        verify_cpu_route_fraction=(totals['model_verify_cpu_routes_sum'] /
+                                  totals['model_verify_pre_transfer_active_count_sum']
+                                  if totals.get('model_verify_pre_transfer_active_count_sum') else None),
+        verify_cpu_experts=totals.get('model_verify_realized_cpu_expert_count_sum'),
+        transfer_enqueue_host_ms=totals.get('model_prefetch_transfer_enqueue_ms'),
         published_gib=totals['model_prefetch_published_bytes'] / 2**30,
         draft_collect_ms_per_call=totals['model_run_draft_metadata_collect_ms'] / max(1, draft),
         verify_collect_ms_per_call=totals['model_run_verify_kt_hybrid_metadata_collect_ms'] / max(1, verify),

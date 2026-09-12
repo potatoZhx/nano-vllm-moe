@@ -106,6 +106,9 @@ def paired_statistics(controls, variants):
 
 def analyze(batch, control, drift_limit, profiles=None):
     commands = json.loads((batch/'commands.json').read_text())
+    # Invocation retains the original absolute path. Read actual payloads from
+    # this batch so a verified archive can be extracted on another machine.
+    commands = [{**item, 'output': str(batch / Path(item['output']).name)} for item in commands]
     unselected = []
     if profiles:
         # Select whole ABBA groups, including their fresh controls. Never silently

@@ -95,6 +95,18 @@ def descendants(pid):
         owned = expanded
 
 
+def process_memory_status(pid):
+    # These are kernel process-accounting fields, not a measurement of unique
+    # pinned allocations or a sum across processes with shared mappings.
+    wanted = {'VmRSS', 'VmHWM', 'VmLck', 'VmPin', 'RssAnon', 'RssFile', 'RssShmem', 'Threads', 'Cpus_allowed_list'}
+    try:
+        rows = Path(f'/proc/{pid}/status').read_text().splitlines()
+    except (FileNotFoundError, ProcessLookupError):
+        return None
+    return {key: value.strip() for row in rows if ':' in row
+            for key, value in [row.split(':', 1)] if key in wanted}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gpu', type=int, default=2)
@@ -254,6 +266,12 @@ def run_batch(args, commands, batch, lease):
                             'loadavg': Path('/proc/loadavg').read_text().strip(),
                             'cpu_stat': [line for line in Path('/proc/stat').read_text().splitlines()
                                          if line.startswith('cpu')],
+                        }
+                        sample['gpu_process_host_memory'] = {
+                            pid: process_memory_status(pid)
+                            for row in sample['gpu_processes'].splitlines()
+                            for uuid, pid, _ in [[value.strip() for value in row.split(',')]]
+                            if uuid == state['uuid']
                         }
                         with resource_path.open('a') as resource_log:
                             resource_log.write(json.dumps(sample) + '\n')
