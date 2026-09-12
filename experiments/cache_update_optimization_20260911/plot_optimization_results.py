@@ -35,9 +35,12 @@ LABELS = {
     'qwen_cache_update_packed_slab_published': 'Slabs + cursor + early publication',
     'qwen_cache_update_packed_slab_snapshots': 'Slabs + versioned snapshots',
     'qwen_cache_update_packed_slab_snapshots_reuse': 'Reuse unchanged snapshot candidates',
+    'qwen_cache_update_packed_slab_snapshots_incremental': 'Incremental published rank order',
     'qwen_cache_update_packed_slab_target_wait': 'Slabs + target-stream wait',
     'qwen_cache_update_packed_slab_history': 'Retain resident history observations',
     'qwen_cache_update_packed_slab_history_backfill': 'Retain history + protected backfill',
+    'qwen_cache_update_packed_slab_lazy_history': 'Lazy rank + retained history',
+    'qwen_cache_update_packed_slab_lazy_history_backfill': 'Lazy rank + retained history + backfill',
 }
 
 

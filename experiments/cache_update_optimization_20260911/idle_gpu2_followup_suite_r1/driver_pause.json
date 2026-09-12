@@ -1,0 +1,10 @@
+{
+  "driver_pid": 3317698,
+  "active_batch_pid": 3317699,
+  "reason": "Pause only the serial driver; finish all four slab runs before fixing candidate metric export and resuming later batches.",
+  "resumed_utc": "2026-09-12 04:20:16 UTC",
+  "source_updates": [
+    "845ede2 metric export",
+    "0eb3709 optional unchanged-candidate reuse (off in scheduled profiles)"
+  ]
+}

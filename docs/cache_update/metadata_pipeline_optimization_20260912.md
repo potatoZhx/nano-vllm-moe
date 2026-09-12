@@ -72,7 +72,7 @@ resident 资格已有 `expert_to_slot` 字典增量维护；pending 每层仅收
 新观测更新的独立 candidate 值，减少全量 Python 对象复制。其前提是 canonical 每次
 预测字段更新都会写 last_seen_step；已发布值不能被后续观测原地修改。
 
-`predictive_history_retain_residents` 在另一开发提交中取消 verify/prefill 入索引时的
+`predictive_history_retain_residents` 取消 verify/prefill 入索引时的
 cached/pending 过滤。驻留不是“没有历史观测”的理由；保留观测后，expert 被驱逐或
 pending 取消时即可重新成为候选。消费时的过滤和实际提交检查保留。该选项改变策略，
 需独立验证新增信息是否值得更大的索引和可能更多的传输，尚不能由机制直接推断收益。
@@ -137,13 +137,15 @@ snapshot 第一次候选运行出现 previous/current/older/future draft submit
 推广为所有配置恒定时序；版本化视图会容许继续消费旧的已完成版本。没有 future
 信息，但 worker 变慢和发布时机变化需要同时检查，不能只看候选锁等待。
 
-针对这一新证据，开发提交 `a22cdc5` 增加仅重排变化项、合并旧有序流的独立选项，
+针对这一新证据，提交 `388fa0d`（开发提交 `a22cdc5`）增加仅重排变化项、合并旧有序流的独立选项，
 在原 unchanged object reuse 上继续减少全量排序。CPU 12 层、每层变化 8 / 32 / 64
 专家时，完整 publisher 中位数分别为 2417→585、2438→1071、2455→1706 µs。
-当前冻结的 GPU 批次保持原源码；此项的 Qwen probe / ABBA 已加入后续有限计划。
+首批 GPU 实验保持原源码直到全部结束；随后合入本项并开始 Qwen probe / ABBA。
 
 组合边界：snapshot + history backfill 尚未实现合并顺序，现有配置校验会拒绝。
 snapshot + admission prune 的候选顺序和 canonical admission 分数可能来自不同代，
-不能沿用原单调拒绝证明；对此组合及 transfer-aware shadow 的新增启动校验位于
-开发 commit `fd3ad38`，等待当前冻结的正式批次结束后合入。当前所有正式 profile
-均不使用这些组合。H2D、D2D、LUT 与 storage lease 仍由已有 cache runtime 管理。
+不能沿用原单调拒绝证明；对此组合及 transfer-aware shadow 的新增启动校验已由
+commit `183cf8a`（开发提交 `fd3ad38`）合入。当前所有正式 profile 均不使用这些组合。
+H2D、D2D、LUT 与 storage lease 仍由已有 cache runtime 管理。最终合入后的相关
+GPU/CPU 回归为 218 passed、20 subtests，源码 `388fa0d`；日志与 provenance 位于
+`idle_gpu2_history_validation_r1/`，后续 metadata 实验继续冻结这份模型源码。

@@ -446,6 +446,18 @@ metadata 专项机制及后续判定见 [metadata_pipeline_optimization_20260912
 `archives/idle_gpu2_candidate_abba_r4.tar.gz` 及逐文件 SHA-256 manifest。
 early publication、snapshot build、admission prune 仍按已冻结计划串行运行。
 
+上述三组随后全部完成：early publication +0.98%（区间跨零）；snapshot 明确回退
+27.43%；margin admission 剪枝从 28.577→26.611 ms/token，改善 6.88%，95% prompt
+CI [+5.15%, +8.43%]，control drift 0.24%。全部 guard 通过，三组分别完整归档。
+margin 的 admission 检查均值 125,410.5→21,621.5 次，draft victim 1655.5→337.2 ms；
+生成轨迹和 published bytes 也变化，因此不能把完整 TPOT 差值仅归因于 CPU 搜索。
+这证明剪枝能改善 margin 父策略，尚未证明应取代原 LRU。
+
+首批后续 suite 于 05:26:55 UTC 完成，随后合入 history retention、独立三数据集入口
+与 snapshot incremental order，模型源码 `388fa0d`。相关 GPU/CPU 回归 218 passed、
+20 subtests（15.11 s）。后续 `history_ablation_plan_20260912.json` 按顺序完成三个
+Qwen probes 与五组 ABBA，候选均保留 causal C，新选项默认关闭。
+
 runtime profile 的 candidate cursor/snapshot 指标导出已在 slab ABBA 完整结束后修复，
 再启动 r4；未中途修改模型测量源码。驱动器暂停/恢复记录保存在
 `idle_gpu2_followup_suite_r1/driver_pause.json`，四次 slab 测量源码保持一致。
