@@ -113,6 +113,14 @@ draft_prefetch_frontier_granularity = { type = "str", default = "segment", choic
 draft_prefetch_segment_size = { type = "int", default = 12, min = 1, models = ["*"], cli = "--draft-prefetch-segment-size" }
 draft_prefetch_segment_host_buffer_pool_size = { type = "int", default = 0, min = 0, models = ["*"], cli = "--draft-prefetch-segment-host-buffer-pool-size" }
 draft_prefetch_visible_budget_ms = { type = "float", default = 3.0, min = 0.0, models = ["*"], cli = "--draft-prefetch-visible-budget-ms" }
+cost_auto_calibrate = { type = "bool", default = false, models = ["*"], cli = "--cost-auto-calibrate" }
+cost_calibration_repeats = { type = "int", default = 3, min = 3, models = ["*"], cli = "--cost-calibration-repeats" }
+predictive_segment_fence = { type = "bool", default = false, models = ["*"], cli = "--predictive-segment-fence" }
+predictive_verify_submit_after_replay = { type = "bool", default = false, models = ["*"], cli = "--predictive-verify-submit-after-replay" }
+predictive_dynamic_budget = { type = "bool", default = false, models = ["*"], cli = "--predictive-dynamic-budget" }
+predictive_draft_budget_ratio = { type = "float", default = 0.35, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-draft-budget-ratio" }
+predictive_verify_budget_ratio = { type = "float", default = 0.8, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-verify-budget-ratio" }
+predictive_budget_ema_alpha = { type = "float", default = 0.2, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-budget-ema-alpha" }
 draft_prefetch_min_per_boundary = { type = "int", default = 0, min = 0, models = ["*"], cli = "--draft-prefetch-min-per-boundary" }
 draft_prefetch_max_per_boundary = { type = "int", default = 4, min = 0, models = ["*"], cli = "--draft-prefetch-max-per-boundary" }
 verify_prefetch_tpot_dynamic_budget_enabled = { type = "bool", default = false, models = ["*"], cli = "--verify-prefetch-tpot-dynamic-budget-enabled" }

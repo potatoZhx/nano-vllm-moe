@@ -177,6 +177,10 @@ class DraftGraphMixin:
                     else:
                         prefetch_runtime.publish_direct_active_ready(step_id=step_id)
                     if getattr(self.config, "predictive_next_segment", False):
+                        prepare = getattr(prefetch_runtime, "prepare_segment_prefetch", None)
+                        if prepare is not None and (getattr(self.config, "predictive_segment_fence", False)
+                                                    or getattr(self.config, "predictive_dynamic_budget", False)):
+                            prepare("draft", segment_id, bucket)
                         prefetch_runtime.submit_draft_segment_indexed_prefetch(
                             step_id=step_id, phase="draft_segment_start",
                             frontier_layer_idx=int(layer_end) - 1,
@@ -185,6 +189,7 @@ class DraftGraphMixin:
                 if self.profile_enabled and self.rank == 0:
                     with self._prefetch_profile_lock:
                         self._profile["draft_boundary_runtime_lock_wait_ms"] += (lock_acquired-lock_t0)*1000
+            self._prefetch_cost_timing_bucket = bucket
             timing_start = self._start_dual_queue_segment_timing()
             segment_t0 = perf_counter()
             self._nvtx_push(

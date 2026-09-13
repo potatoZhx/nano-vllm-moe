@@ -6,6 +6,7 @@ from tqdm.auto import tqdm
 from transformers import AutoTokenizer
 import torch
 import torch.multiprocessing as mp
+from nanovllm.engine.cost_calibration import CostCalibrationMixin
 
 from nanovllm.config import build_config
 from nanovllm.sampling_params import SamplingParams
@@ -36,7 +37,7 @@ def encode_prompt_for_model(tokenizer, prompt: str, hf_config) -> list[int]:
     return token_ids
 
 
-class LLMEngine:
+class LLMEngine(CostCalibrationMixin):
 
     def __init__(self, model, config="auto", **overrides):
         config, resolution = build_config(model, config=config, **overrides)
@@ -65,6 +66,9 @@ class LLMEngine:
         self.profile_enabled = bool(getattr(config, "engine_profile", False))
         self._profile = defaultdict(float)
         atexit.register(self.exit)
+        self.cost_calibration = {}
+        if bool(getattr(config, "cost_auto_calibrate", False)):
+            self._calibrate_runtime_costs()
         if (
             bool(getattr(config, "spec_enable_prefetch", False))
             and str(getattr(config, "prefetch_runtime_kind", "legacy")) == "dual_queue"

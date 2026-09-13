@@ -261,6 +261,25 @@ def validate_prefetch(cfg) -> None:
     assert cfg.draft_prefetch_segment_size >= 1
     assert cfg.draft_prefetch_segment_host_buffer_pool_size >= 0
     assert cfg.draft_prefetch_visible_budget_ms >= 0.0
+    assert cfg.cost_calibration_repeats >= 3
+    assert 0 < cfg.predictive_budget_ema_alpha <= 1
+    assert 0 <= cfg.predictive_draft_budget_ratio <= 1
+    assert 0 <= cfg.predictive_verify_budget_ratio <= 1
+    if cfg.predictive_dynamic_budget and not cfg.cost_auto_calibrate:
+        raise ValueError("predictive_dynamic_budget requires cost_auto_calibrate")
+    if cfg.predictive_dynamic_budget and not cfg.predictive_segment_fence:
+        raise ValueError("predictive_dynamic_budget requires device segment fences")
+    if cfg.predictive_verify_submit_after_replay and not cfg.predictive_segment_fence:
+        raise ValueError("post-replay predictive submission requires device segment fences")
+    if cfg.predictive_segment_fence or cfg.predictive_dynamic_budget:
+        if cfg.prefetch_runtime_kind != "predictive" or not cfg.predictive_next_segment:
+            raise ValueError("calibrated segment prefetch requires predictive cyclic mode")
+    if cfg.predictive_segment_fence:
+        if cfg.enforce_eager or not cfg.spec_enable_prefetch:
+            raise ValueError("device segment fences require prefetch and CUDA graphs")
+        if cfg.batch_deferred_publish:
+            raise ValueError("segment fences require individual target publication")
+        cfg.predictive_target_wait = True
     assert cfg.draft_prefetch_min_per_boundary >= 0
     assert cfg.draft_prefetch_max_per_boundary >= cfg.draft_prefetch_min_per_boundary
     if cfg.verify_graph_segment_size_override < 0:

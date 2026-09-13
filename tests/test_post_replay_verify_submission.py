@@ -66,7 +66,7 @@ def test_dual_queue_accepts_both_scheduling_controls() -> None:
     assert cfg.dual_queue_timing_block is True
 
 
-def _segment_replay_order(*, submit_after_replay: bool) -> tuple[list[str], MagicMock, ModelRunner]:
+def _segment_replay_order(*, submit_after_replay: bool, predictive: bool = False) -> tuple[list[str], MagicMock, ModelRunner]:
     order: list[str] = []
     runner = object.__new__(ModelRunner)
     runner.config = SimpleNamespace(
@@ -121,6 +121,15 @@ def _segment_replay_order(*, submit_after_replay: bool) -> tuple[list[str], Magi
         lambda **_kwargs: order.append("complete")
     )
     runner.prefetch_runtime = runtime
+    if predictive:
+        runner.config.prefetch_runtime_kind = "predictive"
+        runner.config.predictive_next_segment = True
+        runner.config.predictive_segment_fence = True
+        runner.config.predictive_target_wait = True
+        runner.config.predictive_verify_submit_after_replay = submit_after_replay
+        runtime.publish_direct_active_ready.side_effect = lambda **kwargs: order.append("publish")
+        runtime.prepare_segment_prefetch.side_effect = lambda phase, segment, bucket: order.append(f"boundary:{segment}")
+        runtime.submit_verify_segment_prefetch.side_effect = lambda *, target_layer_start, **kwargs: order.append(f"submit:{target_layer_start // 2}")
 
     set_context(
         True,
@@ -141,6 +150,12 @@ def _segment_replay_order(*, submit_after_replay: bool) -> tuple[list[str], Magi
     finally:
         reset_context()
     return order, runtime, runner
+
+
+def test_predictive_post_replay_keeps_publication_and_fence_before_graph():
+    order, runtime, runner = _segment_replay_order(submit_after_replay=True, predictive=True)
+    assert order == ["publish", "boundary:0", "replay:0", "timing_end:0", "submit:1",
+                     "publish", "boundary:1", "replay:1", "timing_end:1", "submit:0"]
 
 
 def test_post_replay_submission_order_and_round_lifecycle() -> None:

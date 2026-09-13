@@ -202,6 +202,23 @@ class SpeculativeEngine(TpotTrackerMixin):
         self._model_free_route_cost_shadow_abs_error_sum = 0.0
         if hasattr(self, "_model_free_route_cost_ensemble"):
             self._model_free_route_cost_ensemble.reset()
+        for name, value in getattr(self, "_warmup_route_cost_prior", {}).items():
+            setattr(self, name, deepcopy(value))
+
+    def freeze_warmup_cost_prior(self):
+        """Keep hardware cost priors across requests, never acceptance outcomes."""
+        from statistics import median
+        samples = getattr(self, "_tpot_system_draft_samples", [])
+        self._tpot_system_draft_ms = (float(median(samples[1:] or samples)) if samples
+                                     else float(self._tpot_draft_ms_ema or self.draft_tpot_td_ms))
+        self.draft_tpot_td_ms = self._tpot_system_draft_ms
+        self.config.draft_tpot_td_ms = self.draft_tpot_td_ms
+        if self._tpot_system_verify_ms_by_len:
+            self.draft_tpot_tv_ms = self._tpot_system_verify_ms_by_len[max(self._tpot_system_verify_ms_by_len)]
+            self.config.draft_tpot_tv_ms = self.draft_tpot_tv_ms
+        self._warmup_route_cost_prior = {
+            name: deepcopy(value) for name, value in self.__dict__.items()
+            if name.startswith("_model_free_route_cost_")}
 
     def _model_free_route_cost_slope(self) -> float:
         """Return a request-local, prior-shrunk monotone feature-cost slope."""
@@ -559,6 +576,7 @@ class SpeculativeEngine(TpotTrackerMixin):
     def _reset_tpot_system_cost_history(self) -> None:
         """Reset explicit untimed per-bucket verify calibration."""
         self._tpot_system_cost_warmup_active = False
+        self._tpot_system_draft_samples = []
         self._tpot_system_cost_warmup_target: int | None = None
         self._tpot_system_verify_seen_by_len: dict[int, int] = {}
         self._tpot_system_verify_ms_by_len: dict[int, float] = {}
@@ -646,7 +664,8 @@ class SpeculativeEngine(TpotTrackerMixin):
             self._model_free_request_ids is not None
             and request_ids != self._model_free_request_ids
         ):
-            self._reset_tpot_cost_history()
+            if not self._tpot_system_cost_warmup_active:
+                self._reset_tpot_cost_history()
             self._reset_model_free_online_history()
         self._model_free_request_ids = request_ids
 
@@ -1001,6 +1020,8 @@ class SpeculativeEngine(TpotTrackerMixin):
         out["draft_tpot_draft_observation_count"] = int(
             self._tpot_draft_observation_count
         )
+        if hasattr(self, "_tpot_system_draft_ms"):
+            out["draft_tpot_system_draft_ms"] = self._tpot_system_draft_ms
         out["draft_tpot_draft_error_ema"] = float(
             self._tpot_draft_error_ema or 0.0
         )

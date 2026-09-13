@@ -64,6 +64,8 @@ class TpotTrackerMixin:
         if self.draft_tpot_cost_model != "history":
             return
         value = max(0.0, float(draft_ms))
+        if getattr(self, "_tpot_system_cost_warmup_active", False):
+            self._tpot_system_draft_samples.append(value)
         previous = self._tpot_draft_ms_ema
         if previous is not None:
             prediction_residual = value - float(previous)
@@ -200,6 +202,8 @@ class TpotTrackerMixin:
     def _tpot_draft_cost_ms(self) -> float:
         if self.draft_tpot_cost_model == "history" and self._tpot_draft_ms_ema is not None:
             return max(1e-6, float(self._tpot_draft_ms_ema))
+        if getattr(self, "_tpot_system_draft_ms", None) is not None:
+            return max(1e-6, float(self._tpot_system_draft_ms))
         return max(1e-6, self.draft_tpot_td_ms)
 
     def _tpot_draft_cost_uncertainty_ms(self) -> float:

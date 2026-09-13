@@ -819,6 +819,8 @@ class PrefetchRuntime:
             if visible_budget_ms is not None
             else float(getattr(self.config, "draft_prefetch_visible_budget_ms", 3.0))
         )
+        if getattr(self.config, "predictive_dynamic_budget", False):
+            transfer_budget_ms = self.segment_transfer_budget_ms("draft", transfer_budget_ms)
         inflight_keys = set(self.inflight.keys())
         rank_t0 = time.perf_counter()
         if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
@@ -1028,6 +1030,8 @@ class PrefetchRuntime:
             if visible_budget_ms is not None
             else getattr(self.config, "verify_prefetch_visible_budget_ms", 12.0)
         )
+        if getattr(self.config, "predictive_dynamic_budget", False):
+            transfer_budget_ms = self.segment_transfer_budget_ms("verify", transfer_budget_ms)
         inflight_keys = set(self.inflight.keys())
         self._profile["verify_segment_prefetch_dispatch_budget_sum"] += float(dispatch_budget)
         self._profile["verify_segment_prefetch_inflight_budget_sum"] += float(inflight_budget)
@@ -1037,10 +1041,12 @@ class PrefetchRuntime:
         except ValueError:
             rank_multiplier = 1
         rank_limit = None
-        if rank_multiplier > 0:
+        if rank_multiplier > 0 and not getattr(self.config, "predictive_dynamic_budget", False):
             rank_limit = max(dispatch_budget, dispatch_budget * rank_multiplier)
             self._profile["verify_segment_prefetch_rank_limited_count"] += 1
             self._profile["verify_segment_prefetch_rank_limit_sum"] += float(rank_limit)
+        # Calibrated admission leaves the lazy iterator open for replacement
+        # candidates after reservation failures; successful submissions stop it.
 
         rank_t0 = time.perf_counter()
         if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
@@ -1207,6 +1213,9 @@ class PrefetchRuntime:
         return submitted
 
     def _estimated_expert_transfer_ms(self, weights: dict[str, torch.Tensor]) -> float:
+        calibrated_rate = getattr(self, "_calibrated_bytes_per_ms", 0.0)
+        if calibrated_rate > 0:
+            return self._expert_weight_bytes(weights) / calibrated_rate
         bandwidth_gbps = float(getattr(self.config, "prefetch_verify_layer_transfer_bandwidth_gbps", 12.0))
         if bandwidth_gbps <= 0.0:
             return float("inf")

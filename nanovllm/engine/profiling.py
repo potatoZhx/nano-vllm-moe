@@ -427,7 +427,9 @@ class ProfilingMixin:
                 "NANOVLLM_DRAFT_SEGMENT_CUDA_EVENT_TIMING",
             )
         )
-        if not self._dual_queue_prefetch_enabled() and not force_timing:
+        cost_timing = (getattr(self.config, "predictive_dynamic_budget", False)
+                       or getattr(self, "_cost_calibrating", False))
+        if not self._dual_queue_prefetch_enabled() and not force_timing and not cost_timing:
             return None
         if torch.cuda.is_available() and not torch.cuda.is_current_stream_capturing():
             event = torch.cuda.Event(enable_timing=True)
@@ -441,7 +443,11 @@ class ProfilingMixin:
         if isinstance(start, torch.cuda.Event):
             end = torch.cuda.Event(enable_timing=True)
             end.record(torch.cuda.current_stream())
-            self._dual_queue_segment_timing_events.append((str(phase), int(segment_id), start, end))
+            row = (str(phase), int(segment_id), start, end)
+            if (getattr(self.config, "predictive_dynamic_budget", False)
+                    or getattr(self, "_cost_calibrating", False)):
+                row += (int(getattr(self, "_prefetch_cost_timing_bucket", 1)),)
+            self._dual_queue_segment_timing_events.append(row)
             return
         prefetch_runtime = getattr(self, "prefetch_runtime", None)
         if prefetch_runtime is not None:
@@ -457,11 +463,12 @@ class ProfilingMixin:
             return
         prefetch_runtime = getattr(self, "prefetch_runtime", None)
         remaining = []
-        for phase, segment_id, start, end in pending:
+        for row in pending:
+            phase, segment_id, start, end = row[:4]
             if block:
                 end.synchronize()
             elif not bool(end.query()):
-                remaining.append((phase, segment_id, start, end))
+                remaining.append(row)
                 continue
             elapsed_ms = float(start.elapsed_time(end))
             record_segment_compute_ms = getattr(
@@ -474,6 +481,7 @@ class ProfilingMixin:
                     phase,
                     segment_id,
                     elapsed_ms,
+                    **({"bucket": row[4]} if len(row) > 4 else {}),
                 )
             if self.profile_enabled and self.rank == 0:
                 with self._prefetch_profile_lock:
@@ -700,6 +708,25 @@ class ProfilingMixin:
         if isinstance(prefetch_runtime, DualQueuePrefetchRuntime):
             with self._prefetch_runtime_lock:
                 prefetch_runtime.set_calibrating(True)
+
+    def begin_predictive_cost_calibration(self):
+        self._cost_calibrating = True
+        runtime = getattr(self, "prefetch_runtime", None)
+        if runtime is not None and hasattr(runtime, "calibrate_transfer_costs"):
+            runtime._cost_calibrating = True
+            return runtime.calibrate_transfer_costs()
+        return {}
+
+    def end_predictive_cost_calibration(self):
+        self._flush_pending_prefetch_metadata(block=True)
+        self._poll_dual_queue_segment_timings(block=True)
+        self._cost_calibrating = False
+        runtime = getattr(self, "prefetch_runtime", None)
+        if runtime is not None and hasattr(runtime, "calibrated_cost_snapshot"):
+            runtime.drain_direct_active_ready(step_id=int(getattr(self, "_prefetch_step_id", 0)))
+            runtime._cost_calibrating = False
+            return runtime.calibrated_cost_snapshot()
+        return {}
 
     def finalize_dual_queue_calibration(self) -> dict[str, float | int]:
         prefetch_runtime = getattr(self, "prefetch_runtime", None)

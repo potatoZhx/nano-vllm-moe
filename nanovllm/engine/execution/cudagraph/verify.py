@@ -1037,12 +1037,17 @@ class VerifyGraphMixin:
                             else:
                                 prefetch_runtime.publish_direct_active_ready(step_id=step_id)
                             if getattr(self.config, "predictive_next_segment", False):
+                                prepare = getattr(prefetch_runtime, "prepare_segment_prefetch", None)
+                                if prepare is not None and (getattr(self.config, "predictive_segment_fence", False)
+                                                            or getattr(self.config, "predictive_dynamic_budget", False)):
+                                    prepare("verify", seg_idx, bucket)
                                 next_start, next_end = boundaries[(seg_idx + 1) % num_segments]
-                                prefetch_runtime.submit_verify_segment_prefetch(
-                                    step_id=step_id, target_layer_start=int(next_start),
-                                    target_layer_end=int(next_end),
-                                    visible_budget_ms=float(self.config.verify_prefetch_visible_budget_ms),
-                                )
+                                if not getattr(self.config, "predictive_verify_submit_after_replay", False):
+                                    prefetch_runtime.submit_verify_segment_prefetch(
+                                        step_id=step_id, target_layer_start=int(next_start),
+                                        target_layer_end=int(next_end),
+                                        visible_budget_ms=float(self.config.verify_prefetch_visible_budget_ms),
+                                    )
                             if async_boundary_prefetch:
                                 next_seg = (seg_idx + 1) % num_segments
                                 next_start, next_end = boundaries[next_seg]
@@ -1060,6 +1065,7 @@ class VerifyGraphMixin:
                     self._profile["verify_segment_prefetch_hook_ms"] += prefetch_hook_ms
                     self._profile[f"verify_segment_{seg_idx}_prefetch_hook_ms"] += prefetch_hook_ms
 
+            self._prefetch_cost_timing_bucket = bucket
             timing_start = self._start_dual_queue_segment_timing()
             replay_enqueue_t0 = perf_counter()
             self._nvtx_push(
@@ -1099,6 +1105,15 @@ class VerifyGraphMixin:
                         )
                         self._profile[f"verify_segment_{seg_idx}_graph_replay_sync_ms"] += sync_ms
             self._end_dual_queue_segment_timing("verify", seg_idx, timing_start)
+
+            if prefetch_runtime is not None and getattr(self.config, "predictive_verify_submit_after_replay", False):
+                next_start, next_end = boundaries[(seg_idx + 1) % num_segments]
+                with self._prefetch_runtime_lock:
+                    prefetch_runtime.submit_verify_segment_prefetch(
+                        step_id=step_id, target_layer_start=int(next_start),
+                        target_layer_end=int(next_end),
+                        visible_budget_ms=float(self.config.verify_prefetch_visible_budget_ms),
+                    )
 
             if dual_queue_submit_after_replay:
                 next_seg = (seg_idx + 1) % num_segments

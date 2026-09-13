@@ -212,6 +212,14 @@ class Config:
     draft_prefetch_segment_size: int = 12
     draft_prefetch_segment_host_buffer_pool_size: int = 0
     draft_prefetch_visible_budget_ms: float = 3.0
+    cost_auto_calibrate: bool = False
+    cost_calibration_repeats: int = 3
+    predictive_segment_fence: bool = False
+    predictive_verify_submit_after_replay: bool = False
+    predictive_dynamic_budget: bool = False
+    predictive_draft_budget_ratio: float = 0.35
+    predictive_verify_budget_ratio: float = 0.8
+    predictive_budget_ema_alpha: float = 0.2
     draft_prefetch_min_per_boundary: int = 0  # FIXED: benchmarks pin 0
     draft_prefetch_max_per_boundary: int = 4
     verify_prefetch_tpot_dynamic_budget_enabled: bool = False  # DEPRECATED(P2-D): 20260709 experiment, not adopted

@@ -26,6 +26,7 @@ from nanovllm.scheduling.prefetch_strategy import PrefetchStrategy
 
 from nanovllm.expert.prefetcher.candidate_snapshot import CandidateBuildInput
 from nanovllm.expert.prefetcher.base import PrefetchRuntime
+from nanovllm.expert.prefetcher.calibration import CalibratedPrefetchMixin
 from nanovllm.expert.prefetcher.indexes import (
     PrefetchCandidate,
     PrefetchTicket,
@@ -36,7 +37,7 @@ from nanovllm.expert.prefetcher.indexes import (
 )
 
 
-class PredictivePrefetchRuntime(PrefetchRuntime):
+class PredictivePrefetchRuntime(CalibratedPrefetchMixin, PrefetchRuntime):
     """Conservative-mode predictive prefetcher (see docs/prefetch_redesign_plan.md Part E).
 
     Data sources are split cleanly (B.2): the expert cache ``access_count`` records

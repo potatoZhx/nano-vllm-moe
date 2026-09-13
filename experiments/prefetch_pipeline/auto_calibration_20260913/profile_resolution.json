@@ -1,0 +1,25 @@
+{
+  "profiles": [
+    "qwen3-30b-a3b",
+    "qwen_cache_update_calibrated"
+  ],
+  "values": {
+    "cost_auto_calibrate": true,
+    "cost_calibration_repeats": 3,
+    "predictive_segment_fence": true,
+    "predictive_target_wait": true,
+    "predictive_dynamic_budget": true,
+    "predictive_verify_submit_after_replay": true,
+    "predictive_draft_budget_ratio": 0.45,
+    "predictive_verify_budget_ratio": 0.8,
+    "predictive_budget_ema_alpha": 0.2,
+    "draft_prefetch_max_per_boundary": 3,
+    "verify_prefetch_max_per_boundary": 16,
+    "prefetch_max_inflight": 48,
+    "max_draft_tokens": 9,
+    "draft_stop_policy": "tpot",
+    "draft_tpot_stop_rule": "model_free_boundary",
+    "draft_tpot_model_free_route_cost_mode": "active",
+    "acceptance_predictor_enabled": true
+  }
+}
