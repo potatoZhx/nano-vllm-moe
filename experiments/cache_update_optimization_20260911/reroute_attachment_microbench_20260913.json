@@ -1,0 +1,40 @@
+{
+  "diagnostic_only": true,
+  "cuda_visible_devices": "",
+  "cpu_list": "0",
+  "shape": [
+    48,
+    1,
+    2
+  ],
+  "iterations_per_repeat": 500,
+  "repeats": 7,
+  "results": {
+    "existing_two_means_per_layer": {
+      "microseconds_per_48_layers": [
+        372.57933616638184,
+        559.9402077496052,
+        359.3209572136402,
+        357.7292151749134,
+        358.2085780799389,
+        358.3543747663498,
+        355.2185036242008
+      ],
+      "median_us": 358.3543747663498
+    },
+    "diagnostic_direct_read_token_count_one": {
+      "microseconds_per_48_layers": [
+        12.353435158729553,
+        12.266203761100769,
+        12.346602976322174,
+        12.302976101636887,
+        12.270569801330566,
+        12.26169615983963,
+        12.285713106393814
+      ],
+      "median_us": 12.285713106393814
+    }
+  },
+  "equality_checked": true,
+  "limitation": "Synthetic single-token attachment only; no production change, GIL contention, full collect or end-to-end TPOT measured. General multi-token input still needs a reduction."
+}
