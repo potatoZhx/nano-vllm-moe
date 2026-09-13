@@ -128,7 +128,8 @@ def main():
     parser.add_argument('--num-samples', type=int, default=8, help='Default historical 8; use more for confirmation')
     parser.add_argument('--sample-offset', type=int, default=16)
     parser.add_argument('--kv-block-cap', type=int, default=0,
-                        help='Explicit equal KV capacity in this checkout; 0 retains automatic sizing')
+                        help='Cap current code and require this exact KV capacity in all runs; '
+                             'frozen checkouts retain automatic sizing, which must match; 0 disables the cap')
     parser.add_argument('--control', choices=PROFILES, help='Use a fresh control/variant/variant/control block for each profile')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--dry-run', action='store_true')
@@ -138,8 +139,6 @@ def main():
         raise SystemExit('Formal comparisons require at least 8 samples and a nonnegative offset')
     if args.kv_block_cap < 0:
         raise SystemExit('--kv-block-cap must be nonnegative')
-    if args.kv_block_cap and {'baseline', 'historical_best'} & set(args.profiles + ([args.control] if args.control else [])):
-        raise SystemExit('Frozen historical checkouts do not implement --kv-block-cap')
     # Freeze the exact historical 8x128 protocol, including the six manual
     # overrides needed to keep the older benchmark preset aligned with Qwen auto.
     template = json.loads((HERE/'correctness_baseline_r1/invocation.json').read_text())['argv']
@@ -191,8 +190,12 @@ def main():
                 cmd.extend([option, rendered])
         cmd[cmd.index('--output-dir')+1] = str(out/'result')
         if args.kv_block_cap:
-            cmd.extend(['--kv-block-cap', str(args.kv_block_cap)])
-            intended_config['benchmark_kv_block_cap'] = args.kv_block_cap
+            # Preserve frozen benchmark entry points. Their automatic allocation
+            # must match the requested capacity at startup; never silently compare
+            # it against a different, capped capacity in the current checkout.
+            if profile not in {'baseline', 'historical_best'}:
+                cmd.extend(['--kv-block-cap', str(args.kv_block_cap)])
+                intended_config['benchmark_kv_block_cap'] = args.kv_block_cap
             intended_config['num_kvcache_blocks'] = args.kv_block_cap
         cmd[cmd.index('--dist-port-base')+1] = str(59500+len(commands)*10)
         commands.append(dict(cwd=str(cwd), argv=cmd, profile=profile,

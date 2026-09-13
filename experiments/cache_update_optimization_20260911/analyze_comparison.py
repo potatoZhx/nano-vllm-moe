@@ -10,7 +10,9 @@ from pathlib import Path
 
 
 CONFIG_ALLOWED = {
-    'dist_port', 'num_kvcache_blocks',
+    # The cap is a benchmark wrapper setting absent from frozen entry points.
+    # Actual KV allocation is validated independently for every comparison.
+    'dist_port', 'num_kvcache_blocks', 'benchmark_kv_block_cap',
     'predictive_next_segment', 'predictive_reroute_confidence',
     'predictive_admission_policy', 'predictive_draft_drain',
     'predictive_history_expire_on_observe', 'predictive_history_retain_residents', 'predictive_snapshot_incremental_order', 'predictive_snapshot_reuse_unchanged', 'predictive_metadata_early_publish', 'predictive_candidate_streaming', 'predictive_candidate_snapshots',
