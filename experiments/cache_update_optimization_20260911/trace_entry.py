@@ -23,6 +23,7 @@ from nanovllm.expert.prefetcher.predictive import PredictivePrefetchRuntime
 
 active = False
 counts, elapsed = defaultdict(int), defaultdict(float)
+unsupported_annotations = []
 
 
 def annotate(cls, method):
@@ -53,6 +54,10 @@ for cls, methods in [
     (PredictivePrefetchRuntime, ['observe_draft', 'observe_verify', 'submit_draft_segment_indexed_prefetch']),
 ]:
     for name in methods:
+        if name == '_commit_deferred_weights' and not hasattr(cls, name):
+            # The historical direct-write implementation predates this helper.
+            unsupported_annotations.append(f'{cls.__name__}.{name}')
+            continue
         annotate(cls, name)
 
 warmup = runner.warmup_llm
@@ -78,4 +83,5 @@ finally:
         active = False
     out.mkdir(parents=True, exist_ok=True)
     (out/'trace_probe.json').write_text(json.dumps(dict(counts=dict(counts), host_ms=dict(elapsed),
+        unsupported_annotations=unsupported_annotations,
         caution='Diagnostic NVTX/CUPTI run, includes measured-request prefill and final drain. Host ranges overlap; not a TPOT measurement.'), indent=2)+'\n')
