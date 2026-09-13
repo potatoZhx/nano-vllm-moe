@@ -1002,6 +1002,7 @@ class PrefetchRuntime:
         """Submit prefetch for a verify segment's layers. Reads from draft-prepared candidate index."""
         submit_t0 = time.perf_counter()
         self._profile["verify_segment_prefetch_call_count"] += 1
+        adaptive_verify = bool(getattr(self.config, "predictive_adaptive_verify_budget", False))
         if int(self.config.prefetch_step_budget) <= 0:
             self._profile["verify_segment_prefetch_skipped_by_budget_count"] += 1
             return 0
@@ -1125,6 +1126,10 @@ class PrefetchRuntime:
                 self._profile["verify_segment_prefetch_skipped_by_budget_count"] += 1
                 filter_ms += (time.perf_counter() - filter_t0) * 1000.0
                 continue
+            if adaptive_verify and not self.adaptive_verify_can_admit(submitted, used_transfer_ms, transfer_ms):
+                self._profile["verify_segment_prefetch_skipped_by_budget_count"] += 1
+                filter_ms += (time.perf_counter() - filter_t0) * 1000.0
+                break
             if (
                 transfer_budget_ms > 0.0
                 and submitted >= min_submit
@@ -1162,6 +1167,8 @@ class PrefetchRuntime:
                 continue
 
             transfer_call_t0 = time.perf_counter()
+            if adaptive_verify:
+                self.mark_adaptive_verify_transfer_start()
             ready_event, submit_ts_ms, enqueue_ms, num_bytes, stream_idx = self._begin_prefetch_transfer(
                 cache=cache, reservation=reservation, weights=weights,
                 source="verify_segment", direct_active=True,
@@ -1201,6 +1208,8 @@ class PrefetchRuntime:
             bookkeeping_ms += (time.perf_counter() - bookkeeping_t0) * 1000.0
 
         self._profile["verify_segment_prefetch_loop_ms"] += (time.perf_counter() - loop_t0) * 1000.0
+        if adaptive_verify:
+            self.finish_adaptive_verify_batch(submitted)
         self._profile["verify_segment_prefetch_filter_ms"] += filter_ms
         self._profile["verify_segment_prefetch_victim_select_ms"] += victim_select_ms
         self._profile["verify_segment_prefetch_reservation_ms"] += reservation_ms

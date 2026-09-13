@@ -846,7 +846,7 @@ class PredictivePrefetchRuntime(CalibratedPrefetchMixin, PrefetchRuntime):
             key = f"predictive_phase1_history_{suffix}"
             extra[key] = int(self._profile.get(key, 0))
         extra.update({key: value for key, value in self._profile.items()
-                      if key.startswith(("predictive_cyclic_", "predictive_candidate_"))})
+                      if key.startswith(("predictive_cyclic_", "predictive_candidate_", "predictive_adaptive_verify_"))})
         out = super().get_profile(reset=reset)
         out.update(extra)
         return out

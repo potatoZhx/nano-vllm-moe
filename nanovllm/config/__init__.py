@@ -217,6 +217,7 @@ class Config:
     predictive_segment_fence: bool = False
     predictive_verify_submit_after_replay: bool = False
     predictive_dynamic_budget: bool = False
+    predictive_adaptive_verify_budget: bool = False
     predictive_draft_budget_ratio: float = 0.35
     predictive_verify_budget_ratio: float = 0.8
     predictive_budget_ema_alpha: float = 0.2

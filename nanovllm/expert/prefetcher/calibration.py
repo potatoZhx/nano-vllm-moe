@@ -7,9 +7,10 @@ from time import perf_counter
 import torch
 
 from nanovllm.expert.cpu_weights import CpuExpertWeights
+from nanovllm.expert.prefetcher.adaptive_budget import AdaptiveVerifyBudgetMixin
 
 
-class CalibratedPrefetchMixin:
+class CalibratedPrefetchMixin(AdaptiveVerifyBudgetMixin):
     def calibrate_transfer_costs(self):
         """Measure the configured packed/unpacked copy path without cache mutation."""
         pools = [p for p in self.cpu_expert_pool.values() if p]
@@ -88,11 +89,14 @@ class CalibratedPrefetchMixin:
         """Release this batch only at its compute-stream boundary, after publication."""
         self._segment_cost_context = (str(phase), int(bucket), int(segment_id))
         if getattr(self.config, "predictive_segment_fence", False):
-            boundary = torch.cuda.Event()
+            adaptive = phase == "verify" and getattr(self.config, "predictive_adaptive_verify_budget", False)
+            boundary = torch.cuda.Event(enable_timing=True) if adaptive else torch.cuda.Event()
             boundary.record(torch.cuda.current_stream())
             for stream in self.transfer_streams:
                 stream.wait_event(boundary)
             self._profile["predictive_cyclic_segment_fence_count"] += 1
+            if adaptive:
+                self.prepare_adaptive_verify_budget(self._segment_cost_context, boundary)
 
     def segment_transfer_budget_ms(self, phase, fallback):
         if not getattr(self.config, "predictive_dynamic_budget", False):
@@ -109,12 +113,15 @@ class CalibratedPrefetchMixin:
         publication_ms = getattr(self, "_calibrated_publication_ms", 0)
         share = transfer_ms / (transfer_ms + publication_ms) if transfer_ms > 0 else 1
         budget = max(1e-9, ratio * elapsed * share)
+        if phase == "verify" and getattr(self.config, "predictive_adaptive_verify_budget", False):
+            budget = self.adaptive_verify_budget_ms(context, elapsed, ratio)
         self._profile[f"predictive_cyclic_{phase}_deadline_budget_ms"] += budget
         self._profile[f"predictive_cyclic_{phase}_deadline_budget_count"] += 1
         return budget
 
     def calibrated_cost_snapshot(self):
         return dict(transfer=getattr(self, "_transfer_calibration", {}),
+                    adaptive_verify=self.adaptive_verify_snapshot(),
                     segments=[dict(phase=k[0], bucket=k[1], segment=k[2], ms=v,
                                    warmup_samples=len(self._segment_cost_samples[k]))
                               for k, v in sorted(getattr(self, "_segment_cost_ms", {}).items())])

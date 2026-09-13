@@ -267,6 +267,11 @@ def validate_prefetch(cfg) -> None:
     assert 0 <= cfg.predictive_verify_budget_ratio <= 1
     if cfg.predictive_dynamic_budget and not cfg.cost_auto_calibrate:
         raise ValueError("predictive_dynamic_budget requires cost_auto_calibrate")
+    if cfg.predictive_adaptive_verify_budget:
+        if not cfg.predictive_dynamic_budget or not cfg.predictive_verify_submit_after_replay:
+            raise ValueError("adaptive verify budget requires dynamic budgets and post-replay submission")
+        if cfg.prefetch_transfer_stream_count != 1:
+            raise ValueError("adaptive verify feedback currently requires one transfer stream")
     if cfg.predictive_dynamic_budget and not cfg.predictive_segment_fence:
         raise ValueError("predictive_dynamic_budget requires device segment fences")
     if cfg.predictive_verify_submit_after_replay and not cfg.predictive_segment_fence:

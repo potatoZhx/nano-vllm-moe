@@ -118,6 +118,7 @@ cost_calibration_repeats = { type = "int", default = 3, min = 3, models = ["*"],
 predictive_segment_fence = { type = "bool", default = false, models = ["*"], cli = "--predictive-segment-fence" }
 predictive_verify_submit_after_replay = { type = "bool", default = false, models = ["*"], cli = "--predictive-verify-submit-after-replay" }
 predictive_dynamic_budget = { type = "bool", default = false, models = ["*"], cli = "--predictive-dynamic-budget" }
+predictive_adaptive_verify_budget = { type = "bool", default = false, models = ["*"], cli = "--predictive-adaptive-verify-budget" }
 predictive_draft_budget_ratio = { type = "float", default = 0.35, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-draft-budget-ratio" }
 predictive_verify_budget_ratio = { type = "float", default = 0.8, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-verify-budget-ratio" }
 predictive_budget_ema_alpha = { type = "float", default = 0.2, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-budget-ema-alpha" }

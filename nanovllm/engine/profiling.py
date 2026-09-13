@@ -448,6 +448,8 @@ class ProfilingMixin:
                     or getattr(self, "_cost_calibrating", False)):
                 row += (int(getattr(self, "_prefetch_cost_timing_bucket", 1)),)
             self._dual_queue_segment_timing_events.append(row)
+            if phase == "verify" and getattr(self.config, "predictive_adaptive_verify_budget", False):
+                self.prefetch_runtime.mark_adaptive_verify_graph_end(end)
             return
         prefetch_runtime = getattr(self, "prefetch_runtime", None)
         if prefetch_runtime is not None:
@@ -724,6 +726,8 @@ class ProfilingMixin:
         runtime = getattr(self, "prefetch_runtime", None)
         if runtime is not None and hasattr(runtime, "calibrated_cost_snapshot"):
             runtime.drain_direct_active_ready(step_id=int(getattr(self, "_prefetch_step_id", 0)))
+            if getattr(self.config, "predictive_adaptive_verify_budget", False):
+                runtime.poll_adaptive_verify_feedback(block=True)
             runtime._cost_calibrating = False
             return runtime.calibrated_cost_snapshot()
         return {}
