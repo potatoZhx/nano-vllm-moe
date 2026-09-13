@@ -70,7 +70,10 @@ def analyze(path):
         ranges = labeled_threads.get(label, {}).get(api['globalTid'], [])
         index = bisect_right(ranges, [api['start'], float('inf')])-1
         return index >= 0 and api['start'] < ranges[index][1]
-    phases = labels['run_draft'] + labels['run_verify']
+    # A host run_verify return can precede most of its GPU execution. Include
+    # acceptance/readback through the last speculative step when annotated.
+    complete_steps = labels.get('speculative_step', [])
+    phases = complete_steps or (labels['run_draft'] + labels['run_verify'])
     if not phases:
         raise ValueError('No annotated decode phases in trace')
     lo, hi = min(a for a, b in phases), max(b for a, b in phases)
@@ -153,6 +156,7 @@ def analyze(path):
                                           'run_draft', 'run_verify') if inside(label, api)), 'outside_annotated_calls')
         event_sync_origins[f'{caller} <- {origin}'].append(min(hi,api['end'])-max(lo,api['start']))
     return dict(sqlite=str(path), decode_host_envelope_ms=(hi-lo)/1e6,
+        decode_envelope_basis='complete_speculative_steps' if complete_steps else 'host_model_calls',
         host_synchronization_api_decode=sync_host,
         host_event_sync_by_record_origin={k: distribution(v) for k,v in sorted(event_sync_origins.items())},
         host_event_sync_unmatched_record_count=event_sync_unmatched,
@@ -172,7 +176,7 @@ def analyze(path):
         expert_d2d_dma_count=len(d2d), expert_d2d_dma_busy_ms=duration(clip(d2d))/1e6,
         paired_copy_kernel=distribution([r['end']-r['start'] for r in paired]),
         kernels={k: distribution(v) for k,v in sorted(kernel_stats.items(), key=lambda item: -sum(item[1]))[:15]},
-        caution='Separate CUPTI/NVTX diagnostic, not TPOT. GPU intervals are clipped to the first host draft through last host verify envelope; delayed work outside it is excluded. Expert transfers are identified by Qwen split 6/3 or packed 9 MiB size, not by useful consumption. Other kernels include bookkeeping but exclude the paired D2D copy kernel. Overlap is interval union, not proof that all transfers meet their use deadline. Idle gaps alone do not establish blocking causes. Host timings overlap and are not additive.')
+        caution='Separate CUPTI/NVTX diagnostic, not TPOT. GPU intervals are clipped to the annotated decode envelope (complete speculative steps when available; otherwise host model calls); delayed work outside it is excluded. Expert transfers are identified by Qwen split 6/3 or packed 9 MiB size, not by useful consumption. Other kernels include bookkeeping but exclude the paired D2D copy kernel. Overlap is interval union, not proof that all transfers meet their use deadline. Idle gaps alone do not establish blocking causes. Host timings overlap and are not additive.')
 
 
 def main():

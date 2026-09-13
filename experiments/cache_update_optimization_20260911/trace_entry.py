@@ -15,6 +15,7 @@ import torch
 from benchmarks.eval_tpot import runner
 from nanovllm.engine.model_runner import ModelRunner
 from nanovllm.engine.prefetch_wiring import PrefetchWiringMixin
+from nanovllm.engine.speculative.spec_engine import SpeculativeEngine
 from nanovllm.expert.cache import LayerExpertCache
 from nanovllm.expert.runtime_meta import ModelRuntimeMetaRecorder
 from nanovllm.expert.prefetcher.base import PrefetchRuntime
@@ -43,6 +44,7 @@ def annotate(cls, method):
 
 
 for cls, methods in [
+    (SpeculativeEngine, ['speculative_step']),
     (ModelRunner, ['run_draft', 'run_verify']),
     (PrefetchWiringMixin, ['_process_prefetch_metadata_item', '_record_verify_metadata_profile_from_runtime_meta']),
     (LayerExpertCache, ['_commit_deferred_weights']),
