@@ -163,6 +163,8 @@ target-wait 组合的 32 请求确认随后完成：26.685→25.794 ms，降低 
 publication8030→7455 ms；这些累计时间仍不能作为可相加的关键路径收益。
 用户要求尽快完成后，完整增量快照改为独立 8×128、offset24，前两组32请求原始结果保留。
 
+原历史基线的后续直接复测未验证增量方案的额外TPOT收益，见
+[9月13日原基线复核](historical_baseline_recheck_20260913.md)。以下7.48%仅相对offset24的cyclic阶段控制。
 增量快照的短确认最终为27.113→25.086 ms，降低7.48%，95% CI[3.67%,10.36%]，
 drift2.46%，全部 guard通过。边界锁等待115→50 ms/8请求，但draft host-buffer reuse
 wait38→338 ms，verify snapshot build1601 ms/8请求；worker影响仍未完全消除。

@@ -11,6 +11,9 @@ slab7、lazy canonical rank、early publication、版本化候选视图、未变
 保留 causal reroute confidence C、普通 LRU、原预算和安全的权重/LUT 发布协议。
 该方案按用户“性能相近时优先清晰设计”的偏好选定；完整证据与限制见
 [结果报告](../cache_update/cache_update_results_20260912.md)。
+9月13日原窗口直接复测为历史版24.743、当前方案25.291 ms，未验证超过原最优的
+TPOT收益；此处是实验入口默认，不是已验证的新最优。原协议对照命令见
+[基线复核](../cache_update/historical_baseline_recheck_20260913.md)。
 
 脚本默认依次运行 MMLU-Pro、MT-Bench、HumanEval。也可以显式指定配置和数据集：
 
