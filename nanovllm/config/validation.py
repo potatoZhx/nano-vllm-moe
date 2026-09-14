@@ -79,6 +79,8 @@ def validate_speculative(cfg) -> None:
     }
     if cfg.draft_reroute_policy != "round_robin":
         assert cfg.draft_top_c == 0, "draft reroute policies are implemented only for draft_top_c=0"
+    assert cfg.draft_reroute_gamma0 >= 0.0
+    assert 0.0 <= cfg.draft_reroute_miss_gate <= 1.0
     if cfg.draft_reroute_policy == "similarity_replace":
         assert cfg.draft_reroute_artifact, "similarity_replace requires draft_reroute_artifact"
 
@@ -92,6 +94,7 @@ def validate_speculative(cfg) -> None:
     )
     assert model_free_source in {
         "analytic",
+        "svip_entropy",
         "online_history",
         "hybrid",
         "online_guarded",
@@ -484,8 +487,12 @@ def validate_tpot_stop(cfg) -> None:
         assert cfg.acceptance_predictor_kind == "model_free", (
             "active model-free route cost requires the model-free predictor"
         )
-        assert cfg.acceptance_model_free_source == "online_guarded", (
-            "active model-free route cost requires online_guarded signals"
+        assert cfg.acceptance_model_free_source in {
+            "online_guarded",
+            "svip_entropy",
+        }, (
+            "active model-free route cost requires online_guarded or "
+            "svip_entropy signals"
         )
         assert cfg.acceptance_model_free_route_discount, (
             "active model-free route cost requires route recording"

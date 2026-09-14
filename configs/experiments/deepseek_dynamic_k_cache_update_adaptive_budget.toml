@@ -1,0 +1,76 @@
+[profile]
+name = "deepseek_dynamic_k_cache_update_adaptive_budget"
+kind = "experiment"
+base = "auto"
+model_types = ["deepseek_v2"]
+
+[values]
+# DeepSeek-tuned continuous Dynamic K: every integer K in [3, 6].
+max_draft_tokens = 6
+verify_cuda_graph_bucket_steps = [4, 5, 6, 7]
+acceptance_predictor_enabled = true
+acceptance_predictor_kind = "model_free"
+acceptance_predictor_path = ""
+# Controlled fixed-K tests found that entropy_cache_bias's miss-rate gate
+# materially lowers acceptance on DeepSeek. Use the cache-resident round-robin
+# substitution path; it is still approximate and every draft remains verified.
+draft_reroute_policy = "round_robin"
+acceptance_model_free_source = "online_guarded"
+acceptance_model_free_expert_policy = "depth_safe_hedge"
+acceptance_model_free_route_discount = true
+acceptance_model_free_route_source = "runtime_cache"
+draft_stop_policy = "tpot"
+draft_tpot_cost_model = "history"
+draft_tpot_stop_rule = "model_free_boundary"
+# DeepSeek's faster draft benefits from amortizing verify over at least three
+# tokens while retaining a Dynamic-K range of 3..6.
+draft_tpot_min_steps = 3
+draft_tpot_stop_margin = 0.0
+draft_tpot_continue_min_improve_ms = 0.0
+draft_tpot_model_free_route_cost_mode = "active"
+draft_tpot_model_free_route_cost_feature = "joint_work"
+draft_tpot_verify_model_mode = "off"
+draft_tpot_verify_model_path = ""
+draft_tpot_alpha_calibration_path = ""
+
+# Incremental cache updates and adaptive verify admission. A DeepSeek expert
+# occupies 16.5 MiB, so three experts keep each packed host slab below 64 MiB.
+# DeepSeek has 27 physical transformer layers: layer 0 is dense and layers
+# 1..26 are MoE. Nine-layer draft segments therefore contain 8/9/9 MoE blocks
+# while keeping the dense first layer in the first CUDA graph.
+kt_graph_output_copy = "mapped"
+cuda_readback_mode = "pinned"
+prefetch_metadata_cpu_backend = "torch"
+predictive_verify_history_early_publish = false
+verify_defer_segment_metadata = true
+predictive_next_segment = true
+predictive_reroute_confidence = true
+prefetch_packed_transfer = true
+prefetch_packed_host_slab_experts = 3
+draft_prefetch_segment_size = 9
+verify_prefetch_segment_size = 12
+predictive_candidate_streaming = true
+predictive_rank_cache_lazy = true
+predictive_metadata_early_publish = true
+predictive_candidate_snapshots = true
+predictive_snapshot_reuse_unchanged = true
+predictive_snapshot_incremental_order = true
+
+# Warmup calibrates every verify bucket, segment compute time, route costs, and
+# the actual 16.5 MiB DeepSeek expert transfer path. Retaining the packed source
+# costs about 26.8 GiB of host RAM but avoids silently disabling packed cache
+# fills when CPUInfer adopts its separate gate/up/down NUMA buffers.
+kt_single_weight = false
+cost_auto_calibrate = true
+cost_calibration_repeats = 3
+predictive_segment_fence = true
+predictive_dynamic_budget = true
+predictive_budget_ema_alpha = 0.2
+draft_prefetch_max_per_boundary = 2
+predictive_draft_budget_ratio = 0.35
+verify_prefetch_max_per_boundary = 24
+predictive_verify_budget_ratio = 0.8
+prefetch_max_inflight = 32
+predictive_verify_submit_after_replay = true
+predictive_adaptive_verify_budget = true
+prefetch_step_budget = 24

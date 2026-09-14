@@ -134,6 +134,19 @@ class TestModelRunnerPrefetch(unittest.TestCase):
         mr.config.draft_prefetch_frontier_granularity = "layer"
         self.assertEqual(ModelRunner._draft_segment_boundaries(mr), [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)])
 
+    def test_deepseek_segments_keep_dense_physical_layer_zero(self):
+        mr = object.__new__(ModelRunner)
+        mr.config = SimpleNamespace(
+            hf_config=SimpleNamespace(num_hidden_layers=27),
+            draft_prefetch_frontier_granularity="segment",
+            draft_prefetch_segment_size=9,
+        )
+
+        self.assertEqual(
+            ModelRunner._draft_segment_boundaries(mr),
+            [(0, 9), (9, 18), (18, 27)],
+        )
+
     def test_wait_prefetch_for_verify(self):
         mr = object.__new__(ModelRunner)
         mr.config = SimpleNamespace(prefetch_verify_wait_ms=1.0)

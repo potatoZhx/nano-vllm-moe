@@ -148,6 +148,39 @@ def _gpu_fallback_runtime_reserve_bytes(
     return reserve_bytes
 
 
+def _prefetch_runtime_reserve_bytes(
+    cpu_expert_pool: dict[int, dict[int, dict[str, ExpertTensor]]],
+    *,
+    prefetch_enabled: bool,
+    staging_slots_per_layer: int,
+    max_inflight: int,
+) -> int:
+    """Reserve transient direct-active copies before sizing the KV cache.
+
+    A zero-staging prefetch allocates one private device expert per in-flight
+    ticket so an earlier CUDA graph can keep reading the evicted slot. These
+    allocations happen after KV sizing and must therefore be reserved here.
+    """
+    if not prefetch_enabled or int(staging_slots_per_layer) > 0 or int(max_inflight) <= 0:
+        return 0
+    expert_bytes = 0
+    expert_count = 0
+    for layer_pool in cpu_expert_pool.values():
+        expert_count += len(layer_pool)
+        for params in layer_pool.values():
+            weights = (params.get("gate_up"), params.get("down"))
+            if not all(
+                isinstance(weight, (torch.Tensor, NumaShardedExpertTensor))
+                for weight in weights
+            ):
+                continue
+            expert_bytes = max(
+                expert_bytes,
+                sum(weight.numel() * weight.element_size() for weight in weights),
+            )
+    return expert_bytes * min(int(max_inflight), expert_count)
+
+
 def _kv_cache_block_budget(
     available_bytes: int,
     block_bytes: int,
@@ -213,6 +246,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         self.cpu_expert_pool = {}
         self.gpu_fallback_runtime_reserve_bytes = 0
         self.gpu_fallback_staging_bytes = 0
+        self.prefetch_runtime_reserve_bytes = 0
         self.cache_strategy = _create_cache_strategy_from_config(config)
         self.prefetch_strategy = create_prefetch_strategy(config.prefetch_strategy, config)
         self.runtime_meta_recorder: ModelRuntimeMetaRecorder | None = None
@@ -367,6 +401,12 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 )
                 else 0
             )
+            self.prefetch_runtime_reserve_bytes = _prefetch_runtime_reserve_bytes(
+                cpu_expert_pool,
+                prefetch_enabled=bool(config.spec_enable_prefetch),
+                staging_slots_per_layer=int(config.prefetch_staging_slots_per_layer),
+                max_inflight=int(config.prefetch_max_inflight),
+            )
             self.model.enable_heterogeneous_mode(
                 layer_caches,
                 cpu_expert_pool,
@@ -397,6 +437,17 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 kt_numa_nodes=getattr(config, "kt_numa_nodes", None) or None,
                 kt_capture_bs=getattr(config, "kt_capture_bs", None),
                 draft_reroute_policy=getattr(config, "draft_reroute_policy", "round_robin"),
+                draft_reroute_gamma0=getattr(config, "draft_reroute_gamma0", 4.0),
+                draft_reroute_miss_gate=getattr(
+                    config,
+                    "draft_reroute_miss_gate",
+                    0.25,
+                ),
+                draft_reroute_protect_top1=getattr(
+                    config,
+                    "draft_reroute_protect_top1",
+                    True,
+                ),
                 draft_reroute_profile=draft_reroute_profile,
                 verify_compact_gpu_routes=getattr(
                     config,
@@ -741,7 +792,13 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         ) = _kv_cache_block_budget(
             available_bytes,
             block_bytes,
-            self.gpu_fallback_runtime_reserve_bytes,
+            self.gpu_fallback_runtime_reserve_bytes
+            + self.prefetch_runtime_reserve_bytes
+            # CUDA graphs are captured after KV sizing. Keep one additional
+            # whole KV block when zero-staging prefetch will allocate private
+            # expert copies at runtime, so allocator/graph overhead cannot
+            # consume the direct-active reserve.
+            + (block_bytes if self.prefetch_runtime_reserve_bytes else 0),
             self.gpu_fallback_staging_bytes,
         )
         # Keep the sizing inputs on the rank-0 Config object.  Workload drivers
@@ -754,6 +811,9 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
         )
         config.gpu_fallback_runtime_reserve_blocks = int(runtime_reserve_blocks)
         config.gpu_fallback_staging_bytes = int(self.gpu_fallback_staging_bytes)
+        config.prefetch_runtime_reserve_bytes = int(
+            self.prefetch_runtime_reserve_bytes
+        )
         if config.num_kvcache_blocks <= 0:
             raise RuntimeError(
                 "KV cache allocation has no usable blocks: "
@@ -773,6 +833,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 f"raw_blocks={raw_kvcache_blocks} "
                 f"fallback_reserve_mib={self.gpu_fallback_runtime_reserve_bytes / (1024 ** 2):.2f} "
                 f"fallback_staging_mib={self.gpu_fallback_staging_bytes / (1024 ** 2):.2f} "
+                f"prefetch_reserve_mib={self.prefetch_runtime_reserve_bytes / (1024 ** 2):.2f} "
                 f"fallback_reserve_blocks={runtime_reserve_blocks} "
                 f"gpu_memory_utilization={config.gpu_memory_utilization:.4f}",
                 flush=True,

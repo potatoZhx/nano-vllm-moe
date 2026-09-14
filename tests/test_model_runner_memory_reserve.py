@@ -7,6 +7,7 @@ from nanovllm.engine.model_runner import (
     _create_gpu_fallback_staging_workspace,
     _gpu_fallback_runtime_reserve_bytes,
     _kv_cache_block_budget,
+    _prefetch_runtime_reserve_bytes,
 )
 from nanovllm.layers.fuse_moe.heterogeneous import GpuFallbackStagingWorkspace
 from nanovllm.layers.fuse_moe.heterogeneous import _compute_gpu_fallback_outputs
@@ -85,6 +86,59 @@ class TestGpuFallbackRuntimeReserve(unittest.TestCase):
 
         self.assertEqual(reserve, (20 * 5 + 5 * 10) * 2)
 
+
+class TestPrefetchRuntimeReserve(unittest.TestCase):
+    def setUp(self):
+        self.pool = {
+            1: {
+                0: {
+                    "gate_up": torch.empty((12, 5), dtype=torch.bfloat16),
+                    "down": torch.empty((5, 6), dtype=torch.bfloat16),
+                },
+                1: {
+                    "gate_up": torch.empty((20, 5), dtype=torch.bfloat16),
+                    "down": torch.empty((5, 10), dtype=torch.bfloat16),
+                },
+            },
+            2: {
+                0: {
+                    "gate_up": torch.empty((20, 5), dtype=torch.bfloat16),
+                    "down": torch.empty((5, 10), dtype=torch.bfloat16),
+                }
+            },
+        }
+
+    def test_zero_staging_reserves_one_private_expert_per_inflight_ticket(self):
+        reserve = _prefetch_runtime_reserve_bytes(
+            self.pool,
+            prefetch_enabled=True,
+            staging_slots_per_layer=0,
+            max_inflight=2,
+        )
+
+        self.assertEqual(reserve, 2 * (20 * 5 + 5 * 10) * 2)
+
+    def test_reserve_is_bounded_by_loaded_experts(self):
+        reserve = _prefetch_runtime_reserve_bytes(
+            self.pool,
+            prefetch_enabled=True,
+            staging_slots_per_layer=0,
+            max_inflight=20,
+        )
+
+        self.assertEqual(reserve, 3 * (20 * 5 + 5 * 10) * 2)
+
+    def test_disabled_or_preallocated_staging_needs_no_runtime_reserve(self):
+        for enabled, staging in ((False, 0), (True, 1)):
+            with self.subTest(enabled=enabled, staging=staging):
+                reserve = _prefetch_runtime_reserve_bytes(
+                    self.pool,
+                    prefetch_enabled=enabled,
+                    staging_slots_per_layer=staging,
+                    max_inflight=2,
+                )
+                self.assertEqual(reserve, 0)
+
     def test_sizes_reserve_from_numa_sharded_expert(self):
         gate = (torch.empty((2, 5), dtype=torch.bfloat16),) * 2
         up = (torch.empty((2, 5), dtype=torch.bfloat16),) * 2
@@ -112,7 +166,7 @@ class TestGpuFallbackRuntimeReserve(unittest.TestCase):
 
     def test_staging_workspace_uses_largest_tensor_shapes(self):
         pool = {
-            1: self.pool[3],
+            1: self.pool[1],
             2: {
                 0: {
                     "gate_up": torch.empty((20, 7), dtype=torch.bfloat16),

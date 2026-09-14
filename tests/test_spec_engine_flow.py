@@ -108,10 +108,12 @@ class _TpotModelRunner(_DummyModelRunner):
         alpha: float,
         include_lookahead: bool,
         route_factor: float = 1.0,
+        runtime_route_factor: float | None = None,
     ):
         super().__init__()
         self.alpha = float(alpha)
         self.route_factor = float(route_factor)
+        self.runtime_route_factor = runtime_route_factor
         self.include_lookahead = bool(include_lookahead)
         self.verify_cost_controls = []
         self.verify_cost_lookahead_tokens = []
@@ -144,6 +146,10 @@ class _TpotModelRunner(_DummyModelRunner):
                 "model_free_runtime_route_unique_miss_count": 4.0,
                 "model_free_runtime_route_signal_step": self.draft_calls - 1,
             }
+            if self.runtime_route_factor is not None:
+                state["model_free_runtime_route_factor"] = float(
+                    self.runtime_route_factor
+                )
             if collect_acceptance:
                 state["acceptance_alpha"] = [self.alpha for _ in seqs]
                 state["acceptance_model_free_entropy_lower_bound"] = [
@@ -979,6 +985,101 @@ class TestSpecEngineFlow(unittest.TestCase):
         assert profile["model_free_online_alpha_lower_by_depth"][4] < (
             profile["model_free_online_alpha_by_depth"][4]
         )
+
+    def test_svip_entropy_replaces_acceptance_history_and_keeps_route_guard(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(
+            alpha=0.64,
+            include_lookahead=False,
+            runtime_route_factor=0.25,
+        )
+        config = SimpleNamespace(
+            max_draft_tokens=2,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="svip_entropy",
+            acceptance_model_free_route_discount=True,
+            acceptance_model_free_route_source="runtime_cache",
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=1e-6,
+            draft_tpot_min_steps=1,
+            draft_tpot_model_free_forecast_window=1,
+            draft_tpot_continue_min_improve_ms=0.0,
+            verify_cuda_graph_bucket_steps=[2, 3],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine._record_tpot_draft_cost(0.1)
+        for verify_len in (2, 3):
+            engine._record_tpot_verify_cost(verify_len, 100.0)
+        engine.speculative_step([seq])
+
+        sequence = engine.get_profile()["step_traces"][0]["sequences"][0]
+        # The first asynchronous route sample predates this request. The second
+        # is causal, so sqrt(0.25) discounts the entropy lower bound.
+        assert sequence["predicted_alpha"] == pytest.approx([0.64, 0.32])
+        assert sequence["model_free_acceptance_base_alpha"] == pytest.approx(
+            [0.64, 0.64]
+        )
+        assert sequence["model_free_acceptance_route_alpha"] == pytest.approx(
+            [0.64, 0.32]
+        )
+        assert sequence["model_free_acceptance_route_signal"] == [False, True]
+        assert sequence["model_free_route_factor"] == pytest.approx([1.0, 0.5])
+        # Verify outcomes never update the accepted-prefix posterior in this
+        # source; the only acceptance input is the current entropy signal.
+        assert engine.get_profile()["model_free_global_observation_count"] == 0.0
+        assert engine.get_profile()["model_free_route_cost_observation_count"] == 1
+
+    def test_svip_entropy_searches_past_an_expensive_adjacent_bucket(self):
+        seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)
+        scheduler = _DummyScheduler()
+        scheduler.running = [seq]
+        model_runner = _TpotModelRunner(
+            alpha=1.0,
+            include_lookahead=False,
+            runtime_route_factor=1.0,
+        )
+        config = SimpleNamespace(
+            max_draft_tokens=4,
+            acceptance_strategy="greedy",
+            acceptance_threshold=0.7,
+            acceptance_predictor_enabled=True,
+            acceptance_predictor_kind="model_free",
+            acceptance_model_free_source="svip_entropy",
+            acceptance_model_free_route_discount=True,
+            acceptance_model_free_route_source="runtime_cache",
+            draft_stop_policy="tpot",
+            draft_tpot_stop_rule="model_free_boundary",
+            draft_tpot_verify_model_mode="off",
+            draft_tpot_cost_model="history",
+            draft_tpot_history_alpha=1e-6,
+            draft_tpot_min_steps=1,
+            draft_tpot_model_free_forecast_window=1,
+            draft_tpot_continue_min_improve_ms=0.0,
+            verify_cuda_graph_bucket_steps=[2, 3, 4, 5],
+        )
+
+        engine = SpeculativeEngine(model_runner, scheduler, config)
+        engine._record_tpot_draft_cost(0.1)
+        engine._record_tpot_draft_cost(0.1)
+        for verify_len, cost_ms in ((2, 20.0), (3, 100.0), (4, 100.0), (5, 20.0)):
+            for _ in range(2):
+                engine._record_tpot_verify_cost(verify_len, cost_ms)
+        engine.speculative_step([seq])
+
+        assert model_runner.draft_calls == 4
+        costs = engine.get_profile()["step_traces"][0]["draft_tpot_costs"]
+        first_decision = costs[0]
+        assert first_decision["lookahead_global_candidate_count"] == 3.0
+        assert first_decision["lookahead_draft_len"] == 4.0
 
     def test_model_free_hybrid_collects_only_boundary_forecast_window(self):
         seq = _Seq(seq_id=1, token_ids=[1, 2, 3], temperature=0.0)

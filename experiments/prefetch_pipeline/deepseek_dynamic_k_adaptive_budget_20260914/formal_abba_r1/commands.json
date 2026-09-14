@@ -1,0 +1,126 @@
+[
+  {
+    "index": 0,
+    "case": "auto",
+    "config": "auto",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "auto",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/formal_abba_r1/0_auto"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    },
+    "started_unix": 1789348862.2376463,
+    "returncode": 0,
+    "wall_seconds": 90.00182366371155,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  },
+  {
+    "index": 1,
+    "case": "adaptive",
+    "config": "deepseek_dynamic_k_cache_update_adaptive_budget",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/formal_abba_r1/1_adaptive"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    },
+    "started_unix": 1789348952.3987875,
+    "returncode": 0,
+    "wall_seconds": 100.002112865448,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  },
+  {
+    "index": 2,
+    "case": "adaptive",
+    "config": "deepseek_dynamic_k_cache_update_adaptive_budget",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/formal_abba_r1/2_adaptive"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    },
+    "started_unix": 1789349052.5657406,
+    "returncode": 0,
+    "wall_seconds": 100.0020809173584,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  },
+  {
+    "index": 3,
+    "case": "auto",
+    "config": "auto",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "auto",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/formal_abba_r1/3_auto"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    },
+    "started_unix": 1789349152.7321258,
+    "returncode": 0,
+    "wall_seconds": 90.0018584728241,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 35
+    }
+  }
+]

@@ -24,6 +24,9 @@ verify_torch_profile_dir = { type = "str", default = "", models = ["*"], cli = "
 max_draft_tokens = { type = "int", default = 8, min = 1, models = ["*"], cli = "--max-draft-tokens" }
 draft_top_c = { type = "int", default = 0, min = 0, models = ["*"], cli = "--draft-top-c" }
 draft_reroute_policy = { type = "str", default = "entropy_cache_bias", choices = ["round_robin", "drop_miss", "entropy_cache_bias", "bounded_cache_bias", "similarity_replace"], models = ["*"], cli = "--draft-reroute-policy" }
+draft_reroute_gamma0 = { type = "float", default = 4.0, min = 0.0, models = ["qwen3_moe", "deepseek_v2"], cli = "--draft-reroute-gamma0" }
+draft_reroute_miss_gate = { type = "float", default = 0.25, min = 0.0, max = 1.0, models = ["qwen3_moe", "deepseek_v2"], cli = "--draft-reroute-miss-gate" }
+draft_reroute_protect_top1 = { type = "bool", default = true, models = ["qwen3_moe", "deepseek_v2"], cli = "--draft-reroute-protect-top1" }
 draft_reroute_artifact = { type = "str", default = "", models = ["*"], cli = "--draft-reroute-artifact" }
 acceptance_strategy = { type = "str", default = "standard_sampling", choices = ["greedy", "standard", "standard_sampling", "sampling", "spec_sampling"], models = ["*"], cli = "--acceptance-strategy" }
 acceptance_threshold = { type = "float", default = 0.7, min = 0.0, max = 1.0, models = ["*"], cli = "--acceptance-threshold" }
@@ -35,7 +38,7 @@ acceptance_predictor_enabled = { type = "bool", default = false, models = ["qwen
 acceptance_predictor_kind = { type = "str", default = "trained", choices = ["trained", "model_free"], models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-predictor-kind" }
 acceptance_predictor_path = { type = "str", default = "", models = ["qwen3_moe"], cli = "--acceptance-predictor-path" }
 acceptance_predictor_step_horizon = { type = "int", default = 32, min = 1, models = ["qwen3_moe"], cli = "--acceptance-predictor-step-horizon" }
-acceptance_model_free_source = { type = "str", default = "analytic", choices = ["analytic", "online_history", "hybrid", "online_guarded"], models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-source" }
+acceptance_model_free_source = { type = "str", default = "analytic", choices = ["analytic", "svip_entropy", "online_history", "hybrid", "online_guarded"], models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-source" }
 acceptance_model_free_entropy_gamma = { type = "float", default = 0.2, min = 0.0, models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-entropy-gamma" }
 acceptance_model_free_route_discount = { type = "bool", default = true, models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-route-discount" }
 acceptance_model_free_route_floor = { type = "float", default = 0.5, min = 0.0, max = 1.0, models = ["qwen3_moe", "deepseek_v2"], cli = "--acceptance-model-free-route-floor" }

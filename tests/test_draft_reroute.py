@@ -197,6 +197,51 @@ class TestDraftReroutePolicy(unittest.TestCase):
         self.assertTrue(cache_mask.index_select(0, out_ids.reshape(-1)).all().item())
         self.assertTrue(torch.allclose(out_weights.sum(-1), torch.ones(1)))
 
+    def test_entropy_cache_bias_can_skip_replacement_at_high_hit_rate(self):
+        logits, probs, selected, weights = self._inputs()
+        policy = self._policy(ENTROPY_CACHE_BIAS, miss_gate=0.5)
+
+        candidate_ids, candidate_weights = policy._entropy_cache_bias(
+            logits, probs, selected
+        )
+        out_ids, out_weights = policy._finalize(
+            candidate_ids, candidate_weights, torch.float32
+        )
+
+        # Two of four routes hit. At the 50% miss gate, retain those original
+        # hits and drop the misses instead of replacing them with cached experts.
+        nonzero = out_weights.gt(0)
+        self.assertEqual(out_ids[nonzero].tolist(), [0, 2])
+        self.assertTrue(
+            all(expert in selected[0].tolist() for expert in out_ids[nonzero].tolist())
+        )
+
+    def test_entropy_cache_bias_can_replace_missed_top1_when_unprotected(self):
+        cache = self._cache()
+        logits = torch.tensor([[0.0, -0.1, -0.2, 1.2, 1.1, -3.0, -4.0, -5.0]])
+        probs = torch.softmax(logits, dim=-1)
+        _, selected = torch.topk(probs, 2, dim=-1)
+        policy = DraftReroutePolicy(
+            policy=ENTROPY_CACHE_BIAS,
+            num_experts=8,
+            top_k=2,
+            cached_expert_mask=cache.get_cached_expert_mask(),
+            slot_to_expert_lut=cache.get_slot_to_expert_lut(),
+            gamma0=100.0,
+            protect_top1=False,
+        )
+
+        candidate_ids, candidate_weights = policy._entropy_cache_bias(
+            logits, probs, selected
+        )
+        out_ids, out_weights = policy._finalize(
+            candidate_ids, candidate_weights, torch.float32
+        )
+
+        self.assertEqual(selected.tolist(), [[3, 4]])
+        self.assertTrue(cache.get_cached_expert_mask()[out_ids].all().item())
+        self.assertTrue((out_weights > 0).all().item())
+
     def test_bounded_cache_bias_keeps_output_cache_valid(self):
         logits = torch.tensor([[0.0, -0.1, -0.2, 1.2, 1.1, 1.0, 0.9, 0.8]])
         probs = torch.softmax(logits, dim=-1)

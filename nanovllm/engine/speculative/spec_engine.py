@@ -1300,7 +1300,14 @@ class SpeculativeEngine(TpotTrackerMixin):
             and self.acceptance_model_free_source
             in {"online_history", "hybrid", "online_guarded"}
         )
-        if use_online_feedback:
+        use_svip_entropy = bool(
+            self.draft_tpot_stop_rule == "model_free_boundary"
+            and self.acceptance_model_free_source == "svip_entropy"
+        )
+        if use_online_feedback or use_svip_entropy:
+            # Entropy-only acceptance has no outcome-derived posterior, but its
+            # asynchronous route signal still needs the same request boundary
+            # so metadata from a previous prompt cannot affect this one.
             self._prepare_model_free_request(seqs)
 
         step_t0 = perf_counter()
@@ -1509,11 +1516,14 @@ class SpeculativeEngine(TpotTrackerMixin):
             collect_acceptance = True
             if self.draft_tpot_stop_rule == "model_free_boundary":
                 # Online-history mode consumes only previous verify outcomes.
-                # Analytic mode collects through the decision boundary. Hybrid
-                # mode collects only its forecast window, using online depth
-                # history for earlier steps. All modes skip tail work after the
-                # last decision boundary.
-                if len(tpot_bucket_boundaries) < 2 or use_online_only:
+                # SVIP computes entropy after every proposed token. Analytic
+                # mode collects through the decision boundary. Hybrid mode
+                # collects only its forecast window, using online depth history
+                # for earlier steps. Other modes skip tail work after the last
+                # decision boundary.
+                if use_svip_entropy:
+                    collect_acceptance = True
+                elif len(tpot_bucket_boundaries) < 2 or use_online_only:
                     collect_acceptance = False
                 else:
                     is_decision_boundary = bool(
@@ -1696,6 +1706,96 @@ class SpeculativeEngine(TpotTrackerMixin):
                     {"online": 1.0, "logits": 0.0, "route": 0.0}
                     for _ in seqs
                 ]
+            elif use_svip_entropy:
+                # SVIP estimates acceptance directly from the current draft
+                # distribution as clamp(1 - sqrt(c * H(q)), 0, 1). Preserve
+                # the existing route/reroute confidence as an independent,
+                # causal guard, without consulting accepted-prefix history.
+                entropy_values = list(entropy_lower_bound or [])
+                reroute_values = list(route_factor or [])
+                guarded_alpha = []
+                base_alpha_values = []
+                route_alpha_values = []
+                route_signal_values = []
+                combined_route_factors = []
+                route_source = str(
+                    getattr(
+                        self.config,
+                        "acceptance_model_free_route_source",
+                        "overlap",
+                    )
+                ).strip().lower()
+                route_enabled = bool(
+                    getattr(
+                        self.config,
+                        "acceptance_model_free_route_discount",
+                        True,
+                    )
+                )
+                cache_route_is_causal = self._model_free_route_signal_is_causal(
+                    runtime_route_signal_step,
+                    runtime_route_observation_step,
+                )
+                for row_idx in range(len(seqs)):
+                    entropy_alpha = (
+                        min(1.0, max(0.0, float(entropy_values[row_idx])))
+                        if row_idx < len(entropy_values)
+                        else 1.0
+                    )
+                    reroute_guard = 1.0
+                    cache_guard = 1.0
+                    route_signal = False
+                    if route_enabled and route_source == "runtime_cache":
+                        route_signal = bool(
+                            runtime_route_factor is not None
+                            and cache_route_is_causal
+                        )
+                        if route_signal:
+                            cache_guard = min(
+                                1.0,
+                                max(0.0, float(runtime_route_factor)),
+                            )
+                    elif route_enabled and row_idx < len(reroute_values):
+                        route_signal = True
+                        reroute_guard = min(
+                            1.0,
+                            max(0.0, float(reroute_values[row_idx])),
+                        )
+                    # Match the retained online_guarded composition. The square
+                    # root avoids charging two correlated route signals at full
+                    # strength when both are available.
+                    route_guard = max(
+                        0.0,
+                        min(1.0, reroute_guard * cache_guard),
+                    ) ** 0.5
+                    route_alpha = min(
+                        1.0,
+                        max(0.0, entropy_alpha * route_guard),
+                    )
+                    guarded_alpha.append(route_alpha)
+                    base_alpha_values.append(entropy_alpha)
+                    route_alpha_values.append(route_alpha)
+                    route_signal_values.append(route_signal)
+                    combined_route_factors.append(route_guard)
+                    if row_idx < len(reroute_values):
+                        # Keep the independent route-conditioned verify-cost
+                        # learner live. Its reroute feature remains separate
+                        # from the runtime-cache signal used above.
+                        self._model_free_latest_reroute_overlap = min(
+                            1.0,
+                            max(0.0, float(reroute_values[row_idx])),
+                        )
+                        self._model_free_latest_reroute_step = int(
+                            runtime_route_observation_step
+                            if runtime_route_observation_step is not None
+                            else -1
+                        )
+                step_alpha = guarded_alpha
+                calibrated_step_alpha = list(guarded_alpha)
+                acceptance_base_alpha_values = base_alpha_values
+                acceptance_route_alpha_values = route_alpha_values
+                acceptance_route_signal_values = route_signal_values
+                route_factor = combined_route_factors
             elif self.acceptance_model_free_source == "online_guarded":
                 entropy_values = list(entropy_lower_bound or [])
                 route_values = list(route_factor or [])
@@ -2384,6 +2484,70 @@ class SpeculativeEngine(TpotTrackerMixin):
                                 forecast_window = 0
                             elif (
                                 self.acceptance_model_free_source
+                                == "svip_entropy"
+                            ):
+                                # Preserve the global bucket search used by the
+                                # deployed Dynamic-K planner. Verify graph costs
+                                # are non-monotone, so testing only the adjacent
+                                # bucket can stop before a cheaper farther shape.
+                                # SVIP has no outcome-history forecast; hold the
+                                # latest entropy/route estimate constant and
+                                # re-plan after the next drafted token.
+                                forecast = [
+                                    min(float(row[seq_idx]) for row in window)
+                                    for seq_idx in range(len(seqs))
+                                ]
+                                future_targets = [
+                                    int(boundary)
+                                    for boundary in tpot_bucket_boundaries
+                                    if int(boundary) > candidate_len
+                                ]
+                                per_step_cost = self._tpot_draft_cost_ms()
+                                target_scores = []
+                                for target_len in future_targets:
+                                    target_future = [
+                                        list(forecast)
+                                        for _ in range(
+                                            int(target_len) - candidate_len
+                                        )
+                                    ]
+                                    target_scores.append(
+                                        (
+                                            (
+                                                float(target_len)
+                                                * per_step_cost
+                                                + route_conditioned_verify_ms(
+                                                    target_len
+                                                )
+                                            )
+                                            / max(
+                                                1e-8,
+                                                expected_output_tokens(
+                                                    tpot_alpha_history
+                                                    + target_future,
+                                                    len(seqs),
+                                                ),
+                                            ),
+                                            target_len,
+                                            target_future,
+                                        )
+                                    )
+                                (
+                                    global_nominal_tpot,
+                                    lookahead_candidate_len,
+                                    future_alpha,
+                                ) = min(target_scores, key=lambda row: row[0])
+                                horizon = (
+                                    int(lookahead_candidate_len) - candidate_len
+                                )
+                                forecast_values = [
+                                    float(value)
+                                    for row in future_alpha
+                                    for value in row
+                                ]
+                                forecast_window = len(window)
+                            elif (
+                                self.acceptance_model_free_source
                                 == "online_guarded"
                             ):
                                 recent_guard = []
@@ -2540,10 +2704,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                             per_step_draft_ms = self._tpot_draft_cost_ms()
                             draft_uncertainty_ms = 0.0
                             verify_uncertainty_ms = 0.0
-                            if (
-                                self.acceptance_model_free_source
-                                == "online_guarded"
-                            ):
+                            if self.acceptance_model_free_source in {
+                                "online_guarded",
+                                "svip_entropy",
+                            }:
                                 draft_uncertainty_ms = (
                                     self._tpot_draft_cost_uncertainty_ms()
                                 )
@@ -2614,7 +2778,7 @@ class SpeculativeEngine(TpotTrackerMixin):
                             )
                             cost_cold_start = bool(
                                 self.acceptance_model_free_source
-                                == "online_guarded"
+                                in {"online_guarded", "svip_entropy"}
                                 and self._tpot_verify_observation_count <= 0
                                 and not (
                                     self._tpot_has_verify_cost_for_draft_len(
@@ -2717,7 +2881,7 @@ class SpeculativeEngine(TpotTrackerMixin):
                                     "lookahead_global_nominal_tpot_ms": float(
                                         global_nominal_tpot
                                         if self.acceptance_model_free_source
-                                        == "online_guarded"
+                                        in {"online_guarded", "svip_entropy"}
                                         else nominal_tpot_next
                                     ),
                                     "forecast_alpha_min": float(

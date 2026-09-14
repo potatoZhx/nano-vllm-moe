@@ -35,11 +35,9 @@ EXPERIMENT_ONLY_FIELDS = (
 )
 
 SHARED_DYNAMIC_K_ALGORITHM_FIELDS = (
-    "max_draft_tokens",
     "draft_stop_policy",
     "draft_tpot_cost_model",
     "draft_tpot_stop_rule",
-    "draft_tpot_min_steps",
     "draft_tpot_stop_margin",
     "draft_tpot_continue_min_improve_ms",
     "draft_tpot_model_free_forecast_window",
@@ -57,13 +55,36 @@ SHARED_DYNAMIC_K_ALGORITHM_FIELDS = (
     "acceptance_model_free_route_floor",
     "acceptance_model_free_route_source",
     "acceptance_model_free_expert_policy",
-    "verify_cuda_graph_bucket_steps",
 )
 
 CAPACITY_CALIBRATED_FIELDS = (
     "acceptance_model_free_signal_interval",
     "acceptance_model_free_online_prior_alpha",
     "acceptance_model_free_online_prior_weight",
+)
+
+ADAPTIVE_CACHE_UPDATE_FIELDS = (
+    "kt_graph_output_copy",
+    "cuda_readback_mode",
+    "prefetch_metadata_cpu_backend",
+    "predictive_verify_history_early_publish",
+    "verify_defer_segment_metadata",
+    "predictive_next_segment",
+    "predictive_reroute_confidence",
+    "prefetch_packed_transfer",
+    "predictive_candidate_streaming",
+    "predictive_rank_cache_lazy",
+    "predictive_metadata_early_publish",
+    "predictive_candidate_snapshots",
+    "predictive_snapshot_reuse_unchanged",
+    "predictive_snapshot_incremental_order",
+    "cost_auto_calibrate",
+    "cost_calibration_repeats",
+    "predictive_segment_fence",
+    "predictive_dynamic_budget",
+    "predictive_budget_ema_alpha",
+    "predictive_verify_submit_after_replay",
+    "predictive_adaptive_verify_budget",
 )
 
 
@@ -301,6 +322,88 @@ def test_joint_route_controller_profiles_remain_explicit_aliases(model, profile)
     )
     assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+
+
+def test_deepseek_dynamic_k_adaptive_budget_profile_resolves_tuned_runtime():
+    values, resolution, _ = resolve_config(
+        DEEPSEEK,
+        "deepseek_dynamic_k_cache_update_adaptive_budget",
+        hardware=RTX_4090,
+    )
+
+    assert resolution.profiles == (
+        "deepseek-v2-lite",
+        "deepseek_dynamic_k_cache_update_adaptive_budget",
+    )
+    assert values["max_draft_tokens"] == 6
+    assert values["verify_cuda_graph_bucket_steps"] == [4, 5, 6, 7]
+    assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
+    assert values["acceptance_model_free_expert_policy"] == "depth_safe_hedge"
+    assert values["draft_reroute_policy"] == "round_robin"
+    assert values["draft_tpot_min_steps"] == 3
+    assert values["kt_num_threads"] == 16
+    assert values["kt_single_weight"] is False
+    assert values["prefetch_packed_host_slab_experts"] == 3
+    assert values["draft_prefetch_segment_size"] == 9
+    assert values["verify_prefetch_segment_size"] == 12
+    assert values["draft_prefetch_max_per_boundary"] == 2
+    assert values["predictive_draft_budget_ratio"] == pytest.approx(0.35)
+    assert values["verify_prefetch_max_per_boundary"] == 24
+    assert values["predictive_verify_budget_ratio"] == pytest.approx(0.8)
+    assert values["prefetch_max_inflight"] == 32
+    assert values["prefetch_step_budget"] == 24
+    assert all(values[name] for name in ADAPTIVE_CACHE_UPDATE_FIELDS if name not in {
+        "predictive_verify_history_early_publish",
+    })
+    assert values["predictive_verify_history_early_publish"] is False
+
+
+def test_qwen_dynamic_k_adaptive_budget_uses_svip_entropy_with_reroute():
+    values, resolution, _ = resolve_config(
+        QWEN, "qwen_dynamic_k_cache_update_adaptive_budget", hardware=RTX_4090
+    )
+
+    assert resolution.profiles == (
+        "qwen3-30b-a3b",
+        "qwen_dynamic_k_cache_update_adaptive_budget",
+    )
+    assert values["acceptance_model_free_source"] == "svip_entropy"
+    assert values["acceptance_model_free_entropy_gamma"] == pytest.approx(0.2)
+    assert values["acceptance_model_free_signal_interval"] == 1
+    assert values["acceptance_model_free_route_discount"] is True
+    assert values["acceptance_model_free_route_source"] == "runtime_cache"
+    assert values["predictive_reroute_confidence"] is True
+    assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+    assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
+
+
+def test_qwen_and_deepseek_dynamic_k_adaptive_profiles_share_cache_pipeline():
+    qwen, _, _ = resolve_config(
+        QWEN, "qwen_dynamic_k_cache_update_adaptive_budget", hardware=RTX_4090
+    )
+    deepseek, _, _ = resolve_config(
+        DEEPSEEK,
+        "deepseek_dynamic_k_cache_update_adaptive_budget",
+        hardware=RTX_4090,
+    )
+
+    shared_dynamic = tuple(
+        name
+        for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS
+        if name != "acceptance_model_free_source"
+    )
+    shared = shared_dynamic + ADAPTIVE_CACHE_UPDATE_FIELDS
+    assert {name: qwen[name] for name in shared} == {
+        name: deepseek[name] for name in shared
+    }
+    assert qwen["draft_tpot_min_steps"] == 1
+    assert deepseek["draft_tpot_min_steps"] == 3
+    assert qwen["max_draft_tokens"] == 9
+    assert deepseek["max_draft_tokens"] == 6
+    assert qwen["acceptance_model_free_source"] == "svip_entropy"
+    assert deepseek["acceptance_model_free_source"] == "online_guarded"
+    assert qwen["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
+    assert deepseek["verify_cuda_graph_bucket_steps"] == [4, 5, 6, 7]
 
 
 def test_deepseek_model_free_dynamic_k_experiment_profile_is_explicit_alias():

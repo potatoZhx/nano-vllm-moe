@@ -113,6 +113,12 @@ training/parameter-free early-stop signal。本实现还拥有它没有同时使
 拒绝、MoE route metadata、cache resident state 和实际 latency；因此 entropy 只作为 online
 posterior 的异常 guard，并与 route-cache guard 一起进入同一决策。
 
+[SVIP](https://arxiv.org/abs/2411.18462) 进一步从 draft distribution entropy 推导
+`1 - sqrt(c * H(q))` 的 acceptance lower bound，并逐 token 用 entropy 决定 draft
+长度。`svip_entropy` source 使用这个绝对 lower bound 替代 accepted-prefix posterior，
+同时保留本系统的因果 route/reroute guard、TPOT 成本选择与 cache-update 控制器。它不把
+verify 的 accepted-prefix outcome 写回下一轮 acceptance 估计。
+
 ## 3. 统一 `online_guarded` predictor
 
 ### 3.1 Depth-conditioned online posterior
@@ -294,6 +300,7 @@ reset profile 而拥有不同算法语义。
 | source | 含义 | 用途 |
 |---|---|---|
 | `analytic` | 当前 token 的绝对 entropy lower bound，可选 full route overlap | Qwen 首个有效节点与对照 |
+| `svip_entropy` | SVIP 绝对 entropy lower bound × 因果 route/reroute guard，不使用 accepted-prefix history | Qwen entropy 替换实验 |
 | `online_history` | 只使用 censored depth posterior，不取 logits/route | 最低 predictor overhead 对照 |
 | `hybrid` | 浅层用 online posterior，只在边界 forecast window 取 analytic signal | 中间消融 |
 | `online_guarded` | online posterior × relative entropy × route guard，支持稀疏采样 | 两模型最终统一 profile |

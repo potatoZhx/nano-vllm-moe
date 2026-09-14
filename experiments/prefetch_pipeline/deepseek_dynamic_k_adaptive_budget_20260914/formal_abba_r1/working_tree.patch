@@ -1,0 +1,283 @@
+diff --git a/nanovllm/engine/model_runner.py b/nanovllm/engine/model_runner.py
+index 38fa437..3176f6c 100644
+--- a/nanovllm/engine/model_runner.py
++++ b/nanovllm/engine/model_runner.py
+@@ -148,6 +148,39 @@ def _gpu_fallback_runtime_reserve_bytes(
+     return reserve_bytes
+ 
+ 
++def _prefetch_runtime_reserve_bytes(
++    cpu_expert_pool: dict[int, dict[int, dict[str, ExpertTensor]]],
++    *,
++    prefetch_enabled: bool,
++    staging_slots_per_layer: int,
++    max_inflight: int,
++) -> int:
++    """Reserve transient direct-active copies before sizing the KV cache.
++
++    A zero-staging prefetch allocates one private device expert per in-flight
++    ticket so an earlier CUDA graph can keep reading the evicted slot. These
++    allocations happen after KV sizing and must therefore be reserved here.
++    """
++    if not prefetch_enabled or int(staging_slots_per_layer) > 0 or int(max_inflight) <= 0:
++        return 0
++    expert_bytes = 0
++    expert_count = 0
++    for layer_pool in cpu_expert_pool.values():
++        expert_count += len(layer_pool)
++        for params in layer_pool.values():
++            weights = (params.get("gate_up"), params.get("down"))
++            if not all(
++                isinstance(weight, (torch.Tensor, NumaShardedExpertTensor))
++                for weight in weights
++            ):
++                continue
++            expert_bytes = max(
++                expert_bytes,
++                sum(weight.numel() * weight.element_size() for weight in weights),
++            )
++    return expert_bytes * min(int(max_inflight), expert_count)
++
++
+ def _kv_cache_block_budget(
+     available_bytes: int,
+     block_bytes: int,
+@@ -213,6 +246,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
+         self.cpu_expert_pool = {}
+         self.gpu_fallback_runtime_reserve_bytes = 0
+         self.gpu_fallback_staging_bytes = 0
++        self.prefetch_runtime_reserve_bytes = 0
+         self.cache_strategy = _create_cache_strategy_from_config(config)
+         self.prefetch_strategy = create_prefetch_strategy(config.prefetch_strategy, config)
+         self.runtime_meta_recorder: ModelRuntimeMetaRecorder | None = None
+@@ -367,6 +401,12 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
+                 )
+                 else 0
+             )
++            self.prefetch_runtime_reserve_bytes = _prefetch_runtime_reserve_bytes(
++                cpu_expert_pool,
++                prefetch_enabled=bool(config.spec_enable_prefetch),
++                staging_slots_per_layer=int(config.prefetch_staging_slots_per_layer),
++                max_inflight=int(config.prefetch_max_inflight),
++            )
+             self.model.enable_heterogeneous_mode(
+                 layer_caches,
+                 cpu_expert_pool,
+@@ -741,7 +781,13 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
+         ) = _kv_cache_block_budget(
+             available_bytes,
+             block_bytes,
+-            self.gpu_fallback_runtime_reserve_bytes,
++            self.gpu_fallback_runtime_reserve_bytes
++            + self.prefetch_runtime_reserve_bytes
++            # CUDA graphs are captured after KV sizing. Keep one additional
++            # whole KV block when zero-staging prefetch will allocate private
++            # expert copies at runtime, so allocator/graph overhead cannot
++            # consume the direct-active reserve.
++            + (block_bytes if self.prefetch_runtime_reserve_bytes else 0),
+             self.gpu_fallback_staging_bytes,
+         )
+         # Keep the sizing inputs on the rank-0 Config object.  Workload drivers
+@@ -754,6 +800,9 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
+         )
+         config.gpu_fallback_runtime_reserve_blocks = int(runtime_reserve_blocks)
+         config.gpu_fallback_staging_bytes = int(self.gpu_fallback_staging_bytes)
++        config.prefetch_runtime_reserve_bytes = int(
++            self.prefetch_runtime_reserve_bytes
++        )
+         if config.num_kvcache_blocks <= 0:
+             raise RuntimeError(
+                 "KV cache allocation has no usable blocks: "
+@@ -773,6 +822,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
+                 f"raw_blocks={raw_kvcache_blocks} "
+                 f"fallback_reserve_mib={self.gpu_fallback_runtime_reserve_bytes / (1024 ** 2):.2f} "
+                 f"fallback_staging_mib={self.gpu_fallback_staging_bytes / (1024 ** 2):.2f} "
++                f"prefetch_reserve_mib={self.prefetch_runtime_reserve_bytes / (1024 ** 2):.2f} "
+                 f"fallback_reserve_blocks={runtime_reserve_blocks} "
+                 f"gpu_memory_utilization={config.gpu_memory_utilization:.4f}",
+                 flush=True,
+diff --git a/scripts/bench_qwen_cache_update_20260912.sh b/scripts/bench_qwen_cache_update_20260912.sh
+index 2c2822a..411afbc 100755
+--- a/scripts/bench_qwen_cache_update_20260912.sh
++++ b/scripts/bench_qwen_cache_update_20260912.sh
+@@ -33,8 +33,11 @@ import sys, tomllib
+ from pathlib import Path
+ values = tomllib.loads(Path(sys.argv[1]).read_text())["values"]
+ for field, option in {"cache_strategy": "--cache-strategy",
++                      "prefetch_max_inflight": "--prefetch-max-inflight",
++                      "prefetch_step_budget": "--prefetch-step-budget",
+                       "draft_prefetch_max_per_boundary": "--draft-prefetch-max-per-boundary",
+-                      "draft_prefetch_visible_budget_ms": "--draft-prefetch-visible-budget-ms"}.items():
++                      "draft_prefetch_visible_budget_ms": "--draft-prefetch-visible-budget-ms",
++                      "verify_prefetch_max_per_boundary": "--verify-prefetch-max-per-boundary"}.items():
+     if field in values:
+         print(option)
+         print(values[field])
+diff --git a/tests/test_file_config.py b/tests/test_file_config.py
+index ae1de6c..693e258 100644
+--- a/tests/test_file_config.py
++++ b/tests/test_file_config.py
+@@ -66,6 +66,30 @@ CAPACITY_CALIBRATED_FIELDS = (
+     "acceptance_model_free_online_prior_weight",
+ )
+ 
++ADAPTIVE_CACHE_UPDATE_FIELDS = (
++    "kt_graph_output_copy",
++    "cuda_readback_mode",
++    "prefetch_metadata_cpu_backend",
++    "predictive_verify_history_early_publish",
++    "verify_defer_segment_metadata",
++    "predictive_next_segment",
++    "predictive_reroute_confidence",
++    "prefetch_packed_transfer",
++    "predictive_candidate_streaming",
++    "predictive_rank_cache_lazy",
++    "predictive_metadata_early_publish",
++    "predictive_candidate_snapshots",
++    "predictive_snapshot_reuse_unchanged",
++    "predictive_snapshot_incremental_order",
++    "cost_auto_calibrate",
++    "cost_calibration_repeats",
++    "predictive_segment_fence",
++    "predictive_dynamic_budget",
++    "predictive_budget_ema_alpha",
++    "predictive_verify_submit_after_replay",
++    "predictive_adaptive_verify_budget",
++)
++
+ 
+ def test_schema_config_and_cli_user_fields_are_identical():
+     specs = load_option_specs()
+@@ -303,6 +327,51 @@ def test_joint_route_controller_profiles_remain_explicit_aliases(model, profile)
+     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+ 
+ 
++def test_deepseek_dynamic_k_adaptive_budget_profile_resolves_tuned_runtime():
++    values, resolution, _ = resolve_config(
++        DEEPSEEK,
++        "deepseek_dynamic_k_cache_update_adaptive_budget",
++        hardware=RTX_4090,
++    )
++
++    assert resolution.profiles == (
++        "deepseek-v2-lite",
++        "deepseek_dynamic_k_cache_update_adaptive_budget",
++    )
++    assert values["max_draft_tokens"] == 9
++    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
++    assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
++    assert values["acceptance_model_free_expert_policy"] == "depth_safe_hedge"
++    assert values["kt_num_threads"] == 16
++    assert values["prefetch_packed_host_slab_experts"] == 3
++    assert values["draft_prefetch_max_per_boundary"] == 2
++    assert values["predictive_draft_budget_ratio"] == pytest.approx(0.35)
++    assert values["verify_prefetch_max_per_boundary"] == 24
++    assert values["predictive_verify_budget_ratio"] == pytest.approx(0.8)
++    assert values["prefetch_max_inflight"] == 32
++    assert values["prefetch_step_budget"] == 24
++    assert all(values[name] for name in ADAPTIVE_CACHE_UPDATE_FIELDS if name not in {
++        "predictive_verify_history_early_publish",
++    })
++    assert values["predictive_verify_history_early_publish"] is False
++
++
++def test_qwen_and_deepseek_dynamic_k_adaptive_profiles_share_algorithm():
++    qwen, _, _ = resolve_config(
++        QWEN, "qwen_dynamic_k_cache_update_adaptive_budget", hardware=RTX_4090
++    )
++    deepseek, _, _ = resolve_config(
++        DEEPSEEK,
++        "deepseek_dynamic_k_cache_update_adaptive_budget",
++        hardware=RTX_4090,
++    )
++
++    shared = SHARED_DYNAMIC_K_ALGORITHM_FIELDS + ADAPTIVE_CACHE_UPDATE_FIELDS
++    assert {name: qwen[name] for name in shared} == {
++        name: deepseek[name] for name in shared
++    }
++
++
+ def test_deepseek_model_free_dynamic_k_experiment_profile_is_explicit_alias():
+     values, resolution, _ = resolve_config(
+         DEEPSEEK, "deepseek_model_free_dynamic_k", hardware=RTX_4090
+diff --git a/tests/test_model_runner_memory_reserve.py b/tests/test_model_runner_memory_reserve.py
+index 4a5a92f..d84c95c 100644
+--- a/tests/test_model_runner_memory_reserve.py
++++ b/tests/test_model_runner_memory_reserve.py
+@@ -7,6 +7,7 @@ from nanovllm.engine.model_runner import (
+     _create_gpu_fallback_staging_workspace,
+     _gpu_fallback_runtime_reserve_bytes,
+     _kv_cache_block_budget,
++    _prefetch_runtime_reserve_bytes,
+ )
+ from nanovllm.layers.fuse_moe.heterogeneous import GpuFallbackStagingWorkspace
+ from nanovllm.layers.fuse_moe.heterogeneous import _compute_gpu_fallback_outputs
+@@ -85,6 +86,59 @@ class TestGpuFallbackRuntimeReserve(unittest.TestCase):
+ 
+         self.assertEqual(reserve, (20 * 5 + 5 * 10) * 2)
+ 
++
++class TestPrefetchRuntimeReserve(unittest.TestCase):
++    def setUp(self):
++        self.pool = {
++            1: {
++                0: {
++                    "gate_up": torch.empty((12, 5), dtype=torch.bfloat16),
++                    "down": torch.empty((5, 6), dtype=torch.bfloat16),
++                },
++                1: {
++                    "gate_up": torch.empty((20, 5), dtype=torch.bfloat16),
++                    "down": torch.empty((5, 10), dtype=torch.bfloat16),
++                },
++            },
++            2: {
++                0: {
++                    "gate_up": torch.empty((20, 5), dtype=torch.bfloat16),
++                    "down": torch.empty((5, 10), dtype=torch.bfloat16),
++                }
++            },
++        }
++
++    def test_zero_staging_reserves_one_private_expert_per_inflight_ticket(self):
++        reserve = _prefetch_runtime_reserve_bytes(
++            self.pool,
++            prefetch_enabled=True,
++            staging_slots_per_layer=0,
++            max_inflight=2,
++        )
++
++        self.assertEqual(reserve, 2 * (20 * 5 + 5 * 10) * 2)
++
++    def test_reserve_is_bounded_by_loaded_experts(self):
++        reserve = _prefetch_runtime_reserve_bytes(
++            self.pool,
++            prefetch_enabled=True,
++            staging_slots_per_layer=0,
++            max_inflight=20,
++        )
++
++        self.assertEqual(reserve, 3 * (20 * 5 + 5 * 10) * 2)
++
++    def test_disabled_or_preallocated_staging_needs_no_runtime_reserve(self):
++        for enabled, staging in ((False, 0), (True, 1)):
++            with self.subTest(enabled=enabled, staging=staging):
++                reserve = _prefetch_runtime_reserve_bytes(
++                    self.pool,
++                    prefetch_enabled=enabled,
++                    staging_slots_per_layer=staging,
++                    max_inflight=2,
++                )
++                self.assertEqual(reserve, 0)
++
+     def test_sizes_reserve_from_numa_sharded_expert(self):
+         gate = (torch.empty((2, 5), dtype=torch.bfloat16),) * 2
+         up = (torch.empty((2, 5), dtype=torch.bfloat16),) * 2
+@@ -112,7 +166,7 @@ class TestGpuFallbackRuntimeReserve(unittest.TestCase):
+ 
+     def test_staging_workspace_uses_largest_tensor_shapes(self):
+         pool = {
+-            1: self.pool[3],
++            1: self.pool[1],
+             2: {
+                 0: {
+                     "gate_up": torch.empty((20, 7), dtype=torch.bfloat16),

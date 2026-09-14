@@ -1,0 +1,232 @@
+[
+  {
+    "index": 9,
+    "case": "dynamic_round_update_base",
+    "overrides": {
+      "draft_reroute_policy": "round_robin"
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\"}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r4/9_dynamic_round_update_base"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 32
+    },
+    "started_unix": 1789358522.8533852,
+    "returncode": 0,
+    "wall_seconds": 100.00241184234619,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    }
+  },
+  {
+    "index": 10,
+    "case": "dynamic_min2_round_update",
+    "overrides": {
+      "draft_reroute_policy": "round_robin",
+      "draft_tpot_min_steps": 2
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\",\"draft_tpot_min_steps\":2}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r4/10_dynamic_min2_round_update"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    },
+    "started_unix": 1789358623.019655,
+    "returncode": 0,
+    "wall_seconds": 90.00249600410461,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 35
+    }
+  },
+  {
+    "index": 11,
+    "case": "dynamic_min3_round_update",
+    "overrides": {
+      "draft_reroute_policy": "round_robin",
+      "draft_tpot_min_steps": 3
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\",\"draft_tpot_min_steps\":3}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r4/11_dynamic_min3_round_update"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 35
+    },
+    "started_unix": 1789358713.17889,
+    "returncode": 0,
+    "wall_seconds": 90.00233602523804,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  },
+  {
+    "index": 12,
+    "case": "dynamic_min4_round_update",
+    "overrides": {
+      "draft_reroute_policy": "round_robin",
+      "draft_tpot_min_steps": 4
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\",\"draft_tpot_min_steps\":4}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r4/12_dynamic_min4_round_update"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    },
+    "started_unix": 1789358803.3274992,
+    "returncode": 0,
+    "wall_seconds": 90.00260543823242,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  },
+  {
+    "index": 13,
+    "case": "dynamic_min4_round_update_byte_scaled",
+    "overrides": {
+      "draft_reroute_policy": "round_robin",
+      "draft_tpot_min_steps": 4,
+      "draft_prefetch_max_per_boundary": 2,
+      "verify_prefetch_max_per_boundary": 17,
+      "prefetch_max_inflight": 26,
+      "prefetch_step_budget": 17
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\",\"draft_tpot_min_steps\":4,\"draft_prefetch_max_per_boundary\":2,\"verify_prefetch_max_per_boundary\":17,\"prefetch_max_inflight\":26,\"prefetch_step_budget\":17}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r4/13_dynamic_min4_round_update_byte_scaled"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    },
+    "started_unix": 1789358893.475925,
+    "returncode": 0,
+    "wall_seconds": 100.00272512435913,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  },
+  {
+    "index": 14,
+    "case": "fixed_k4_round_update_byte_scaled",
+    "overrides": {
+      "draft_stop_policy": "none",
+      "max_draft_tokens": 4,
+      "verify_cuda_graph_bucket_steps": [
+        5
+      ],
+      "acceptance_predictor_enabled": false,
+      "draft_tpot_model_free_route_cost_mode": "shadow",
+      "draft_tpot_stop_rule": "first_increase",
+      "draft_reroute_policy": "round_robin",
+      "draft_prefetch_max_per_boundary": 2,
+      "verify_prefetch_max_per_boundary": 17,
+      "prefetch_max_inflight": 26,
+      "prefetch_step_budget": 17
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_stop_policy\":\"none\",\"max_draft_tokens\":4,\"verify_cuda_graph_bucket_steps\":[5],\"acceptance_predictor_enabled\":false,\"draft_tpot_model_free_route_cost_mode\":\"shadow\",\"draft_tpot_stop_rule\":\"first_increase\",\"draft_reroute_policy\":\"round_robin\",\"draft_prefetch_max_per_boundary\":2,\"verify_prefetch_max_per_boundary\":17,\"prefetch_max_inflight\":26,\"prefetch_step_budget\":17}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r4/14_fixed_k4_round_update_byte_scaled"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    },
+    "started_unix": 1789358993.626145,
+    "returncode": 0,
+    "wall_seconds": 80.00250029563904,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 35
+    }
+  }
+]

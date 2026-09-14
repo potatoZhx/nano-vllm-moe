@@ -8,7 +8,7 @@ from nanovllm.config.validation import validate_speculative
 from nanovllm.engine.speculative import model_free_acceptance
 from nanovllm.engine.speculative.model_free_acceptance import (
     DraftModelFreeAcceptanceEstimator,
-    adaedl_entropy_lower_bound,
+    svip_entropy_lower_bound,
 )
 
 
@@ -53,7 +53,7 @@ def test_full_vocab_entropy_proxy_matches_scalar_reference():
     estimator.set_token_features_from_logits(logits)
     estimator.run_predictor(1, torch.empty(1, 1))
 
-    expected = adaedl_entropy_lower_bound(np.log(4.0), gamma=0.2)
+    expected = svip_entropy_lower_bound(np.log(4.0), gamma=0.2)
     assert estimator.alpha_buf[0].item() == pytest.approx(expected, abs=1e-6)
     assert estimator.entropy_lower_bound_buf[0].item() == pytest.approx(
         expected, abs=1e-6
@@ -81,7 +81,7 @@ def test_chunked_entropy_matches_full_softmax(monkeypatch):
     )
     probs = torch.softmax(logits.float(), dim=-1)
     entropy = -(probs * probs.log()).sum(dim=-1)
-    expected = [adaedl_entropy_lower_bound(value) for value in entropy.tolist()]
+    expected = [svip_entropy_lower_bound(value) for value in entropy.tolist()]
 
     monkeypatch.setattr(model_free_acceptance, "_ENTROPY_FULL_MAX_ELEMENTS", 0)
     estimator.set_token_features_from_logits(logits)
@@ -110,7 +110,7 @@ def test_typical_route_overlap_does_not_double_discount_entropy_signal():
     estimator.set_token_features_from_logits(torch.zeros(1, 4))
     estimator.run_predictor(1, torch.empty(1, 1))
 
-    entropy_signal = adaedl_entropy_lower_bound(np.log(4.0), gamma=0.2)
+    entropy_signal = svip_entropy_lower_bound(np.log(4.0), gamma=0.2)
     assert estimator.route_overlap_buf[0].item() == pytest.approx(0.65)
     assert estimator.route_factor_buf[0].item() == pytest.approx(1.0)
     assert estimator.alpha_buf[0].item() == pytest.approx(entropy_signal, abs=1e-6)
@@ -122,7 +122,7 @@ def test_abnormally_low_route_overlap_discounts_below_floor():
     estimator.set_token_features_from_logits(torch.zeros(1, 4))
     estimator.run_predictor(1, torch.empty(1, 1))
 
-    entropy_signal = adaedl_entropy_lower_bound(np.log(4.0), gamma=0.2)
+    entropy_signal = svip_entropy_lower_bound(np.log(4.0), gamma=0.2)
     assert estimator.route_overlap_buf[0].item() == pytest.approx(0.25)
     assert estimator.route_factor_buf[0].item() == pytest.approx(0.5)
     assert estimator.alpha_buf[0].item() == pytest.approx(
@@ -161,6 +161,8 @@ def _validation_config(**overrides):
         "max_draft_tokens": 4,
         "draft_top_c": 0,
         "draft_reroute_policy": "entropy_cache_bias",
+        "draft_reroute_gamma0": 4.0,
+        "draft_reroute_miss_gate": 0.25,
         "draft_reroute_artifact": "",
         "acceptance_strategy": "greedy",
         "spec_verify_miss_policy": "cpu",

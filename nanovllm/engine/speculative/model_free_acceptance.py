@@ -2,7 +2,8 @@
 
 The signal combines two quantities already produced by the draft forward:
 
-* the AdaEDL entropy lower-bound proxy over the *full* draft vocabulary; and
+* the SVIP entropy acceptance lower-bound proxy over the *full* draft
+  vocabulary; and
 * the overlap between the original and rerouted sparse MoE gate distributions.
 
 No fitted parameters, checkpoint, or offline dataset are required.  The route
@@ -306,6 +307,11 @@ class DraftModelFreeAcceptanceEstimator:
         _ = seq_ids
 
 
-def adaedl_entropy_lower_bound(entropy: float, gamma: float = 0.2) -> float:
-    """Small scalar reference used by tests and offline analysis."""
+def svip_entropy_lower_bound(entropy: float, gamma: float = 0.2) -> float:
+    """SVIP Equation 6 scalar reference for tests and offline analysis."""
     return min(1.0, max(0.0, 1.0 - math.sqrt(max(0.0, gamma * entropy))))
+
+
+def adaedl_entropy_lower_bound(entropy: float, gamma: float = 0.2) -> float:
+    """Backward-compatible alias for the entropy lower-bound helper."""
+    return svip_entropy_lower_bound(entropy, gamma)

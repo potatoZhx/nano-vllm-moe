@@ -764,6 +764,7 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
             errors.append("acceptance_predictor_kind must be model_free")
         if str(args.acceptance_model_free_source) not in {
             "analytic",
+            "svip_entropy",
             "online_history",
             "hybrid",
             "online_guarded",
@@ -804,14 +805,16 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
         if (
             str(args.draft_tpot_model_free_route_cost_mode) == "active"
             and (
-                str(args.acceptance_model_free_source) != "online_guarded"
+                str(args.acceptance_model_free_source)
+                not in {"online_guarded", "svip_entropy"}
                 or not bool(args.acceptance_model_free_route_discount)
                 or str(args.acceptance_model_free_route_source)
                 != "runtime_cache"
             )
         ):
             errors.append(
-                "active route cost requires online_guarded runtime-cache routes"
+                "active route cost requires online_guarded or svip_entropy "
+                "runtime-cache routes"
             )
         if errors:
             raise ValueError(
@@ -1126,7 +1129,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--acceptance-predictor-step-horizon", type=int, default=32)
     parser.add_argument(
         "--acceptance-model-free-source",
-        choices=["analytic", "online_history", "hybrid", "online_guarded"],
+        choices=[
+            "analytic",
+            "svip_entropy",
+            "online_history",
+            "hybrid",
+            "online_guarded",
+        ],
         default="analytic",
     )
     parser.add_argument(

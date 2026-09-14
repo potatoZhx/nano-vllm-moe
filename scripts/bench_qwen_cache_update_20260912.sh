@@ -7,6 +7,11 @@ cd "$repo_root"
 bench_python="${QWEN_BENCH_PYTHON:-/home/linke/miniconda3/envs/nano_moe_refactor/bin/python}"
 output_root="${QWEN_BENCH_OUTPUT:-$repo_root/results/qwen_cache_update_20260912_$(date -u +%Y%m%d_%H%M%S)}"
 mmlu_path="${QWEN_BENCH_MMLU_PATH:-/home/linke/nano-vllm-moe-unified/results/cached/e1_e5_smoke_20260831/inputs/mmlu_pro_validation.jsonl}"
+acceptance_source="${QWEN_BENCH_ACCEPTANCE_SOURCE:-svip_entropy}"
+entropy_gamma="${QWEN_BENCH_ENTROPY_GAMMA:-0.2}"
+dynamic_k_min_steps="${QWEN_BENCH_DYNAMIC_K_MIN_STEPS:-1}"
+forecast_window="${QWEN_BENCH_FORECAST_WINDOW:-3}"
+signal_interval="${QWEN_BENCH_SIGNAL_INTERVAL:-1}"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-2}"
 
 dry_run=()
@@ -33,8 +38,11 @@ import sys, tomllib
 from pathlib import Path
 values = tomllib.loads(Path(sys.argv[1]).read_text())["values"]
 for field, option in {"cache_strategy": "--cache-strategy",
+                      "prefetch_max_inflight": "--prefetch-max-inflight",
+                      "prefetch_step_budget": "--prefetch-step-budget",
                       "draft_prefetch_max_per_boundary": "--draft-prefetch-max-per-boundary",
-                      "draft_prefetch_visible_budget_ms": "--draft-prefetch-visible-budget-ms"}.items():
+                      "draft_prefetch_visible_budget_ms": "--draft-prefetch-visible-budget-ms",
+                      "verify_prefetch_max_per_boundary": "--verify-prefetch-max-per-boundary"}.items():
     if field in values:
         print(option)
         print(values[field])
@@ -68,10 +76,14 @@ for dataset in "$@"; do
         --model-path /data1/models/Qwen3-30B-A3B
         --engine-config "$engine_config"
         --optimized-config k9_model_free_boundary
+        --acceptance-model-free-source "$acceptance_source"
+        --acceptance-model-free-entropy-gamma "$entropy_gamma"
         --acceptance-model-free-expert-policy depth_safe_hedge
         --acceptance-model-free-online-prior-alpha 0.8991537376586742
         --acceptance-model-free-online-prior-weight 32.0
-        --acceptance-model-free-signal-interval 3
+        --acceptance-model-free-signal-interval "$signal_interval"
+        --draft-tpot-min-steps "$dynamic_k_min_steps"
+        --draft-tpot-model-free-forecast-window "$forecast_window"
         --draft-tpot-model-free-route-cost-feature joint_work
         --draft-tpot-model-free-route-cost-mode active
         --dataset "$dataset" --request-mode dataset

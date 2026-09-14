@@ -62,6 +62,7 @@ class DraftReroutePolicy(nn.Module):
         skip_err: torch.Tensor | None = None,
         gamma0: float = GAMMA0,
         miss_gate: float = MISS_GATE,
+        protect_top1: bool = True,
         sim_floor: float = SIM_FLOOR,
         j_factor: int = J_FACTOR,
         tau_dev: float = 0.20,
@@ -77,6 +78,7 @@ class DraftReroutePolicy(nn.Module):
         self.top_k = int(top_k)
         self.gamma0 = float(gamma0)
         self.miss_gate = float(miss_gate)
+        self.protect_top1 = bool(protect_top1)
         self.sim_floor = float(sim_floor)
         self.j_factor = int(j_factor)
         self.tau_dev = float(tau_dev)
@@ -144,11 +146,16 @@ class DraftReroutePolicy(nn.Module):
         biased_logits = router_logits.float() + gamma.unsqueeze(-1) * self.cached_expert_mask.unsqueeze(0)
         rerouted = torch.topk(biased_logits, self.top_k, dim=-1).indices
 
-        original_top1 = selected_experts[:, :1]
-        original_top1_missed = ~hit_mask[:, :1]
-        displaced = ~rerouted.eq(original_top1).any(dim=-1, keepdim=True)
-        protect = original_top1_missed & displaced & self.last_route_mask
-        rerouted = torch.where(protect, original_top1.expand_as(rerouted), rerouted)
+        if self.protect_top1:
+            original_top1 = selected_experts[:, :1]
+            original_top1_missed = ~hit_mask[:, :1]
+            displaced = ~rerouted.eq(original_top1).any(dim=-1, keepdim=True)
+            protect = original_top1_missed & displaced & self.last_route_mask
+            rerouted = torch.where(
+                protect,
+                original_top1.expand_as(rerouted),
+                rerouted,
+            )
 
         # Finalization renormalizes retained routes, so gathered full-router
         # probabilities are equivalent to a second softmax over selected logits.

@@ -5,13 +5,17 @@ base = "auto"
 model_types = ["qwen3_moe"]
 
 [values]
-# Joint-safe Dynamic K from unified 81c4590: every integer K in [1, 9].
+# Entropy-driven Dynamic K: every integer K in [1, 9]. The SVIP entropy
+# acceptance lower bound replaces accepted-prefix history; reroute/cache
+# confidence and the route-conditioned verify-cost controller remain active.
 max_draft_tokens = 9
 verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 acceptance_predictor_enabled = true
 acceptance_predictor_kind = "model_free"
 acceptance_predictor_path = ""
-acceptance_model_free_source = "online_guarded"
+acceptance_model_free_source = "svip_entropy"
+acceptance_model_free_entropy_gamma = 0.2
+acceptance_model_free_signal_interval = 1
 acceptance_model_free_expert_policy = "depth_safe_hedge"
 acceptance_model_free_route_discount = true
 acceptance_model_free_route_source = "runtime_cache"

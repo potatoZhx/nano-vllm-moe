@@ -75,6 +75,9 @@ class Config:
     draft_top_c: int = 0  # DEPRECATED(P2-F): top-c CPU-expert draft experiment; benchmarks pin 0
     draft_reroute_policy: str = "entropy_cache_bias"
     # P2 options: round_robin / drop_miss / bounded_cache_bias / similarity_replace
+    draft_reroute_gamma0: float = 4.0
+    draft_reroute_miss_gate: float = 0.25
+    draft_reroute_protect_top1: bool = True
     draft_reroute_artifact: str = ""
     acceptance_strategy: str = "standard_sampling"
     # P2 options: greedy / standard / sampling / spec_sampling
