@@ -369,6 +369,8 @@ def test_qwen_dynamic_k_adaptive_budget_uses_svip_entropy_with_reroute():
     )
     assert values["acceptance_model_free_source"] == "svip_entropy"
     assert values["acceptance_model_free_entropy_gamma"] == pytest.approx(0.2)
+    assert values["acceptance_model_free_svip_mode"] == "reroute_entropy"
+    assert values["acceptance_model_free_route_kl_scale"] == pytest.approx(1.25)
     assert values["acceptance_model_free_signal_interval"] == 1
     assert values["acceptance_model_free_route_discount"] is True
     assert values["acceptance_model_free_route_source"] == "runtime_cache"

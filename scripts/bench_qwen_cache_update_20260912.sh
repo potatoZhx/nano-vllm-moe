@@ -9,6 +9,8 @@ output_root="${QWEN_BENCH_OUTPUT:-$repo_root/results/qwen_cache_update_20260912_
 mmlu_path="${QWEN_BENCH_MMLU_PATH:-/home/linke/nano-vllm-moe-unified/results/cached/e1_e5_smoke_20260831/inputs/mmlu_pro_validation.jsonl}"
 acceptance_source="${QWEN_BENCH_ACCEPTANCE_SOURCE:-svip_entropy}"
 entropy_gamma="${QWEN_BENCH_ENTROPY_GAMMA:-0.2}"
+svip_mode="${QWEN_BENCH_SVIP_MODE:-reroute_entropy}"
+route_kl_scale="${QWEN_BENCH_ROUTE_KL_SCALE:-1.25}"
 dynamic_k_min_steps="${QWEN_BENCH_DYNAMIC_K_MIN_STEPS:-1}"
 forecast_window="${QWEN_BENCH_FORECAST_WINDOW:-3}"
 signal_interval="${QWEN_BENCH_SIGNAL_INTERVAL:-1}"
@@ -78,6 +80,8 @@ for dataset in "$@"; do
         --optimized-config k9_model_free_boundary
         --acceptance-model-free-source "$acceptance_source"
         --acceptance-model-free-entropy-gamma "$entropy_gamma"
+        --acceptance-model-free-svip-mode "$svip_mode"
+        --acceptance-model-free-route-kl-scale "$route_kl_scale"
         --acceptance-model-free-expert-policy depth_safe_hedge
         --acceptance-model-free-online-prior-alpha 0.8991537376586742
         --acceptance-model-free-online-prior-weight 32.0

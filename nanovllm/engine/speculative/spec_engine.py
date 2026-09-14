@@ -1371,6 +1371,11 @@ class SpeculativeEngine(TpotTrackerMixin):
         }
         draft_calibrated_alpha_map = {seq.seq_id: [] for seq in seqs}
         draft_entropy_lower_bound_map = {seq.seq_id: [] for seq in seqs}
+        draft_svip_entropy_map = {seq.seq_id: [] for seq in seqs}
+        draft_svip_base_alpha_map = {seq.seq_id: [] for seq in seqs}
+        draft_route_risk_map = {seq.seq_id: [] for seq in seqs}
+        draft_route_kl_map = {seq.seq_id: [] for seq in seqs}
+        draft_dynamic_c_map = {seq.seq_id: [] for seq in seqs}
         draft_entropy_factor_map = {seq.seq_id: [] for seq in seqs}
         draft_route_overlap_map = {seq.seq_id: [] for seq in seqs}
         draft_route_factor_map = {seq.seq_id: [] for seq in seqs}
@@ -1585,6 +1590,11 @@ class SpeculativeEngine(TpotTrackerMixin):
             step_alpha = None
             calibrated_step_alpha = None
             entropy_lower_bound = None
+            svip_entropy = None
+            svip_base_alpha = None
+            route_risk = None
+            route_kl = None
+            dynamic_c = None
             entropy_factor = None
             route_overlap = None
             route_factor = None
@@ -1617,6 +1627,21 @@ class SpeculativeEngine(TpotTrackerMixin):
                         ]
                     entropy_lower_bound = draft_prefetch_state.get(
                         "acceptance_model_free_entropy_lower_bound"
+                    )
+                    svip_entropy = draft_prefetch_state.get(
+                        "acceptance_model_free_entropy"
+                    )
+                    svip_base_alpha = draft_prefetch_state.get(
+                        "acceptance_model_free_svip_base_alpha"
+                    )
+                    route_risk = draft_prefetch_state.get(
+                        "acceptance_model_free_route_risk"
+                    )
+                    route_kl = draft_prefetch_state.get(
+                        "acceptance_model_free_route_kl"
+                    )
+                    dynamic_c = draft_prefetch_state.get(
+                        "acceptance_model_free_dynamic_c"
                     )
                     route_overlap = draft_prefetch_state.get(
                         "acceptance_model_free_route_overlap"
@@ -1711,7 +1736,9 @@ class SpeculativeEngine(TpotTrackerMixin):
                 # distribution as clamp(1 - sqrt(c * H(q)), 0, 1). Preserve
                 # the existing route/reroute confidence as an independent,
                 # causal guard, without consulting accepted-prefix history.
-                entropy_values = list(entropy_lower_bound or [])
+                entropy_values = list(
+                    svip_base_alpha or entropy_lower_bound or []
+                )
                 reroute_values = list(route_factor or [])
                 guarded_alpha = []
                 base_alpha_values = []
@@ -2064,6 +2091,29 @@ class SpeculativeEngine(TpotTrackerMixin):
                 ):
                     draft_entropy_lower_bound_map[seq.seq_id].append(
                         float(entropy_lower_bound[row_idx])
+                    )
+                if svip_entropy is not None and row_idx < len(svip_entropy):
+                    draft_svip_entropy_map[seq.seq_id].append(
+                        float(svip_entropy[row_idx])
+                    )
+                if (
+                    svip_base_alpha is not None
+                    and row_idx < len(svip_base_alpha)
+                ):
+                    draft_svip_base_alpha_map[seq.seq_id].append(
+                        float(svip_base_alpha[row_idx])
+                    )
+                if route_risk is not None and row_idx < len(route_risk):
+                    draft_route_risk_map[seq.seq_id].append(
+                        float(route_risk[row_idx])
+                    )
+                if route_kl is not None and row_idx < len(route_kl):
+                    draft_route_kl_map[seq.seq_id].append(
+                        float(route_kl[row_idx])
+                    )
+                if dynamic_c is not None and row_idx < len(dynamic_c):
+                    draft_dynamic_c_map[seq.seq_id].append(
+                        float(dynamic_c[row_idx])
                     )
                 if entropy_factor is not None and row_idx < len(entropy_factor):
                     draft_entropy_factor_map[seq.seq_id].append(
@@ -3366,6 +3416,23 @@ class SpeculativeEngine(TpotTrackerMixin):
                         seq_trace["model_free_entropy_lower_bound"] = list(
                             entropy_lower_bound
                         )
+                    svip_entropy = draft_svip_entropy_map.get(seq.seq_id)
+                    if svip_entropy:
+                        seq_trace["model_free_entropy"] = list(svip_entropy)
+                    svip_base_alpha = draft_svip_base_alpha_map.get(seq.seq_id)
+                    if svip_base_alpha:
+                        seq_trace["model_free_svip_base_alpha"] = list(
+                            svip_base_alpha
+                        )
+                    route_risk = draft_route_risk_map.get(seq.seq_id)
+                    if route_risk:
+                        seq_trace["model_free_route_risk"] = list(route_risk)
+                    route_kl = draft_route_kl_map.get(seq.seq_id)
+                    if route_kl:
+                        seq_trace["model_free_route_kl"] = list(route_kl)
+                    dynamic_c = draft_dynamic_c_map.get(seq.seq_id)
+                    if dynamic_c:
+                        seq_trace["model_free_dynamic_c"] = list(dynamic_c)
                     entropy_factor = draft_entropy_factor_map.get(seq.seq_id)
                     if entropy_factor:
                         seq_trace["model_free_entropy_factor"] = list(

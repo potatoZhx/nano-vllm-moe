@@ -16,6 +16,9 @@ def _estimator(
     *,
     layers=2,
     top_k=2,
+    svip_mode="entropy",
+    route_kl_scale=2.0,
+    record_route=False,
     route_discount=True,
     route_floor=0.5,
 ):
@@ -25,6 +28,9 @@ def _estimator(
         max_bs=2,
         device=torch.device("cpu"),
         entropy_gamma=0.2,
+        svip_mode=svip_mode,
+        route_kl_scale=route_kl_scale,
+        record_route=record_route,
         route_discount=route_discount,
         route_floor=route_floor,
     )
@@ -130,6 +136,66 @@ def test_abnormally_low_route_overlap_discounts_below_floor():
     )
 
 
+def test_reroute_kl_mode_replaces_constant_c_with_raw_route_risk():
+    estimator = _estimator(
+        layers=2,
+        svip_mode="reroute_kl",
+        route_kl_scale=2.0,
+        record_route=True,
+        route_discount=False,
+    )
+    # Layer overlap is 0.3 and 1.0, so mean overlap/base alpha is 0.65.
+    _record(estimator, 0, [1, 2], [0.7, 0.3], [2, 3], [0.4, 0.6])
+    _record(estimator, 1, [4, 5], [0.6, 0.4], [4, 5], [0.6, 0.4])
+    estimator.set_entropy_from_sampler(torch.tensor([np.log(4.0)]))
+    estimator.run_predictor(1, torch.empty(1, 1))
+
+    expected_risk = 0.35
+    expected_kl = 2.0 * expected_risk**2
+    assert estimator.route_overlap_buf[0].item() == pytest.approx(0.65)
+    assert estimator.route_risk_buf[0].item() == pytest.approx(expected_risk)
+    assert estimator.route_kl_buf[0].item() == pytest.approx(expected_kl)
+    assert estimator.svip_base_alpha_buf[0].item() == pytest.approx(0.65)
+    assert estimator.alpha_buf[0].item() == pytest.approx(0.65)
+    assert estimator.dynamic_c_buf[0].item() == pytest.approx(
+        expected_kl / (2.0 * np.log(4.0))
+    )
+
+
+def test_reroute_kl_mode_predicts_one_without_reroute_at_high_entropy():
+    estimator = _estimator(
+        layers=1,
+        svip_mode="reroute_kl",
+        record_route=True,
+        route_discount=False,
+    )
+    _record(estimator, 0, [1, 2], [0.5, 0.5], [1, 2], [0.5, 0.5])
+    estimator.set_entropy_from_sampler(torch.tensor([10.0]))
+    estimator.run_predictor(1, torch.empty(1, 1))
+
+    assert estimator.entropy_lower_bound_buf[0].item() == 0.0
+    assert estimator.route_kl_buf[0].item() == 0.0
+    assert estimator.alpha_buf[0].item() == 1.0
+
+
+def test_reroute_entropy_mode_uses_dynamic_route_conditioned_c():
+    estimator = _estimator(
+        layers=1,
+        svip_mode="reroute_entropy",
+        route_kl_scale=1.25,
+        record_route=True,
+        route_discount=False,
+    )
+    _record(estimator, 0, [1, 2], [0.8, 0.2], [1, 3], [0.6, 0.4])
+    estimator.set_entropy_from_sampler(torch.tensor([0.5]))
+    estimator.run_predictor(1, torch.empty(1, 1))
+
+    # overlap=min(0.8, 0.6)=0.6, so c_t=1.25*(1-0.6)=0.5.
+    assert estimator.dynamic_c_buf[0].item() == pytest.approx(0.5)
+    assert estimator.route_kl_buf[0].item() == pytest.approx(0.5)
+    assert estimator.alpha_buf[0].item() == pytest.approx(0.5)
+
+
 def test_readback_exposes_ablation_diagnostics_and_original_routes():
     estimator = _estimator(layers=1)
     _record(estimator, 0, [7, 8], [0.75, 0.25], [7, 9], [0.8, 0.2])
@@ -169,6 +235,8 @@ def _validation_config(**overrides):
         "acceptance_predictor_kind": "model_free",
         "acceptance_predictor_step_horizon": 32,
         "acceptance_model_free_entropy_gamma": 0.2,
+        "acceptance_model_free_svip_mode": "entropy",
+        "acceptance_model_free_route_kl_scale": 2.0,
         "acceptance_model_free_route_floor": 0.5,
         "acceptance_model_free_route_source": "overlap",
         "acceptance_model_free_signal_interval": 1,

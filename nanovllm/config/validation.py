@@ -100,6 +100,14 @@ def validate_speculative(cfg) -> None:
         "online_guarded",
     }
     assert cfg.acceptance_model_free_entropy_gamma >= 0.0
+    assert getattr(cfg, "acceptance_model_free_svip_mode", "entropy") in {
+        "entropy",
+        "reroute_kl",
+        "reroute_entropy",
+    }
+    assert float(
+        getattr(cfg, "acceptance_model_free_route_kl_scale", 2.0)
+    ) >= 0.0
     assert 0.0 <= cfg.acceptance_model_free_route_floor <= 1.0
     assert cfg.acceptance_model_free_route_source in {"overlap", "runtime_cache"}
     assert cfg.acceptance_model_free_signal_interval >= 1

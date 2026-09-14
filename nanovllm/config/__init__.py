@@ -95,6 +95,8 @@ class Config:
     acceptance_predictor_step_horizon: int = 32
     acceptance_model_free_source: str = "analytic"
     acceptance_model_free_entropy_gamma: float = 0.2
+    acceptance_model_free_svip_mode: str = "entropy"
+    acceptance_model_free_route_kl_scale: float = 2.0
     acceptance_model_free_route_discount: bool = True
     acceptance_model_free_route_floor: float = 0.5
     acceptance_model_free_route_source: str = "overlap"

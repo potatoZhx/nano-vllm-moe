@@ -119,6 +119,11 @@ posterior 的异常 guard，并与 route-cache guard 一起进入同一决策。
 同时保留本系统的因果 route/reroute guard、TPOT 成本选择与 cache-update 控制器。它不把
 verify 的 accepted-prefix outcome 写回下一轮 acceptance 估计。
 
+Qwen 的同模型 self-speculative 路径还支持 `reroute_kl` 与 `reroute_entropy`：前者用
+draft 原始 route 与实际 reroute 的 raw TV 直接估计 route-induced KL，后者用 raw TV
+动态替代 SVIP 的常数 `c` 并保留 entropy 敏感度。设计、实现过程和短实验记录见
+[`../optimize_ops/svip_dynamic_reroute_kl_20260914.md`](../optimize_ops/svip_dynamic_reroute_kl_20260914.md)。
+
 ## 3. 统一 `online_guarded` predictor
 
 ### 3.1 Depth-conditioned online posterior

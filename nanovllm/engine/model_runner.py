@@ -553,6 +553,24 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     entropy_gamma=float(
                         getattr(config, "acceptance_model_free_entropy_gamma", 0.2)
                     ),
+                    svip_mode=str(
+                        getattr(config, "acceptance_model_free_svip_mode", "entropy")
+                    ),
+                    route_kl_scale=float(
+                        getattr(config, "acceptance_model_free_route_kl_scale", 2.0)
+                    ),
+                    # reroute_kl needs the draft original->effective route even
+                    # when runtime-cache overlap remains the independent guard.
+                    record_route=(
+                        str(
+                            getattr(
+                                config,
+                                "acceptance_model_free_svip_mode",
+                                "entropy",
+                            )
+                        )
+                        in {"reroute_kl", "reroute_entropy"}
+                    ),
                     route_discount=bool(
                         getattr(config, "acceptance_model_free_route_discount", True)
                     )

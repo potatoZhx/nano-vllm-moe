@@ -166,6 +166,12 @@ def build_llm_kwargs(
         "acceptance_model_free_entropy_gamma": float(
             args.acceptance_model_free_entropy_gamma
         ),
+        "acceptance_model_free_svip_mode": str(
+            args.acceptance_model_free_svip_mode
+        ),
+        "acceptance_model_free_route_kl_scale": float(
+            args.acceptance_model_free_route_kl_scale
+        ),
         "acceptance_model_free_route_discount": bool(
             args.acceptance_model_free_route_discount
         ),

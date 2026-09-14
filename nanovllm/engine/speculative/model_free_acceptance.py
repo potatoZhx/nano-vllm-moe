@@ -3,7 +3,7 @@
 The signal combines two quantities already produced by the draft forward:
 
 * the SVIP entropy acceptance lower-bound proxy over the *full* draft
-  vocabulary; and
+  vocabulary, or a route-induced KL proxy for same-model self speculation; and
 * the overlap between the original and rerouted sparse MoE gate distributions.
 
 No fitted parameters, checkpoint, or offline dataset are required.  The route
@@ -42,6 +42,9 @@ class DraftModelFreeAcceptanceEstimator:
         max_bs: int,
         device: torch.device,
         entropy_gamma: float = 0.2,
+        svip_mode: str = "entropy",
+        route_kl_scale: float = 2.0,
+        record_route: bool = False,
         route_discount: bool = True,
         route_floor: float = 0.5,
     ) -> None:
@@ -50,12 +53,22 @@ class DraftModelFreeAcceptanceEstimator:
         self.max_bs = int(max_bs)
         self.device = device
         self.entropy_gamma = float(entropy_gamma)
+        self.svip_mode = str(svip_mode).strip().lower()
+        self.route_kl_scale = float(route_kl_scale)
+        self.record_route = bool(record_route or route_discount)
         self.route_discount = bool(route_discount)
         self.route_floor = float(route_floor)
         if self.L < 1 or self.K < 1 or self.max_bs < 1:
             raise ValueError("model-free acceptance dimensions must be positive")
         if self.entropy_gamma < 0.0:
             raise ValueError("model-free entropy gamma must be non-negative")
+        if self.svip_mode not in {"entropy", "reroute_kl", "reroute_entropy"}:
+            raise ValueError(
+                "model-free SVIP mode must be entropy, reroute_kl, or "
+                "reroute_entropy"
+            )
+        if self.route_kl_scale < 0.0:
+            raise ValueError("model-free route KL scale must be non-negative")
         if not 0.0 <= self.route_floor <= 1.0:
             raise ValueError("model-free route floor must be in [0, 1]")
 
@@ -73,6 +86,9 @@ class DraftModelFreeAcceptanceEstimator:
         )
         self.mod_ids = torch.zeros_like(self.orig_ids)
 
+        self.entropy_buf = torch.zeros(
+            self.max_bs, dtype=f32, device=device
+        )
         self.entropy_lower_bound_buf = torch.zeros(
             self.max_bs, dtype=f32, device=device
         )
@@ -82,12 +98,24 @@ class DraftModelFreeAcceptanceEstimator:
         self.route_factor_buf = torch.ones(
             self.max_bs, dtype=f32, device=device
         )
+        self.route_risk_buf = torch.zeros(
+            self.max_bs, dtype=f32, device=device
+        )
+        self.route_kl_buf = torch.zeros(
+            self.max_bs, dtype=f32, device=device
+        )
+        self.dynamic_c_buf = torch.zeros(
+            self.max_bs, dtype=f32, device=device
+        )
+        self.svip_base_alpha_buf = torch.zeros(
+            self.max_bs, dtype=f32, device=device
+        )
         self.alpha_buf = torch.zeros(self.max_bs, dtype=f32, device=device)
 
-        # alpha, entropy proxy, route overlap, route discount factor, followed
-        # by optional original route ids used by the retained transfer-aware
-        # verify-cost estimator.
-        self._diagnostic_width = 4
+        # alpha, entropy proxy, route overlap, route discount, actual entropy,
+        # route risk, route-induced KL, dynamic c, and unguarded base alpha.
+        # Optional original route ids used by the verify-cost estimator follow.
+        self._diagnostic_width = 9
         self._output_route_offset = self._diagnostic_width
         self._output_width = self._output_route_offset + self.L * self.K
         self.output_buf = torch.zeros(
@@ -110,7 +138,7 @@ class DraftModelFreeAcceptanceEstimator:
         self.enabled = True
 
     def attach(self, model) -> None:
-        if not self.route_discount:
+        if not self.record_route:
             # Entropy-only mode needs no per-layer route copies inside every
             # draft graph.  This is the lowest-overhead deployment path.
             return
@@ -194,7 +222,9 @@ class DraftModelFreeAcceptanceEstimator:
         bs = min(int(entropy.numel()), self.max_bs)
         if bs <= 0:
             return
-        lower = 1.0 - torch.sqrt(entropy[:bs].float() * self.entropy_gamma)
+        values = entropy[:bs].float().clamp_min(0.0)
+        self.entropy_buf[:bs].copy_(values)
+        lower = 1.0 - torch.sqrt(values * self.entropy_gamma)
         self.entropy_lower_bound_buf[:bs].copy_(lower.clamp(0.0, 1.0))
 
     def _route_overlap(self, bs: int) -> torch.Tensor:
@@ -219,10 +249,44 @@ class DraftModelFreeAcceptanceEstimator:
         """Captured tail body; ``hidden`` is unused but keeps interface parity."""
         _ = hidden
         bs = min(int(bs), self.max_bs)
-        alpha = self.entropy_lower_bound_buf[:bs]
-        if self.route_discount:
+        if self.record_route:
             overlap = self._route_overlap(bs)
             self.route_overlap_buf[:bs].copy_(overlap)
+        else:
+            overlap = torch.ones_like(self.route_overlap_buf[:bs])
+            self.route_overlap_buf[:bs].fill_(1.0)
+
+        route_risk = (1.0 - overlap).clamp(0.0, 1.0)
+        self.route_risk_buf[:bs].copy_(route_risk)
+        if self.svip_mode == "reroute_kl":
+            # Draft and target share all model parameters in this self-spec
+            # path. Approximate the KL introduced by expert rerouting as a
+            # quadratic of sparse-route TV, then apply SVIP's Pinsker bound.
+            # scale=2 makes the base alpha equal mean route overlap.
+            route_kl = self.route_kl_scale * route_risk.square()
+            dynamic_c = route_kl / (
+                2.0 * self.entropy_buf[:bs].clamp_min(1e-6)
+            )
+            base_alpha = 1.0 - torch.sqrt(0.5 * route_kl)
+        elif self.svip_mode == "reroute_entropy":
+            # Keep SVIP entropy as the output-distribution sensitivity, but
+            # replace its global c with a token-local reroute coefficient.
+            # This preserves the same-model zero point: no reroute => c=0.
+            dynamic_c = self.route_kl_scale * route_risk
+            route_kl = 2.0 * dynamic_c * self.entropy_buf[:bs]
+            base_alpha = 1.0 - torch.sqrt(
+                dynamic_c * self.entropy_buf[:bs]
+            )
+        else:
+            route_kl = torch.zeros_like(route_risk)
+            dynamic_c = torch.full_like(route_risk, self.entropy_gamma)
+            base_alpha = self.entropy_lower_bound_buf[:bs]
+        self.route_kl_buf[:bs].copy_(route_kl)
+        self.dynamic_c_buf[:bs].copy_(dynamic_c)
+        self.svip_base_alpha_buf[:bs].copy_(base_alpha.clamp(0.0, 1.0))
+
+        alpha = self.svip_base_alpha_buf[:bs]
+        if self.route_discount:
             # Typical rerouting overlap should not be paid twice: entropy
             # already reflects the resulting draft distribution.  Treat route
             # overlap as an anomaly guard and discount only below the floor.
@@ -234,7 +298,6 @@ class DraftModelFreeAcceptanceEstimator:
             self.route_factor_buf[:bs].copy_(route_factor)
             alpha = alpha * route_factor
         else:
-            self.route_overlap_buf[:bs].fill_(1.0)
             self.route_factor_buf[:bs].fill_(1.0)
         self.alpha_buf[:bs].copy_(alpha.clamp(0.0, 1.0))
         self._pack_outputs(bs)
@@ -244,6 +307,11 @@ class DraftModelFreeAcceptanceEstimator:
         self.output_buf[:bs, 1].copy_(self.entropy_lower_bound_buf[:bs])
         self.output_buf[:bs, 2].copy_(self.route_overlap_buf[:bs])
         self.output_buf[:bs, 3].copy_(self.route_factor_buf[:bs])
+        self.output_buf[:bs, 4].copy_(self.entropy_buf[:bs])
+        self.output_buf[:bs, 5].copy_(self.route_risk_buf[:bs])
+        self.output_buf[:bs, 6].copy_(self.route_kl_buf[:bs])
+        self.output_buf[:bs, 7].copy_(self.dynamic_c_buf[:bs])
+        self.output_buf[:bs, 8].copy_(self.svip_base_alpha_buf[:bs])
         if self.original_route_readback_enabled:
             self.output_buf[:bs, self._output_route_offset :].copy_(
                 self.orig_ids[:, :bs, :]
@@ -267,6 +335,11 @@ class DraftModelFreeAcceptanceEstimator:
                 "acceptance_model_free_entropy_lower_bound": [],
                 "acceptance_model_free_route_overlap": [],
                 "acceptance_model_free_route_factor": [],
+                "acceptance_model_free_entropy": [],
+                "acceptance_model_free_route_risk": [],
+                "acceptance_model_free_route_kl": [],
+                "acceptance_model_free_dynamic_c": [],
+                "acceptance_model_free_svip_base_alpha": [],
             }
             empty_routes = np.empty((self.L, 0, self.K), dtype=np.float32)
             return ([], empty_routes) if include_original_routes else []
@@ -287,6 +360,21 @@ class DraftModelFreeAcceptanceEstimator:
             ],
             "acceptance_model_free_route_factor": [
                 float(value) for value in packed[:, 3]
+            ],
+            "acceptance_model_free_entropy": [
+                float(value) for value in packed[:, 4]
+            ],
+            "acceptance_model_free_route_risk": [
+                float(value) for value in packed[:, 5]
+            ],
+            "acceptance_model_free_route_kl": [
+                float(value) for value in packed[:, 6]
+            ],
+            "acceptance_model_free_dynamic_c": [
+                float(value) for value in packed[:, 7]
+            ],
+            "acceptance_model_free_svip_base_alpha": [
+                float(value) for value in packed[:, 8]
             ],
         }
         if not include_original_routes:

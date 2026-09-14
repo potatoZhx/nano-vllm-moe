@@ -504,6 +504,12 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "acceptance_model_free_entropy_gamma": (
             "--acceptance-model-free-entropy-gamma"
         ),
+        "acceptance_model_free_svip_mode": (
+            "--acceptance-model-free-svip-mode"
+        ),
+        "acceptance_model_free_route_kl_scale": (
+            "--acceptance-model-free-route-kl-scale"
+        ),
         "acceptance_model_free_route_discount": (
             "--acceptance-model-free-route-discount"
         ),
@@ -774,6 +780,14 @@ def validate_runtime_config(args: argparse.Namespace) -> None:
             args.acceptance_model_free_online_prior_alpha
         ) <= 1.0:
             errors.append("online prior alpha must be in [0, 1]")
+        if str(args.acceptance_model_free_svip_mode) not in {
+            "entropy",
+            "reroute_kl",
+            "reroute_entropy",
+        }:
+            errors.append("SVIP mode is invalid")
+        if float(args.acceptance_model_free_route_kl_scale) < 0.0:
+            errors.append("route KL scale must be non-negative")
         if float(args.acceptance_model_free_online_prior_weight) < 0.0:
             errors.append("online prior weight must be non-negative")
         if str(args.acceptance_model_free_expert_policy) not in {
@@ -1140,6 +1154,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--acceptance-model-free-entropy-gamma", type=float, default=0.2
+    )
+    parser.add_argument(
+        "--acceptance-model-free-svip-mode",
+        choices=["entropy", "reroute_kl", "reroute_entropy"],
+        default="entropy",
+    )
+    parser.add_argument(
+        "--acceptance-model-free-route-kl-scale", type=float, default=2.0
     )
     parser.add_argument(
         "--acceptance-model-free-route-discount", type=str2bool, default=True
