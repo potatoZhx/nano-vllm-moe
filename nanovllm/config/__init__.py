@@ -220,6 +220,10 @@ class Config:
     cost_auto_calibrate: bool = False
     cost_calibration_repeats: int = 3
     predictive_segment_fence: bool = False
+    # Segment-safe predictive updates may write H2D directly into an active
+    # slot after the source-segment fence. ``empty`` only uses vacant slots;
+    # ``all`` may overwrite a resident from the disjoint target segment.
+    predictive_segment_direct_active_mode: str = "off"  # off | empty | all
     predictive_verify_submit_after_replay: bool = False
     predictive_dynamic_budget: bool = False
     predictive_adaptive_verify_budget: bool = False

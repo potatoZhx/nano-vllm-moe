@@ -1,0 +1,36 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "bytes": 9437184,
+  "gate_shape": [
+    1536,
+    2048
+  ],
+  "down_shape": [
+    2048,
+    768
+  ],
+  "results": {
+    "packed_h2d_only": {
+      "median_ms": 0.35679998993873596,
+      "mean_ms": 0.3568974408507347,
+      "p95_ms": 0.35763201117515564,
+      "host_enqueue_median_ms": 0.003935769200325012,
+      "samples": 200
+    },
+    "direct_two_h2d": {
+      "median_ms": 0.35836800932884216,
+      "mean_ms": 0.35846799969673154,
+      "p95_ms": 0.3592959940433502,
+      "host_enqueue_median_ms": 0.007451511919498444,
+      "samples": 200
+    },
+    "packed_h2d_plus_two_d2d": {
+      "median_ms": 0.3707520067691803,
+      "mean_ms": 0.37057952031493185,
+      "p95_ms": 0.37356799840927124,
+      "host_enqueue_median_ms": 0.012532807886600494,
+      "samples": 200
+    }
+  },
+  "direct_vs_staged_percent": -3.340237467156326
+}

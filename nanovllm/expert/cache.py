@@ -31,6 +31,7 @@ class ActiveReservation:
     expert_idx: int
     generation: int
     prev_expert: int = -1  # expert evicted to make room; -1 if slot was empty
+    segment_safe: bool = False
 
 
 @dataclass
@@ -622,6 +623,36 @@ class LayerExpertCache:
             prev_expert=int(prev_expert) if prev_expert is not None else -1,
         )
 
+    def reserve_active_slot_for_prefetch_segment_safe(
+        self,
+        layer_idx: int,
+        active_slot_idx: int,
+        expert_idx: int,
+    ) -> ActiveReservation | None:
+        """Reserve an active slot without invalidating its current mapping.
+
+        The caller must have ordered the transfer after a boundary at which all
+        readers of the target segment are complete. The old LUT entry remains
+        visible until ``commit_segment_safe_active_prefetch`` publishes the new
+        expert at the target boundary.
+        """
+        if not (0 <= active_slot_idx < self.num_slots):
+            return None
+        if self.active_slot_pending_expert[active_slot_idx] >= 0:
+            return None
+
+        prev_expert = self.slot_to_expert[active_slot_idx]
+        self.active_slot_pending_expert[active_slot_idx] = int(expert_idx)
+        self.slot_generation[active_slot_idx] += 1
+        return ActiveReservation(
+            layer_idx=int(layer_idx),
+            active_slot_idx=int(active_slot_idx),
+            expert_idx=int(expert_idx),
+            generation=int(self.slot_generation[active_slot_idx]),
+            prev_expert=int(prev_expert) if prev_expert is not None else -1,
+            segment_safe=True,
+        )
+
     def begin_async_put_to_active(
         self,
         reservation: ActiveReservation,
@@ -665,7 +696,7 @@ class LayerExpertCache:
                     deferred.down = torch.empty_like(self.down_buffer[idx])
             target_gate_up, target_down = deferred.gate_up, deferred.down
         else:
-            if key not in self._active_unmap_events:
+            if not reservation.segment_safe and key not in self._active_unmap_events:
                 raise RuntimeError("active prefetch has no unmap fence")
             target_gate_up = self.gate_up_buffer[idx]
             target_down = self.down_buffer[idx]
@@ -674,9 +705,9 @@ class LayerExpertCache:
             active_stream = stream if stream is not None else torch.cuda.current_stream()
             allocation_stream = torch.cuda.current_stream(target_gate_up.device)
             with torch.cuda.stream(active_stream):
-                if deferred is None:
+                if deferred is None and not reservation.segment_safe:
                     active_stream.wait_event(self._active_unmap_events[key])
-                elif deferred.staging is None:
+                elif deferred is not None and deferred.staging is None:
                     active_stream.wait_stream(allocation_stream)
                 self._copy_prefetch_weights(target_gate_up, target_down, gate_up_cpu, down_cpu,
                                             target_flat, packed_cpu, non_blocking=True)
@@ -774,6 +805,72 @@ class LayerExpertCache:
                 expert_idx=int(expert_idx),
                 slot_idx=int(slot_idx),
                 evict_previous=False,
+            )
+        else:
+            self.slot_to_expert_lut[slot_idx] = expert_idx
+            self.expert_to_slot_lut[expert_idx] = slot_idx
+            self.cached_expert_mask[expert_idx] = True
+        self.cached_expert_mask_host[expert_idx] = True
+        self.active_slot_pending_expert[slot_idx] = -1
+        return PublishedExpert(
+            layer_idx=reservation.layer_idx,
+            expert_idx=expert_idx,
+            active_slot_idx=slot_idx,
+            staging_slot_idx=-1,
+            generation=reservation.generation,
+        )
+
+    def commit_segment_safe_active_prefetch(
+        self, reservation: ActiveReservation, *, wait_on_compute: bool = False,
+    ) -> PublishedExpert | None:
+        """Publish a direct H2D write at its target-segment boundary."""
+        if not reservation.segment_safe:
+            return None
+        slot_idx = reservation.active_slot_idx
+        expert_idx = reservation.expert_idx
+        if not (0 <= slot_idx < self.num_slots):
+            return None
+        if self.slot_generation[slot_idx] != reservation.generation:
+            return None
+        if self.active_slot_pending_expert[slot_idx] != expert_idx:
+            return None
+        prev_expert = int(reservation.prev_expert)
+        if self.slot_to_expert[slot_idx] != prev_expert:
+            return None
+
+        key = (slot_idx, reservation.generation)
+        ready = self._active_write_events.get(key)
+        if ready is None:
+            return None
+        if not ready.query():
+            if not (wait_on_compute and self.gate_up_buffer.is_cuda):
+                return None
+            torch.cuda.current_stream(self.gate_up_buffer.device).wait_event(ready)
+        self._active_write_events.pop(key)
+
+        mapped_previous = prev_expert >= 0 and prev_expert in self.expert_to_slot
+        if mapped_previous:
+            del self.expert_to_slot[prev_expert]
+            if self.device_lut_scalar_copy:
+                self._set_expert_to_slot_lut(prev_expert, -1)
+                self._set_cached_expert_mask(prev_expert, False)
+            elif not (self.fused_lut_updates and self.expert_to_slot_lut.is_cuda):
+                self.expert_to_slot_lut[prev_expert] = -1
+                self.cached_expert_mask[prev_expert] = False
+            self.cached_expert_mask_host[prev_expert] = False
+
+        self.slot_to_expert[slot_idx] = expert_idx
+        self.expert_to_slot[expert_idx] = slot_idx
+        if self.device_lut_scalar_copy:
+            self._set_slot_to_expert_lut(slot_idx, expert_idx)
+            self._set_expert_to_slot_lut(expert_idx, slot_idx)
+            self._set_cached_expert_mask(expert_idx, True)
+        elif self.fused_lut_updates and self.expert_to_slot_lut.is_cuda:
+            self._publish_device_slot(
+                previous_expert=prev_expert if mapped_previous else -1,
+                expert_idx=expert_idx,
+                slot_idx=slot_idx,
+                evict_previous=mapped_previous,
             )
         else:
             self.slot_to_expert_lut[slot_idx] = expert_idx
@@ -948,6 +1045,44 @@ class LayerExpertCache:
         if (self.slot_generation[slot_idx] == reservation.generation
                 and self.active_slot_pending_expert[slot_idx] == reservation.expert_idx):
             self.active_slot_pending_expert[slot_idx] = -1
+
+    def cancel_segment_safe_active_prefetch(self, reservation: ActiveReservation) -> None:
+        """Cancel a direct write and invalidate any resident it overwrote."""
+        slot_idx = reservation.active_slot_idx
+        if not (0 <= slot_idx < self.num_slots):
+            return
+        key = (slot_idx, reservation.generation)
+        ready = self._active_write_events.pop(key, None)
+        current = (
+            self.slot_generation[slot_idx] == reservation.generation
+            and self.active_slot_pending_expert[slot_idx] == reservation.expert_idx
+        )
+        if not current:
+            return
+        if ready is None:
+            # No DMA was submitted, so the old resident is still valid.
+            self.active_slot_pending_expert[slot_idx] = -1
+            return
+        if self.gate_up_buffer.is_cuda:
+            torch.cuda.current_stream(self.gate_up_buffer.device).wait_event(ready)
+
+        prev_expert = int(reservation.prev_expert)
+        mapped_previous = prev_expert >= 0 and prev_expert in self.expert_to_slot
+        if mapped_previous:
+            del self.expert_to_slot[prev_expert]
+            self.cached_expert_mask_host[prev_expert] = False
+        self.slot_to_expert[slot_idx] = -1
+        if self.fused_lut_updates and self.expert_to_slot_lut.is_cuda:
+            self._unmap_device_slot(
+                previous_expert=prev_expert if mapped_previous else -1,
+                slot_idx=slot_idx,
+            )
+        else:
+            self.slot_to_expert_lut[slot_idx] = -1
+            if mapped_previous:
+                self.expert_to_slot_lut[prev_expert] = -1
+                self.cached_expert_mask[prev_expert] = False
+        self.active_slot_pending_expert[slot_idx] = -1
 
     def get_slot_idx(self, expert_idx: int) -> int:
         return self.expert_to_slot.get(expert_idx, -1)

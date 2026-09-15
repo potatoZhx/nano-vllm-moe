@@ -139,6 +139,17 @@ class TestPrefetchRuntimeReserve(unittest.TestCase):
                 )
                 self.assertEqual(reserve, 0)
 
+    def test_all_segment_safe_writes_need_no_private_runtime_reserve(self):
+        reserve = _prefetch_runtime_reserve_bytes(
+            self.pool,
+            prefetch_enabled=True,
+            staging_slots_per_layer=0,
+            max_inflight=2,
+            segment_direct_active_mode="all",
+        )
+
+        self.assertEqual(reserve, 0)
+
     def test_sizes_reserve_from_numa_sharded_expert(self):
         gate = (torch.empty((2, 5), dtype=torch.bfloat16),) * 2
         up = (torch.empty((2, 5), dtype=torch.bfloat16),) * 2

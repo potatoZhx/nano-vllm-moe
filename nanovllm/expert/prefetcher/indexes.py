@@ -59,6 +59,7 @@ class PrefetchTicket:
     transfer_enqueue_ms: float = 0.0
     transfer_stream_idx: int = 0
     publication_queued: bool = False  # GPU wait + D2D + LUT are ordered; H2D may still be pending.
+    segment_safe_active: bool = False  # H2D targets the final active slot; no staging/D2D.
 
 
 def compute_priority(

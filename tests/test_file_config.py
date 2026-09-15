@@ -139,7 +139,7 @@ def test_qwen_readback_and_metadata_profiles_are_explicit(monkeypatch):
     assert pipeline.predictive_verify_history_early_publish is True
     assert pipeline.verify_defer_segment_metadata is False
     assert pipeline.max_draft_tokens == default.max_draft_tokens == 9
-    assert pipeline.heterogeneous_slots_per_layer == default.heterogeneous_slots_per_layer == 40
+    assert pipeline.heterogeneous_slots_per_layer == default.heterogeneous_slots_per_layer == 42
     deepseek, _ = build_config(DEEPSEEK, config="auto")
     assert deepseek.cuda_readback_mode == "pageable"
 
@@ -151,7 +151,7 @@ def test_qwen_auto_profile_selects_validated_model_free_dynamic_k_defaults():
         "inference_mode": "spec",
         "gpu_memory_utilization": 0.99,
         "kt_graph_output_copy": "mapped",
-        "heterogeneous_slots_per_layer": 40,
+        "heterogeneous_slots_per_layer": 42,
         "heterogeneous_slot_allocation": "profile_weighted",
         "heterogeneous_slot_profile_csv": (
             "artifacts/slot_profiles/unique_count_plot_summary_n1024.csv"
@@ -171,16 +171,40 @@ def test_qwen_auto_profile_selects_validated_model_free_dynamic_k_defaults():
         "acceptance_predictor_enabled": True,
         "acceptance_predictor_kind": "model_free",
         "acceptance_predictor_path": "",
-        "acceptance_model_free_source": "online_guarded",
+        "acceptance_model_free_source": "svip_entropy",
+        "acceptance_model_free_svip_mode": "reroute_entropy",
+        "acceptance_model_free_route_kl_scale": 1.25,
         "acceptance_model_free_route_source": "runtime_cache",
         "acceptance_model_free_expert_policy": "depth_safe_hedge",
-        "acceptance_model_free_signal_interval": 3,
+        "acceptance_model_free_signal_interval": 1,
         "acceptance_model_free_online_prior_alpha": 0.8991537376586742,
         "acceptance_model_free_online_prior_weight": 32.0,
         "spec_verify_miss_policy": "cpu",
         "spec_enable_prefetch": True,
         "prefetch_runtime_kind": "predictive",
         "prefetch_runtime_mode": "draft_segment_indexed",
+        "prefetch_staging_slots_per_layer": 0,
+        "prefetch_max_inflight": 48,
+        "prefetch_step_budget": 32,
+        "prefetch_packed_transfer": True,
+        "prefetch_packed_host_slab_experts": 7,
+        "predictive_next_segment": True,
+        "predictive_reroute_confidence": True,
+        "predictive_candidate_streaming": True,
+        "predictive_rank_cache_lazy": True,
+        "predictive_metadata_early_publish": True,
+        "predictive_candidate_snapshots": True,
+        "predictive_snapshot_reuse_unchanged": True,
+        "predictive_snapshot_incremental_order": True,
+        "cost_auto_calibrate": True,
+        "predictive_segment_fence": True,
+        "predictive_segment_direct_active_mode": "all",
+        "predictive_dynamic_budget": True,
+        "predictive_draft_budget_ratio": 0.45,
+        "predictive_verify_submit_after_replay": True,
+        "predictive_adaptive_verify_budget": True,
+        "draft_prefetch_max_per_boundary": 3,
+        "verify_prefetch_max_per_boundary": 32,
         "predictive_phase1_budget": 2,
         "predictive_phase1_recent_verify": True,
         "fused_cache_lut_updates": True,
@@ -273,19 +297,25 @@ def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults()
     assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
 
 
-def test_qwen_and_deepseek_auto_profiles_share_one_dynamic_k_algorithm():
+def test_qwen_auto_uses_svip_while_deepseek_keeps_online_guarded():
     qwen, _, _ = resolve_config(QWEN, "auto", hardware=RTX_4090)
     deepseek, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
 
-    assert {
-        name: qwen[name] for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS
-    } == {
-        name: deepseek[name] for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS
+    shared_without_source = tuple(
+        name for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS
+        if name != "acceptance_model_free_source"
+    )
+    assert {name: qwen[name] for name in shared_without_source} == {
+        name: deepseek[name] for name in shared_without_source
     }
+    assert qwen["acceptance_model_free_source"] == "svip_entropy"
+    assert qwen["acceptance_model_free_svip_mode"] == "reroute_entropy"
+    assert qwen["acceptance_model_free_route_kl_scale"] == pytest.approx(1.25)
+    assert deepseek["acceptance_model_free_source"] == "online_guarded"
     assert {
         name: qwen[name] for name in CAPACITY_CALIBRATED_FIELDS
     } == {
-        "acceptance_model_free_signal_interval": 3,
+        "acceptance_model_free_signal_interval": 1,
         "acceptance_model_free_online_prior_alpha": pytest.approx(
             0.8991537376586742
         ),
@@ -377,6 +407,38 @@ def test_qwen_dynamic_k_adaptive_budget_uses_svip_entropy_with_reroute():
     assert values["predictive_reroute_confidence"] is True
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
     assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
+    assert values["predictive_segment_direct_active_mode"] == "off"
+    assert values["prefetch_staging_slots_per_layer"] == 2
+    assert values["heterogeneous_slots_per_layer"] == 40
+
+
+@pytest.mark.parametrize(
+    ("profile", "mode"),
+    (
+        ("qwen_dynamic_k_cache_update_direct_empty", "empty"),
+        ("qwen_dynamic_k_cache_update_direct_all", "all"),
+    ),
+)
+def test_qwen_direct_active_profiles_are_controlled_variants(profile, mode):
+    baseline, _, _ = resolve_config(
+        QWEN, "qwen_dynamic_k_cache_update_adaptive_budget", hardware=RTX_4090
+    )
+    candidate, resolution, _ = resolve_config(
+        QWEN, profile, hardware=RTX_4090
+    )
+
+    assert resolution.profiles == ("qwen3-30b-a3b", profile)
+    differences = {
+        name for name, value in candidate.items() if value != baseline[name]
+    }
+    expected = {"predictive_segment_direct_active_mode"}
+    if mode == "all":
+        expected.add("prefetch_staging_slots_per_layer")
+        expected.add("heterogeneous_slots_per_layer")
+        assert candidate["prefetch_staging_slots_per_layer"] == 0
+        assert candidate["heterogeneous_slots_per_layer"] == 42
+    assert differences == expected
+    assert candidate["predictive_segment_direct_active_mode"] == mode
 
 
 def test_qwen_and_deepseek_dynamic_k_adaptive_profiles_share_cache_pipeline():

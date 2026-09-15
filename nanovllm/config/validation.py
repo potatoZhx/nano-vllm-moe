@@ -287,6 +287,9 @@ def validate_prefetch(cfg) -> None:
         raise ValueError("predictive_dynamic_budget requires device segment fences")
     if cfg.predictive_verify_submit_after_replay and not cfg.predictive_segment_fence:
         raise ValueError("post-replay predictive submission requires device segment fences")
+    if cfg.predictive_segment_direct_active_mode != "off":
+        if not cfg.predictive_segment_fence:
+            raise ValueError("segment-safe direct active writes require device segment fences")
     if cfg.predictive_segment_fence or cfg.predictive_dynamic_budget:
         if cfg.prefetch_runtime_kind != "predictive" or not cfg.predictive_next_segment:
             raise ValueError("calibrated segment prefetch requires predictive cyclic mode")
@@ -296,6 +299,9 @@ def validate_prefetch(cfg) -> None:
         if cfg.batch_deferred_publish:
             raise ValueError("segment fences require individual target publication")
         cfg.predictive_target_wait = True
+    if (cfg.predictive_segment_direct_active_mode != "off"
+            and not cfg.predictive_target_wait):
+        raise ValueError("segment-safe direct active writes require target waits")
     assert cfg.draft_prefetch_min_per_boundary >= 0
     assert cfg.draft_prefetch_max_per_boundary >= cfg.draft_prefetch_min_per_boundary
     if cfg.verify_graph_segment_size_override < 0:

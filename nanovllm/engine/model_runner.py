@@ -154,14 +154,17 @@ def _prefetch_runtime_reserve_bytes(
     prefetch_enabled: bool,
     staging_slots_per_layer: int,
     max_inflight: int,
+    segment_direct_active_mode: str = "off",
 ) -> int:
     """Reserve transient direct-active copies before sizing the KV cache.
 
-    A zero-staging prefetch allocates one private device expert per in-flight
-    ticket so an earlier CUDA graph can keep reading the evicted slot. These
-    allocations happen after KV sizing and must therefore be reserved here.
+    A zero-staging deferred prefetch allocates one private device expert per
+    in-flight ticket so an earlier CUDA graph can keep reading the evicted
+    slot. These allocations happen after KV sizing and must therefore be
+    reserved here. All-segment-safe direct writes allocate no private copy.
     """
-    if not prefetch_enabled or int(staging_slots_per_layer) > 0 or int(max_inflight) <= 0:
+    if (not prefetch_enabled or int(staging_slots_per_layer) > 0
+            or int(max_inflight) <= 0 or segment_direct_active_mode == "all"):
         return 0
     expert_bytes = 0
     expert_count = 0
@@ -406,6 +409,9 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 prefetch_enabled=bool(config.spec_enable_prefetch),
                 staging_slots_per_layer=int(config.prefetch_staging_slots_per_layer),
                 max_inflight=int(config.prefetch_max_inflight),
+                segment_direct_active_mode=str(
+                    config.predictive_segment_direct_active_mode
+                ),
             )
             self.model.enable_heterogeneous_mode(
                 layer_caches,

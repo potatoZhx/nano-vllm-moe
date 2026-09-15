@@ -177,6 +177,62 @@ def test_direct_dma_waits_for_old_reader_and_unmap():
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
+def test_segment_safe_direct_dma_keeps_old_mapping_until_target_wait():
+    cache, old, new = cache_fixture()
+    compute, transfer = torch.cuda.Stream(), torch.cuda.Stream()
+    source_boundary = torch.cuda.Event()
+    with torch.cuda.stream(compute):
+        torch.cuda._sleep(300_000_000)
+        old_output = read_pair(cache)
+        source_boundary.record(compute)
+
+    reservation = cache.reserve_active_slot_for_prefetch_segment_safe(0, 0, 1)
+    assert reservation is not None and reservation.segment_safe
+    assert cache.is_cached_cpu(0)
+    transfer.wait_event(source_boundary)
+    with torch.cuda.stream(transfer):
+        torch.cuda._sleep(1_000_000_000)
+    ready = cache.begin_async_put_to_active(reservation, new, new, transfer)
+    assert not ready.query()
+
+    with torch.cuda.stream(compute):
+        # Work in the source segment is disjoint from the target slot. At the
+        # target boundary, publication queues a device wait without host sync.
+        torch.cuda._sleep(300_000_000)
+        assert cache.commit_segment_safe_active_prefetch(
+            reservation, wait_on_compute=True
+        ) is not None
+        new_output = read_pair(cache, 1)
+    assert not ready.query(), "target publication unexpectedly waited on the host"
+    compute.synchronize()
+
+    assert old_output.flatten().tolist() == [1.0, 1.0]
+    assert new_output.flatten().tolist() == [7.0, 7.0]
+    assert not cache.is_cached_cpu(0)
+    assert cache.is_cached_cpu(1)
+
+
+def test_cancelled_segment_safe_write_invalidates_overwritten_resident():
+    cache = LayerExpertCache(
+        4, 2, (4, 4), (4, 4), torch.device("cpu"), torch.float32,
+        enable_prefetch=True,
+    )
+    old = torch.ones((4, 4))
+    new = torch.full((4, 4), 7.0)
+    cache.put_to_slot(0, 0, old, old)
+    reservation = cache.reserve_active_slot_for_prefetch_segment_safe(0, 0, 1)
+    assert reservation is not None
+    cache.begin_async_put_to_active(reservation, new, new, None)
+
+    cache.cancel_segment_safe_active_prefetch(reservation)
+
+    assert cache.slot_to_expert[0] == -1
+    assert not cache.is_cached_cpu(0)
+    assert not cache.is_cached_cpu(1)
+    assert not cache.is_pending_cpu(1)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 @pytest.mark.parametrize("deferred", [False, True])
 def test_explicit_put_supersedes_inflight_transfer_without_late_overwrite(deferred):
     cache, old, new = cache_fixture()

@@ -182,6 +182,41 @@ class PrefetchRuntime:
         self._prefetch_transfer_enqueue_ms_by_stream[stream_idx] += enqueue_ms
         return ready_event, submit_ts_ms, enqueue_ms, num_bytes, stream_idx
 
+    def _reserve_predictive_segment_slot(
+        self,
+        *,
+        cache: LayerExpertCache,
+        layer_idx: int,
+        active_slot_idx: int,
+        expert_idx: int,
+    ) -> tuple[ActiveReservation | None, bool]:
+        """Choose deferred staging or a segment-safe direct active write."""
+        mode = str(getattr(
+            self.config, "predictive_segment_direct_active_mode", "off"
+        ))
+        previous = int(cache.slot_to_expert[active_slot_idx])
+        segment_safe = mode == "all" or (mode == "empty" and previous < 0)
+        if segment_safe:
+            reservation = cache.reserve_active_slot_for_prefetch_segment_safe(
+                layer_idx=layer_idx,
+                active_slot_idx=active_slot_idx,
+                expert_idx=expert_idx,
+            )
+        else:
+            reservation = cache.reserve_active_slot_for_prefetch_deferred(
+                layer_idx=layer_idx,
+                active_slot_idx=active_slot_idx,
+                expert_idx=expert_idx,
+            )
+        if reservation is not None:
+            if segment_safe:
+                self._profile["segment_safe_active_prefetch_submit_count"] += 1
+                suffix = "empty" if previous < 0 else "occupied"
+                self._profile[f"segment_safe_active_{suffix}_submit_count"] += 1
+            else:
+                self._profile["segment_deferred_prefetch_submit_count"] += 1
+        return reservation, segment_safe
+
     def _record_prefetch_submitted(self, ticket: PrefetchTicket) -> None:
         source = str(ticket.source)
         num_bytes = int(ticket.num_bytes)
@@ -911,7 +946,8 @@ class PrefetchRuntime:
                 continue
 
             reservation_t0 = time.perf_counter()
-            reservation = cache.reserve_active_slot_for_prefetch_deferred(
+            reservation, segment_safe_active = self._reserve_predictive_segment_slot(
+                cache=cache,
                 layer_idx=layer_idx,
                 active_slot_idx=victim_slot,
                 expert_idx=expert_idx,
@@ -950,6 +986,7 @@ class PrefetchRuntime:
                 num_bytes=num_bytes,
                 transfer_enqueue_ms=enqueue_ms,
                 transfer_stream_idx=stream_idx,
+                segment_safe_active=segment_safe_active,
             )
             self.inflight[key] = ticket
             self._record_prefetch_submitted(ticket)
@@ -1157,8 +1194,11 @@ class PrefetchRuntime:
                 continue
 
             reservation_t0 = time.perf_counter()
-            reservation = cache.reserve_active_slot_for_prefetch_deferred(
-                layer_idx=layer_idx, active_slot_idx=victim_slot, expert_idx=expert_idx,
+            reservation, segment_safe_active = self._reserve_predictive_segment_slot(
+                cache=cache,
+                layer_idx=layer_idx,
+                active_slot_idx=victim_slot,
+                expert_idx=expert_idx,
             )
             reservation_ms += (time.perf_counter() - reservation_t0) * 1000.0
             if reservation is None:
@@ -1194,6 +1234,7 @@ class PrefetchRuntime:
                 num_bytes=num_bytes,
                 transfer_enqueue_ms=enqueue_ms,
                 transfer_stream_idx=stream_idx,
+                segment_safe_active=segment_safe_active,
             )
             self.inflight[key] = ticket
             self._record_prefetch_submitted(ticket)
@@ -1636,10 +1677,16 @@ class PrefetchRuntime:
                 expert_idx=ticket.expert_idx,
                 generation=ticket.active_generation,
                 prev_expert=ticket.active_slot_prev_expert,
+                segment_safe=bool(getattr(ticket, "segment_safe_active", False)),
             )
             _non_deferred = ticket.source in _NON_DEFERRED_SOURCES
+            _segment_safe = bool(getattr(ticket, "segment_safe_active", False))
             commit_t0 = time.perf_counter() if fine_profile else 0.0
-            if _non_deferred:
+            if _segment_safe:
+                published_item = cache.commit_segment_safe_active_prefetch(
+                    reservation, wait_on_compute=queue_wait
+                )
+            elif _non_deferred:
                 published_item = cache.commit_active_prefetch(reservation)
             else:
                 commit = (cache.commit_deferred_active_prefetch_host_only if batch_deferred_publish
@@ -1656,12 +1703,14 @@ class PrefetchRuntime:
             else:
                 self.inflight.pop(key, None)
             if published_item is None:
-                if not _non_deferred:
+                if _segment_safe:
+                    cache.cancel_segment_safe_active_prefetch(reservation)
+                elif not _non_deferred:
                     cache.cancel_deferred_active_prefetch(reservation)
                 self._profile["prefetch_late_count"] += 1
                 self._record_prefetch_late(ticket)
                 continue
-            if batch_deferred_publish and not _non_deferred:
+            if batch_deferred_publish and not _non_deferred and not _segment_safe:
                 deferred_device_updates[int(ticket.layer_idx)].append(
                     (
                         int(ticket.active_slot_idx),
@@ -1957,6 +2006,18 @@ class PrefetchRuntime:
             "staging_prefetch_publish_count": int(self._profile.get("staging_prefetch_publish_count", 0.0)),
             "staging_prefetch_publish_ms": float(self._profile.get("staging_prefetch_publish_ms", 0.0)),
             "direct_active_prefetch_submit_count": int(self._profile.get("direct_active_prefetch_submit_count", 0.0)),
+            "segment_safe_active_prefetch_submit_count": int(
+                self._profile.get("segment_safe_active_prefetch_submit_count", 0.0)
+            ),
+            "segment_safe_active_empty_submit_count": int(
+                self._profile.get("segment_safe_active_empty_submit_count", 0.0)
+            ),
+            "segment_safe_active_occupied_submit_count": int(
+                self._profile.get("segment_safe_active_occupied_submit_count", 0.0)
+            ),
+            "segment_deferred_prefetch_submit_count": int(
+                self._profile.get("segment_deferred_prefetch_submit_count", 0.0)
+            ),
             "direct_active_prefetch_ready_scan_count": int(self._profile.get("direct_active_prefetch_ready_scan_count", 0.0)),
             "direct_active_prefetch_ready_count": int(self._profile.get("direct_active_prefetch_ready_count", 0.0)),
             "direct_active_prefetch_publish_count": int(self._profile.get("direct_active_prefetch_publish_count", 0.0)),

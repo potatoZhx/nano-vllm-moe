@@ -121,6 +121,7 @@ draft_prefetch_visible_budget_ms = { type = "float", default = 3.0, min = 0.0, m
 cost_auto_calibrate = { type = "bool", default = false, models = ["*"], cli = "--cost-auto-calibrate" }
 cost_calibration_repeats = { type = "int", default = 3, min = 3, models = ["*"], cli = "--cost-calibration-repeats" }
 predictive_segment_fence = { type = "bool", default = false, models = ["*"], cli = "--predictive-segment-fence" }
+predictive_segment_direct_active_mode = { type = "str", default = "off", choices = ["off", "empty", "all"], models = ["*"], cli = "--predictive-segment-direct-active-mode" }
 predictive_verify_submit_after_replay = { type = "bool", default = false, models = ["*"], cli = "--predictive-verify-submit-after-replay" }
 predictive_dynamic_budget = { type = "bool", default = false, models = ["*"], cli = "--predictive-dynamic-budget" }
 predictive_adaptive_verify_budget = { type = "bool", default = false, models = ["*"], cli = "--predictive-adaptive-verify-budget" }

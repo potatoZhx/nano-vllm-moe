@@ -421,6 +421,53 @@ class TestPredictivePhase2(unittest.TestCase):
         self.assertEqual(submitted, 0)
         self.assertNotIn(2, rt._round_loaded.get(0, set()))
 
+    def test_empty_slot_mode_writes_directly_without_deferred_storage(self):
+        rt = self._two_segment_runtime()
+        rt.config.predictive_segment_direct_active_mode = "empty"
+        rt.begin_draft_iteration(step_id=1)
+        rt.observe_draft(_meta(1, [2], step_id=1), step_id=1)
+
+        submitted = rt.submit_draft_segment_indexed_prefetch(
+            step_id=1,
+            phase="draft",
+            frontier_layer_idx=0,
+            visible_budget_ms=10.0,
+        )
+
+        self.assertEqual(submitted, 1)
+        ticket = rt.inflight[(1, 2)]
+        self.assertTrue(ticket.segment_safe_active)
+        self.assertFalse(rt.layer_caches[1]._deferred_active_writes)
+        self.assertEqual(rt.publish_direct_active_ready(step_id=1), 1)
+        self.assertTrue(rt.layer_caches[1].is_cached_cpu(2))
+
+    def test_all_mode_overwrites_occupied_slot_without_deferred_storage(self):
+        pool = {0: {2: _weights()}}
+        cache = _make_cache(slots=1, cpu_pool=pool[0])
+        cache.put_to_slot(0, 0, _weights()["gate_up"], _weights()["down"])
+        cfg = _config(
+            draft_prefetch_segment_size=1,
+            predictive_segment_direct_active_mode="all",
+        )
+        rt = _build_runtime({0: cache}, pool, cfg=cfg)
+        rt.begin_draft_iteration(step_id=1)
+        rt.observe_draft(_meta(0, [2], step_id=1), step_id=1)
+
+        submitted = rt.submit_draft_segment_indexed_prefetch(
+            step_id=1,
+            phase="draft",
+            frontier_layer_idx=0,
+            visible_budget_ms=10.0,
+        )
+
+        self.assertEqual(submitted, 1)
+        self.assertTrue(rt.inflight[(0, 2)].segment_safe_active)
+        self.assertTrue(cache.is_cached_cpu(0))
+        self.assertFalse(cache._deferred_active_writes)
+        self.assertEqual(rt.publish_direct_active_ready(step_id=1), 1)
+        self.assertFalse(cache.is_cached_cpu(0))
+        self.assertTrue(cache.is_cached_cpu(2))
+
 
 class TestPredictiveVerifyPrefetch(unittest.TestCase):
     def _rt(self, attention_ratio=1.0):

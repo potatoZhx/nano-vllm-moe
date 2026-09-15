@@ -65,3 +65,9 @@ prefetch_max_inflight = 48
 predictive_verify_submit_after_replay = true
 predictive_adaptive_verify_budget = true
 prefetch_step_budget = 32
+
+# Preserve the pre-direct-active baseline after the optimized path became the
+# Qwen model default.
+predictive_segment_direct_active_mode = "off"
+prefetch_staging_slots_per_layer = 2
+heterogeneous_slots_per_layer = 40
