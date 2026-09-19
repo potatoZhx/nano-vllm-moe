@@ -9,12 +9,12 @@ refreshed after every dataset:
 * ``tpot_rows.csv``: all available per-request TPOT rows
 * ``suite_status.json``: commands, return codes, timings, and output locations
 
-The default fixed K6/vpb4 configuration forces CUDA device 2, logical CPUs
-64-96, and the 70-row MMLU-Pro validation split.  The existing K12
-transfer-aware configuration remains available.  If the benchmark environment
-cannot read MMLU-Pro parquet, the suite converts it once to JSONL with an
-available local pyarrow installation.  A subprocess, preparation, or
-result-validation failure is recorded but does not stop the remaining datasets.
+The suite includes the Qwen fixed K6/vpb4 and K12 transfer-aware configurations,
+the historical DeepSeek fixed K4 configuration, and the current DeepSeek
+dynamic-K direct-active default.  If the benchmark environment cannot read
+MMLU-Pro parquet, the suite converts it once to JSONL with an available local
+pyarrow installation.  A subprocess, preparation, or result-validation failure
+is recorded but does not stop the remaining datasets.
 """
 from __future__ import annotations
 
@@ -39,17 +39,26 @@ K6_VPB4_OUTPUT_DIR = (
 DEEPSEEK_V2_LITE_OUTPUT_DIR = (
     REPO_ROOT / "results" / "deepseek_v2_lite_fixed_k4_eval_workloads"
 )
+DEEPSEEK_DYNAMIC_K_DIRECT_OUTPUT_DIR = (
+    REPO_ROOT / "results" / "deepseek_v2_lite_dynamic_k_direct_eval_workloads"
+)
 DEFAULT_SUITE_CONFIG = "k6_vpb4"
 DEEPSEEK_SUITE_CONFIG = "deepseek_v2_lite_fixed_k4"
+DEEPSEEK_DYNAMIC_SUITE_CONFIG = "deepseek_v2_lite_dynamic_k_direct"
+DEEPSEEK_SUITE_CONFIGS = frozenset(
+    (DEEPSEEK_SUITE_CONFIG, DEEPSEEK_DYNAMIC_SUITE_CONFIG)
+)
 SUITE_CONFIG_CHOICES = (
     "k6_vpb4",
     "k12_transfer_step",
     DEEPSEEK_SUITE_CONFIG,
+    DEEPSEEK_DYNAMIC_SUITE_CONFIG,
 )
 OUTPUT_DIR_BY_CONFIG = {
     "k6_vpb4": K6_VPB4_OUTPUT_DIR,
     "k12_transfer_step": K12_OUTPUT_DIR,
     DEEPSEEK_SUITE_CONFIG: DEEPSEEK_V2_LITE_OUTPUT_DIR,
+    DEEPSEEK_DYNAMIC_SUITE_CONFIG: DEEPSEEK_DYNAMIC_K_DIRECT_OUTPUT_DIR,
 }
 DEFAULT_QWEN_MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
 DEFAULT_DEEPSEEK_MODEL_PATH = "/data1/models/DeepSeek-V2-Lite"
@@ -156,7 +165,7 @@ def cuda_visible_devices_for_args(args: argparse.Namespace) -> str:
     if suite_config(args) == "k6_vpb4":
         return K6_VPB4_CUDA_VISIBLE_DEVICES
     devices = str(args.cuda_visible_devices)
-    if suite_config(args) == DEEPSEEK_SUITE_CONFIG:
+    if suite_config(args) in DEEPSEEK_SUITE_CONFIGS:
         visible = [item.strip() for item in devices.split(",") if item.strip()]
         if len(visible) != 1:
             raise ValueError(
@@ -176,7 +185,7 @@ def model_path_for_args(args: argparse.Namespace) -> str:
     configured = str(getattr(args, "model_path", "") or "").strip()
     if configured:
         return configured
-    if suite_config(args) == DEEPSEEK_SUITE_CONFIG:
+    if suite_config(args) in DEEPSEEK_SUITE_CONFIGS:
         return DEFAULT_DEEPSEEK_MODEL_PATH
     return DEFAULT_QWEN_MODEL_PATH
 
@@ -208,7 +217,126 @@ def benchmark_command(
         "--output-dir",
         str(result_dir),
     ]
-    if config == DEEPSEEK_SUITE_CONFIG:
+    if config == DEEPSEEK_DYNAMIC_SUITE_CONFIG:
+        command.extend(
+            [
+                "--optimized-config",
+                "deepseek_v2_lite_dynamic_k_direct",
+                "--cache-ratios",
+                "0.65625",
+                "--output-lens",
+                "512",
+                "--max-draft-tokens-values",
+                "6",
+                "--segment-sizes",
+                "12",
+                "--draft-prefetch-segment-size",
+                "9",
+                "--allocation-modes",
+                "uniform",
+                "--profile-artifact",
+                "",
+                "--slot-profile-csv",
+                "",
+                "--spec-enable-prefetch",
+                "true",
+                "--prefetch-staging-slots-per-layer",
+                "0",
+                "--prefetch-max-inflight",
+                "32",
+                "--prefetch-step-budget",
+                "24",
+                "--draft-prefetch-max-per-boundary",
+                "2",
+                "--verify-prefetch-max-per-boundary",
+                "24",
+                "--draft-reroute-policy",
+                "round_robin",
+                "--draft-stop-policy",
+                "tpot",
+                "--draft-tpot-cost-model",
+                "history",
+                "--draft-tpot-stop-rule",
+                "model_free_boundary",
+                "--draft-tpot-min-steps",
+                "3",
+                "--draft-tpot-model-free-route-cost-mode",
+                "active",
+                "--draft-tpot-model-free-route-cost-feature",
+                "joint_work",
+                "--draft-tpot-verify-model-mode",
+                "off",
+                "--acceptance-predictor-enabled",
+                "true",
+                "--acceptance-predictor-kind",
+                "model_free",
+                "--acceptance-predictor-path",
+                "",
+                "--acceptance-model-free-source",
+                "online_guarded",
+                "--acceptance-model-free-route-source",
+                "runtime_cache",
+                "--acceptance-model-free-signal-interval",
+                "3",
+                "--acceptance-model-free-online-prior-alpha",
+                "0.9286649214659686",
+                "--acceptance-model-free-online-prior-weight",
+                "32.0",
+                "--acceptance-model-free-expert-policy",
+                "depth_safe_hedge",
+                "--kt-num-threads",
+                "16",
+                "--kt-numa-nodes",
+                "0",
+                "--kt-direct-backend",
+                "avx2_bf16",
+                "--kt-single-weight",
+                "false",
+                "--verify-cuda-graph-bucket-steps",
+                "4,5,6,7",
+                "--kt-capture-bs",
+                "1,2,4,5,6,7",
+                "--gpu-memory-utilization",
+                "0.99",
+                "--warmup-model-tokens",
+                "128",
+                "--max-model-len",
+                "7680",
+                "--temperature",
+                "0.8",
+                "--acceptance-strategy",
+                "standard_sampling",
+                "--decode-driver",
+                "generate",
+                "--reuse-engine-across-draft-lengths",
+                "true",
+                "--collect-profile",
+                "false",
+                "--engine-profile",
+                "false",
+                "--save-profile-json",
+                "false",
+                "--save-token-ids",
+                "true",
+                "--save-text",
+                "true",
+                "--reset-seed-after-warmup",
+                "true",
+                "--reset-profile-before-request",
+                "false",
+                "--skip-existing",
+                "false",
+                "--fail-fast",
+                "true",
+                "--fail-on-output-validation-error",
+                "true",
+                "--seed",
+                str(FIXED_SEED),
+                "--dist-port-base",
+                str(FIXED_DIST_PORT_BASE),
+            ]
+        )
+    elif config == DEEPSEEK_SUITE_CONFIG:
         command.extend(
             [
                 "--optimized-config",
@@ -969,8 +1097,9 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Benchmark command preset. k6_vpb4 is the fastest validated local "
             "default; k12_transfer_step preserves the dynamic active-stop suite; "
-            "deepseek_v2_lite_fixed_k4 selects the single-GPU DeepSeek fixed-K "
-            "suite with predictive expert prefetch enabled."
+            "deepseek_v2_lite_fixed_k4 selects the retained single-GPU "
+            "DeepSeek fixed-K suite; deepseek_v2_lite_dynamic_k_direct selects "
+            "the current DeepSeek default."
         ),
     )
     parser.add_argument(

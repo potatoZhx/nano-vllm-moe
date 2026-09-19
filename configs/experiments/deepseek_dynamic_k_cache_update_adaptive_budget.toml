@@ -74,3 +74,7 @@ prefetch_max_inflight = 32
 predictive_verify_submit_after_replay = true
 predictive_adaptive_verify_budget = true
 prefetch_step_budget = 24
+
+# Preserve the pre-direct-active baseline after the optimized path became the
+# DeepSeek model default.
+predictive_segment_direct_active_mode = "off"

@@ -169,6 +169,53 @@ def test_deepseek_fixed_k4_command_is_single_gpu_with_prefetch(tmp_path):
     assert "--draft-tpot-verify-model-path" not in command
 
 
+def test_deepseek_dynamic_k_direct_command_uses_current_default(tmp_path):
+    args = suite.build_parser().parse_args(
+        [
+            "--suite-config",
+            "deepseek_v2_lite_dynamic_k_direct",
+            "--datasets",
+            "mt_bench",
+            "--num-samples",
+            "1",
+        ]
+    )
+    command = suite.benchmark_command(
+        args,
+        "mt_bench",
+        tmp_path / "mt_bench",
+    )
+
+    expected_options = {
+        "--model-path": "/data1/models/DeepSeek-V2-Lite",
+        "--engine-config": "auto",
+        "--optimized-config": "deepseek_v2_lite_dynamic_k_direct",
+        "--num-samples": "1",
+        "--cache-ratios": "0.65625",
+        "--max-draft-tokens-values": "6",
+        "--segment-sizes": "12",
+        "--draft-prefetch-segment-size": "9",
+        "--prefetch-staging-slots-per-layer": "0",
+        "--prefetch-max-inflight": "32",
+        "--prefetch-step-budget": "24",
+        "--draft-prefetch-max-per-boundary": "2",
+        "--verify-prefetch-max-per-boundary": "24",
+        "--draft-stop-policy": "tpot",
+        "--draft-tpot-stop-rule": "model_free_boundary",
+        "--draft-tpot-min-steps": "3",
+        "--acceptance-predictor-enabled": "true",
+        "--acceptance-predictor-kind": "model_free",
+        "--acceptance-model-free-source": "online_guarded",
+        "--acceptance-model-free-route-source": "runtime_cache",
+        "--acceptance-model-free-signal-interval": "3",
+        "--acceptance-model-free-expert-policy": "depth_safe_hedge",
+        "--kt-single-weight": "false",
+        "--verify-cuda-graph-bucket-steps": "4,5,6,7",
+    }
+    for option, value in expected_options.items():
+        assert option_value(command, option) == value
+
+
 def test_deepseek_suite_rejects_multiple_visible_gpus():
     args = suite.build_parser().parse_args(
         [

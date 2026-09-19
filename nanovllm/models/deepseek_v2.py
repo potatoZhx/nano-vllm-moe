@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import os
 
 import torch
 import torch.distributed as dist
@@ -9,6 +10,7 @@ from torch import nn
 from transformers import DeepseekV2Config
 
 from nanovllm.layers.attention import Attention
+from nanovllm.layers.deepseek_mla import prepare_deepseek_qkv
 from nanovllm.layers.embed_head import ParallelLMHead, VocabParallelEmbedding
 from nanovllm.layers.layernorm import RMSNorm
 from nanovllm.layers.linear import ColumnParallelLinear, ReplicatedLinear, RowParallelLinear
@@ -181,6 +183,7 @@ class DeepseekV2Attention(nn.Module):
         self.qk_rope_head_dim = int(config.qk_rope_head_dim)
         self.qk_head_dim = self.qk_nope_head_dim + self.qk_rope_head_dim
         self.v_head_dim = int(config.v_head_dim)
+        self.fused_qkv = os.environ.get("NANOVLLM_DEEPSEEK_FUSED_QKV", "1") != "0"
 
         if self.q_lora_rank is None:
             self.q_proj = ColumnParallelLinear(
@@ -250,10 +253,6 @@ class DeepseekV2Attention(nn.Module):
         else:
             q = self.q_b_proj(self.q_a_layernorm(self.q_a_proj(hidden_states)))
         q = q.view(-1, self.num_heads, self.qk_head_dim)
-        q_nope, q_pe = q.split(
-            [self.qk_nope_head_dim, self.qk_rope_head_dim], dim=-1
-        )
-
         compressed_kv = self.kv_a_proj_with_mqa(hidden_states)
         compressed_kv, k_pe = compressed_kv.split(
             [self.kv_lora_rank, self.qk_rope_head_dim], dim=-1
@@ -263,20 +262,32 @@ class DeepseekV2Attention(nn.Module):
             self.num_heads,
             self.qk_nope_head_dim + self.v_head_dim,
         )
-        k_nope, value = kv.split(
-            [self.qk_nope_head_dim, self.v_head_dim], dim=-1
-        )
-        q_pe, k_pe = self.rotary_emb(
-            positions,
-            q_pe,
-            k_pe.view(-1, 1, self.qk_rope_head_dim),
-        )
-        k_pe = k_pe.expand(-1, self.num_heads, -1)
-        query = torch.cat((q_nope, q_pe), dim=-1)
-        key = torch.cat((k_nope, k_pe), dim=-1)
-
-        if self.v_head_dim < self.qk_head_dim:
-            value = F.pad(value, (0, self.qk_head_dim - self.v_head_dim))
+        if (
+            self.fused_qkv
+            and q.is_cuda
+            and q.dtype in (torch.float16, torch.bfloat16, torch.float32)
+            and q.dtype == self.rotary_emb.cos_sin_cache.dtype
+            and self.v_head_dim <= self.qk_head_dim
+        ):
+            query, key, value = prepare_deepseek_qkv(
+                positions, q, kv, k_pe, self.rotary_emb.cos_sin_cache,
+                self.qk_nope_head_dim, self.qk_rope_head_dim, self.v_head_dim,
+            )
+        else:
+            q_nope, q_pe = q.split(
+                [self.qk_nope_head_dim, self.qk_rope_head_dim], dim=-1
+            )
+            k_nope, value = kv.split(
+                [self.qk_nope_head_dim, self.v_head_dim], dim=-1
+            )
+            q_pe, k_pe = self.rotary_emb(
+                positions, q_pe, k_pe.view(-1, 1, self.qk_rope_head_dim),
+            )
+            k_pe = k_pe.expand(-1, self.num_heads, -1)
+            query = torch.cat((q_nope, q_pe), dim=-1)
+            key = torch.cat((k_nope, k_pe), dim=-1)
+            if self.v_head_dim < self.qk_head_dim:
+                value = F.pad(value, (0, self.qk_head_dim - self.v_head_dim))
         output = self.attn(query, key, value)
         output = output[..., : self.v_head_dim]
         return self.o_proj(output.flatten(1, -1))
@@ -291,7 +302,8 @@ class _DeepseekV2SharedExpertsMixin:
         hidden_states: torch.Tensor,
         routed_output: torch.Tensor,
     ) -> torch.Tensor:
-        routed_output = routed_output * self.routed_scaling_factor
+        if self.routed_scaling_factor != 1.0:
+            routed_output = routed_output * self.routed_scaling_factor
         if self.shared_experts is not None:
             routed_output = routed_output + self.shared_experts(hidden_states)
         return routed_output
@@ -412,7 +424,9 @@ class DeepseekV2DecoderLayer(Qwen3MoeDecoderLayer):
         mlp = self.mlp
         if isinstance(mlp, DeepseekV2HeterogeneousSparseMoeBlock):
             routed = output - residual
-            output = residual + routed * mlp.routed_scaling_factor
+            if mlp.routed_scaling_factor != 1.0:
+                routed = routed * mlp.routed_scaling_factor
+            output = residual + routed
             if mlp.shared_experts is not None:
                 output = output + mlp.shared_experts(hidden_states)
         return output

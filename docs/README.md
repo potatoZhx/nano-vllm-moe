@@ -11,6 +11,7 @@ linear-integration audit trail.
 |---|---|
 | `architecture.md` | Layered architecture, request flow, MoE forward path, prefetch runtimes, config map |
 | `deepseek_v2_lite_adaptation.md` | DeepSeek-V2-Lite implementation log, code walkthrough, issue analysis, feature matrix, single-GPU acceptance, beginner guide |
+| `optimize_ops/deepseek_tpot_20260919.md` | DeepSeek fused MLA and draft routing kernels, numerical validation, and aligned Qwen/DeepSeek TPOT comparison |
 | `features/file_driven_config.md` | Unified TOML schema, model/experiment profiles, CLI/Python precedence, and measured compatibility |
 | `features/model_default_selection.md` | Current shared dynamic-K automatic defaults plus historical fixed-default A/B matrices, semantic checks, compact artifact provenance, and performance gates |
 | `features/model_free_dynamic_k.md` | Shared Qwen/DeepSeek online + relative-logit-entropy + route-cache training-free policy with continuous graph-bucket MPC, acceptance/cost expert gates, automatic continuous fixed-oracle matrix, and capacity/device/workload gates |

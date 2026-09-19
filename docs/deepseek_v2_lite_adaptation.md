@@ -1,5 +1,10 @@
 # DeepSeek-V2-Lite 完整适配记录
 
+> 2026-09-15 更新：DeepSeek 默认配置已升级为训练无关的 Dynamic K=3..6 和
+> segment-safe direct-active cache update。本文后续关于 fixed K=4 和“动态草稿
+> 长度尚未适配”的内容是初始适配历史；当前配置与 benchmark 结果见
+> `docs/optimize_ops/deepseek_direct_active_adaptation_20260915.md`。
+
 更新日期：2026-08-30
 
 来源：`feat/deepseek-v2-lite` 分支的 `5b13ac3` 与 `d16cece`。统一主线把模型主体和 predictive-prefetch 修正合并为一个完整功能提交，不保留独立 fix 提交。

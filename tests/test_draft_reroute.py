@@ -22,6 +22,14 @@ from nanovllm.scheduling.draft_reroute import (
 
 
 class TestDraftReroutePolicy(unittest.TestCase):
+    def setUp(self):
+        if self._testMethodName.startswith("test_unnormalized_"):
+            # Each matrix compiles four policies in two dtypes. Keep these
+            # specializations within Dynamo's default per-function limit and
+            # leave subsequent tests with the same empty cache we started with.
+            torch._dynamo.reset()
+            self.addCleanup(torch._dynamo.reset)
+
     def _cache(self) -> LayerExpertCache:
         cache = LayerExpertCache(
             num_experts=8,
@@ -183,6 +191,71 @@ class TestDraftReroutePolicy(unittest.TestCase):
 
         self.assertEqual(out_ids.tolist(), [[0, 0, 2, 0]])
         self.assertTrue(torch.allclose(out_weights, torch.tensor([[2 / 3, 0.0, 1 / 3, 0.0]])))
+
+    def _unnormalized_policy(self, name: str, **kwargs) -> DraftReroutePolicy:
+        return DraftReroutePolicy(
+            policy=name,
+            num_experts=8,
+            top_k=4,
+            cached_expert_mask=torch.tensor([True] * 4 + [False] * 4),
+            slot_to_expert_lut=torch.arange(4),
+            norm_topk_prob=False,
+            cond_sim=torch.zeros(8, 8),
+            skip_err=torch.ones(8),
+            **kwargs,
+        )
+
+    def test_unnormalized_rerouting_preserves_each_tokens_topk_mass(self):
+        logits = torch.tensor(
+            [[0.4, -1.5, 0.2, -4.0, 0.3, 0.1, -3.0, -2.0],
+             [0.1, 0.2, -0.3, 0.4, 0.5, -0.6, -0.7, 0.8]]
+        )
+        probs = logits.softmax(-1)
+        weights, selected = probs.topk(4, dim=-1)
+        for name in PUBLIC_DRAFT_REROUTE_POLICIES[1:]:
+            with self.subTest(policy=name):
+                policy = self._unnormalized_policy(name)
+                ids, actual = policy(logits, probs, selected, weights, torch.float32)
+                torch.testing.assert_close(actual.sum(-1), weights.sum(-1))
+                self.assertTrue(policy.cached_expert_mask[ids].all().item())
+                self.assertTrue(torch.isfinite(actual).all().item())
+                _, actual_bf16 = policy(logits, probs, selected, weights, torch.bfloat16)
+                # Rerouting and mass restoration happen in FP32 with a single
+                # final cast, matching the router's weight conversion boundary.
+                self.assertTrue(torch.equal(actual_bf16, actual.to(torch.bfloat16)))
+
+    def test_unnormalized_all_hits_preserve_original_topk_weights(self):
+        logits = torch.tensor(
+            [[0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1],
+             [0.6, 0.4, 0.9, 0.8, 0.3, 0.1, 0.2, 0.0]]
+        )
+        probs = logits.softmax(-1)
+        weights, selected = probs.topk(4, dim=-1)
+        for name in PUBLIC_DRAFT_REROUTE_POLICIES[1:]:
+            for dtype in (torch.float32, torch.bfloat16):
+                with self.subTest(policy=name, dtype=dtype):
+                    ids, actual = self._unnormalized_policy(name)(
+                        logits, probs, selected, weights, dtype
+                    )
+                    self.assertTrue(torch.equal(ids, selected))
+                    torch.testing.assert_close(actual, weights.to(dtype))
+
+    def test_unnormalized_all_misses_fallback_keeps_original_mass(self):
+        logits = torch.tensor([[-0.4, -0.3, -0.2, -0.1, 0.3, 0.2, 0.1, 0.0]])
+        probs = logits.softmax(-1)
+        weights, selected = probs.topk(4, dim=-1)
+        for name in PUBLIC_DRAFT_REROUTE_POLICIES[1:]:
+            for dtype in (torch.float32, torch.bfloat16):
+                with self.subTest(policy=name, dtype=dtype):
+                    # Disable replacements to exercise the empty-route path
+                    # for the entropy policies as well as drop/similarity.
+                    ids, actual = self._unnormalized_policy(name, gamma0=0.0)(
+                        logits, probs, selected, weights, dtype
+                    )
+                    self.assertEqual(ids.tolist(), [[0, 0, 0, 0]])
+                    expected = torch.zeros_like(weights)
+                    expected[:, 0] = weights.sum(-1)
+                    torch.testing.assert_close(actual, expected.to(dtype))
 
     def test_entropy_cache_bias_outputs_only_cached_nonzero_routes(self):
         logits = torch.tensor([[0.0, -0.1, -0.2, 1.2, 1.1, 1.0, 0.9, 0.8]])

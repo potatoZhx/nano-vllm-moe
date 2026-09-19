@@ -249,6 +249,52 @@ def test_deepseek_fixed_k4_preset_enables_prefetch_without_predictor(tmp_path):
     )
 
 
+def test_deepseek_dynamic_k_direct_preset_matches_default_runtime(tmp_path):
+    args = parse_args(
+        [
+            "--output-dir",
+            str(tmp_path),
+            "--optimized-config",
+            "deepseek_v2_lite_dynamic_k_direct",
+        ]
+    )
+
+    assert args.cache_ratios == "0.65625"
+    assert args.max_draft_tokens_values == "6"
+    assert args.segment_sizes == "12"
+    assert args.draft_prefetch_segment_size == 9
+    assert args.prefetch_staging_slots_per_layer == 0
+    assert args.prefetch_max_inflight == 32
+    assert args.prefetch_step_budget == 24
+    assert args.draft_prefetch_max_per_boundary == 2
+    assert args.verify_prefetch_max_per_boundary == 24
+    assert args.draft_tpot_min_steps == 3
+    assert args.draft_tpot_stop_rule == "model_free_boundary"
+    assert args.draft_tpot_cost_model == "history"
+    assert args.acceptance_predictor_enabled is True
+    assert args.acceptance_predictor_kind == "model_free"
+    assert args.acceptance_model_free_source == "online_guarded"
+    assert args.acceptance_model_free_route_source == "runtime_cache"
+    assert args.acceptance_model_free_signal_interval == 3
+    assert args.draft_tpot_model_free_route_cost_mode == "active"
+    assert args.draft_tpot_model_free_route_cost_feature == "joint_work"
+    assert args.acceptance_model_free_online_prior_alpha == pytest.approx(
+        0.9286649214659686
+    )
+    assert args.acceptance_model_free_online_prior_weight == 32.0
+    assert args.acceptance_model_free_expert_policy == "depth_safe_hedge"
+    assert args.kt_single_weight is False
+    assert args.verify_cuda_graph_bucket_steps == "4,5,6,7"
+    kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=64)
+    assert kwargs["draft_prefetch_segment_size"] == 9
+    assert kwargs["verify_prefetch_segment_size"] == 12
+    assert kwargs["prefetch_max_inflight"] == 32
+    assert kwargs["prefetch_step_budget"] == 24
+    assert kwargs["draft_prefetch_max_per_boundary"] == 2
+    assert kwargs["verify_prefetch_max_per_boundary"] == 24
+    assert kwargs["kt_single_weight"] is False
+
+
 def test_deepseek_model_free_k6_preset_uses_all_exact_boundaries(tmp_path):
     args = parse_args(
         [

@@ -128,6 +128,9 @@ def build_llm_kwargs(
         slots = int(round(int(num_experts) * float(case["cache_ratio"])))
 
     segment_size = int(case["segment_size"])
+    draft_segment_size = int(getattr(args, "draft_prefetch_segment_size", 0))
+    if draft_segment_size <= 0:
+        draft_segment_size = segment_size
     mode = str(args.inference_mode)
     kwargs: dict[str, Any] = {
         "dist_port": int(args.dist_port_base) + int(case_index),
@@ -297,7 +300,7 @@ def build_llm_kwargs(
         "prefetch_use_draft_live": bool(args.prefetch_use_draft_live),
         "draft_cuda_graph_enabled": bool(args.draft_cuda_graph_enabled),
         "draft_cuda_graph_cpu_backend": "none",
-        "draft_prefetch_segment_size": segment_size,
+        "draft_prefetch_segment_size": draft_segment_size,
         "draft_prefetch_segment_host_buffer_pool_size": int(args.draft_segment_host_buffer_pool_size),
         "draft_prefetch_visible_budget_ms": float(args.draft_prefetch_visible_budget_ms),
         "draft_prefetch_min_per_boundary": 0,

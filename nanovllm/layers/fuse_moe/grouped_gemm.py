@@ -111,6 +111,64 @@ def is_int_tensor(x: torch.Tensor) -> bool:
     }
 
 
+@triton.jit
+def _route_gemm_forward_kernel(
+    x_ptr, w_ptr, m_sizes_ptr, y_ptr,
+    N: tl.constexpr, K: tl.constexpr, NUM_EXPERTS: tl.constexpr,
+    BLOCK_EXPERTS: tl.constexpr,
+    BLOCK_SIZE_N: tl.constexpr, BLOCK_SIZE_K: tl.constexpr,
+):
+    """Address each small route directly instead of scanning every slot."""
+    route = tl.program_id(0)
+    tile_n = tl.program_id(1)
+    experts = tl.arange(0, BLOCK_EXPERTS)
+    counts = tl.load(m_sizes_ptr + experts, experts < NUM_EXPERTS, other=0)
+    ends = tl.cumsum(counts, 0)
+    expert = tl.sum(((route >= ends) & (experts < NUM_EXPERTS)).to(tl.int32), 0)
+    start = tl.sum(tl.where(experts == expert, ends - counts, 0), 0)
+    size = tl.sum(tl.where(experts == expert, counts, 0), 0)
+    # A reroute may send several routes to one cached expert. Its first route
+    # owns the whole group, preserving weight reuse and the original dot order.
+    if (expert < NUM_EXPERTS) & (route == start):
+        rows = tl.arange(0, 16)
+        cols = tile_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)
+        ks = tl.arange(0, BLOCK_SIZE_K)
+        accumulator = tl.zeros((16, BLOCK_SIZE_N), dtype=tl.float32)
+        for block in range(tl.cdiv(K, BLOCK_SIZE_K)):
+            offs_k = block * BLOCK_SIZE_K + ks
+            x = tl.load(x_ptr + (start + rows[:, None]) * K + offs_k[None, :],
+                        (rows[:, None] < size) & (offs_k[None, :] < K), other=0)
+            w = tl.load(w_ptr + expert * N * K + cols[:, None] * K + offs_k[None, :],
+                        (cols[:, None] < N) & (offs_k[None, :] < K), other=0)
+            accumulator += tl.dot(x, w.T)
+        tl.store(y_ptr + (start + rows[:, None]) * N + cols[None, :], accumulator,
+                 (rows[:, None] < size) & (cols[None, :] < N))
+    elif expert >= NUM_EXPERTS:
+        # Graph buffers can include inactive trailing routes. Such rows have
+        # no expert and must never address the weight bank beyond its end.
+        cols = tile_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)
+        tl.store(y_ptr + route * N + cols, 0, cols < N)
+
+
+def route_gemm_forward(
+    x: torch.Tensor, w: torch.Tensor, m_sizes: torch.Tensor,
+    config: dict[str, int] | None = None,
+) -> torch.Tensor:
+    """Small-route equivalent of grouped GEMM, retaining BF16 dot arithmetic."""
+    M, K = x.shape
+    assert 0 < M <= 16
+    E, N, _ = w.shape
+    if config is None:
+        config = fixed_deepseek_v2_moe_config(M, N, K)
+    config = dict(config)
+    config.pop("BLOCK_SIZE_M", None)
+    y = torch.empty((M, N), device=x.device, dtype=x.dtype)
+    _route_gemm_forward_kernel[(M, triton.cdiv(N, config["BLOCK_SIZE_N"]))](
+        x, w, m_sizes, y, N, K, E, triton.next_power_of_2(E), **config,
+    )
+    return y
+
+
 def fixed_qwen3_moe_config(M: int, N: int, K: int) -> dict[str, int]:
     """Return measured RTX-3080 configs for Qwen3-30B-A3B expert GEMMs.
 
@@ -220,6 +278,14 @@ def grouped_gemm_forward(
 
     if dtype is None:
         dtype = x.dtype
+    if (
+        0 < M <= 6
+        and (N, K) in {(2816, 2048), (2048, 1408)}
+        and dtype == x.dtype
+        and x.dtype in {torch.float16, torch.bfloat16}
+        and os.getenv("NANOVLLM_DEEPSEEK_ROUTE_GEMM", "1") == "1"
+    ):
+        return route_gemm_forward(x, w, m_sizes)
     y = torch.empty((M, N), device=x.device, dtype=dtype)
     NUM_SMS = get_num_sms()
     grid = lambda META: (NUM_SMS,)

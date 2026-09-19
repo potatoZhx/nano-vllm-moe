@@ -58,6 +58,7 @@ class DraftReroutePolicy(nn.Module):
         top_k: int,
         cached_expert_mask: torch.Tensor,
         slot_to_expert_lut: torch.Tensor,
+        norm_topk_prob: bool = True,
         cond_sim: torch.Tensor | None = None,
         skip_err: torch.Tensor | None = None,
         gamma0: float = GAMMA0,
@@ -76,6 +77,7 @@ class DraftReroutePolicy(nn.Module):
         self.policy = policy
         self.num_experts = int(num_experts)
         self.top_k = int(top_k)
+        self.norm_topk_prob = bool(norm_topk_prob)
         self.gamma0 = float(gamma0)
         self.miss_gate = float(miss_gate)
         self.protect_top1 = bool(protect_top1)
@@ -113,6 +115,7 @@ class DraftReroutePolicy(nn.Module):
         selected_experts: torch.Tensor,
         routing_weights: torch.Tensor,
         output_dtype: torch.dtype,
+        target_mass: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         fallback = self._fallback_expert()
         positive = routing_weights.gt(0)
@@ -123,6 +126,11 @@ class DraftReroutePolicy(nn.Module):
         final_weights = torch.where(inject, torch.ones_like(routing_weights), routing_weights)
         normalizer = torch.where(empty, torch.ones_like(row_sum), row_sum).clamp_min(1e-9)
         final_weights = final_weights / normalizer
+        if target_mass is not None:
+            # DeepSeek retains the original top-k probability mass. Preserve
+            # its routed/shared balance, including the empty-route fallback,
+            # and apply the scale before the final dtype conversion.
+            final_weights = final_weights * target_mass
         return final_ids.to(torch.int64), final_weights.to(output_dtype)
 
     def _miss_gate(self, hit_mask: torch.Tensor, upper: float = 0.50) -> torch.Tensor:
@@ -252,4 +260,7 @@ class DraftReroutePolicy(nn.Module):
             )
         else:
             rerouted, weights = self._similarity_replace(selected_experts, selected_weights)
-        return self._finalize(rerouted, weights, output_dtype)
+        target_mass = None
+        if not self.norm_topk_prob:
+            target_mass = selected_weights.float().sum(dim=-1, keepdim=True)
+        return self._finalize(rerouted, weights, output_dtype, target_mass)

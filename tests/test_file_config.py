@@ -120,8 +120,8 @@ def test_qwen_mapped_output_can_be_rolled_back_without_changing_other_defaults(m
     assert config.max_draft_tokens == 9
     assert config.spec_enable_prefetch is True
     assert resolution.values["kt_graph_output_copy"] == "dma"
-    generic, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
-    assert generic["kt_graph_output_copy"] == "dma"
+    deepseek, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
+    assert deepseek["kt_graph_output_copy"] == "mapped"
 
 
 def test_qwen_readback_and_metadata_profiles_are_explicit(monkeypatch):
@@ -141,7 +141,8 @@ def test_qwen_readback_and_metadata_profiles_are_explicit(monkeypatch):
     assert pipeline.max_draft_tokens == default.max_draft_tokens == 9
     assert pipeline.heterogeneous_slots_per_layer == default.heterogeneous_slots_per_layer == 42
     deepseek, _ = build_config(DEEPSEEK, config="auto")
-    assert deepseek.cuda_readback_mode == "pageable"
+    assert deepseek.cuda_readback_mode == "pinned"
+    assert deepseek.prefetch_metadata_cpu_backend == "torch"
 
 
 def test_qwen_auto_profile_selects_validated_model_free_dynamic_k_defaults():
@@ -269,11 +270,11 @@ def test_model_free_dynamic_k_experiment_profile_is_explicit_alias():
 def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults():
     values, resolution, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
     assert resolution.profiles == ("deepseek-v2-lite",)
-    assert values["max_draft_tokens"] == 9
+    assert values["max_draft_tokens"] == 6
     assert values["draft_stop_policy"] == "tpot"
     assert values["draft_tpot_stop_rule"] == "model_free_boundary"
     assert values["draft_tpot_cost_model"] == "history"
-    assert values["draft_tpot_min_steps"] == 1
+    assert values["draft_tpot_min_steps"] == 3
     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
     assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
     assert values["draft_tpot_verify_model_mode"] == "off"
@@ -289,11 +290,27 @@ def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults()
     )
     assert values["acceptance_model_free_online_prior_weight"] == 32.0
     assert values["fused_cache_lut_updates"] is True
+    assert values["heterogeneous_slots_per_layer"] == 42
+    assert values["prefetch_staging_slots_per_layer"] == 0
+    assert values["prefetch_max_inflight"] == 32
+    assert values["prefetch_step_budget"] == 24
+    assert values["draft_prefetch_segment_size"] == 9
+    assert values["verify_prefetch_segment_size"] == 12
+    assert values["draft_prefetch_max_per_boundary"] == 2
+    assert values["verify_prefetch_max_per_boundary"] == 24
+    assert values["prefetch_packed_transfer"] is True
+    assert values["prefetch_packed_host_slab_experts"] == 3
+    assert values["predictive_segment_fence"] is True
+    assert values["predictive_segment_direct_active_mode"] == "all"
+    assert values["predictive_dynamic_budget"] is True
+    assert values["predictive_adaptive_verify_budget"] is True
+    assert values["predictive_verify_submit_after_replay"] is True
     assert values["predictive_phase1_recent_verify"] is False
     assert values["predictive_phase1_budget"] == 4
-    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
+    assert values["verify_cuda_graph_bucket_steps"] == [4, 5, 6, 7]
     assert values["cpu_expert_backend"] == "kt_direct"
-    assert values["kt_single_weight"] is True
+    assert values["kt_graph_output_copy"] == "mapped"
+    assert values["kt_single_weight"] is False
     assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
 
 
@@ -386,6 +403,30 @@ def test_deepseek_dynamic_k_adaptive_budget_profile_resolves_tuned_runtime():
         "predictive_verify_history_early_publish",
     })
     assert values["predictive_verify_history_early_publish"] is False
+
+
+def test_deepseek_direct_active_is_a_controlled_adaptive_variant():
+    baseline, _, _ = resolve_config(
+        DEEPSEEK,
+        "deepseek_dynamic_k_cache_update_adaptive_budget",
+        hardware=RTX_4090,
+    )
+    candidate, resolution, _ = resolve_config(
+        DEEPSEEK,
+        "deepseek_dynamic_k_cache_update_direct_all",
+        hardware=RTX_4090,
+    )
+
+    assert resolution.profiles == (
+        "deepseek-v2-lite",
+        "deepseek_dynamic_k_cache_update_direct_all",
+    )
+    assert {
+        name for name, value in candidate.items() if value != baseline[name]
+    } == {"predictive_segment_direct_active_mode"}
+    assert candidate["predictive_segment_direct_active_mode"] == "all"
+    assert candidate["prefetch_staging_slots_per_layer"] == 0
+    assert candidate["heterogeneous_slots_per_layer"] == 42
 
 
 def test_qwen_dynamic_k_adaptive_budget_uses_svip_entropy_with_reroute():
@@ -536,11 +577,14 @@ def test_model_free_experiment_profiles_build_valid_runtime_config(
 
 
 @pytest.mark.parametrize(
-    ("model", "max_draft_tokens", "required_verify_bucket"),
-    ((QWEN, 9, 10), (DEEPSEEK, 9, 10)),
+    ("model", "max_draft_tokens", "verify_buckets"),
+    (
+        (QWEN, 9, list(range(2, 11))),
+        (DEEPSEEK, 6, [4, 5, 6, 7]),
+    ),
 )
 def test_validated_auto_profiles_build_flat_runtime_config(
-    model, max_draft_tokens, required_verify_bucket, monkeypatch
+    model, max_draft_tokens, verify_buckets, monkeypatch
 ):
     monkeypatch.setattr(
         "nanovllm.config.file_config.detect_hardware", lambda: RTX_4090
@@ -558,7 +602,8 @@ def test_validated_auto_profiles_build_flat_runtime_config(
     assert config.acceptance_predictor_path == ""
     assert config.draft_tpot_model_free_route_cost_feature == "joint_work"
     assert config.acceptance_model_free_expert_policy == "depth_safe_hedge"
-    assert config.verify_cuda_graph_bucket_steps == list(range(2, 11))
+    required_verify_bucket = max_draft_tokens + 1
+    assert config.verify_cuda_graph_bucket_steps == verify_buckets
     assert required_verify_bucket in config.verify_cuda_graph_bucket_steps
     assert required_verify_bucket in config.kt_capture_bs
     assert resolution.sources["verify_cuda_graph_bucket_steps"].startswith(

@@ -48,6 +48,7 @@ OPTIMIZED_CONFIG_CHOICES = (
     "k12_bucket_stop",
     "k12_transfer_step",
     "deepseek_v2_lite_fixed_k4",
+    "deepseek_v2_lite_dynamic_k_direct",
     "deepseek_v2_lite_model_free_k6",
     "deepseek_v2_lite_model_free_k9",
 )
@@ -322,6 +323,58 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
         "decode_driver": "generate",
         "reset_seed_after_warmup": True,
     },
+    # DeepSeek production default selected after the segment-safe direct-active
+    # cache-update and Dynamic-K range screen. Keep the model-specific
+    # online-guarded controller and byte-scaled transfer admission limits.
+    "deepseek_v2_lite_dynamic_k_direct": {
+        "allocation_modes": "uniform",
+        "cache_ratios": "0.65625",
+        "max_draft_tokens_values": "6",
+        "segment_sizes": "12",
+        "draft_prefetch_segment_size": 9,
+        "profile_artifact": "",
+        "slot_profile_csv": "",
+        "spec_enable_prefetch": True,
+        "prefetch_staging_slots_per_layer": 0,
+        "prefetch_max_inflight": 32,
+        "prefetch_step_budget": 24,
+        "draft_prefetch_max_per_boundary": 2,
+        "verify_prefetch_max_per_boundary": 24,
+        "draft_reroute_policy": "round_robin",
+        "draft_stop_policy": "tpot",
+        "draft_tpot_cost_model": "history",
+        "draft_tpot_stop_rule": "model_free_boundary",
+        "draft_tpot_min_steps": 3,
+        "draft_tpot_stop_margin": 0.0,
+        "draft_tpot_continue_min_improve_ms": 0.0,
+        "draft_tpot_model_free_forecast_window": 3,
+        "draft_tpot_model_free_route_cost_mode": "active",
+        "draft_tpot_model_free_route_cost_feature": "joint_work",
+        "draft_tpot_verify_model_mode": "off",
+        "acceptance_predictor_enabled": True,
+        "acceptance_predictor_kind": "model_free",
+        "acceptance_predictor_path": "",
+        "acceptance_model_free_source": "online_guarded",
+        "acceptance_model_free_entropy_gamma": 0.2,
+        "acceptance_model_free_route_discount": True,
+        "acceptance_model_free_route_floor": 0.5,
+        "acceptance_model_free_route_source": "runtime_cache",
+        "acceptance_model_free_signal_interval": 3,
+        "acceptance_model_free_online_prior_alpha": 0.9286649214659686,
+        "acceptance_model_free_online_prior_weight": 32.0,
+        "acceptance_model_free_expert_policy": "depth_safe_hedge",
+        "kt_num_threads": 16,
+        "kt_direct_backend": "avx2_bf16",
+        "kt_single_weight": False,
+        "verify_cuda_graph_bucket_steps": "4,5,6,7",
+        "fused_cache_lut_updates": True,
+        "gpu_memory_utilization": 0.99,
+        "warmup_model_tokens": 128,
+        "temperature": 0.8,
+        "acceptance_strategy": "standard_sampling",
+        "decode_driver": "generate",
+        "reset_seed_after_warmup": True,
+    },
     # Retained opt-in Kmax=6 snapshot for reproducing the original DeepSeek
     # experiments. New cross-model/capacity validation uses the Kmax=9 preset
     # below so the candidate space is identical to Qwen.
@@ -470,7 +523,11 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
         "cache_ratios": "--cache-ratios",
         "max_draft_tokens_values": "--max-draft-tokens-values",
         "segment_sizes": "--segment-sizes",
+        "draft_prefetch_segment_size": "--draft-prefetch-segment-size",
         "verify_prefetch_max_per_boundary": "--verify-prefetch-max-per-boundary",
+        "draft_prefetch_max_per_boundary": "--draft-prefetch-max-per-boundary",
+        "prefetch_max_inflight": "--prefetch-max-inflight",
+        "prefetch_step_budget": "--prefetch-step-budget",
         "spec_enable_prefetch": "--spec-enable-prefetch",
         "prefetch_staging_slots_per_layer": "--prefetch-staging-slots-per-layer",
         "draft_reroute_policy": "--draft-reroute-policy",
@@ -883,6 +940,7 @@ def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
             "k9_model_free_boundary",
             "k12_transfer_step",
             "deepseek_v2_lite_fixed_k4",
+            "deepseek_v2_lite_dynamic_k_direct",
             "deepseek_v2_lite_model_free_k6",
             "deepseek_v2_lite_model_free_k9",
         }:
@@ -1056,6 +1114,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cache-ratios", default="0.3125")
     parser.add_argument("--max-draft-tokens-values", default="12")
     parser.add_argument("--segment-sizes", default="12")
+    parser.add_argument(
+        "--draft-prefetch-segment-size",
+        type=int,
+        default=0,
+        help="Draft prefetch segment override; 0 reuses --segment-sizes.",
+    )
     parser.add_argument(
         "--inference-mode",
         choices=["heter", "spec"],

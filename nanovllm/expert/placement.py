@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from time import perf_counter
 
 import torch
@@ -125,6 +126,17 @@ def _build_grouped_layout_for_contiguous_routes(
     path keeps the same stable tie-break by original route index while avoiding
     one argsort and two gathers inside the captured draft graph.
     """
+    if (
+        gpu_slots.is_cuda
+        and gpu_slots.is_contiguous()
+        and gpu_slots.dtype in {torch.int32, torch.int64}
+        and gpu_slots.numel() == 6
+        and 0 < num_slots <= 64
+        and os.getenv("NANOVLLM_DEEPSEEK_ROUTE_PLAN", "1") == "1"
+    ):
+        from nanovllm.expert.route_layout import small_route_layout
+
+        return small_route_layout(gpu_slots, num_slots)
     sorted_gpu_route_indices = torch.argsort(gpu_slots, stable=True)
     sorted_slots = gpu_slots.index_select(0, sorted_gpu_route_indices)
     m_sizes = torch.zeros(num_slots, dtype=torch.int32, device=sorted_slots.device)

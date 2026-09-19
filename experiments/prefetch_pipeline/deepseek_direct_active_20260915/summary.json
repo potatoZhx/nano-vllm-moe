@@ -1,0 +1,121 @@
+{
+  "accepted_profile": "deepseek_dynamic_k_cache_update_direct_all",
+  "acceptance_rule": {
+    "metric": "same_sample_mean_tpot_ms",
+    "maximum_regression_ms": 1.0,
+    "passed": true
+  },
+  "same_sample_8_request_comparison": {
+    "baseline_mean_tpot_ms": 20.514639,
+    "candidate_mean_tpot_ms": 20.253161,
+    "candidate_minus_baseline_ms": -0.261478,
+    "relative_change_percent": -1.2746,
+    "baseline_median_tpot_ms": 21.037440,
+    "candidate_median_tpot_ms": 19.903322,
+    "baseline_verify_cache_hit_rate": 0.797031,
+    "candidate_verify_cache_hit_rate": 0.820372,
+    "baseline_prefetch_visible_overhead_ms": 435.988875,
+    "candidate_prefetch_visible_overhead_ms": 332.644243,
+    "baseline_prefetch_sync_wait_ms": 23.174319,
+    "candidate_prefetch_sync_wait_ms": 14.426660,
+    "baseline_usable_kv_tokens": 2816,
+    "candidate_usable_kv_tokens": 4864,
+    "baseline_weight_check_passed": true,
+    "candidate_weight_check_passed": true
+  },
+  "slot_screen_4_requests": {
+    "42": {
+      "mean_tpot_ms": 18.804948,
+      "median_tpot_ms": 18.933318,
+      "verify_cache_hit_rate": 0.830059,
+      "kv_capacity_tokens": 4864,
+      "weight_check_passed": true
+    },
+    "43": {
+      "mean_tpot_ms": 19.119105,
+      "median_tpot_ms": 18.854945,
+      "verify_cache_hit_rate": 0.845701,
+      "kv_capacity_tokens": 3328,
+      "weight_check_passed": true
+    },
+    "44": {
+      "mean_tpot_ms": 19.755394,
+      "median_tpot_ms": 19.058829,
+      "verify_cache_hit_rate": 0.836736,
+      "kv_capacity_tokens": 2048,
+      "weight_check_passed": true
+    }
+  },
+  "dynamic_k_range_screen_4_requests": {
+    "3..6": {
+      "mean_tpot_ms": 18.804948,
+      "kv_capacity_tokens": 4864,
+      "gpu_memory_utilization": 0.99,
+      "selected": true
+    },
+    "3..7": {
+      "mean_tpot_ms": 20.394555,
+      "kv_capacity_tokens": 2816,
+      "gpu_memory_utilization": 0.99,
+      "selected": false
+    },
+    "3..8": {
+      "mean_tpot_ms": 21.553171,
+      "kv_capacity_tokens": 2560,
+      "gpu_memory_utilization": 0.985,
+      "selected": false,
+      "note": "OOM during cost calibration at gpu_memory_utilization=0.99"
+    },
+    "3..9": {
+      "mean_tpot_ms": 20.779912,
+      "kv_capacity_tokens": 2304,
+      "gpu_memory_utilization": 0.98,
+      "selected": false
+    }
+  },
+  "three_dataset_benchmark": {
+    "root": "/home/linke/benchmark_outputs/deepseek_dynamic_k_direct_default_20260915_full",
+    "output_tokens_per_request": 512,
+    "total_requests": 314,
+    "ok_requests": 314,
+    "output_validation_errors": 0,
+    "request_weighted_mean_tpot_ms": 19.223915,
+    "request_weighted_decode_tokens_per_second": 52.233161,
+    "datasets": {
+      "mmlu_pro": {
+        "requests": 70,
+        "mean_tpot_ms": 19.357719,
+        "p50_tpot_ms": 19.306111,
+        "p90_tpot_ms": 21.644769,
+        "p99_tpot_ms": 22.309457,
+        "decode_tokens_per_second": 51.992138,
+        "kv_capacity_tokens": 5888
+      },
+      "mt_bench": {
+        "requests": 80,
+        "mean_tpot_ms": 18.789098,
+        "p50_tpot_ms": 18.762214,
+        "p90_tpot_ms": 20.494457,
+        "p99_tpot_ms": 21.584964,
+        "decode_tokens_per_second": 53.589183,
+        "kv_capacity_tokens": 7424
+      },
+      "humaneval": {
+        "requests": 164,
+        "mean_tpot_ms": 19.378910,
+        "p50_tpot_ms": 19.383916,
+        "p90_tpot_ms": 20.241737,
+        "p99_tpot_ms": 20.946651,
+        "decode_tokens_per_second": 51.674563,
+        "kv_capacity_tokens": 7424
+      }
+    }
+  },
+  "selection": {
+    "direct_active_mode": "all",
+    "active_slots_per_moe_layer": 42,
+    "staging_slots_per_moe_layer": 0,
+    "default_promoted": true,
+    "reason": "Lowest screened TPOT and 4,864-token short-run KV capacity; larger slot counts and Dynamic-K ranges consumed memory without a TPOT gain."
+  }
+}

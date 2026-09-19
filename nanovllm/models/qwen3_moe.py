@@ -495,6 +495,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                 policy=draft_reroute_policy,
                 num_experts=self.num_experts,
                 top_k=self.num_selected,
+                norm_topk_prob=self.norm_topk_prob,
                 cached_expert_mask=expert_cache.get_cached_expert_mask(),
                 slot_to_expert_lut=expert_cache.get_slot_to_expert_lut(),
                 gamma0=draft_reroute_gamma0,
