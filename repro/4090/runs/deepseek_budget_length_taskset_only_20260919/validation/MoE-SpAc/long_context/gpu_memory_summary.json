@@ -1,0 +1,12 @@
+{
+  "peaks": {
+    "load": 512753664,
+    "load:lbw_en_0057": 7564754944,
+    "warmup:lbw_en_0057": 20237844480,
+    "inference:lbw_en_0057": 20237844480
+  },
+  "peak_bytes": 20237844480,
+  "sample_interval_s": 0.5,
+  "source_reference": "/home/linke/deepseek_budget_length_taskset_only_20260919/calibration/length/MoE-SpAc/B24/slots_256",
+  "reused_calibration_evidence": true
+}

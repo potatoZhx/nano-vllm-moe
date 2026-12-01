@@ -1,0 +1,72 @@
+[
+  {
+    "budget_gib": 12,
+    "k": 1,
+    "count": 40,
+    "valid_tpot_count": 40,
+    "tpot_ms": 44.152500869647994,
+    "dynamic_k_tpot_ms": 46.790582727123265,
+    "cache_slots": 576,
+    "cache_ratio": 0.09375,
+    "peak_gib": 11.133056640625,
+    "kv_blocks": 25,
+    "draft_rounds": 11895,
+    "tail_rounds": 20
+  },
+  {
+    "budget_gib": 15,
+    "k": 1,
+    "count": 40,
+    "valid_tpot_count": 40,
+    "tpot_ms": 35.01415495676902,
+    "dynamic_k_tpot_ms": 35.97779548524633,
+    "cache_slots": 912,
+    "cache_ratio": 0.1484375,
+    "peak_gib": 14.072509765625,
+    "kv_blocks": 25,
+    "draft_rounds": 11346,
+    "tail_rounds": 23
+  },
+  {
+    "budget_gib": 18,
+    "k": 1,
+    "count": 40,
+    "valid_tpot_count": 40,
+    "tpot_ms": 29.258877527125456,
+    "dynamic_k_tpot_ms": 29.794728698534374,
+    "cache_slots": 1296,
+    "cache_ratio": 0.2109375,
+    "peak_gib": 17.615478515625,
+    "kv_blocks": 25,
+    "draft_rounds": 10906,
+    "tail_rounds": 16
+  },
+  {
+    "budget_gib": 21,
+    "k": 1,
+    "count": 40,
+    "valid_tpot_count": 40,
+    "tpot_ms": 25.94614990954078,
+    "dynamic_k_tpot_ms": 25.59242715399326,
+    "cache_slots": 1632,
+    "cache_ratio": 0.265625,
+    "peak_gib": 20.572509765625,
+    "kv_blocks": 25,
+    "draft_rounds": 10681,
+    "tail_rounds": 16
+  },
+  {
+    "budget_gib": 24,
+    "k": 1,
+    "count": 40,
+    "valid_tpot_count": 40,
+    "tpot_ms": 23.246723175383696,
+    "dynamic_k_tpot_ms": 22.93518458432568,
+    "cache_slots": 2016,
+    "cache_ratio": 0.328125,
+    "peak_gib": 23.922119140625,
+    "kv_blocks": 25,
+    "draft_rounds": 10510,
+    "tail_rounds": 24
+  }
+]

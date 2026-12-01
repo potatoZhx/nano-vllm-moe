@@ -1,0 +1,114 @@
+{
+  "baseline": {
+    "processes": 2,
+    "requests": 6,
+    "mean_tpot_ms": 24.26508135068669,
+    "first_request_ms": 30.335805304939786,
+    "repeated_request_ms": 21.22971937356014,
+    "process_means_ms": [
+      23.89400306517485,
+      24.636159636198528
+    ],
+    "calibration_seconds": [
+      0,
+      0
+    ]
+  },
+  "warm_control": {
+    "processes": 2,
+    "requests": 6,
+    "mean_tpot_ms": 22.557645572950598,
+    "first_request_ms": 23.57138864814289,
+    "repeated_request_ms": 22.050774035354454,
+    "process_means_ms": [
+      22.901044044860456,
+      22.214247101040744
+    ],
+    "calibration_seconds": [
+      3.7618213426321745,
+      3.9859294705092907
+    ]
+  },
+  "calibrated_v16": {
+    "processes": 2,
+    "requests": 6,
+    "mean_tpot_ms": 22.58976399602871,
+    "first_request_ms": 22.846187479675763,
+    "repeated_request_ms": 22.461552254205184,
+    "process_means_ms": [
+      21.818214199609226,
+      23.361313792448197
+    ],
+    "calibration_seconds": [
+      3.795229187235236,
+      4.017609998583794
+    ],
+    "reduction_vs_baseline_percent": 6.904231353877444,
+    "reduction_vs_warm_control_percent": -0.14238375620472254
+  },
+  "acceptance": {
+    "historical_reference_ms": 25.628,
+    "below_historical_reference": true,
+    "no_regression_vs_contemporary_baseline": true,
+    "no_regression_vs_same_warmup_control": false,
+    "identical_source_snapshots": true
+  },
+  "config_changes": {
+    "warm_control": {
+      "cost_auto_calibrate": {
+        "baseline": false,
+        "candidate": true
+      },
+      "draft_prefetch_max_per_boundary": {
+        "baseline": 16,
+        "candidate": 3
+      },
+      "draft_tpot_td_ms": {
+        "baseline": 19.0,
+        "candidate": 15.98086953163147
+      },
+      "draft_tpot_tv_ms": {
+        "baseline": 80.0,
+        "candidate": 45.79501636326313
+      }
+    },
+    "calibrated_v16": {
+      "prefetch_max_inflight": {
+        "baseline": 16,
+        "candidate": 48
+      },
+      "predictive_target_wait": {
+        "baseline": false,
+        "candidate": true
+      },
+      "cost_auto_calibrate": {
+        "baseline": false,
+        "candidate": true
+      },
+      "predictive_segment_fence": {
+        "baseline": false,
+        "candidate": true
+      },
+      "predictive_dynamic_budget": {
+        "baseline": false,
+        "candidate": true
+      },
+      "draft_prefetch_max_per_boundary": {
+        "baseline": 16,
+        "candidate": 3
+      },
+      "verify_prefetch_max_per_boundary": {
+        "baseline": 4,
+        "candidate": 16
+      },
+      "draft_tpot_td_ms": {
+        "baseline": 19.0,
+        "candidate": 18.511133268475533
+      },
+      "draft_tpot_tv_ms": {
+        "baseline": 80.0,
+        "candidate": 38.982122018933296
+      }
+    }
+  }
+}

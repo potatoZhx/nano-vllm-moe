@@ -1,0 +1,18 @@
+{
+  "config": "auto",
+  "overrides": {
+    "max_model_len": 8192,
+    "max_num_batched_tokens": 16384,
+    "max_num_seqs": 1,
+    "dist_port": 59810
+  },
+  "hbm_budget_gib": null,
+  "sampling": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "ignore_eos": false,
+    "max_tokens": 512
+  },
+  "seed": "20260719 + source_index"
+}

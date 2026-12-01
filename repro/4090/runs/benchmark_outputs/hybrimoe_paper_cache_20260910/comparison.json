@@ -1,0 +1,96 @@
+{
+  "rows": [
+    {
+      "cache_size": 16,
+      "dataset": "mmlu_pro",
+      "sample_id": "0",
+      "generated_tokens": 512,
+      "tpot_ms": 108.92649424315199,
+      "ttft_ms": 1081.0419730842113,
+      "request_ok": true,
+      "output_quality_required": false
+    },
+    {
+      "cache_size": 16,
+      "dataset": "mt_bench",
+      "sample_id": "81",
+      "generated_tokens": 512,
+      "tpot_ms": 111.60316073687459,
+      "ttft_ms": 587.5286404043436,
+      "request_ok": true,
+      "output_quality_required": false
+    },
+    {
+      "cache_size": 16,
+      "dataset": "humaneval",
+      "sample_id": "HumanEval_0",
+      "generated_tokens": 128,
+      "tpot_ms": 112.0028098766494,
+      "ttft_ms": 664.6157652139664,
+      "request_ok": true,
+      "output_quality_required": false
+    },
+    {
+      "cache_size": 64,
+      "dataset": "mmlu_pro",
+      "sample_id": "0",
+      "generated_tokens": 512,
+      "tpot_ms": 102.91618512261753,
+      "ttft_ms": 998.2908237725496,
+      "request_ok": true,
+      "output_quality_required": false
+    },
+    {
+      "cache_size": 64,
+      "dataset": "mt_bench",
+      "sample_id": "81",
+      "generated_tokens": 435,
+      "tpot_ms": 102.91157454286578,
+      "ttft_ms": 489.19239081442356,
+      "request_ok": true,
+      "output_quality_required": false
+    },
+    {
+      "cache_size": 64,
+      "dataset": "humaneval",
+      "sample_id": "HumanEval_0",
+      "generated_tokens": 71,
+      "tpot_ms": 101.54024466340032,
+      "ttft_ms": 539.0530098229647,
+      "request_ok": true,
+      "output_quality_required": false
+    }
+  ],
+  "cache_summary": {
+    "16": {
+      "acceptance_passed": true,
+      "quality_required": false,
+      "cache_hit_rate": 0.6433604585431264,
+      "hits": 97877,
+      "misses": 54257,
+      "hbm_after_load_gib": 11.4971923828125,
+      "hbm_after_request_max_gib": 11.5675048828125,
+      "peak_torch_reserved_gib": 11.060546875,
+      "cpu_assignments": 31088,
+      "gpu_assignments": 152134,
+      "mixed_schedules": 29874,
+      "mean_request_tpot_ms": 110.84415495222532,
+      "token_weighted_decode_tpot_ms": 110.45692824119065
+    },
+    "64": {
+      "acceptance_passed": true,
+      "quality_required": false,
+      "cache_hit_rate": 1.0,
+      "hits": 136391,
+      "misses": 0,
+      "hbm_after_load_gib": 16.5245361328125,
+      "hbm_after_request_max_gib": 16.5948486328125,
+      "peak_torch_reserved_gib": 16.087890625,
+      "cpu_assignments": 26390,
+      "gpu_assignments": 136391,
+      "mixed_schedules": 26390,
+      "mean_request_tpot_ms": 102.45600144296121,
+      "token_weighted_decode_tpot_ms": 102.81932125684664
+    }
+  }
+}

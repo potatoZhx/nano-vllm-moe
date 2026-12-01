@@ -1,0 +1,101 @@
+diff --git a/docs/cache_update/gpu0_ablation_20260911.md b/docs/cache_update/gpu0_ablation_20260911.md
+index 40ff6b3..b214f44 100644
+--- a/docs/cache_update/gpu0_ablation_20260911.md
++++ b/docs/cache_update/gpu0_ablation_20260911.md
+@@ -14,6 +14,8 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超
+ |---|---|---:|---:|---|---:|---|
+ | baseline_cyclic_r1 | e2526df → cyclic | 28.2610 / 27.4380 | 2.91% | [-1.48%, 6.98%] | 2.24% | 区间包含零 |
+ | numpy_r1 | cyclic → NumPy | 28.5321 / 28.2794 | 0.89% | [-3.79%, 4.47%] | 5.02% | 漂移超阈值，重跑 |
++| optional_r2 / numpy | cyclic → NumPy | 28.1501 / 28.3180 | -0.60% | [-4.71%, 3.10%] | 0.71% | 稳定对照，无 TPOT 收益 |
++| optional_r2 / overlap | cyclic → 无入口 drain | 27.4014 / 27.3575 | 0.16% | [-5.13%, 5.00%] | 2.27% | 无明确收益 |
+ 
+ 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
+ 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
+@@ -24,6 +26,18 @@ NumPy r1 两次 verify metadata collect 为 0.720 / 0.716 ms/call，对照为
+ 端到端延迟改善。两次新算法置信度均实际生效，mean observed confidence 为
+ 0.805 / 0.824。该组不支持稳定 TPOT 提升的结论。
+ 
++NumPy 重跑使用 `gpu0_optional_abba_r2/qwen_cache_update_numpy_p0_i{0,1,2,3}`。
++对照漂移通过筛选，但 TPOT 均值没有改善，所以保留 Torch 作为基础配置。
++CPU backend 虽不改变 metadata 内容，其到达时刻会改变 history/draft source 选择、
++cache 状态和后续 draft/accept 路径；不能将局部 timer 缩短视为固定执行路径下的等量收益。
++
++文中的 published bytes/GiB 指所有已排入发布的预取权重，不能称为整卡 PCIe 流量或
++独立的有效预取字节；初始化权重、metadata 和 CPU 输出归并等传输不在此计数中。
++
++无入口 drain 的两次运行都没有该入口的 event.synchronize，发布量为
++125.130 / 125.877 GiB；首个 control 为 123.724 GiB，入口 drain timer 为 495.51 ms。
++它没有在当前组中明显减少传输量；主机等待减少也没有转化为稳定的 TPOT 改善。
++
+ ## 原始数据与复现
+ 
+ 原始批次目录在 `experiments/cache_update_optimization_20260911/`，前缀为 `gpu0_`。
+diff --git a/experiments/cache_update_optimization_20260911/benchmark_entry.py b/experiments/cache_update_optimization_20260911/benchmark_entry.py
+index 9428a2c..bf834f9 100644
+--- a/experiments/cache_update_optimization_20260911/benchmark_entry.py
++++ b/experiments/cache_update_optimization_20260911/benchmark_entry.py
+@@ -43,7 +43,9 @@ def probe_weights(weight, lut, sizes, expected, counts,
+ registry = {}
+ references = {}
+ counters = None
++lut_counters = None
+ if AUDIT:
++    from lut_probe import probe_lut_consistency
+     from nanovllm.expert.cache import LayerExpertCache
+     from nanovllm.models import qwen3_moe
+     from nanovllm.layers.fuse_moe import heterogeneous
+@@ -57,13 +59,14 @@ if AUDIT:
+             registry[weight.data_ptr()] = (self, part, len(registry))
+ 
+     def checked_linear(x, weight, sizes):
+-        global counters
++        global counters, lut_counters
+         entry = registry.get(weight.data_ptr())
+         if entry is None:
+             return original_linear(x, weight, sizes)
+         cache, part, index = entry
+         if counters is None:
+             counters = torch.zeros(192, dtype=torch.int64, device=weight.device)
++            lut_counters = torch.zeros_like(counters)
+         if index not in references:
+             assert not torch.cuda.is_current_stream_capturing(), "probe must warm up before capture"
+             words = weight[0].numel()
+@@ -75,9 +78,14 @@ if AUDIT:
+                 rows.append(source.reshape(-1)[offsets].clone())
+             references[index] = torch.stack(rows).to(weight.device)
+         params = (weight, cache.slot_to_expert_lut, sizes, references[index], counters)
++        lut_params = (cache.slot_to_expert_lut, cache.expert_to_slot_lut,
++                      cache.cached_expert_mask, lut_counters, cache.num_slots,
++                      cache.num_experts, index, triton.next_power_of_2(max(cache.num_slots, cache.num_experts)))
++        probe_lut_consistency[(1,)](*lut_params)
+         probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
+         result = original_linear(x, weight, sizes)
+         probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
++        probe_lut_consistency[(1,)](*lut_params)
+         return result
+ 
+     LayerExpertCache.__init__ = cache_init
+@@ -95,6 +103,7 @@ def create_recorded(*args, **kwargs):
+         (OUT / "weight_probe_initialization.json").write_text(json.dumps(counters.cpu().tolist()) + "\n")
+         with torch.inference_mode():
+             counters.zero_()
++            lut_counters.zero_()
+     return llm
+ 
+ 
+@@ -115,10 +124,15 @@ finally:
+     if AUDIT and counters is not None:
+         torch.cuda.synchronize()
+         values = counters.cpu().tolist()
++        lut_values = lut_counters.cpu().tolist()
+         report = dict(sampled_words=sum(values[::2]), mismatched_words=sum(values[1::2]),
++                      checked_lut_entries=sum(lut_values[::2]), inconsistent_lut_entries=sum(lut_values[1::2]),
++                      lut_per_layer_part=lut_values,
+                       per_layer_part=values, includes_verify_bucket_warmup=True,
+                       environment={k: v for k, v in os.environ.items() if k.startswith("NANOVLLM_")})
+         (OUT / "weight_probe.json").write_text(json.dumps(report, indent=2) + "\n")
+         print("weight_probe:", report["sampled_words"], report["mismatched_words"], flush=True)
++        print("lut_probe:", report["checked_lut_entries"], report["inconsistent_lut_entries"], flush=True)
+         if completed:
+             assert report["sampled_words"] > 0 and report["mismatched_words"] == 0, "weight/LUT mismatch"
++            assert report["checked_lut_entries"] > 0 and report["inconsistent_lut_entries"] == 0, "bidirectional LUT mismatch"

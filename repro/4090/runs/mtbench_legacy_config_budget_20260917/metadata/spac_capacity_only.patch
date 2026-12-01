@@ -1,0 +1,28 @@
+--- /home/linke/MoE-SpAc/src/llama-model.cpp	2026-09-07 02:48:50.882030134 +0000
++++ /home/linke/mtbench_hbm_budget_20260915/MoE-SpAc/src/llama-model.cpp	2026-09-15 11:22:20.493177959 +0000
+@@ -3237,7 +3237,12 @@
+ 
+                     {
+                         const int64_t n_ff_exp = hparams.n_ff_exp ? hparams.n_ff_exp : n_ff / n_expert_used;
+-                        const int64_t n_prefetch_experts = GGML_MAX_PREFETCH_NUM;
++                        // Capacity is a GGUF tensor-shape parameter; decoding behavior is unchanged.
++                        const ggml_tensor * cache_meta = ml.get_tensor_meta(tn(LLM_TENSOR_PREFETCH_UP_EXPS, "weight").str().c_str());
++                        if (!cache_meta || cache_meta->ne[2] < 1 || cache_meta->ne[2] > GGML_MAX_PREFETCH_NUM) {
++                            throw std::runtime_error("invalid Qwen3 expert cache capacity");
++                        }
++                        const int64_t n_prefetch_experts = cache_meta->ne[2];
+                         prefetch_gate_wgt = create_tensor(tn(LLM_TENSOR_PREFETCH_GATE_EXPS, "weight"), {n_embd, n_ff_exp, n_prefetch_experts}, 0);
+                         prefetch_down_wgt = create_tensor(tn(LLM_TENSOR_PREFETCH_DOWN_EXPS, "weight"), {n_ff_exp, n_embd, n_prefetch_experts}, 0);
+                         prefetch_up_wgt =   create_tensor(tn(LLM_TENSOR_PREFETCH_UP_EXPS,   "weight"), {n_embd, n_ff_exp, n_prefetch_experts}, 0);
+
+--- /home/linke/MoE-SpAc/ggml/include/ggml.h	2026-06-07 06:58:51.741749340 +0000
++++ /home/linke/mtbench_hbm_budget_20260915/MoE-SpAc/ggml/include/ggml.h	2026-09-15 11:22:20.494177966 +0000
+@@ -221,7 +221,7 @@
+ #define GGML_MAX_N_THREADS      512
+ #define GGML_MAX_OP_PARAMS      64
+ #define GGML_MAX_EXPERTS_NUM    1000  // SpAc: use as an offset
+-#define GGML_MAX_PREFETCH_NUM   1024
++#define GGML_MAX_PREFETCH_NUM   6144
+ 
+ #ifndef GGML_MAX_NAME
+ #   define GGML_MAX_NAME        64

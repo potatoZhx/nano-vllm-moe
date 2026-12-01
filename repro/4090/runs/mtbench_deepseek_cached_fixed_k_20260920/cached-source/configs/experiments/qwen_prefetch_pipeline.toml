@@ -1,0 +1,13 @@
+[profile]
+name = "qwen_prefetch_pipeline"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe"]
+
+# Timely verify-history publication. The formal baseline shows similar TPOT
+# to pinned-only, so metadata changes remain an explicit experiment profile.
+[values]
+cuda_readback_mode = "pinned"
+prefetch_metadata_cpu_backend = "numpy"
+predictive_verify_history_early_publish = true
+verify_defer_segment_metadata = false

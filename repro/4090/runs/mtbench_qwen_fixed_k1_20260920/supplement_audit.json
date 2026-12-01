@@ -1,0 +1,11 @@
+{
+  "complete": true,
+  "new_groups": 5,
+  "new_requests": 200,
+  "combined_groups": 30,
+  "draft_rounds": 55338,
+  "tail_rounds": 99,
+  "issues": [],
+  "only_requested_config_change": "max_draft_tokens=1",
+  "source_matches_original": true
+}

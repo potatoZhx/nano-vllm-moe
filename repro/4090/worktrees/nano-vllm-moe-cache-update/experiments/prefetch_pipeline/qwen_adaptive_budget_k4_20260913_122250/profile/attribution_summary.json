@@ -1,0 +1,20 @@
+{
+  "weight_transfer_calls": 1287,
+  "weight_h2d_dma": 1287,
+  "packed_bytes_per_dma": 9437184,
+  "weight_d2d_dma": 2574,
+  "weight_d2d_commits": 1287,
+  "d2d_commits_without_captured_transfer": 0,
+  "draft_batch_outcomes": {
+    "submitted": 232
+  },
+  "verify_batch_outcomes": {
+    "submitted": 60
+  },
+  "every_boundary_target_sequence_1_2_3_0": true,
+  "all_batches_main_thread": true,
+  "verify_batches_after_source_graph": true,
+  "every_batch_respects_configured_host_enqueue_order": true,
+  "all_weight_h2d_correlated": true,
+  "streaming_preserved": true
+}

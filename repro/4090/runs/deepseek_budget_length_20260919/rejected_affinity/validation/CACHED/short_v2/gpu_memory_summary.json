@@ -1,0 +1,9 @@
+{
+  "peaks": {
+    "load": 13436715008,
+    "warmup": 13438812160,
+    "inference:81": 13440909312
+  },
+  "peak_bytes": 13440909312,
+  "sample_interval_s": 0.5
+}

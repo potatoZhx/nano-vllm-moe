@@ -1,0 +1,174 @@
+[
+  {
+    "index": 15,
+    "case": "dynamic_k3_5_round_update",
+    "overrides": {
+      "draft_reroute_policy": "round_robin",
+      "draft_tpot_min_steps": 3,
+      "max_draft_tokens": 5,
+      "verify_cuda_graph_bucket_steps": [
+        4,
+        5,
+        6
+      ]
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\",\"draft_tpot_min_steps\":3,\"max_draft_tokens\":5,\"verify_cuda_graph_bucket_steps\":[4,5,6]}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r5/15_dynamic_k3_5_round_update"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    },
+    "started_unix": 1789359561.6825416,
+    "returncode": 0,
+    "wall_seconds": 80.00223183631897,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    }
+  },
+  {
+    "index": 16,
+    "case": "dynamic_k3_6_round_update",
+    "overrides": {
+      "draft_reroute_policy": "round_robin",
+      "draft_tpot_min_steps": 3,
+      "max_draft_tokens": 6,
+      "verify_cuda_graph_bucket_steps": [
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\",\"draft_tpot_min_steps\":3,\"max_draft_tokens\":6,\"verify_cuda_graph_bucket_steps\":[4,5,6,7]}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r5/16_dynamic_k3_6_round_update"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    },
+    "started_unix": 1789359641.8429568,
+    "returncode": 0,
+    "wall_seconds": 80.01126718521118,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    }
+  },
+  {
+    "index": 17,
+    "case": "dynamic_k3_7_round_update",
+    "overrides": {
+      "draft_reroute_policy": "round_robin",
+      "draft_tpot_min_steps": 3,
+      "max_draft_tokens": 7,
+      "verify_cuda_graph_bucket_steps": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_reroute_policy\":\"round_robin\",\"draft_tpot_min_steps\":3,\"max_draft_tokens\":7,\"verify_cuda_graph_bucket_steps\":[4,5,6,7,8]}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r5/17_dynamic_k3_7_round_update"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    },
+    "started_unix": 1789359722.0074184,
+    "returncode": 0,
+    "wall_seconds": 90.00301957130432,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    }
+  },
+  {
+    "index": 18,
+    "case": "fixed_k4_round_update_repeat",
+    "overrides": {
+      "draft_stop_policy": "none",
+      "max_draft_tokens": 4,
+      "verify_cuda_graph_bucket_steps": [
+        5
+      ],
+      "acceptance_predictor_enabled": false,
+      "draft_tpot_model_free_route_cost_mode": "shadow",
+      "draft_tpot_stop_rule": "first_increase",
+      "draft_reroute_policy": "round_robin"
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"draft_stop_policy\":\"none\",\"max_draft_tokens\":4,\"verify_cuda_graph_bucket_steps\":[5],\"acceptance_predictor_enabled\":false,\"draft_tpot_model_free_route_cost_mode\":\"shadow\",\"draft_tpot_stop_rule\":\"first_increase\",\"draft_reroute_policy\":\"round_robin\"}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r5/18_fixed_k4_round_update_repeat"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    },
+    "started_unix": 1789359812.1677725,
+    "returncode": 0,
+    "wall_seconds": 80.00243282318115,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  }
+]

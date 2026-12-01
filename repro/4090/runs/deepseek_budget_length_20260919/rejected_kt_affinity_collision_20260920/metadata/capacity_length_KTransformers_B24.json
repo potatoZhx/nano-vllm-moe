@@ -1,0 +1,22 @@
+{
+  "status": "ok",
+  "slots": 0,
+  "ratio": 0.0,
+  "peak_bytes": 3691315200,
+  "non_cache_bytes": 3691315200,
+  "limit_with_guard_bytes": 25488785408,
+  "guard_bytes": 268435456,
+  "default_maximum": 0,
+  "granularity": 1,
+  "formula": "min(default maximum, floor_q((budget - measured noncache - 256 MiB)/expert_bytes))",
+  "evidence": [
+    {
+      "ok": true,
+      "requests": 1,
+      "finished_at": 1789830967.2418652,
+      "peak_bytes": 3691315200,
+      "path": "/home/linke/deepseek_budget_length_20260919/calibration/length/KTransformers/B24/slots_0",
+      "slots": 0
+    }
+  ]
+}

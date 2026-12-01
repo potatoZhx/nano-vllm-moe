@@ -1,0 +1,3 @@
++a94e6ff8774b7c9f950d9545baf0ce35e8d1ed2f third_party/llama.cpp (gguf-v0.4.0-1867-ga94e6ff87)
+-4565194ed7c32d1d2efa32ceab4d3c6cae006306 third_party/llama.cpp/kompute
+ c125cc789ca1be95bcd10479c568d5d260c743ad third_party/pybind11 (v2.11.0-294-gc125cc78)

@@ -1,0 +1,14 @@
+{
+  "/home/linke/MoE-SpAc/build-deepseek/bin/llama-speculative": "a00cb60bc6d5e141db1279f25365b551843c49391945d9f0cd8e0e26866a27c9",
+  "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf": "4327121f051f3ff601c3edf6bf69643330365ea7871178ae0b41998d4ba27a94",
+  "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf": "f313c985f58a0e1b29552731499679a113a815e49a74d33fd4f0666094ec720c",
+  "/data1/models/DeepSeek-V2-Lite/tokenizer.json": "41f3bf64213da8c012d8bd0871a58a1fdf70463e8f08f110ddbb1082f529f669",
+  "/data1/models/DeepSeek-V2-Lite/tokenizer_config.json": "31181eaf79394ea26728d95ecb54fe7c8413e6f56085dbabc8b0818134380ec8",
+  "/data1/models/DeepSeek-V2-Lite/model.safetensors.index.json": "d2cdb2f325f6682cf3ad1ad2526a9f979d857390b579380c0331d975136e0acf",
+  "/data1/models/DeepSeek-V2-Lite/generation_config.json": "63ec07f6cb36bd8359b44f671123518dd6fbf55007e0c74aa96c296a75def8b5",
+  "/data1/models/DeepSeek-V2-Lite/config.json": "f346286b0f1c8b044252fd54cb4fa78b9fab6472a6e8bebb9edfe03d414ea03d",
+  "/data1/models/DeepSeek-V2-Lite/model-00002-of-000004.safetensors": "e0656832b0d594b4a64cad40ff8465231de6ed44c854f74f6b217797660aa4bb",
+  "/data1/models/DeepSeek-V2-Lite/model-00004-of-000004.safetensors": "cfb51658f67cedfbbc4d62ad14187830ceec8ee82c788c5f718feea98905ef31",
+  "/data1/models/DeepSeek-V2-Lite/model-00001-of-000004.safetensors": "0d7e9f39bde40111a4c0f390b87497dce4565cf578d916395e6b2c7851f1e8da",
+  "/data1/models/DeepSeek-V2-Lite/model-00003-of-000004.safetensors": "843ec689624f3a520526e040f0326c4dc9865e8172942ca98a084fe136fdb21a"
+}

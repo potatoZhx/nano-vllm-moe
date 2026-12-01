@@ -1,0 +1,21 @@
+{
+  "command": [
+    "taskset",
+    "-c",
+    "32-63",
+    "/home/linke/miniconda3/envs/baseline_moe_infinity/bin/python",
+    "-u",
+    "/home/linke/baseline_docs/compare_deepseek_parallel.py",
+    "--worker",
+    "moe_infinity",
+    "--phase",
+    "serial_moe_infinity",
+    "--output-dir",
+    "/home/linke/benchmark_outputs/deepseek_parallel_20260909"
+  ],
+  "resource": {
+    "gpu": 1,
+    "cpus": "32-63",
+    "node": 0
+  }
+}

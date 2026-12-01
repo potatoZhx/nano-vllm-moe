@@ -1,0 +1,209 @@
+{
+  "load_size": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "prefetch_size": 0,
+  "torch_threads": 16,
+  "layers": [
+    {
+      "name": "model.orig_module.layers.1.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.2.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.3.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.4.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.5.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.6.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.7.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.8.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.9.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.10.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.11.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.12.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.13.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.14.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.15.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.16.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.17.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.18.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.19.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.20.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.21.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.22.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.23.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.24.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.25.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    },
+    {
+      "name": "model.orig_module.layers.26.mlp.orig_module.experts",
+      "generate_backend": "KExpertsCPU",
+      "prefill_backend": "KExpertsTorch",
+      "mode": "InferenceState.GENERATE"
+    }
+  ],
+  "expert_cache_created": false,
+  "calls": {
+    "KExpertsCPU.forward": 52,
+    "KExpertsCPU.submit": 52,
+    "KExpertsCPU.submit_for_one_decode": 26,
+    "KExpertsCPU.sync_for_one_decode": 26,
+    "KExpertsMarlin.forward": 0,
+    "KExpertsTorch.forward": 0,
+    "KExpertsCache.calc_experts": 0,
+    "KExpertsCache.prefetch_expert": 0,
+    "KScoreAwareCache.update_priority_scores": 78,
+    "CUDAGraphRunner.capture": 1,
+    "CUDAGraphRunner.forward": 82
+  },
+  "expert_cache_created_after": false,
+  "hybrid_scheduler_observed": false,
+  "counter_scope": "Python calls during request, including graph capture/warmup. Graph replay does not re-enter Python expert methods; these are not per-token C++ kernel counts.",
+  "timing_scope": "Instrumented diagnostic run; not a replacement performance result."
+}

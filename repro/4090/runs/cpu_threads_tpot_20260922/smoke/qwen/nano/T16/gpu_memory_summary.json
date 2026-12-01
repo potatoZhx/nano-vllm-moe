@@ -1,0 +1,11 @@
+{
+  "peak_bytes": 25149308928,
+  "phases": {
+    "load": 25149308928,
+    "warmup": 24998313984,
+    "inference:81": 25000411136,
+    "inference:133": 25000411136
+  },
+  "interval_seconds": 0.5,
+  "error": null
+}

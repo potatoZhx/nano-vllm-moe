@@ -1,0 +1,10 @@
+{
+  "parent_commit": "4e0b2e2e4f422b65718f7ac1584de97f527714e1",
+  "command": "CUDA_VISIBLE_DEVICES='' taskset -c 0 /home/linke/miniconda3/envs/nano_moe_refactor/bin/python -m pytest -q tests/test_candidate_snapshots.py tests/test_candidate_streaming.py tests/test_metadata_publication.py tests/test_predictive_cyclic_prefetch.py tests/test_prefetch_index_fast_path.py tests/test_config_predictive_prefetch.py tests/test_file_config.py",
+  "result": "184 passed, 17 subtests passed",
+  "source_sha256": {
+    "nanovllm/expert/prefetcher/candidate_snapshot.py": "fc6468cf49a6e4eccabb75cc542001cfbfd48c41d51d5b40df091edec8321793",
+    "nanovllm/expert/prefetcher/predictive.py": "b2b85338792389a030976dfc31fbd25c0f10277464381a212e99c00330518788",
+    "nanovllm/engine/prefetch_wiring.py": "746673d1c1b18715aba81dcb1a9e31907fc76f0afcaeabaaacead793bb5505d0"
+  }
+}

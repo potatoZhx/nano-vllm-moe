@@ -1,0 +1,35 @@
+"""Validate CUDA/NVTX timing export before loading model weights."""
+import torch
+import time
+
+torch.cuda.init()
+x = torch.zeros(1024, device="cuda")
+stream = torch.cuda.Stream()
+ready = torch.cuda.Event(enable_timing=True)
+before = torch.cuda.Event(enable_timing=True)
+after = torch.cuda.Event(enable_timing=True)
+g = torch.cuda.CUDAGraph()
+with torch.cuda.graph(g):
+    x.add_(1)
+torch.cuda.synchronize()
+torch.cuda.cudart().cudaProfilerStart()
+torch.cuda.nvtx.range_push("probe.request")
+with torch.cuda.stream(stream):
+    torch.cuda._sleep(10_000_000)
+    ready.record()
+torch.cuda.nvtx.range_push("probe.graph")
+g.replay()
+torch.cuda.nvtx.range_pop()
+before.record()
+torch.cuda.nvtx.range_push("probe.wait")
+torch.cuda.current_stream().wait_event(ready)
+torch.cuda.nvtx.range_pop()
+after.record()
+torch.cuda.nvtx.range_push("probe.host")
+time.sleep(.001)
+torch.cuda.nvtx.range_pop()
+g.replay()
+torch.cuda.synchronize()
+torch.cuda.nvtx.range_pop()
+print("wait_ms", before.elapsed_time(after))
+torch.cuda.cudart().cudaProfilerStop()

@@ -1,0 +1,10 @@
+{
+  "repository_revision": "8cc20c28711fb9bdbc0d3f5ef0d1cd939c5d6c27",
+  "cpu": "AMD EPYC 9554, 2 sockets",
+  "gpu": "RTX 4090",
+  "cpu_threads": 16,
+  "cpu_weight_memory_policy": "NUMA node 0 MPOL_BIND for controlled CPU runs",
+  "cpu_backend_loaded_variant": "kt_kernel avx512_bf16, selected MOE class AVX2_BF16_MOE",
+  "scope": "synthetic 1-layer experts, 40 warmup + 120 measured CPU calls; GPU 10 warmup + 120 CUDA-event graph replays",
+  "parallel_activity_note": "GPU0 idle at start; a separate HybriMoE-paper job on GPU2/NUMA1 appeared during later full-model profiling; no other jobs were stopped."
+}

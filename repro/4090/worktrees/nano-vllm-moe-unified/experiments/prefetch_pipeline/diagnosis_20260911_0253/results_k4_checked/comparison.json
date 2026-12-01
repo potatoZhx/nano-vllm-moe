@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "mode": "off",
+      "tpot_ms": [
+        51.14193721896126,
+        49.48957628082661,
+        48.22953503638033
+      ],
+      "tpot_mean_ms": 49.620349512056066,
+      "tpot_warm_mean_ms": 48.85955565860347,
+      "decode_ms": [
+        3221.9420447945595,
+        3117.8433056920767,
+        3038.4607072919607
+      ],
+      "rounds": [
+        21,
+        21,
+        21
+      ],
+      "output_tokens_per_round": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "phase": {
+        "draft_per_request_mean_ms": 1100.5697660148144,
+        "draft_calls_per_request": [
+          79.0,
+          79.0,
+          79.0
+        ],
+        "draft_per_call_ms": 13.931262860947017,
+        "verify_per_request_mean_ms": 2017.099505290389,
+        "verify_calls_per_request": [
+          21.0,
+          21.0,
+          21.0
+        ],
+        "verify_per_call_ms": 96.05235739478043
+      },
+      "full_k4_probe_rounds": 19,
+      "tail_probe_rounds": 2,
+      "full_k4_cpu_route_fraction": 0.6614857456140351,
+      "full_k4_cpu_routes_per_verify": 1270.0526315789473,
+      "full_k4_cpu_routes_per_verified_token": 254.01052631578946,
+      "probe_counter_readback_ms": 18.10995116829872
+    },
+    {
+      "mode": "on",
+      "tpot_ms": [
+        40.51592186211594,
+        32.46369067993429,
+        25.99961609239616
+      ],
+      "tpot_mean_ms": 32.993076211482126,
+      "tpot_warm_mean_ms": 29.231653386165224,
+      "decode_ms": [
+        2552.503077313304,
+        2045.2125128358603,
+        1637.9758138209581
+      ],
+      "rounds": [
+        17,
+        16,
+        14
+      ],
+      "output_tokens_per_round": [
+        3.7058823529411766,
+        3.9375,
+        4.5
+      ],
+      "phase": {
+        "draft_per_request_mean_ms": 1091.2005236993234,
+        "draft_calls_per_request": [
+          64.0,
+          64.0,
+          52.0
+        ],
+        "draft_per_call_ms": 18.186675394988722,
+        "verify_per_request_mean_ms": 972.4528832981983,
+        "verify_calls_per_request": [
+          17.0,
+          16.0,
+          14.0
+        ],
+        "verify_per_call_ms": 62.071460636055214
+      },
+      "full_k4_probe_rounds": 15,
+      "tail_probe_rounds": 1,
+      "full_k4_cpu_route_fraction": 0.1084375,
+      "full_k4_cpu_routes_per_verify": 208.2,
+      "full_k4_cpu_routes_per_verified_token": 41.64,
+      "probe_counter_readback_ms": 26.990491896867752
+    }
+  ],
+  "config_differences": {
+    "num_kvcache_blocks": {
+      "off": 93,
+      "on": 52
+    },
+    "spec_enable_prefetch": {
+      "off": false,
+      "on": true
+    }
+  },
+  "tpot_reduction_percent": 33.50898061799036,
+  "tpot_warm_reduction_percent": 40.17208508727413,
+  "cpu_routes_per_full_verify_reduction_percent": 83.60697857527661,
+  "same_outputs_by_request": [
+    false,
+    false,
+    false
+  ],
+  "matching_full_verify_contexts": [
+    {
+      "context_length": 43,
+      "off_cpu_routes": 1139,
+      "on_cpu_routes": 256
+    }
+  ],
+  "limitations": "Single prompt, 3 sequential requests per mode, OFF then ON. Requests 1/2 reuse evolving caches. CPU-route probe is a fourth request with readback synchronization; it is not a CPU-time measurement or latency benchmark. Matching K does not freeze expert routes or cache state. Tail rounds are excluded from full-K route comparison."
+}

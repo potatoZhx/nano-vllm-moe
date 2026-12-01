@@ -1,0 +1,8 @@
+{
+  "initial_commit": "0a8321e",
+  "packed_test_fix_commit": "b8b8779",
+  "gpu": 2,
+  "cpu_list": "64-96",
+  "command": "CUDA_VISIBLE_DEVICES=2 taskset -c 64-96 /home/linke/miniconda3/envs/nano_moe_refactor/bin/python -m pytest -q tests/test_metadata_histogram.py tests/test_packed_prefetch_transfer.py tests/test_cache_update_ordering.py tests/test_cache_copy.py tests/test_prefetch_runtime_meta.py tests/test_predictive_cyclic_prefetch.py tests/test_admission_pruning.py tests/test_metadata_publication.py tests/test_metadata_worker_yield.py tests/test_metadata_stats.py tests/test_prefetch_index_fast_path.py tests/test_config_predictive_prefetch.py",
+  "result": "220 passed, 1 failed, 8 subtests passed; failed asynchronous packed test initially omitted exact pointer-alignment JIT warmup. After test-only correction, complete packed file 18 passed. All CUDA histogram tests passed in first run."
+}

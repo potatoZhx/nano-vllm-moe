@@ -1,0 +1,19 @@
+{
+  "differences": {
+    "configs/experiments/deepseek_dynamic_k_cache_update_direct_all.toml": {
+      "old": null,
+      "current": "492bdbef7b36e706524153764096a5f3e7396640f1a34bbf4431d4f04340044a"
+    }
+  },
+  "files_checked": 165,
+  "artifacts": {
+    "draft_reroute_artifact": {
+      "path": "/home/linke/nano-vllm-moe-dynamic-k-adaptive/artifacts/reroute/qwen3-30b-a3b-act-frequency.safetensors",
+      "sha256": "10d88d287d20de24eed495188336fb9e5e1ec2209809c95de097e2eb5f67d1ef"
+    },
+    "heterogeneous_slot_profile_csv": {
+      "path": "/home/linke/nano-vllm-moe-dynamic-k-adaptive/artifacts/slot_profiles/unique_count_plot_summary_n1024.csv",
+      "sha256": "8e3437fa182fb1ad55e4f958e21b8dc758935d090dee7fc424d193ce8867338e"
+    }
+  }
+}

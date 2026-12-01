@@ -1,0 +1,10 @@
+{
+  "legacy_default": {
+    "stdout": "target=128 batch=128 draft=128 draft_batch=128 physical=128 math=128 omp_default=16\nexplicit_OpenMP_team=128\n",
+    "stderr": "ggml_cuda_init: failed to initialize CUDA: no CUDA-capable device is detected\n"
+  },
+  "explicit_16": {
+    "stdout": "target=16 batch=16 draft=16 draft_batch=16 physical=128 math=128 omp_default=16\nexplicit_OpenMP_team=16\n",
+    "stderr": "ggml_cuda_init: failed to initialize CUDA: no CUDA-capable device is detected\n"
+  }
+}

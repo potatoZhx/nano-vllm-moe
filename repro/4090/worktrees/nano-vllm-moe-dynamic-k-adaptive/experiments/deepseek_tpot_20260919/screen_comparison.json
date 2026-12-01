@@ -1,0 +1,44 @@
+{
+  "runs": {
+    "aligned_rr_screen": {
+      "samples": 8,
+      "tpot_ms": 15.530341524836116,
+      "p50_ms": 15.210474049305823,
+      "p90_ms": 17.137721846774806,
+      "acceptance_rate": 0.8841394825646794,
+      "mean_k": 3.865217391304348,
+      "mal": 3.417391304347826,
+      "source_hashes_match_at_end": false
+    },
+    "aligned_drop_screen": {
+      "samples": 8,
+      "tpot_ms": 15.212270169056893,
+      "p50_ms": 15.251127152344374,
+      "p90_ms": 17.13091161864714,
+      "acceptance_rate": 0.8402116402116402,
+      "mean_k": 4.256756756756757,
+      "mal": 3.5765765765765765,
+      "source_hashes_match_at_end": true
+    }
+  },
+  "comparisons": [
+    {
+      "reference": "aligned_rr_screen",
+      "candidate": "aligned_drop_screen",
+      "paired_samples": 8,
+      "reference_tpot_ms": 15.530341524836116,
+      "candidate_tpot_ms": 15.212270169056893,
+      "reduction_percent": 2.0480641412203515,
+      "speedup": 1.0209088684492476,
+      "delta_ms": -0.31807135577922274,
+      "paired_request_delta_ci95_ms": [
+        -1.2322659915914445,
+        0.6565654826328515
+      ],
+      "ci_scope": "Resamples requests; does not quantify independent-process variance.",
+      "same_output_digest_count": 2,
+      "same_gpu": true,
+      "same_cpu_affinity": true
+    }
+  ]
+}

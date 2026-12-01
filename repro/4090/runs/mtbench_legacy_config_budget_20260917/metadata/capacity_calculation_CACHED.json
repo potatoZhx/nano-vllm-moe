@@ -1,0 +1,89 @@
+{
+  "iteration": 2,
+  "anchor_slots": 2016,
+  "expert_bytes": 9437184,
+  "guard_bytes": 268435456,
+  "physical_memory_bytes": 25757220864,
+  "maximum_non_cache_bytes": 7097024512,
+  "previous_non_cache_bytes": 7097024512,
+  "table": {
+    "12": 576,
+    "15": 912,
+    "18": 1296,
+    "21": 1632,
+    "24": 2016
+  },
+  "next_table": {
+    "12": 576,
+    "15": 912,
+    "18": 1296,
+    "21": 1632,
+    "24": 2016
+  },
+  "observations": [
+    {
+      "budget": 24,
+      "slots": 2016,
+      "peak_bytes": 25149308928,
+      "overhead_bytes": 6123945984,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B24/anchor"
+    },
+    {
+      "budget": 12,
+      "slots": 672,
+      "peak_bytes": 12862095360,
+      "overhead_bytes": 6520307712,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B12/slots_672"
+    },
+    {
+      "budget": 15,
+      "slots": 1008,
+      "peak_bytes": 16018309120,
+      "overhead_bytes": 6505627648,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B15/slots_1008"
+    },
+    {
+      "budget": 18,
+      "slots": 1344,
+      "peak_bytes": 19780599808,
+      "overhead_bytes": 7097024512,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B18/slots_1344"
+    },
+    {
+      "budget": 21,
+      "slots": 1680,
+      "peak_bytes": 22523674624,
+      "overhead_bytes": 6669205504,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B21/slots_1680"
+    },
+    {
+      "budget": 12,
+      "slots": 576,
+      "peak_bytes": 11954028544,
+      "overhead_bytes": 6518210560,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B12/slots_576"
+    },
+    {
+      "budget": 15,
+      "slots": 912,
+      "peak_bytes": 15110242304,
+      "overhead_bytes": 6503530496,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B15/slots_912"
+    },
+    {
+      "budget": 18,
+      "slots": 1296,
+      "peak_bytes": 18914476032,
+      "overhead_bytes": 6683885568,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B18/slots_1296"
+    },
+    {
+      "budget": 21,
+      "slots": 1632,
+      "peak_bytes": 22089564160,
+      "overhead_bytes": 6688079872,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B21/slots_1632"
+    }
+  ],
+  "formula": "floor_q(anchor * (B - O - G) / (24 GiB - O - G))"
+}

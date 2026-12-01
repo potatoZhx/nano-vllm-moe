@@ -82,9 +82,12 @@ class LayerExpertCache:
         device_lut_scalar_copy: bool = False,
         deferred_weight_copy: str = "torch",
         prefetch_packed_transfer: bool = False,
+        gpu_cache_enabled: bool = True,
     ) -> None:
         self.num_experts = num_experts
-        self.num_slots = max(1, min(slots_per_layer, self.num_experts))
+        if not gpu_cache_enabled and enable_prefetch:
+            raise ValueError("a disabled GPU expert cache cannot enable prefetch")
+        self.num_slots = max(1, min(slots_per_layer, self.num_experts)) if gpu_cache_enabled else 0
         self.cpu_expert_pool = cpu_expert_pool or {}
         self.enable_prefetch = bool(enable_prefetch)
         self.fused_lut_updates = bool(fused_lut_updates)

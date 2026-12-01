@@ -1,0 +1,13 @@
+diff --git a/docs/cache_update/idle_recovery_20260912.md b/docs/cache_update/idle_recovery_20260912.md
+index 314cd91..72b53a2 100644
+--- a/docs/cache_update/idle_recovery_20260912.md
++++ b/docs/cache_update/idle_recovery_20260912.md
+@@ -5,7 +5,7 @@
+ 2026-09-12 UTC 重新测试。GPU 占位服务已停止，不再启动假任务；所有性能测试串行运行。
+ 沿用历史最优的 GPU2、CPU 64–96、KT 16 threads，而不是把此前共享主机上的 GPU0
+ 结果直接与 GPU2 的 24 ms 相比。ratio 为 0.3125，性能比较的 KV 固定为 25 blocks。
+-新增 packed probe 的自动分配曾达到 27 blocks（少占用约 48 MiB）；因此 r3 起
++新增 packed probe 的自动分配曾达到 27 blocks（自动 KV 容量多出 48 MiB）；因此 r3 起
+ 显式使用 `--kv-block-cap 25`，wrapper 在保留原 runtime reserve 后只缩减容量，
+ 不增加容量。若可用 KV 少于 25 则拒绝运行。该上限和实际分配均进入启动校验。
+ 

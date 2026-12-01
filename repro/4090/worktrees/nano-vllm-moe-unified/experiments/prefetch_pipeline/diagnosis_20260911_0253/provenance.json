@@ -1,0 +1,42 @@
+{
+  "created_utc": "2026-09-11T02:59:57.246665+00:00",
+  "git_commit": "81c4590f4241a623013e26903774f3414915ffdf",
+  "comparison": "fixed K=4, prefetch OFF/ON",
+  "model": "/data1/models/Qwen3-30B-A3B",
+  "gpu": 0,
+  "latency_requests": 3,
+  "cpu_route_probe_request_index": 3,
+  "source_sha256": "c1c23220e5993fc310d2a706804c5117e8d03ed8b1b2b3b9b103abdd8178c315",
+  "prompt_sha256": "eea50690fe441a2e526d94dfcccb68a2a37259521897ea3ef66f6e93e2ed25eb",
+  "status": "completed",
+  "output": "results_k4_checked",
+  "prior_attempts": [
+    {
+      "output": "results",
+      "status": "cancelled following user request to fix K=4",
+      "source": "run_dynamic_cancelled.py"
+    },
+    {
+      "output": "results_k4",
+      "status": "OFF latency finished; diagnostic assertion rejected an expected output-budget tail round; excluded from final comparison",
+      "source": "run_before_tail_fix.py"
+    }
+  ],
+  "completed_utc": "2026-09-11T03:08:08.764826+00:00",
+  "exit_code": 0,
+  "validation": {
+    "config_differences": [
+      "spec_enable_prefetch",
+      "num_kvcache_blocks"
+    ],
+    "all_latency_outputs": 64,
+    "latency_requests_per_mode": 3,
+    "full_verify_bucket": 5,
+    "layers": 48,
+    "route_probe_separate_from_latency": true,
+    "engine_and_spec_profiling": false,
+    "pipeline_collector_installed": false,
+    "outside_experiments_status": ""
+  },
+  "cpu_expert_time_status": "not measured; current diagnostic is CPU token-expert route count only"
+}

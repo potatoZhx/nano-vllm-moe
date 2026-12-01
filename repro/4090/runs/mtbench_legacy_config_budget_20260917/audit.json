@@ -1,0 +1,2781 @@
+{
+  "expected": 800,
+  "recorded": 800,
+  "complete": true,
+  "integrity_issues": [],
+  "native_behavior_observations": [
+    {
+      "system": "CACHED",
+      "budget": 15,
+      "request": "131",
+      "tokens": 512,
+      "post_eos": 75
+    },
+    {
+      "system": "CACHED",
+      "budget": 15,
+      "request": "132",
+      "tokens": 512,
+      "post_eos": 272
+    },
+    {
+      "system": "CACHED",
+      "budget": 18,
+      "request": "131",
+      "tokens": 512,
+      "post_eos": 98
+    },
+    {
+      "system": "CACHED",
+      "budget": 18,
+      "request": "132",
+      "tokens": 512,
+      "post_eos": 216
+    },
+    {
+      "system": "CACHED",
+      "budget": 21,
+      "request": "137",
+      "tokens": 512,
+      "post_eos": 93
+    },
+    {
+      "system": "CACHED",
+      "budget": 21,
+      "request": "131",
+      "tokens": 512,
+      "post_eos": 103
+    },
+    {
+      "system": "CACHED",
+      "budget": 21,
+      "request": "132",
+      "tokens": 471,
+      "post_eos": 221
+    },
+    {
+      "system": "CACHED",
+      "budget": 24,
+      "request": "82",
+      "tokens": 512,
+      "post_eos": 28
+    },
+    {
+      "system": "CACHED",
+      "budget": 24,
+      "request": "132",
+      "tokens": 512,
+      "post_eos": 270
+    },
+    {
+      "system": "CACHED",
+      "budget": 24,
+      "request": "98",
+      "tokens": 454,
+      "post_eos": 75
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "135",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "152",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "99",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "123",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "141",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "158",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "126",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "90",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "159",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "105",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "118",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "85",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "88",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "82",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "94",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "136",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "139",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "93",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "129",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "121",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "137",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "130",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "86",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "103",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "116",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "101",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "146",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "110",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "97",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "127",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "124",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "92",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "147",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "111",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "138",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "84",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "151",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "106",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "154",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "140",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "117",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "81",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "144",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "102",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "148",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "104",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "157",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "120",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "134",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "153",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "156",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "122",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "89",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "142",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "115",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "145",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "160",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "87",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "150",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "83",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "155",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "109",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "96",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "100",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "119",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "128",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "149",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "125",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "114",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "133",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "107",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "143",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "113",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "91",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "132",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 12,
+      "request": "98",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "135",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "152",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "108",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "99",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "123",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "141",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "158",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "126",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "90",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "159",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "105",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "118",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "85",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "88",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "82",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "94",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "136",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "139",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "93",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "129",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "121",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "130",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "86",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "103",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "116",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "112",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "101",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "146",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "110",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "97",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "127",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "124",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "92",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "147",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "111",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "138",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "84",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "151",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "106",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "154",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "140",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "117",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "81",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "144",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "148",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "104",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "157",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "120",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "134",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "153",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "156",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "122",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "89",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "95",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "142",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "115",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "145",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "160",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "87",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "150",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "83",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "155",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "109",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "96",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "100",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "119",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "128",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "149",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "125",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "114",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "133",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "107",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "143",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "113",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "91",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "132",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 15,
+      "request": "98",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "135",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "152",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "108",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "99",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "123",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "141",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "158",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "126",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "90",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "159",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "105",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "118",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "85",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "82",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "94",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "136",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "139",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "93",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "129",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "121",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "130",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "86",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "103",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "116",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "112",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "101",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "146",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "110",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "97",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "127",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "124",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "92",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "147",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "111",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "138",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "84",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "151",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "106",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "154",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "140",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "117",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "81",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "144",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "148",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "104",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "157",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "120",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "134",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "153",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "156",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "122",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "89",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "95",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "142",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "115",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "145",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "160",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "87",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "150",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "83",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "155",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "131",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "109",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "96",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "100",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "119",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "128",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "149",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "125",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "114",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "133",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "107",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "143",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "113",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "91",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "132",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 18,
+      "request": "98",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "135",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "152",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "99",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "123",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "141",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "158",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "126",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "90",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "159",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "105",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "118",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "85",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "88",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "82",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "94",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "136",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "139",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "93",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "129",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "121",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "137",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "130",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "86",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "103",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "116",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "112",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "101",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "146",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "110",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "97",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "127",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "124",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "92",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "147",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "111",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "138",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "84",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "151",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "106",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "154",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "140",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "117",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "81",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "144",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "148",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "104",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "157",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "120",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "134",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "153",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "156",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "122",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "89",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "95",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "142",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "115",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "145",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "160",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "87",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "150",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "83",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "155",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "131",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "109",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "96",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "100",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "119",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "128",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "149",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "125",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "114",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "133",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "107",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "143",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "113",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "91",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "132",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 21,
+      "request": "98",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "135",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "152",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "108",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "99",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "123",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "141",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "158",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "126",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "90",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "159",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "105",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "118",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "85",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "88",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "82",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "94",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "136",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "139",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "93",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "129",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "121",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "130",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "86",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "103",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "116",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "112",
+      "tokens": 518,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "101",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "146",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "110",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "97",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "127",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "124",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "92",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "147",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "111",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "138",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "84",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "151",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "106",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "154",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "140",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "117",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "81",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "144",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "148",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "104",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "157",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "120",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "134",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "153",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "156",
+      "tokens": 517,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "122",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "89",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "95",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "142",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "115",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "145",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "160",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "87",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "150",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "83",
+      "tokens": 521,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "155",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "131",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "109",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "96",
+      "tokens": 515,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "100",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "119",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "128",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "149",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "125",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "114",
+      "tokens": 514,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "133",
+      "tokens": 520,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "107",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "143",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "113",
+      "tokens": 516,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "91",
+      "tokens": 519,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "132",
+      "tokens": 513,
+      "post_eos": null
+    },
+    {
+      "system": "MoE-SpAc",
+      "budget": 24,
+      "request": "98",
+      "tokens": 515,
+      "post_eos": null
+    }
+  ],
+  "ktransformers_reused_from_20260916": true
+}

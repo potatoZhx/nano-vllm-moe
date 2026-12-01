@@ -1,0 +1,10 @@
+{
+  "requested_slots": 120,
+  "selected_slots": 128,
+  "selected_ratio": 0.020833333333333332,
+  "reason": "Non-OOM GGML_ASSERT(ids_to_sorted_host.size() == size_t(ne_get_rows)) in ggml_cuda_mul_mat_id; expert ids cover 0..127, cache dimension 120 cannot represent all indices",
+  "additional_bytes": 75497472,
+  "source": "ggml/src/ggml-cuda/ggml-cuda.cu:2170-2217",
+  "failed_log": "/home/linke/mtbench_spac_ratio_minus1pp_threads16_20260918/calibration/MoE-SpAc/B12_failed_slots120/81/engine.log",
+  "engine_source_changed": false
+}

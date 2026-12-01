@@ -1,0 +1,18 @@
+[
+  [
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/diagnosis_20260911_0253/run.py",
+    "--output",
+    "experiments/prefetch_pipeline/diagnosis_20260911_0253/results_k4_checked",
+    "--mode",
+    "off"
+  ],
+  [
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/diagnosis_20260911_0253/run.py",
+    "--output",
+    "experiments/prefetch_pipeline/diagnosis_20260911_0253/results_k4_checked",
+    "--mode",
+    "on"
+  ]
+]

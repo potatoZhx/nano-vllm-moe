@@ -1,0 +1,20 @@
+{
+  "FINAL_REPORT.md": "6fcaad8afbe30cd1e4d55f988052d84e3c2ef4ca455fd6f9ad3518571c746b20",
+  "final_20260924/audit.json": "c198b2389a2ebf1fcb85d1b3f70387db8c9fe719cb09c848bf55cc3ca7ea0499",
+  "final_20260924/deepseek_history_details.csv": "73268140ba3be2c962673cdbaa07a064357376480e0c48660db06aa297e58fc4",
+  "final_20260924/deepseek_history_details.json": "34462bec328e0b9ec106fe18d61e1c9c5f8d5e5c6779d7f3027023a5671680c7",
+  "final_20260924/diagnostics.pdf": "78ae0fbab2aca476e370db2343d5a618b0b14c2563758eddf155671ce3bee2bf",
+  "final_20260924/diagnostics.png": "5cf47ca7ab9598e1139c422fa749d54468086439fb6e138014a97d5709f21d15",
+  "final_20260924/diagnostics.svg": "a570d2e60179751b619517600cf597763a76e041520be246da900122c524e5c6",
+  "final_20260924/input_manifest.json": "ec47ad816907e225cebff83f8f5d7f80a43777227b5fc1a9b8ea13aed3df3b62",
+  "final_20260924/organize.py": "5fe900d13e728c9e7801b4dc86ecf5d5b690c891b4af9b2ea515754d73edd9d6",
+  "final_20260924/per_request.csv": "656ed24c958a90584d26b7910cf0df60d7854391605627118158975ecb3c1444",
+  "final_20260924/per_request.json": "9a10cb565af3a97342cb4333afb29f3b9a220a8577f8da6042e1a277db598f08",
+  "final_20260924/spac_comparison.csv": "93da7f1202bbdf6261878a4dc2a188b63eeda9e20debcc6f8b97496d331fa957",
+  "final_20260924/spac_comparison.json": "547e2f28be14a72df2a1db0ad6fb7deea9d877e4ef76d6d1fcba8c419036b697",
+  "final_20260924/summary.csv": "d879ddc3888fb8be2af2ef19eac1006c816ec4f6433df82231a9a911c565b331",
+  "final_20260924/summary.json": "9469aaff5643099853ee167121e5cb952c3b1b4499e64cd9168a8a3021abb7f3",
+  "final_20260924/tpot_overview.pdf": "7b700b6aade9e6f1e313f9ac615a5bd62a0f7ecf874a8525be65619352ef72b0",
+  "final_20260924/tpot_overview.png": "35d0e4831ec262e497d8dea86f77077dd4b00786bbefc48e638ba9ff4e6d9d30",
+  "final_20260924/tpot_overview.svg": "e199c5f76b3d176fcfbeae11a37d751c9d1b8da24e630cf262ca7688bba8036c"
+}

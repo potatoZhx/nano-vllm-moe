@@ -1,0 +1,29 @@
+{
+  "caution": "CPU timers can overlap and include enqueue or worker waits; do not sum them as critical-path GPU time. Published bytes count enqueued prefetch weight publications, not total PCIe traffic or uniquely useful transfers. Missing target-wait counters are null, not proof of zero waits.",
+  "runs": [
+    {
+      "run": "r0_qwen_cache_update_system_target_wait",
+      "profile": "qwen_cache_update_system_target_wait",
+      "requests": 2,
+      "profiles": 2,
+      "kv_blocks": 25,
+      "draft_calls": 49.0,
+      "verify_calls": 15.0,
+      "accepted_tokens": 47.0,
+      "published_gib": 7.2509765625,
+      "draft_collect_ms_per_call": 0.9526262553978939,
+      "verify_collect_ms_per_call": 0.8207231760025024,
+      "draft_rank_ms_per_call": 1.0528900869646851,
+      "verify_rank_ms_per_call": 0.14656372368335724,
+      "draft_victim_ms": 9.655918926000595,
+      "verify_victim_ms": 3.835529088973999,
+      "target_wait_enqueued": 395.0,
+      "entry_drain_ms": 0.0,
+      "entry_drain_ticket_syncs": 0.0,
+      "publication_host_ms": 107.75958932936192,
+      "signal_admission_checks": 0.0,
+      "signal_admission_rejects": 0.0,
+      "mean_observed_confidence": 0.7178131754883901
+    }
+  ]
+}

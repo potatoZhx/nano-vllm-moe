@@ -1,0 +1,27 @@
+{
+  "status": "oom",
+  "oom_kind": "budget_infeasible",
+  "slots": 0,
+  "ratio": 0,
+  "non_cache_lower_bound_bytes": 15718416384,
+  "limit_with_guard_bytes": 12616466432,
+  "evidence": [
+    {
+      "ok": true,
+      "requests": 2,
+      "finished_at": 1789818767.4128437,
+      "peak_bytes": 16825712640,
+      "path": "/home/linke/deepseek_budget_length_20260919/calibration/hbm/MoE-SpAc/B12/slots_64",
+      "slots": 64
+    }
+  ],
+  "zero_capacity_attempt": {
+    "ok": true,
+    "requests": 1,
+    "finished_at": 1789818791.0646756,
+    "peak_bytes": 15345123328,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/hbm/MoE-SpAc/B12/zero_slots",
+    "slots": 0
+  },
+  "capacity_floor_method": "measured minimum-slot total peak minus exact F16/BF16 cache tensor bytes; zero-slot probe separately retained"
+}

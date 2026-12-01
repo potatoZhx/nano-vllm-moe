@@ -1,0 +1,8 @@
+{
+  "started_utc": "2026-09-12 13:26:29 UTC",
+  "completed": [],
+  "running": null,
+  "failure": "CalledProcessError(1, ['/home/linke/miniconda3/envs/nano_moe_refactor/bin/python', '/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/run_comparison.py', '--gpu', '2', '--cpu-list', '64-96', '--kv-block-cap', '25', '--profiles', 'qwen_cache_update_packed_slab_lazy', 'qwen_cache_update_packed_slab_lazy_target_wait', 'qwen_cache_update_packed_slab_snapshots_incremental', '--output', '/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1', '--control', 'qwen_cache_update', '--repeats', '2', '--num-samples', '32', '--sample-offset', '24'])",
+  "stopped_utc": "2026-09-12 14:02:32 UTC",
+  "stop_reason": "User requested faster completion with fewer requests. Both 32-prompt groups are complete and separately analyzed; third group stopped during model loading before any measured request. Replacement is fresh 8-prompt ABBA, never mixed with the previous controls."
+}

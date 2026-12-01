@@ -237,6 +237,8 @@ class Config:
     verify_prefetch_tpot_dynamic_budget_small: int = 4  # DEPRECATED(P2-D)
 
     # ===================== Heterogeneous CPU experts =====================
+    # Explicit offload baseline; slots=0 retains its legacy "all experts" meaning.
+    heterogeneous_gpu_cache_enabled: bool = True
     heterogeneous_slots_per_layer: int = 0
     # Optional physical-layer-indexed allocation.  An empty list keeps the
     # scalar/profile allocator; 0 means all routed experts for that layer.

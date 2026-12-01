@@ -1,0 +1,23 @@
+{
+  "command": [
+    "taskset",
+    "--cpu-list",
+    "0-63",
+    "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+    "/home/linke/cpu_threads_tpot_supplement_20260923/scripts/worker.py",
+    "--job",
+    "/home/linke/cpu_threads_tpot_supplement_20260923/formal/three_dataset/deepseek/nano/T24/job.json"
+  ],
+  "environment": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "CUDA_VISIBLE_DEVICES": "1",
+    "OMP_DYNAMIC": "FALSE",
+    "NANOVLLM_DEEPSEEK_FUSED_QKV": "1",
+    "NANOVLLM_DEEPSEEK_ROUTE_PLAN": "1",
+    "NANOVLLM_DEEPSEEK_ROUTE_GEMM": "1"
+  },
+  "started_at": 1790185326.7473814
+}

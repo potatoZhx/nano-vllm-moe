@@ -1,0 +1,49 @@
+{
+  "capacities": {
+    "12": {
+      "old_slots": 181,
+      "old_ratio": 0.029459635416666668,
+      "target_ratio": 0.01945963541666667,
+      "slots": 128,
+      "ratio": 0.020833333333333332,
+      "actual_reduction_percentage_points": 0.8626302083333334,
+      "requested_rounded_slots": 120,
+      "exception": "native CUDA expert-index mapping requires at least 128 cache slots; 120 failed during warmup",
+      "decision": "recommended fallback; user may override pending optional preference"
+    },
+    "15": {
+      "old_slots": 412,
+      "old_ratio": 0.06705729166666667,
+      "target_ratio": 0.05705729166666667,
+      "slots": 351,
+      "ratio": 0.05712890625,
+      "actual_reduction_percentage_points": 0.9928385416666666
+    },
+    "18": {
+      "old_slots": 643,
+      "old_ratio": 0.10465494791666667,
+      "target_ratio": 0.09465494791666668,
+      "slots": 582,
+      "ratio": 0.0947265625,
+      "actual_reduction_percentage_points": 0.9928385416666666
+    },
+    "21": {
+      "old_slots": 874,
+      "old_ratio": 0.14225260416666666,
+      "target_ratio": 0.13225260416666665,
+      "slots": 813,
+      "ratio": 0.13232421875,
+      "actual_reduction_percentage_points": 0.9928385416666666
+    },
+    "24": {
+      "old_slots": 1106,
+      "old_ratio": 0.18001302083333334,
+      "target_ratio": 0.17001302083333333,
+      "slots": 1045,
+      "ratio": 0.17008463541666666,
+      "actual_reduction_percentage_points": 0.9928385416666666
+    }
+  },
+  "native_threads": 16,
+  "frozen_at": 1789700645.1948047
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "mode": "off",
+    "argv": [
+      "taskset",
+      "--cpu-list",
+      "64-96",
+      "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency.py",
+      "--mode",
+      "off",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency/0_off"
+    ],
+    "cwd": "/home/linke/nano-vllm-moe-cache-update",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "2"
+    }
+  },
+  {
+    "mode": "on",
+    "argv": [
+      "taskset",
+      "--cpu-list",
+      "64-96",
+      "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency.py",
+      "--mode",
+      "on",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency/1_on"
+    ],
+    "cwd": "/home/linke/nano-vllm-moe-cache-update",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "2"
+    }
+  },
+  {
+    "mode": "on",
+    "argv": [
+      "taskset",
+      "--cpu-list",
+      "64-96",
+      "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency.py",
+      "--mode",
+      "on",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency/2_on"
+    ],
+    "cwd": "/home/linke/nano-vllm-moe-cache-update",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "2"
+    }
+  },
+  {
+    "mode": "off",
+    "argv": [
+      "taskset",
+      "--cpu-list",
+      "64-96",
+      "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency.py",
+      "--mode",
+      "off",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_adaptive_budget_k4_20260913_122250/latency/3_off"
+    ],
+    "cwd": "/home/linke/nano-vllm-moe-cache-update",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "2"
+    }
+  }
+]

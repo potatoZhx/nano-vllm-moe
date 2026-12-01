@@ -488,7 +488,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         self.verify_compact_gpu_routes = bool(verify_compact_gpu_routes)
         self.verify_all_cpu_experts = bool(verify_all_cpu_experts)
         self._parallel_stream = None
-        if draft_reroute_policy == ROUND_ROBIN:
+        if draft_reroute_policy == ROUND_ROBIN or expert_cache.num_slots == 0:
             self.draft_reroute_policy = None
         else:
             self.draft_reroute_policy = DraftReroutePolicy(
@@ -585,6 +585,13 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                     routing_weights=routing_weights,
                     uncached_route_mask=uncached_route_mask,
                 )
+
+        if self.expert_cache.num_slots == 0:
+            # Pure offload also during large prefill: never stage routed weights
+            # on GPU or enter the cached GPU plan builder.
+            out = self.cpu_backend.forward_all_cpu(hidden_states, selected_experts, routing_weights)
+            self._last_profile = profile
+            return out
 
         t_plan0 = perf_counter()
         execution_experts = selected_experts
@@ -743,8 +750,10 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
         profile["moe_profile_count"] = 1.0
         is_stream_capturing = bool(flat_selected.is_cuda and torch.cuda.is_current_stream_capturing())
         if "activated_expert_set_size_sum" not in profile:
-            if is_stream_capturing:
+            if is_stream_capturing or getattr(self, "_skip_expert_set_profile", False):
                 # torch.unique() may not be graph-capture-safe on current runtime.
+                # Experiment-only matched eager execution can disable this
+                # otherwise unconditional diagnostic when profiling is off.
                 profile["activated_expert_set_size_sum"] = 0.0
             else:
                 profile["activated_expert_set_size_sum"] = float(torch.unique(flat_selected).numel())
@@ -827,8 +836,9 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
                 router_logits, self.num_selected, self.norm_topk_prob, hidden_states.dtype
             )
 
+        all_cpu = self.verify_all_cpu_experts or self.expert_cache.num_slots == 0
         with verify_op_event("moe.plan", layer_idx):
-            if self.verify_all_cpu_experts:
+            if all_cpu:
                 cpu_route_mask = torch.ones(
                     selected_experts.numel(),
                     dtype=torch.bool,
@@ -841,7 +851,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
             else:
                 cpu_route_mask = None
             plan = None
-            if not self.verify_all_cpu_experts:
+            if not all_cpu:
                 plan = build_verify_graph_safe_plan_gpu(
                     layer_idx=self.layer_idx,
                     selected_experts=selected_experts,

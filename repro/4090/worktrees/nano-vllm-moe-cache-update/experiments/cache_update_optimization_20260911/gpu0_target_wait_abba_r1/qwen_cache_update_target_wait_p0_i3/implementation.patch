@@ -1,0 +1,13 @@
+diff --git a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+index fecee0e..0b52def 100644
+--- a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
++++ b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+@@ -126,6 +126,8 @@ verify 到达该层后释放，新一轮也清空保护。cache access 统计仍
+ 原基线。覆盖旧权重读者、延迟发布、staging lease、取消和 supersede，以及严格前序层
+ 置信度、重复 ID、零质量、graph token 重置、partial metadata/host reuse、按层 history
+ 回退、S3→S0、迟到信号和 rank-limit 下的完整折扣。
++后续加入 target wait 后的 GPU0 专项回归为 180 passed、3 subtests passed、
++3 deselected，另有 8 个双向 LUT 故障注入用例。两次测试集合不同，不将通过数量相加。
+ 
+ 真实 Qwen 插桩检查与 TPOT 对照分开。插桩在每次 grouped GEMM 前后校验 LUT 指向 expert
+ 的权重抽样；其耗时不作为性能指标。正式 TPOT 协议：cache ratio 0.3125，MMLU-Pro

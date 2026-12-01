@@ -1,0 +1,67 @@
+{
+  "caution": "CPU timers can overlap and include enqueue or worker waits; do not sum them as critical-path GPU time. Published bytes count enqueued prefetch weight publications, not total PCIe traffic or uniquely useful transfers. Missing counters are null, not proof of zero events. Actual prefetch source counters count successful submissions; freshness is against the latest started verify (previous round during draft, possibly current round during verify). A fresh layer can still supply a decayed older expert.",
+  "runs": [
+    {
+      "run": "r0_qwen_cache_update_system_target_wait_yield",
+      "profile": "qwen_cache_update_system_target_wait_yield",
+      "requests": 2,
+      "profiles": 2,
+      "kv_blocks": 25,
+      "draft_calls": 52.0,
+      "verify_calls": 20.0,
+      "accepted_tokens": 42.0,
+      "published_gib": 8.296875,
+      "draft_collect_ms_per_call": 0.9447363061973681,
+      "verify_collect_ms_per_call": 0.7526393979787827,
+      "draft_rank_ms_per_call": 1.248636103879947,
+      "verify_rank_ms_per_call": 0.14462508261203766,
+      "draft_victim_ms": 10.228782892227173,
+      "verify_victim_ms": 5.1995255053043365,
+      "target_wait_enqueued": 449.0,
+      "entry_drain_ms": 0.0,
+      "entry_drain_ticket_syncs": 0.0,
+      "publication_host_ms": 126.44888833165169,
+      "signal_admission_checks": 0.0,
+      "signal_admission_rejects": 0.0,
+      "mean_observed_confidence": 0.6609860682525696,
+      "metadata": {
+        "draft": {
+          "wait_ms": 476.49168968200684,
+          "collect_ms": 49.126287922263145,
+          "observe_ms": 112.28698305785656,
+          "observe_call_ms": 70.27979381382465,
+          "history_publish_ms": 0.0,
+          "async_turnaround_ms": 1709.9077777862549,
+          "buffer_host_reuse_wait_ms": 1.1619869619607925
+        },
+        "verify_kt_hybrid": {
+          "wait_ms": 905.128326267004,
+          "collect_ms": 15.052787959575653,
+          "observe_ms": 82.44306407868862,
+          "observe_call_ms": 74.21965710818768,
+          "history_publish_ms": 0.0,
+          "async_turnaround_ms": 1025.3814811706543,
+          "buffer_host_reuse_wait_ms": 0.14407187700271606
+        }
+      },
+      "verify_stats_host_ms": 16.69059693813324,
+      "worker_yield_count": 230.0,
+      "actual_prefetch_sources": {
+        "draft": {
+          "draft_live": 429.0,
+          "verify_history": 195.0,
+          "prefill_history": null,
+          "verify_latest_layer": 195.0,
+          "verify_latest_expert": 149.0
+        },
+        "verify": {
+          "draft_live": 318.0,
+          "verify_history": null,
+          "prefill_history": null,
+          "verify_latest_layer": null,
+          "verify_latest_expert": null
+        }
+      }
+    }
+  ]
+}

@@ -40,7 +40,7 @@ class HeterogeneousModelLoader:
         cpu_pool = self._load_expert_weights_to_cpu(path)
         layer_caches = self._init_layer_caches(cpu_pool)
         self._load_initial_placement(layer_caches, cpu_pool)
-        if bool(getattr(self.config, "fused_cache_lut_updates", False)):
+        if self.config.heterogeneous_gpu_cache_enabled and bool(getattr(self.config, "fused_cache_lut_updates", False)):
             from nanovllm.expert.cache_lut import warmup_cache_lut_kernels
 
             warmup_cache_lut_kernels(
@@ -136,6 +136,7 @@ class HeterogeneousModelLoader:
         cpu_pool: dict[int, dict[int, dict[str, torch.Tensor]]],
     ) -> dict[int, LayerExpertCache]:
         base_slots = self.config.heterogeneous_slots_per_layer
+        cache_enabled = getattr(self.config, "heterogeneous_gpu_cache_enabled", True)
         explicit_slots = list(
             getattr(self.config, "heterogeneous_slots_per_layer_list", []) or []
         )
@@ -143,7 +144,9 @@ class HeterogeneousModelLoader:
         sorted_layers = sorted(cpu_pool.keys())
 
         per_layer_slots = None
-        if explicit_slots:
+        if not cache_enabled:
+            per_layer_slots = {layer_idx: 0 for layer_idx in sorted_layers}
+        elif explicit_slots:
             per_layer_slots = {
                 layer_idx: (
                     len(cpu_pool[layer_idx])
@@ -174,6 +177,7 @@ class HeterogeneousModelLoader:
             sample = next(iter(experts.values()))
             layer_caches[layer_idx] = LayerExpertCache(
                 num_experts=num_experts,
+                gpu_cache_enabled=cache_enabled,
                 slots_per_layer=slots,
                 gate_up_shape=tuple(sample["gate_up"].shape),
                 down_shape=tuple(sample["down"].shape),
@@ -278,6 +282,8 @@ class HeterogeneousModelLoader:
         # First step default: S=N, so this maps expert i -> slot i where possible.
         for profile_row, layer_idx in enumerate(sorted(layer_caches)):
             cache = layer_caches[layer_idx]
+            if cache.num_slots == 0:
+                continue
             expert_ids = sorted(cpu_pool[layer_idx].keys())
             initial_experts = self._initial_experts_for_layer(profile_row, expert_ids, cache.num_slots)
             self._seed_cache_stats_from_profile(cache, profile_row, expert_ids)

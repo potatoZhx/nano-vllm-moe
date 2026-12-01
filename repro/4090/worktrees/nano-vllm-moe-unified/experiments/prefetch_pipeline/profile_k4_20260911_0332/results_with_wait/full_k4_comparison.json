@@ -1,0 +1,31 @@
+{
+  "off": {
+    "full_k4_rounds": 19,
+    "cpu_busy_ms": 82.60883215789472,
+    "cpu_result_sync_busy_ms": 71.96027110526316,
+    "gpu_busy_ms": 20.23695152631579,
+    "gpu_idle_ms": 78.96994805263158,
+    "elapsed_ms": 99.20689957894737,
+    "cpu_routes": 1270.0526315789473,
+    "h2d_busy_ms": 0.11071273684210527,
+    "d2h_busy_ms": 0.2297778947368421
+  },
+  "on": {
+    "full_k4_rounds": 16,
+    "cpu_busy_ms": 54.854758375,
+    "cpu_result_sync_busy_ms": 44.0057656875,
+    "gpu_busy_ms": 21.880818,
+    "gpu_idle_ms": 57.9748949375,
+    "elapsed_ms": 79.8557129375,
+    "cpu_routes": 594.4375,
+    "h2d_busy_ms": 10.0839630625,
+    "d2h_busy_ms": 0.2362711875
+  },
+  "reductions_percent": {
+    "cpu_busy_ms": 33.596981167639385,
+    "cpu_result_sync_busy_ms": 38.84713743903415,
+    "gpu_idle_ms": 26.586130082216698,
+    "elapsed_ms": 19.50588792067631,
+    "cpu_routes": 53.19583730471178
+  }
+}

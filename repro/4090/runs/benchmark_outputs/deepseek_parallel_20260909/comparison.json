@@ -1,0 +1,59 @@
+{
+  "rows": [
+    {
+      "baseline": "hybrimoe",
+      "gpu": 2,
+      "cpus": "64-95",
+      "node": 1,
+      "cpu_threads": 16,
+      "serial_tpot_ms": 24.440092110975844,
+      "parallel_tpot_ms": 24.35781058595806,
+      "tpot_change_pct": -0.3366661821247119,
+      "serial_ttft_ms": 760.1099777966738,
+      "parallel_ttft_ms": 794.2055109888315,
+      "serial_tokens": 64,
+      "parallel_tokens": 64,
+      "same_output": true,
+      "output_tests_passed": true
+    },
+    {
+      "baseline": "mixtral_offloading",
+      "gpu": 0,
+      "cpus": "0-31",
+      "node": 0,
+      "cpu_threads": 16,
+      "serial_tpot_ms": 207.66384222559512,
+      "parallel_tpot_ms": 206.9150639017896,
+      "tpot_change_pct": -0.3605723152286022,
+      "serial_ttft_ms": 2599.1003401577473,
+      "parallel_ttft_ms": 2593.3213345706463,
+      "serial_tokens": 64,
+      "parallel_tokens": 64,
+      "same_output": true,
+      "output_tests_passed": true
+    },
+    {
+      "baseline": "moe_infinity",
+      "gpu": 1,
+      "cpus": "32-63",
+      "node": 0,
+      "cpu_threads": 16,
+      "serial_tpot_ms": 90.53388721587365,
+      "parallel_tpot_ms": 92.23375972687153,
+      "tpot_change_pct": 1.877609106681355,
+      "serial_ttft_ms": 2197.0195285975933,
+      "parallel_ttft_ms": 2218.014096841216,
+      "serial_tokens": 58,
+      "parallel_tokens": 58,
+      "same_output": true,
+      "output_tests_passed": true
+    }
+  ],
+  "all_three_request_overlap_seconds": 2.769588937982917,
+  "overlap_fraction_by_baseline": {
+    "hybrimoe": 1.0,
+    "mixtral_offloading": 0.17718406270625767,
+    "moe_infinity": 0.36802424036961057
+  },
+  "note": "One request per system per condition. Full-request TPOT includes time after faster peers finish. No statistical significance claim."
+}

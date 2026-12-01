@@ -1,0 +1,119 @@
+diff --git a/ktransformers/operators/experts.py b/ktransformers/operators/experts.py
+index 89c4fcc..6c2de9f 100644
+--- a/ktransformers/operators/experts.py
++++ b/ktransformers/operators/experts.py
+@@ -1130,7 +1130,10 @@ class KExpertsCache:
+         if not generate:
+             return [], all_idxs, org_indexes
+         else:
+-            return self.HSS(load_idxs, unload_idxs, id_counts)
++            cpu, gpu, _ = self.HSS(load_idxs, unload_idxs, id_counts)
++            # HSS orders IDs by placement; weights still use the original router order.
++            positions = dict(zip(all_idxs, org_indexes))
++            return cpu, gpu, [positions[idx] for idx in cpu + gpu]
+ 
+     # HybridSchedulingStrategy
+     def HSS(self, load_experts, unload_experts, id_counts):
+diff --git a/ktransformers/operators/models.py b/ktransformers/operators/models.py
+index bbac29a..3dc07cb 100644
+--- a/ktransformers/operators/models.py
++++ b/ktransformers/operators/models.py
+@@ -312,6 +312,10 @@ class KQwen2MoeModel(BaseInjectedModule):
+         all_router_logits = () if output_router_logits else None
+         next_decoder_cache = None
+ 
++        position_embeddings = None
++        if hasattr(self, 'rotary_emb'):
++            position_embeddings = self.rotary_emb(hidden_states, position_ids)
++
+         for i, decoder_layer in enumerate(self.layers):
+             if self.transfer_map is not None and i in self.transfer_map:
+                 prev_stream = torch.cuda.current_stream()
+@@ -360,8 +364,7 @@ class KQwen2MoeModel(BaseInjectedModule):
+                     # print(f"to gpu")
+                     self.load_layer_to(decoder_layer, InferenceState.PREFILL)
+                     torch.cuda.empty_cache()
+-                layer_outputs = decoder_layer(
+-                    hidden_states,
++                layer_kwargs = dict(
+                     attention_mask=causal_mask,
+                     position_ids=position_ids,
+                     past_key_value=past_key_values,
+@@ -370,6 +373,12 @@ class KQwen2MoeModel(BaseInjectedModule):
+                     use_cache=use_cache,
+                     cache_position=cache_position,
+                 )
++                if position_embeddings is not None:
++                    layer_kwargs["position_embeddings"] = position_embeddings
++                layer_outputs = decoder_layer(
++                    hidden_states,
++                    **layer_kwargs,
++                )
+                 if per_layer_prefill_flag:
+                     # print(f"to cpu")
+                     self.load_layer_to(decoder_layer, InferenceState.UNLOAD)
+@@ -377,12 +386,16 @@ class KQwen2MoeModel(BaseInjectedModule):
+             hidden_states = layer_outputs[0]
+ 
+             if use_cache:
+-                next_decoder_cache = layer_outputs[2 if output_attentions else 1]
++                cache_idx = 2 if output_attentions else 1
++                if len(layer_outputs) > cache_idx:
++                    next_decoder_cache = layer_outputs[cache_idx]
++                else:
++                    next_decoder_cache = past_key_values
+ 
+-            if output_attentions:
++            if output_attentions and len(layer_outputs) > 1:
+                 all_self_attns += (layer_outputs[1],)
+ 
+-            if output_router_logits and layer_outputs[-1] is not None:
++            if output_router_logits and len(layer_outputs) > 1 and layer_outputs[-1] is not None:
+                 all_router_logits += (layer_outputs[-1],)
+ 
+         hidden_states = self.norm(hidden_states)
+diff --git a/ktransformers/util/custom_gguf.py b/ktransformers/util/custom_gguf.py
+index 84ada15..b807e30 100644
+--- a/ktransformers/util/custom_gguf.py
++++ b/ktransformers/util/custom_gguf.py
+@@ -339,6 +339,9 @@ class GGUFLoader:
+ 
+     def load_gguf_tensor(self, name: str, device:str = "cpu", target_dtype = None)->torch.Tensor:
+         t = self.tensor_info[name]
++        # This GGUF uses Q5_0 tensors; the repository GPU decoder is unimplemented.
++        if "cuda" in device.lower() and t["ggml_type"] == 6:
++            return self.load_gguf_tensor(name, "cpu", target_dtype).to(device=device, dtype=target_dtype or torch.get_default_dtype())
+         if device.lower() == "cpu":
+             print(f"loading {name} with CPU")
+         if target_dtype == None:
+@@ -905,6 +908,8 @@ def translate_name_to_gguf(name):
+     name = name.replace(".self_attn.k_proj", ".attn_k")
+     name = name.replace(".self_attn.v_proj", ".attn_v")
+     name = name.replace(".self_attn.o_proj", ".attn_output")
++    name = name.replace(".self_attn.q_norm", ".attn_q_norm")
++    name = name.replace(".self_attn.k_norm", ".attn_k_norm")
+     name = name.replace(".self_attn.qkv_proj", ".attn_qkv")
+     name = name.replace(".self_attn.kv_a_proj_with_mqa", ".attn_kv_a_mqa")
+     name = name.replace(".self_attn.kv_a_layernorm", ".attn_kv_a_norm")
+diff --git a/ktransformers/util/utils.py b/ktransformers/util/utils.py
+index e0e79b7..022ef01 100644
+--- a/ktransformers/util/utils.py
++++ b/ktransformers/util/utils.py
+@@ -88,7 +88,16 @@ def load_cur_state_dict(module: nn.Module, gguf_loader: GGUFLoader, prefix: str
+             load_dequantized_tensor = gguf_loader.load_gguf_tensor
+             tensor_file_map = gguf_loader.tensor_file_map
+         
+-        if translated_key in tensor_file_map:
++        if (translated_key.endswith("attn_kv_b.weight") and translated_key not in tensor_file_map
++                and translated_key.replace("attn_kv_b", "attn_k_b") in tensor_file_map):
++            device = get_device(translated_key.rsplit(".", 1)[0], gguf_loader.tensor_device_map)
++            k = load_dequantized_tensor(translated_key.replace("attn_kv_b", "attn_k_b"), device=device)
++            v = load_dequantized_tensor(translated_key.replace("attn_kv_b", "attn_v_b"), device=device)
++            weights = torch.cat((k.transpose(1, 2).contiguous(), v), dim=1).flatten(0, 1).contiguous()
++            if weights.shape != param.shape:
++                raise ValueError(f"Reconstructed KV projection shape {weights.shape} != {param.shape}")
++            set_param(module, name, weights.to(dtype=torch.get_default_dtype()))
++        elif translated_key in tensor_file_map:
+             target_dtype = torch.get_default_dtype()
+             device = get_device(translated_key[:translated_key.rfind(".")], gguf_loader.tensor_device_map)
+             print(f"loading {translated_key} to {device}")

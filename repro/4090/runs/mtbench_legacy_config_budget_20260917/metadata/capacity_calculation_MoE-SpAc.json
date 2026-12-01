@@ -1,0 +1,61 @@
+{
+  "iteration": 1,
+  "anchor_slots": 1106,
+  "expert_bytes": 9437184,
+  "guard_bytes": 268435456,
+  "physical_memory_bytes": 25757220864,
+  "maximum_non_cache_bytes": 10085466112,
+  "previous_non_cache_bytes": 10085466112,
+  "table": {
+    "12": 181,
+    "15": 412,
+    "18": 643,
+    "21": 874,
+    "24": 1106
+  },
+  "next_table": {
+    "12": 181,
+    "15": 412,
+    "18": 643,
+    "21": 874,
+    "24": 1106
+  },
+  "observations": [
+    {
+      "budget": 24,
+      "slots": 1106,
+      "peak_bytes": 20522991616,
+      "overhead_bytes": 10085466112,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B24/anchor"
+    },
+    {
+      "budget": 12,
+      "slots": 181,
+      "peak_bytes": 11792547840,
+      "overhead_bytes": 10084417536,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B12/slots_181"
+    },
+    {
+      "budget": 15,
+      "slots": 412,
+      "peak_bytes": 13973585920,
+      "overhead_bytes": 10085466112,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B15/slots_412"
+    },
+    {
+      "budget": 18,
+      "slots": 643,
+      "peak_bytes": 16152526848,
+      "overhead_bytes": 10084417536,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B18/slots_643"
+    },
+    {
+      "budget": 21,
+      "slots": 874,
+      "peak_bytes": 18333564928,
+      "overhead_bytes": 10085466112,
+      "path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B21/slots_874"
+    }
+  ],
+  "formula": "floor_q(anchor * (B - O - G) / (24 GiB - O - G))"
+}

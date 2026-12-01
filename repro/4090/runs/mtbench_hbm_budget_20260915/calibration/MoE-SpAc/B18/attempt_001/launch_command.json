@@ -1,0 +1,18 @@
+[
+  "/home/linke/MoE-SpAc/.venv/bin/python",
+  "/home/linke/mtbench_hbm_budget_20260915/scripts/worker.py",
+  "--system",
+  "MoE-SpAc",
+  "--hbm",
+  "18",
+  "--slots",
+  "1021",
+  "--util",
+  "0",
+  "--out",
+  "/home/linke/mtbench_hbm_budget_20260915/calibration/MoE-SpAc/B18/attempt_001",
+  "--requests",
+  "81,133",
+  "--gguf",
+  "/home/linke/mtbench_hbm_budget_20260915/models/B18.gguf"
+]

@@ -1,0 +1,6 @@
+[
+  "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+  "/home/linke/deepseek_budget_length_20260919/scripts/worker.py",
+  "--job",
+  "/home/linke/deepseek_budget_length_20260919/calibration/hbm/CACHED/B18/slots_728/job.json"
+]

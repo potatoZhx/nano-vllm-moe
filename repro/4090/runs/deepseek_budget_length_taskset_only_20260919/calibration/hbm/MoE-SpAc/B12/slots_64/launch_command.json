@@ -1,0 +1,6 @@
+[
+  "/home/linke/MoE-SpAc/.venv/bin/python",
+  "/home/linke/deepseek_budget_length_taskset_only_20260919/scripts/worker.py",
+  "--job",
+  "/home/linke/deepseek_budget_length_taskset_only_20260919/calibration/hbm/MoE-SpAc/B12/slots_64/job.json"
+]

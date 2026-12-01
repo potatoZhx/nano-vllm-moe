@@ -1,0 +1,46 @@
+{
+  "created_at_utc": "2026-09-11T10:41:14.258528+00:00",
+  "repository": "/home/linke/nano-vllm-moe-unified",
+  "git_commit": "81c4590f4241a623013e26903774f3414915ffdf",
+  "outside_experiments_clean": true,
+  "python": "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+  "measurement_scope": "Original OFF/ON preserved; one new ON diagnostic request with process-local Python prefetch probes.",
+  "original_profile_sha256_manifest_verified": true,
+  "prior_round_analysis_sha256_manifest_verified": true,
+  "original_sources": {
+    "results_with_wait/off.json": "7e162ddd4ea785869b9492b05c958075fe0a5b672edfa135d3dd9cd25bd5bada",
+    "results_with_wait/on.json": "f4c7b2b7af5073af8dc18880ec6b30503da945e55763b6dd6cb5c1dcf82315f7",
+    "results_with_wait/summary.json": "d6e3b19c2278e2b73b35f2d0d9b974740cf865a593ff6a84346762dbb5a0200c",
+    "results_with_wait/off.sqlite": "4c9af4b91b012518ac0073ebc7ce4d488f836c227c8366aa8dcfed7771cbd3ce",
+    "results_with_wait/on.sqlite": "9e4f11e0c7da002c18e2796466f5d0faa5ad9809157473366ea6d20b652fab84"
+  },
+  "experiment_sources": {
+    "viewer.py": "2dfdb5bc8f22a06566ab9107a1551d10b613c58c41ada3e23d2a95c6056fd811",
+    "run.py": "ea9b3e47cfd16c477ca7140e4a9c39e9cce5379bf7454f40069f1d3857947767",
+    "reproduce.sh": "e8cf2d99a9ab3504e2986409c775197dc344df744f53bfc8448602fa773c805c",
+    "analyze_attribution.py": "12a82fc985f1c8c9a4a11eac25e54d0237362940536e71504659eb4608747f7a",
+    "audit_instrument.py": "1f991796c5ed69c1de0e614269ad6c63f700e6bfd4426770cf44c448f761ce73",
+    "plot.py": "144d6d7dc4bee607fa095d47d91099f7a6ff0063d2b453c9884b66e082e4659a",
+    "check_viewer.cjs": "754bf13fe91bce461a2c0f63641d4513707eaddf35d92d933fdc01852e1ceb98",
+    "viewer.html": "8b8090e90b90d5be764802421352d5bb2f3cde1270f71edbef9058d1753c8ea7"
+  },
+  "diagnostic_raw": {
+    "on.sqlite": "2ed3c9f9e4c28bfca0e48dfaa8da0bb5e1cd769621303b5c052290b9acb715b4",
+    "on.nsys-rep": "bed6784f2f18e70fc623eb569be43b98b5d7a18db76782fa9912a8d2cef32a94",
+    "on.json": "3d3f875d6634f3b0ad612c52ce449c4cf56552bc4067c6aeacc220ae981b11d9"
+  },
+  "settings_config_equal_to_original_on": true,
+  "validation": [
+    "Unique correlation for every recorded weight DMA; two DMA per transfer.",
+    "All 244 draft metadata submissions processed; 244 boundary submit calls.",
+    "All 308 graph segments correlated; constant GPU graph node counts per phase/bucket/segment.",
+    "Each verify segment has 12 CPU body/queue/result-sync events; zero CPU expert calls during draft.",
+    "Engine accepted token counts match snapshot reconstruction.",
+    "Real viewer JS handlers exercised in Node VM with DOM/canvas mock; PNGs viewed."
+  ],
+  "limitations": [
+    "Additional Python probes can change async scheduling and adaptive host budgets.",
+    "Nsight generic partial-collection warnings are preserved in diagnostic/nsys_diagnostics.json.",
+    "No new CPU compute timers around Python worker code; CPU expert lane remains native execution only."
+  ]
+}

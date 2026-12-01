@@ -1,0 +1,190 @@
+[
+  {
+    "group": {
+      "kind": "probe",
+      "batch": "idle_gpu2_history_reuse_probes_r1",
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_reuse",
+        "qwen_cache_update_packed_slab_snapshots_incremental",
+        "qwen_cache_update_packed_slab_lazy_history_backfill"
+      ]
+    },
+    "batch": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_reuse_probes_r1",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/run_probes.py",
+      "--gpu",
+      "2",
+      "--cpu-list",
+      "64-96",
+      "--kv-block-cap",
+      "25",
+      "--profiles",
+      "qwen_cache_update_packed_slab_snapshots_reuse",
+      "qwen_cache_update_packed_slab_snapshots_incremental",
+      "qwen_cache_update_packed_slab_lazy_history_backfill",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_reuse_probes_r1"
+    ]
+  },
+  {
+    "group": {
+      "batch": "idle_gpu2_streaming_abba_r2",
+      "control": "qwen_cache_update_packed_slab",
+      "profiles": [
+        "qwen_cache_update_packed_slab_streaming"
+      ]
+    },
+    "batch": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/run_comparison.py",
+      "--gpu",
+      "2",
+      "--cpu-list",
+      "64-96",
+      "--kv-block-cap",
+      "25",
+      "--profiles",
+      "qwen_cache_update_packed_slab_streaming",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2",
+      "--control",
+      "qwen_cache_update_packed_slab",
+      "--repeats",
+      "2",
+      "--num-samples",
+      "8",
+      "--sample-offset",
+      "16"
+    ]
+  },
+  {
+    "group": {
+      "batch": "idle_gpu2_snapshot_reuse_abba_r1",
+      "control": "qwen_cache_update_packed_slab_snapshots",
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_reuse"
+      ]
+    },
+    "batch": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/run_comparison.py",
+      "--gpu",
+      "2",
+      "--cpu-list",
+      "64-96",
+      "--kv-block-cap",
+      "25",
+      "--profiles",
+      "qwen_cache_update_packed_slab_snapshots_reuse",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1",
+      "--control",
+      "qwen_cache_update_packed_slab_snapshots",
+      "--repeats",
+      "2",
+      "--num-samples",
+      "8",
+      "--sample-offset",
+      "16"
+    ]
+  },
+  {
+    "group": {
+      "batch": "idle_gpu2_snapshot_incremental_abba_r1",
+      "control": "qwen_cache_update_packed_slab_snapshots_reuse",
+      "profiles": [
+        "qwen_cache_update_packed_slab_snapshots_incremental"
+      ]
+    },
+    "batch": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/run_comparison.py",
+      "--gpu",
+      "2",
+      "--cpu-list",
+      "64-96",
+      "--kv-block-cap",
+      "25",
+      "--profiles",
+      "qwen_cache_update_packed_slab_snapshots_incremental",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1",
+      "--control",
+      "qwen_cache_update_packed_slab_snapshots_reuse",
+      "--repeats",
+      "2",
+      "--num-samples",
+      "8",
+      "--sample-offset",
+      "16"
+    ]
+  },
+  {
+    "group": {
+      "batch": "idle_gpu2_history_retention_abba_r1",
+      "control": "qwen_cache_update_packed_slab_lazy",
+      "profiles": [
+        "qwen_cache_update_packed_slab_lazy_history"
+      ]
+    },
+    "batch": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/run_comparison.py",
+      "--gpu",
+      "2",
+      "--cpu-list",
+      "64-96",
+      "--kv-block-cap",
+      "25",
+      "--profiles",
+      "qwen_cache_update_packed_slab_lazy_history",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1",
+      "--control",
+      "qwen_cache_update_packed_slab_lazy",
+      "--repeats",
+      "2",
+      "--num-samples",
+      "8",
+      "--sample-offset",
+      "16"
+    ]
+  },
+  {
+    "group": {
+      "batch": "idle_gpu2_history_backfill_abba_r2",
+      "control": "qwen_cache_update_packed_slab_lazy_history",
+      "profiles": [
+        "qwen_cache_update_packed_slab_lazy_history_backfill"
+      ]
+    },
+    "batch": "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2",
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/run_comparison.py",
+      "--gpu",
+      "2",
+      "--cpu-list",
+      "64-96",
+      "--kv-block-cap",
+      "25",
+      "--profiles",
+      "qwen_cache_update_packed_slab_lazy_history_backfill",
+      "--output",
+      "/home/linke/nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2",
+      "--control",
+      "qwen_cache_update_packed_slab_lazy_history",
+      "--repeats",
+      "2",
+      "--num-samples",
+      "8",
+      "--sample-offset",
+      "16"
+    ]
+  }
+]

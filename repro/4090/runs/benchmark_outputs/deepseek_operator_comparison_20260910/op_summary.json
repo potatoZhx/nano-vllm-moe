@@ -1,0 +1,72 @@
+{
+  "full_model_op_profile": {
+    "draft": {
+      "calls": 81,
+      "op_ms_per_call": {
+        "layer.attention": 2.4128727002276316,
+        "layer.attn_residual_add": 0.125041778239617,
+        "layer.input_layernorm": 0.3884965941815833,
+        "layer.moe": 7.9568718877839455,
+        "layer.moe_residual_add": 0.12371437050356174,
+        "layer.post_attention_layernorm": 0.39105422390095984,
+        "layer.total": 11.76981967098919,
+        "model.final_norm": 0.014032592502549106,
+        "moe.accumulate": 0.24950203173046495,
+        "moe.gpu_down": 1.1789526972505782,
+        "moe.gpu_gate_up": 2.1776940111576777,
+        "moe.gpu_gather": 0.19120987882423732,
+        "moe.gpu_weight_mul": 0.13845886244082156,
+        "moe.heterogeneous_forward": 4.22838674062564,
+        "moe.plan": 1.0559841675890818,
+        "moe.router_gate": 0.306150718488627,
+        "moe.runtime_metadata_record": 0.3828495831723199,
+        "moe.softmax_topk": 0.33566973606745404
+      }
+    },
+    "verify": {
+      "calls": 12,
+      "op_ms_per_call": {}
+    },
+    "draft_forward_ms": 17.008157607949812,
+    "verify_forward_ms": 4.863868312289317,
+    "spec_steps": 12
+  },
+  "full_model_verify_profile": {
+    "draft": {
+      "calls": 67,
+      "op_ms_per_call": {}
+    },
+    "verify": {
+      "calls": 9,
+      "op_ms_per_call": {
+        "kt.cpu_prepare_copies": 0.5358720006835129,
+        "kt.cpuinfer_submit": 1.5869119920664363,
+        "kt.cpuinfer_sync": 31.328711073017782,
+        "kt.forward_task_create": 0.04320000051262064,
+        "kt.output_cpu_to_gpu_copy": 6.366773321707216,
+        "layer.attention": 2.8276052847504616,
+        "layer.attn_residual_add": 0.11241244514369303,
+        "layer.input_layernorm": 0.4336071064074834,
+        "layer.moe": 59.013916386498344,
+        "layer.moe_residual_add": 0.10877155569485492,
+        "layer.post_attention_layernorm": 0.4406613291551669,
+        "layer.total": 63.22208710842662,
+        "model.final_norm": 0.015359999611973763,
+        "moe.accumulate": 0.37581155562980306,
+        "moe.cpu_submit": 2.335505793491999,
+        "moe.cpu_sync_copy": 37.81755733324422,
+        "moe.gpu_down": 4.3419875593649015,
+        "moe.gpu_gate_up": 8.50455824037393,
+        "moe.gpu_gather": 0.30657066591084003,
+        "moe.gpu_weight_mul": 0.17817600335304937,
+        "moe.plan": 1.6560355350375175,
+        "moe.router_gate": 0.5321386518577734,
+        "moe.runtime_metadata_record": 0.5254257606963316,
+        "moe.softmax_topk": 0.3512319995918208
+      }
+    },
+    "draft_forward_ms": 12.187662520515385,
+    "verify_forward_ms": 68.80360262261496,
+    "spec_steps": 9
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "acceptance_model_free_source": "svip_entropy",
+  "acceptance_model_free_entropy_gamma": 0.2,
+  "acceptance_model_free_signal_interval": 1,
+  "generated_output_tokens": 64,
+  "output_fixed_length_ok": true,
+  "tpot_ms": 27.587554698425627,
+  "accepted_tokens": 33,
+  "drafted_tokens": 35,
+  "acceptance_rate": 0.9428571428571428,
+  "actual_k_histogram": {
+    "1": 27,
+    "2": 2,
+    "4": 1
+  },
+  "entropy_signal_count": 35,
+  "entropy_alpha_min": 0.42101210355758667,
+  "entropy_alpha_mean": 0.9163944857461112,
+  "entropy_alpha_max": 0.9999997615814209,
+  "causal_route_signal_count": 35,
+  "route_discount_count": 4,
+  "online_acceptance_global_observations": 0.0,
+  "online_acceptance_observations_by_depth": {
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "5": 0.0,
+    "6": 0.0,
+    "7": 0.0,
+    "8": 0.0,
+    "9": 0.0
+  },
+  "route_cost_max_observation_count_in_traces": 57,
+  "adaptive_verify_budget_feedback_count": 120,
+  "prefetch_submit_count": 1840,
+  "prefetch_completed_count": 1861,
+  "prefetch_consumed_count": 9049,
+  "prefetch_late_count": 0,
+  "result_json": "/home/linke/benchmark_outputs/qwen_svip_entropy_smoke_r2_20260914/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout64_ieos1_k9_stoptpot_vpb32_rank1_routecostactive_joint_work_r0.json",
+  "profile_json": "/home/linke/benchmark_outputs/qwen_svip_entropy_smoke_r2_20260914/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout64_ieos1_k9_stoptpot_vpb32_rank1_routecostactive_joint_work_r0_profiles/sample0000.json",
+  "resolved_config_json": "/home/linke/benchmark_outputs/qwen_svip_entropy_smoke_r2_20260914/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/resolved_config.json"
+}

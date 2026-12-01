@@ -1,0 +1,23 @@
+[
+  {
+    "run": "/home/linke/benchmark_outputs/hybrimoe_path_audit_20260909",
+    "target_function_tests": "HumanEval/0 original tests passed (requested function extracted)",
+    "full_completion_syntax": "invalid syntax (<unknown>, line 20)",
+    "output_text": "\n    for i in range(len(numbers) - 1):\n        for j in range(i + 1, len(numbers)):\n            if abs(numbers[i] - numbers[j]) < threshold:\n                return True\n    return False\n\n\nif __name__ ==",
+    "generated_tokens": 64
+  },
+  {
+    "run": "/home/linke/benchmark_outputs/deepseek_parallel_20260909/serial_hybrimoe/hybrimoe",
+    "target_function_tests": "HumanEval/0 original tests passed (requested function extracted)",
+    "full_completion_syntax": "invalid syntax (<unknown>, line 20)",
+    "output_text": "\n    for i in range(len(numbers) - 1):\n        for j in range(i + 1, len(numbers)):\n            if abs(numbers[i] - numbers[j]) < threshold:\n                return True\n    return False\n\n\nif __name__ ==",
+    "generated_tokens": 64
+  },
+  {
+    "run": "/home/linke/benchmark_outputs/deepseek_parallel_20260909/parallel/hybrimoe",
+    "target_function_tests": "HumanEval/0 original tests passed (requested function extracted)",
+    "full_completion_syntax": "invalid syntax (<unknown>, line 20)",
+    "output_text": "\n    for i in range(len(numbers) - 1):\n        for j in range(i + 1, len(numbers)):\n            if abs(numbers[i] - numbers[j]) < threshold:\n                return True\n    return False\n\n\nif __name__ ==",
+    "generated_tokens": 64
+  }
+]

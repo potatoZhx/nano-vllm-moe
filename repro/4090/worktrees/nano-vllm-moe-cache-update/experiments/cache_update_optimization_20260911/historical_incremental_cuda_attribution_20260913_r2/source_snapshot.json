@@ -1,0 +1,18 @@
+{
+  "/home/linke/nano-vllm-moe-cache-historical-baseline": [
+    "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+    "040000 tree e979f6bd857b9dba2fa9291a89e4b0dd4b017aa9\tconfigs",
+    "100644 blob 9d29eab137a2d13803af544816961e6b2b322a8e\texperiments/baseline_recovery_20260911/benchmark_entry.py",
+    "040000 tree ec6ea01228bf95931538768cde8d31fb5ce032e3\tnanovllm",
+    "040000 tree 069c495a41b993f1b5264da8960dddea3a5516a2\tscripts"
+  ],
+  "/home/linke/nano-vllm-moe-cache-update": [
+    "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+    "040000 tree 6d8793db0f87ba9df3f782baa942f85b6420fd9d\tconfigs",
+    "100644 blob 2088e3e6cfb5dc42af579da7ac9f1a075f1ff900\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+    "100644 blob 9b22a704ccc9556c0db0cc16d3785320e13d47cc\texperiments/cache_update_optimization_20260911/lut_probe.py",
+    "100644 blob 17efbf9114235bbfcf53585525c0a19db0dad57c\texperiments/cache_update_optimization_20260911/trace_entry.py",
+    "040000 tree 622982f6fc0c7a245e72c11ce994446bac805d14\tnanovllm",
+    "040000 tree 17cfbdc1215b6a2d0228cab7aacf6b79184524d2\tscripts"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "datasets": [
+    "mmlu_pro",
+    "mt_bench",
+    "humaneval"
+  ],
+  "python": "/home/linke/MoE-SpAc/.venv/bin/python",
+  "benchmark_script": "/home/linke/MoE-SpAc/scripts/bench_speculative_tpot.py",
+  "benchmark_args": [
+    "--taskset",
+    "0-31",
+    "--timeout",
+    "900"
+  ],
+  "output_dir": "/home/linke/MoE-SpAc/bench-results/tpot-suite-20260719-full",
+  "started_at_utc": "2026-07-19T14:29:20+00:00",
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "0"
+  }
+}

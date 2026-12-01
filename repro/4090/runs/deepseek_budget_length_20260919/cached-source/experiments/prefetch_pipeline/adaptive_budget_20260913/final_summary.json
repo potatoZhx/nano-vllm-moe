@@ -1,0 +1,59 @@
+{
+  "baseline": {
+    "processes": 2,
+    "requests": 6,
+    "mean_tpot_ms": 22.51527203177964,
+    "first_request_ms": 23.110592959537392,
+    "repeated_request_ms": 22.217611567900768,
+    "max_request_ms": 24.809255013390192,
+    "process_means_ms": [
+      23.548545039914274,
+      21.481999023645013
+    ],
+    "calibration_seconds": [
+      3.891464114189148,
+      3.7259796857833862
+    ]
+  },
+  "candidate": {
+    "processes": 2,
+    "requests": 6,
+    "mean_tpot_ms": 22.066636764932245,
+    "first_request_ms": 22.431532556693703,
+    "repeated_request_ms": 21.884188869051517,
+    "max_request_ms": 23.46050842768616,
+    "process_means_ms": [
+      22.131102750935252,
+      22.00217077892924
+    ],
+    "calibration_seconds": [
+      3.701778780668974,
+      3.720078894868493
+    ],
+    "reduction_vs_committed_config_percent": 1.9925820403775774
+  },
+  "acceptance": {
+    "target_ms": 25.0,
+    "committed_baseline": "1e0440b",
+    "historical_reference_ms": 25.628,
+    "below_target": true,
+    "no_regression_vs_committed_config_control": true,
+    "no_regression_on_repeated_requests": true,
+    "identical_source_snapshots": true,
+    "scope": "One 38-token prompt, fixed K=4, 64 output tokens; two independent processes per group."
+  },
+  "config_changes_vs_control": {
+    "prefetch_step_budget": {
+      "control": 16,
+      "candidate": 32
+    },
+    "predictive_adaptive_verify_budget": {
+      "control": false,
+      "candidate": true
+    },
+    "verify_prefetch_max_per_boundary": {
+      "control": 16,
+      "candidate": 32
+    }
+  }
+}

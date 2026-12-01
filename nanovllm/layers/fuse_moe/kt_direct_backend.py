@@ -1088,6 +1088,33 @@ class KtDirectCpuMoeBackend:
         )
 
     @torch.no_grad()
+    def forward_all_cpu(
+        self,
+        hidden_states: torch.Tensor,
+        selected_experts: torch.Tensor,
+        routing_weights: torch.Tensor,
+    ) -> torch.Tensor:
+        """Exact original top-k, without GPU expert storage, including long prefill.
+
+        KT's output is a reusable per-layer buffer. Copy each chunk before the
+        next submission (including when two chunks have the same shape).
+        """
+        count = int(hidden_states.shape[0])
+        output = torch.empty_like(hidden_states) if count > self.max_tokens else None
+        for start in range(0, count, self.max_tokens):
+            end = min(start + self.max_tokens, count)
+            hidden = hidden_states[start:end]
+            self.begin_forward_graph_verify(
+                hidden, selected_experts[start:end], routing_weights[start:end],
+                include_gpu_cached_routes=True,
+            )
+            chunk = self.finish_forward_graph_verify(hidden)
+            if output is None:
+                return chunk.to(dtype=hidden_states.dtype, device=hidden_states.device)
+            output[start:end].copy_(chunk)
+        return output if output is not None else torch.empty_like(hidden_states)
+
+    @torch.no_grad()
     def begin_forward_graph_verify(
         self,
         hidden_states: torch.Tensor,

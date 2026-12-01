@@ -1,0 +1,26 @@
+{
+  "slots": 1092,
+  "noncache_bytes": 6455296000,
+  "limit_bytes": 25488785408,
+  "guard_bytes": 268435456,
+  "evidence": [
+    {
+      "ok": true,
+      "requests": 2,
+      "finished_at": 1789882884.9360447,
+      "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/affinity_dynamic_24g/calibration/r0_slots_1092/bound",
+      "slots": 1092,
+      "k": 0,
+      "peak_bytes": 25348538368
+    },
+    {
+      "ok": true,
+      "requests": 2,
+      "finished_at": 1789882956.5043428,
+      "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/affinity_dynamic_24g/calibration/r0_slots_1092/native",
+      "slots": 1092,
+      "k": 0,
+      "peak_bytes": 25344344064
+    }
+  ]
+}

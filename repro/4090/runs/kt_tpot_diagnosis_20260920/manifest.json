@@ -1,0 +1,22 @@
+{
+  "formal_comparison.json": "cc37d439daa74ccf16ca79732fc091f9d36e5fa081aa30fb3a4cf8f4820febd5",
+  "main.log": "a91b3e94bb94249d7bd0ef977bb0452043678f0ac9036a15e21e0cbabffd94e9",
+  "affinity_unique.so": "dafb1e21fb514eff5b1e1f67ecc8985cf4bdaa331e70213272ed44115e53aeff",
+  "probe.py": "177e9eac3f81fb7fb2c45fcbaa34d1e39f2b094029fbe76b084be5e69591c0f2",
+  "affinity_unique.c": "38fa24091c93fdfce8a0f133f8c1df7b02db20cee9fdf03c39203e9db9c454f5",
+  "run_probes.py": "359d50575fd1197323433e0865bba9681b32caa86ab8c2e437708ae2e168661f",
+  "comparison.json": "670e52c0674612e453867d04f5ff7bef5e6afc5bf7599ec95e19b97fedc0d8aa",
+  "REPORT.md": "dfc9f3b5e840157a6833208f567a390a46bf3e6f7364f2a0413d1dff88a4e23b",
+  "unique_mapping/worker.log": "f85d7347508bbdc085bfcf5e77207f005a27062b9c2078c073bca3ade7ea2c0f",
+  "unique_mapping/result_0.json": "84e4ae535fb1b1df016ca76fa4408afd58bb61216e64677e83a5f1f943712319",
+  "unique_mapping/result_1.json": "af01478614b94788cdee1f471679da520939e4ea4b37fa1234194634059b2149",
+  "unique_mapping/affinity.json": "ece5976c51be0c25d21c2225b6dcfeba06349f36deb846c61d97396e443a3a88",
+  "native/worker.log": "f443fdea39d0b6151bd0c3cb84e7742f71f35d6b8813206e166affa98814ae9f",
+  "native/result_0.json": "bfc9a65aa87a53b4d1e273459e10726d3105f4bfa014e25b9a2bf2d29af98a36",
+  "native/result_1.json": "fac70c28bfd59bf078875c2903a465daa061dc7ae9c9979ef5f256a214e07185",
+  "native/affinity.json": "e492004b75f32d9b4e8a3484178c02d7d9137feaa6267155149998eec4cbb6e9",
+  "bad_mapping/worker.log": "2c2209cbddead868353ac1918da77f20c338c4ad2c9d0406f91c3e1ccc1fcd57",
+  "bad_mapping/result_0.json": "ef6fe491b1d7f58e2a6bdbf2355a53d878c5922a16ad8ef4647f4a0912e166ce",
+  "bad_mapping/result_1.json": "b84ac7d435663ba878a331a6d8e574631ff6ab9e57c73a944d7ab13133b52172",
+  "bad_mapping/affinity.json": "eebdc6bbd68a7b5a43c1283f95f9d9d523b403f9e831c5a9ec92c9c4a8521f16"
+}

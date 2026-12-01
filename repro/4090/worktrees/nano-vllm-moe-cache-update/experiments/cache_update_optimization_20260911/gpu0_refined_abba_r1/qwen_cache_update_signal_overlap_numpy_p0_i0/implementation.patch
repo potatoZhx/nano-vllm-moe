@@ -1,0 +1,42 @@
+diff --git a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+index 316ca6e..e1fe68f 100644
+--- a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
++++ b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+@@ -82,6 +82,11 @@ C 是路由保真度启发式，不是经过校准的接受概率，也不等价
+ 该定义选择平均偏差，避免连乘在深层很快衰减到零。无论 TPOT 是否改善，最终实验算法
+ 都保留这一信号和开关，不能以纯 route score 版本代替最终算法。
+ 
++同层 draft 候选共享 C，因此在 age 相同且 C>0 时，它不会重排该层内部专家；其主要
++作用是跨层预算竞争，以及与 age penalty、非正准入阈值共同决定是否值得提交。
++在同来源、同 age 的 resident/incoming 比较中，共同的正比例折扣也可能不改变胜负。
++这解释了为什么“置信度实际小于 1”本身不足以证明 admission 更准或 TPOT 更低。
++
+ 计算用一个 Triton kernel/层，GPU 上记录 `[layer, token, (D,C)]`，附带在现有 metadata
+ stream 的 D2H 中，完成事件覆盖全部字段。没有增加同步 `.item()` GPU 读回；每段增加
+ 一次很小的异步复制。CPU 返回独立标量，不引用可复用 pinned host buffer。
+diff --git a/docs/cache_update/gpu0_ablation_20260911.md b/docs/cache_update/gpu0_ablation_20260911.md
+index ee7a754..9a23181 100644
+--- a/docs/cache_update/gpu0_ablation_20260911.md
++++ b/docs/cache_update/gpu0_ablation_20260911.md
+@@ -19,6 +19,7 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超
+ | optional_r2 / signal | cyclic → signal | 28.0398 / 29.9327 | -6.75% | [-12.28%, -2.54%] | 3.34% | 原实现回退 |
+ | optional_r2 / budget1 | 实际为相同预算16 | 29.1241 / 27.7582 | — | — | 6.51% | preset 覆盖，配置未生效 |
+ | optional_r2 / signal_overlap_numpy | cyclic → 原 signal + overlap + NumPy | 27.8808 / 30.1284 | — | — | 6.89% | 漂移超阈值且违反源码冻结，排除 |
++| refined_r1 / budget1 | cyclic → 实际预算1 | 27.4228 / 28.9495 | -5.57% | [-12.31%, -0.37%] | 1.49% | 配置生效，出现退化 |
+ 
+ 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
+ 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
+@@ -48,6 +49,13 @@ profile 预期值。其他选项仍通过 engine-config 传递。分析器也按
+ commit 的 profile 核查旧结果，将该组标为 `configuration_valid=false`；原始数据保留。
+ NumPy、overlap、signal 和组合配置均通过同样的 profile 值核对。
+ 
++修复后的 `refined_r1 / budget1` 四次实际预算为 16 / 1 / 1 / 16，source snapshot
++全程不变、KV blocks 均为 9。两次均值的预取发布量从 123.684 降到 68.704 GiB，
++入口 drain 从 515.44 降到 314.37 ms，发布 host timer 从 1,750.32 降到 1,059.98 ms；
++但 verify calls 从 248.5 增到 276.5，accepted tokens 从 767.5 降到 739.5，TPOT
++反而慢 5.57%。这是传输减少伴随 cache/draft/verify 路径变化的反例，不能只按发布
++字节或主机等待选择配置。保留 budget1 作为可插拔消融，不将其纳入推荐配置。
++
+ 组合组的最后一遍 control 尚未退出时合并了后续生产改动：commit 时间为 UTC
+ 16:50:38，最终 summary 写入时间为 16:50:58.804162。虽然子进程以 c835f6c 启动，
+ 仍违反了运行期间源码冻结的要求，因此整组排除，不据此声称组合策略退化。原始字节

@@ -1,0 +1,97 @@
+{
+  "bad_mapping": {
+    "tpot_ms": [
+      203.80432964836965,
+      242.77563701521177
+    ],
+    "generated_tokens": [
+      64,
+      64
+    ],
+    "expert_threads": 16,
+    "distinct_cpus": 8,
+    "cpus": [
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39
+    ],
+    "output_sha256": [
+      "a0b83841ed2a37d0733e5475fc4d97a74cee2cdff374cc586ac8f18c6fd0e65c",
+      "a0b83841ed2a37d0733e5475fc4d97a74cee2cdff374cc586ac8f18c6fd0e65c"
+    ]
+  },
+  "native": {
+    "tpot_ms": [
+      33.46593681051105,
+      33.43722462409832
+    ],
+    "generated_tokens": [
+      64,
+      64
+    ],
+    "expert_threads": 16,
+    "distinct_cpus": 16,
+    "cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+    ],
+    "output_sha256": [
+      "a0b83841ed2a37d0733e5475fc4d97a74cee2cdff374cc586ac8f18c6fd0e65c",
+      "a0b83841ed2a37d0733e5475fc4d97a74cee2cdff374cc586ac8f18c6fd0e65c"
+    ]
+  },
+  "unique_mapping": {
+    "tpot_ms": [
+      48.714974834049336,
+      48.487188905233246
+    ],
+    "generated_tokens": [
+      64,
+      64
+    ],
+    "expert_threads": 16,
+    "distinct_cpus": 16,
+    "cpus": [
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ],
+    "output_sha256": [
+      "a0b83841ed2a37d0733e5475fc4d97a74cee2cdff374cc586ac8f18c6fd0e65c",
+      "a0b83841ed2a37d0733e5475fc4d97a74cee2cdff374cc586ac8f18c6fd0e65c"
+    ]
+  },
+  "all_output_text_equal": true
+}

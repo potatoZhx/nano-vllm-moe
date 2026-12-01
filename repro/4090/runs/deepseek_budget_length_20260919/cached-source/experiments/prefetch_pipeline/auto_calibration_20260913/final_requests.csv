@@ -1,0 +1,13 @@
+group,process,request,tpot_ms,rounds,accepted
+warm_control,final_0_warm_control,0,24.902031328233463,16,47
+warm_control,final_0_warm_control,1,21.940534816138328,15,48
+warm_control,final_0_warm_control,2,21.928750037673918,15,48
+warm_control,final_3_warm_control,0,24.44098824782977,15,48
+warm_control,final_3_warm_control,1,22.49083910433073,15,48
+warm_control,final_3_warm_control,2,21.31137881605398,14,49
+candidate,final_1_candidate,0,22.186514640611314,14,49
+candidate,final_1_candidate,1,21.518301869195604,14,49
+candidate,final_1_candidate,2,22.050124489598804,15,48
+candidate,final_2_candidate,0,23.681692719932588,15,48
+candidate,final_2_candidate,1,22.790443152189255,15,48
+candidate,final_2_candidate,2,21.275973597925805,14,49

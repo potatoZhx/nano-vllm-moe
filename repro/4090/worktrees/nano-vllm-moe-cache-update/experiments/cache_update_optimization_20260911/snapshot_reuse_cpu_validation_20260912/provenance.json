@@ -1,0 +1,10 @@
+{
+  "parent_commit": "845ede2e9152750f489f3b68031f64268e55aeaf",
+  "CUDA_VISIBLE_DEVICES": "",
+  "cpu_list": "0",
+  "python": "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+  "source_sha256": {
+    "nanovllm/expert/prefetcher/candidate_snapshot.py": "2a6e6669b91073b7171ee6a3e26f72b53b1c0c9520e8a4fb6ef40bf3f48750cf",
+    "nanovllm/expert/prefetcher/predictive.py": "0d196173bbdb873c9ccc6d912201c36ea95cc1c74b9e287da110eeeac01f4e11"
+  }
+}

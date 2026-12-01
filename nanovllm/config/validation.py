@@ -319,6 +319,18 @@ def validate_prefetch(cfg) -> None:
 
 def validate_cpu_expert(cfg) -> None:
     """Slot allocation + CPU/kt backends + kt_capture_bs union (original lines 225-234, 285-323)."""
+    if not cfg.heterogeneous_gpu_cache_enabled:
+        if cfg.inference_mode != "heter" or cfg.enable_speculative:
+            raise ValueError("disabled GPU expert cache requires inference_mode='heter' (no speculative draft)")
+        if cfg.cpu_expert_backend != "kt_direct" or cfg.spec_verify_miss_policy != "cpu":
+            raise ValueError("disabled GPU expert cache requires cpu_expert_backend='kt_direct' and CPU misses")
+        if cfg.spec_enable_prefetch:
+            raise ValueError("disabled GPU expert cache cannot enable the prefetch updater")
+        if cfg.heterogeneous_slots_per_layer_list or cfg.heterogeneous_slot_allocation != "uniform":
+            raise ValueError("disabled GPU expert cache cannot use an explicit or profile_weighted slot allocation")
+        # This derived field is not a public CLI option. Pure offload necessarily
+        # executes routed experts on CPU, including generic-config CLI callers.
+        cfg.cpu_expert_execution_enabled = True
     _complete_verify_cuda_graph_buckets(cfg)
     if isinstance(cfg.heterogeneous_slots_per_layer_list, str):
         try:

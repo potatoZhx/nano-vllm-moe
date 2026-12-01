@@ -1,0 +1,25 @@
+{
+  "status": "ok",
+  "slots": 0,
+  "ratio": 0,
+  "peak_bytes": 15345123328,
+  "guard_bytes": 268435456,
+  "evidence": [
+    {
+      "ok": true,
+      "requests": 2,
+      "finished_at": 1789859183.786965,
+      "peak_bytes": 16825712640,
+      "path": "/home/linke/deepseek_budget_length_taskset_only_20260919/calibration/hbm/MoE-SpAc/B15/slots_64",
+      "slots": 64
+    }
+  ],
+  "zero_capacity_attempt": {
+    "ok": true,
+    "requests": 1,
+    "finished_at": 1789859210.4767425,
+    "peak_bytes": 15345123328,
+    "path": "/home/linke/deepseek_budget_length_taskset_only_20260919/calibration/hbm/MoE-SpAc/B15/zero_slots",
+    "slots": 0
+  }
+}

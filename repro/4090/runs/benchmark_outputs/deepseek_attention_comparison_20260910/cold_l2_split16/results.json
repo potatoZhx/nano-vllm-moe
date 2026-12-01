@@ -1,0 +1,500 @@
+[
+  {
+    "context_tokens_including_queries": 73,
+    "query_tokens": 1,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.047195201069116594,
+        "median_ms": 0.04710400104522705,
+        "p95_ms": 0.048128001391887665
+      },
+      "hybrimoe_mla_path": {
+        "mean_ms": 0.045557760521769526,
+        "median_ms": 0.04505600035190582,
+        "p95_ms": 0.04608000069856644
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.012431360371410847,
+        "median_ms": 0.01228800043463707,
+        "p95_ms": 0.013311999849975109
+      },
+      "hybrimoe_mla_core": {
+        "mean_ms": 0.011958720292896033,
+        "median_ms": 0.01228800043463707,
+        "p95_ms": 0.01228800043463707
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.00339669082313776,
+        "max_abs": 0.0007921755313873291,
+        "cosine": 0.999994158744812
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0032116961665451527,
+        "max_abs": 0.0007426738739013672,
+        "cosine": 0.9999949336051941
+      },
+      "pair_relative_l2": 0.004530465696007013
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 3145728,
+      "hybrimoe": 294912
+    },
+    "allocated_capacity_tokens": 256
+  },
+  {
+    "context_tokens_including_queries": 73,
+    "query_tokens": 9,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.052643839195370676,
+        "median_ms": 0.05222399905323982,
+        "p95_ms": 0.053247999399900436
+      },
+      "hybrimoe_expand_history_path": {
+        "mean_ms": 0.05925664141774178,
+        "median_ms": 0.05939200147986412,
+        "p95_ms": 0.060416001826524734
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.011681920206174255,
+        "median_ms": 0.01128000020980835,
+        "p95_ms": 0.01228800043463707
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0031969083938747644,
+        "max_abs": 0.0016154572367668152,
+        "cosine": 0.9999948740005493
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0031852317042648792,
+        "max_abs": 0.0014628693461418152,
+        "cosine": 0.9999949336051941
+      },
+      "pair_relative_l2": 0.0014971309574320912
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 3145728,
+      "hybrimoe": 294912
+    },
+    "allocated_capacity_tokens": 256
+  },
+  {
+    "context_tokens_including_queries": 128,
+    "query_tokens": 1,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.048199681378901,
+        "median_ms": 0.048128001391887665,
+        "p95_ms": 0.04915200173854828
+      },
+      "hybrimoe_mla_path": {
+        "mean_ms": 0.04596736066043377,
+        "median_ms": 0.04608000069856644,
+        "p95_ms": 0.04710400104522705
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.013393599884584545,
+        "median_ms": 0.013311999849975109,
+        "p95_ms": 0.014336000196635723
+      },
+      "hybrimoe_mla_core": {
+        "mean_ms": 0.012267520390450955,
+        "median_ms": 0.01228800043463707,
+        "p95_ms": 0.01228800043463707
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0031138656195253134,
+        "max_abs": 0.0005782842636108398,
+        "cosine": 0.9999950528144836
+      },
+      "hybrimoe": {
+        "relative_l2": 0.003207532921805978,
+        "max_abs": 0.0007692873477935791,
+        "cosine": 0.9999947547912598
+      },
+      "pair_relative_l2": 0.0044947597198188305
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 3145728,
+      "hybrimoe": 294912
+    },
+    "allocated_capacity_tokens": 256
+  },
+  {
+    "context_tokens_including_queries": 128,
+    "query_tokens": 9,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.05370879955589771,
+        "median_ms": 0.053247999399900436,
+        "p95_ms": 0.05427199974656105
+      },
+      "hybrimoe_expand_history_path": {
+        "mean_ms": 0.060252161398530006,
+        "median_ms": 0.060416001826524734,
+        "p95_ms": 0.06143999844789505
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.012452160278335213,
+        "median_ms": 0.01228800043463707,
+        "p95_ms": 0.013311999849975109
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.003153442405164242,
+        "max_abs": 0.0014136284589767456,
+        "cosine": 0.9999949932098389
+      },
+      "hybrimoe": {
+        "relative_l2": 0.003222723724320531,
+        "max_abs": 0.0016952753067016602,
+        "cosine": 0.9999947547912598
+      },
+      "pair_relative_l2": 0.0026013730093836784
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 3145728,
+      "hybrimoe": 294912
+    },
+    "allocated_capacity_tokens": 256
+  },
+  {
+    "context_tokens_including_queries": 512,
+    "query_tokens": 1,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.05634048044681549,
+        "median_ms": 0.05632000043988228,
+        "p95_ms": 0.05734400078654289
+      },
+      "hybrimoe_mla_path": {
+        "mean_ms": 0.04713472105562687,
+        "median_ms": 0.04710400104522705,
+        "p95_ms": 0.048128001391887665
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.021637119874358176,
+        "median_ms": 0.021503999829292297,
+        "p95_ms": 0.02252800017595291
+      },
+      "hybrimoe_mla_core": {
+        "mean_ms": 0.013660159949213267,
+        "median_ms": 0.013311999849975109,
+        "p95_ms": 0.014336000196635723
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0032285433262586594,
+        "max_abs": 0.0003200843930244446,
+        "cosine": 0.9999948143959045
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0032131981570273638,
+        "max_abs": 0.0003493577241897583,
+        "cosine": 0.9999949336051941
+      },
+      "pair_relative_l2": 0.004342083819210529
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 6291456,
+      "hybrimoe": 589824
+    },
+    "allocated_capacity_tokens": 512
+  },
+  {
+    "context_tokens_including_queries": 512,
+    "query_tokens": 9,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.07071744158864021,
+        "median_ms": 0.07065600156784058,
+        "p95_ms": 0.07168000191450119
+      },
+      "hybrimoe_expand_history_path": {
+        "mean_ms": 0.08273919820785522,
+        "median_ms": 0.08294399827718735,
+        "p95_ms": 0.08499199897050858
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.032439679875969886,
+        "median_ms": 0.03276799991726875,
+        "p95_ms": 0.03276799991726875
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.003149970667436719,
+        "max_abs": 0.0005355291068553925,
+        "cosine": 0.9999949932098389
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0031339351553469896,
+        "max_abs": 0.0005355291068553925,
+        "cosine": 0.9999951124191284
+      },
+      "pair_relative_l2": 0.00330051826313138
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 6291456,
+      "hybrimoe": 589824
+    },
+    "allocated_capacity_tokens": 512
+  },
+  {
+    "context_tokens_including_queries": 1024,
+    "query_tokens": 1,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.06699008032679558,
+        "median_ms": 0.06656000018119812,
+        "p95_ms": 0.06758400052785873
+      },
+      "hybrimoe_mla_path": {
+        "mean_ms": 0.05081087857484817,
+        "median_ms": 0.05119999870657921,
+        "p95_ms": 0.05119999870657921
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.032255999743938446,
+        "median_ms": 0.03174399957060814,
+        "p95_ms": 0.03276799991726875
+      },
+      "hybrimoe_mla_core": {
+        "mean_ms": 0.01730560027062893,
+        "median_ms": 0.01740800030529499,
+        "p95_ms": 0.01740800030529499
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.002615004777908325,
+        "max_abs": 0.0002322569489479065,
+        "cosine": 0.9999966621398926
+      },
+      "hybrimoe": {
+        "relative_l2": 0.002870219759643078,
+        "max_abs": 0.00024359673261642456,
+        "cosine": 0.9999958872795105
+      },
+      "pair_relative_l2": 0.0036169912200421095
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 12582912,
+      "hybrimoe": 1179648
+    },
+    "allocated_capacity_tokens": 1024
+  },
+  {
+    "context_tokens_including_queries": 1024,
+    "query_tokens": 9,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.09459712222218514,
+        "median_ms": 0.0942080020904541,
+        "p95_ms": 0.09523200243711472
+      },
+      "hybrimoe_expand_history_path": {
+        "mean_ms": 0.11780096262693406,
+        "median_ms": 0.11776000261306763,
+        "p95_ms": 0.11878400295972824
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.05896672114729881,
+        "median_ms": 0.05939200147986412,
+        "p95_ms": 0.05939200147986412
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.002872177166864276,
+        "max_abs": 0.0007431060075759888,
+        "cosine": 0.9999960064888
+      },
+      "hybrimoe": {
+        "relative_l2": 0.002882592612877488,
+        "max_abs": 0.0005054846405982971,
+        "cosine": 0.9999958872795105
+      },
+      "pair_relative_l2": 0.0031891372054815292
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 12582912,
+      "hybrimoe": 1179648
+    },
+    "allocated_capacity_tokens": 1024
+  },
+  {
+    "context_tokens_including_queries": 4096,
+    "query_tokens": 1,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.121845758035779,
+        "median_ms": 0.12185599654912949,
+        "p95_ms": 0.1228799968957901
+      },
+      "hybrimoe_mla_path": {
+        "mean_ms": 0.06933504112064838,
+        "median_ms": 0.06963200122117996,
+        "p95_ms": 0.07065600156784058
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.08767487987875938,
+        "median_ms": 0.08806400001049042,
+        "p95_ms": 0.08806400001049042
+      },
+      "hybrimoe_mla_core": {
+        "mean_ms": 0.03703808132559061,
+        "median_ms": 0.03686400130391121,
+        "p95_ms": 0.03788800165057182
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.002439220668748021,
+        "max_abs": 0.00027105212211608887,
+        "cosine": 0.9999969601631165
+      },
+      "hybrimoe": {
+        "relative_l2": 0.002670916263014078,
+        "max_abs": 0.00027105212211608887,
+        "cosine": 0.999996542930603
+      },
+      "pair_relative_l2": 0.003407128620892763
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 50331648,
+      "hybrimoe": 4718592
+    },
+    "allocated_capacity_tokens": 4096
+  },
+  {
+    "context_tokens_including_queries": 4096,
+    "query_tokens": 9,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.25650176256895063,
+        "median_ms": 0.25600001215934753,
+        "p95_ms": 0.25702399015426636
+      },
+      "hybrimoe_expand_history_path": {
+        "mean_ms": 0.3073331254720688,
+        "median_ms": 0.30720001459121704,
+        "p95_ms": 0.3092480003833771
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.2190188804268837,
+        "median_ms": 0.21913599967956543,
+        "p95_ms": 0.22015999257564545
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0025010984390974045,
+        "max_abs": 0.00022760778665542603,
+        "cosine": 0.9999969005584717
+      },
+      "hybrimoe": {
+        "relative_l2": 0.002517554210498929,
+        "max_abs": 0.00036055222153663635,
+        "cosine": 0.9999968409538269
+      },
+      "pair_relative_l2": 0.0026689423248171806
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 50331648,
+      "hybrimoe": 4718592
+    },
+    "allocated_capacity_tokens": 4096
+  },
+  {
+    "context_tokens_including_queries": 8192,
+    "query_tokens": 1,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.1978675192594528,
+        "median_ms": 0.19763199985027313,
+        "p95_ms": 0.19968000054359436
+      },
+      "hybrimoe_mla_path": {
+        "mean_ms": 0.0897619205713272,
+        "median_ms": 0.09011200070381165,
+        "p95_ms": 0.09011200070381165
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.16325631901621818,
+        "median_ms": 0.16281600296497345,
+        "p95_ms": 0.16486400365829468
+      },
+      "hybrimoe_mla_core": {
+        "mean_ms": 0.06291263893246651,
+        "median_ms": 0.062463998794555664,
+        "p95_ms": 0.06348799914121628
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0024591151159256697,
+        "max_abs": 0.00017606094479560852,
+        "cosine": 0.9999970197677612
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0028158591594547033,
+        "max_abs": 0.00018943846225738525,
+        "cosine": 0.9999960064888
+      },
+      "pair_relative_l2": 0.0034406674094498158
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 100663296,
+      "hybrimoe": 9437184
+    },
+    "allocated_capacity_tokens": 8192
+  },
+  {
+    "context_tokens_including_queries": 8192,
+    "query_tokens": 9,
+    "timings": {
+      "unified_path": {
+        "mean_ms": 0.46803967356681825,
+        "median_ms": 0.4679679870605469,
+        "p95_ms": 0.4689919948577881
+      },
+      "hybrimoe_expand_history_path": {
+        "mean_ms": 0.6255308747291565,
+        "median_ms": 0.6256639957427979,
+        "p95_ms": 0.6277120113372803
+      },
+      "unified_attention_core": {
+        "mean_ms": 0.43287615656852724,
+        "median_ms": 0.4331519901752472,
+        "p95_ms": 0.4331839978694916
+      }
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0024013600777834654,
+        "max_abs": 0.00031041353940963745,
+        "cosine": 0.9999971389770508
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0024304818361997604,
+        "max_abs": 0.00031041353940963745,
+        "cosine": 0.9999971389770508
+      },
+      "pair_relative_l2": 0.0025173756293952465
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 100663296,
+      "hybrimoe": 9437184
+    },
+    "allocated_capacity_tokens": 8192
+  }
+]

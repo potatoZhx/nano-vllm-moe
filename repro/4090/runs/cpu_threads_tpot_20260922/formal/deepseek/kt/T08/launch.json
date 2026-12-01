@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/home/linke/miniconda3/envs/ktransformers/bin/python",
+    "/home/linke/cpu_threads_tpot_20260922/scripts/worker.py",
+    "--job",
+    "/home/linke/cpu_threads_tpot_20260922/formal/deepseek/kt/T08/job.json"
+  ],
+  "environment": {
+    "OMP_NUM_THREADS": "8",
+    "MKL_NUM_THREADS": "8",
+    "OPENBLAS_NUM_THREADS": "8",
+    "NUMEXPR_NUM_THREADS": "8",
+    "OMP_DYNAMIC": "FALSE",
+    "CUDA_VISIBLE_DEVICES": "1",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "TOKENIZERS_PARALLELISM": "false"
+  },
+  "started_at": 1790107504.7122695
+}

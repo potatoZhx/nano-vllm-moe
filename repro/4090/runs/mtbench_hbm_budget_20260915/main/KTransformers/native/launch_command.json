@@ -1,0 +1,16 @@
+[
+  "/home/linke/miniconda3/envs/ktransformers/bin/python",
+  "/home/linke/mtbench_hbm_budget_20260915/scripts/worker.py",
+  "--system",
+  "KTransformers",
+  "--hbm",
+  "0",
+  "--slots",
+  "0",
+  "--util",
+  "0",
+  "--out",
+  "/home/linke/mtbench_hbm_budget_20260915/main/KTransformers/native",
+  "--requests",
+  "all"
+]

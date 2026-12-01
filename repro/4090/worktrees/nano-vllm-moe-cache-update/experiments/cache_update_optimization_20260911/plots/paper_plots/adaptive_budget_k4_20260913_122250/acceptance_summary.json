@@ -1,0 +1,39 @@
+{
+  "off": {
+    "rounds": 21,
+    "full_k4_rounds": 19,
+    "tail_rounds": 2,
+    "drafted_tokens": 79,
+    "accepted_draft_tokens": 42,
+    "acceptance_fraction": 0.5316455696202531,
+    "full_k4_mean_accepted": 2.1578947368421053,
+    "full_k4_acceptance_distribution": {
+      "0": 3,
+      "1": 3,
+      "2": 5,
+      "3": 4,
+      "4": 4
+    }
+  },
+  "on": {
+    "rounds": 15,
+    "full_k4_rounds": 14,
+    "tail_rounds": 1,
+    "drafted_tokens": 58,
+    "accepted_draft_tokens": 48,
+    "acceptance_fraction": 0.8275862068965517,
+    "full_k4_mean_accepted": 3.2857142857142856,
+    "full_k4_acceptance_distribution": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 10
+    }
+  },
+  "notes": [
+    "Acceptance is reconstructed from stored token snapshots and checked against each proposed draft prefix.",
+    "OFF and ON are independent trajectories; equal round indices cease to imply equal contexts after their accepted lengths diverge.",
+    "Tail rounds reserve one verify token and therefore use K below four."
+  ]
+}

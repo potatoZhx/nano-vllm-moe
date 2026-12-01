@@ -1,0 +1,31 @@
+{
+  "datasets": [
+    "humaneval"
+  ],
+  "output_dir": "/home/linke/ktransformers/benchmark_outputs/deepseek_v2_lite_single_request_20260909_1016",
+  "worker_python": "/home/linke/miniconda3/envs/ktransformers/bin/python3.12",
+  "worker_script": "/home/linke/ktransformers/sosp25-ae/ktransformers-utils/bench_deepseek_v2_lite_cpu_experts_dataset_tpot.py",
+  "dataset_root": "/data1/datasets",
+  "model_path": "/data1/models/DeepSeek-V2-Lite",
+  "rule_path": "/home/linke/ktransformers/sosp25-ae/ktransformers-utils/DeepSeek-V2-Lite-serve-bf16-cpu-experts.yaml",
+  "mmlu_split": "validation",
+  "limit": 1,
+  "offset": 7,
+  "max_new_tokens": 64,
+  "max_context_length": 4096,
+  "prompt_format": "raw",
+  "seed": 123,
+  "cpu_infer_threads": 16,
+  "threads_env": 16,
+  "cpu_affinity": "0-31",
+  "cuda_visible_devices": "0",
+  "cuda_graph_capture_step": 2,
+  "disable_cuda_graph": false,
+  "empty_cache_between_samples": false,
+  "no_sample": true,
+  "dry_run": false,
+  "worker_extra_args": [],
+  "started_at": "2026-09-09T10:16:30+00:00",
+  "finished_at": "2026-09-09T10:16:53+00:00",
+  "all_processes_ok": true
+}

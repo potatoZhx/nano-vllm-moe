@@ -1,0 +1,406 @@
+{
+  "sqlite": "experiments/cache_update_optimization_20260911/idle_gpu2_cuda_traces_r1/r0_qwen_cache_update_copy/trace.sqlite",
+  "decode_host_envelope_ms": 1829.910737,
+  "host_ranges_capture": {
+    "_record_verify_metadata_profile_from_runtime_meta": {
+      "count": 207,
+      "mean_us": 1020.3985845410629,
+      "p50_us": 3.836,
+      "p95_us": 1399.891,
+      "max_us": 175944.547,
+      "sum_ms": 211.222507
+    },
+    "observe_verify": {
+      "count": 18,
+      "mean_us": 4244.682833333333,
+      "p50_us": 3899.242,
+      "p95_us": 7166.281,
+      "max_us": 7166.281,
+      "sum_ms": 76.404291
+    },
+    "offload_async": {
+      "count": 206,
+      "mean_us": 233.61845145631068,
+      "p50_us": 195.3145,
+      "p95_us": 483.449,
+      "max_us": 1625.282,
+      "sum_ms": 48.125401
+    },
+    "run_draft": {
+      "count": 47,
+      "mean_us": 19845.483702127658,
+      "p50_us": 16484.168,
+      "p95_us": 24808.737,
+      "max_us": 67743.447,
+      "sum_ms": 932.737734
+    },
+    "drain_direct_active_ready": {
+      "count": 47,
+      "mean_us": 352.4982978723404,
+      "p50_us": 525.062,
+      "p95_us": 585.834,
+      "max_us": 649.73,
+      "sum_ms": 16.56742
+    },
+    "publish_direct_active_ready": {
+      "count": 337,
+      "mean_us": 459.95248071216616,
+      "p50_us": 522.128,
+      "p95_us": 838.105,
+      "max_us": 1636.97,
+      "sum_ms": 155.003986
+    },
+    "_process_prefetch_metadata_item": {
+      "count": 206,
+      "mean_us": 6835.314014563107,
+      "p50_us": 3083.782,
+      "p95_us": 44219.188,
+      "max_us": 65811.793,
+      "sum_ms": 1408.074687
+    },
+    "collect": {
+      "count": 206,
+      "mean_us": 1129.5410291262137,
+      "p50_us": 364.3645,
+      "p95_us": 5411.224,
+      "max_us": 8956.722,
+      "sum_ms": 232.685452
+    },
+    "submit_draft_segment_indexed_prefetch": {
+      "count": 188,
+      "mean_us": 845.3460319148936,
+      "p50_us": 607.386,
+      "p95_us": 1610.529,
+      "max_us": 3801.965,
+      "sum_ms": 158.925054
+    },
+    "_begin_prefetch_transfer": {
+      "count": 835,
+      "mean_us": 101.8353892215569,
+      "p50_us": 95.143,
+      "p95_us": 147.071,
+      "max_us": 967.88,
+      "sum_ms": 85.03255
+    },
+    "_commit_deferred_weights": {
+      "count": 835,
+      "mean_us": 112.18644670658682,
+      "p50_us": 93.161,
+      "p95_us": 172.099,
+      "max_us": 1090.776,
+      "sum_ms": 93.675683
+    },
+    "observe_draft": {
+      "count": 188,
+      "mean_us": 455.6870319148936,
+      "p50_us": 350.9645,
+      "p95_us": 1009.383,
+      "max_us": 1507.314,
+      "sum_ms": 85.669162
+    },
+    "run_verify": {
+      "count": 17,
+      "mean_us": 19447.47888235294,
+      "p50_us": 18276.652,
+      "p95_us": 23885.724,
+      "max_us": 23885.724,
+      "sum_ms": 330.607141
+    }
+  },
+  "host_ranges_decode": {
+    "_record_verify_metadata_profile_from_runtime_meta": {
+      "count": 205,
+      "mean_us": 165.3079219512195,
+      "p50_us": 3.835,
+      "p95_us": 1374.183,
+      "max_us": 5951.038,
+      "sum_ms": 33.888124
+    },
+    "observe_verify": {
+      "count": 16,
+      "mean_us": 4121.726625,
+      "p50_us": 3899.242,
+      "p95_us": 7166.281,
+      "max_us": 7166.281,
+      "sum_ms": 65.947626
+    },
+    "offload_async": {
+      "count": 205,
+      "mean_us": 233.86397073170733,
+      "p50_us": 195.765,
+      "p95_us": 483.449,
+      "max_us": 1625.282,
+      "sum_ms": 47.942114
+    },
+    "run_draft": {
+      "count": 47,
+      "mean_us": 19845.483702127658,
+      "p50_us": 16484.168,
+      "p95_us": 24808.737,
+      "max_us": 67743.447,
+      "sum_ms": 932.737734
+    },
+    "drain_direct_active_ready": {
+      "count": 47,
+      "mean_us": 352.4982978723404,
+      "p50_us": 525.062,
+      "p95_us": 585.834,
+      "max_us": 649.73,
+      "sum_ms": 16.56742
+    },
+    "publish_direct_active_ready": {
+      "count": 337,
+      "mean_us": 459.95248071216616,
+      "p50_us": 522.128,
+      "p95_us": 838.105,
+      "max_us": 1636.97,
+      "sum_ms": 155.003986
+    },
+    "_process_prefetch_metadata_item": {
+      "count": 206,
+      "mean_us": 6672.605252427184,
+      "p50_us": 3082.6655,
+      "p95_us": 44219.188,
+      "max_us": 65811.793,
+      "sum_ms": 1374.556682
+    },
+    "collect": {
+      "count": 205,
+      "mean_us": 1117.6148292682929,
+      "p50_us": 361.946,
+      "p95_us": 5411.224,
+      "max_us": 8956.722,
+      "sum_ms": 229.11104
+    },
+    "submit_draft_segment_indexed_prefetch": {
+      "count": 188,
+      "mean_us": 845.3460319148936,
+      "p50_us": 607.386,
+      "p95_us": 1610.529,
+      "max_us": 3801.965,
+      "sum_ms": 158.925054
+    },
+    "_begin_prefetch_transfer": {
+      "count": 835,
+      "mean_us": 101.8353892215569,
+      "p50_us": 95.143,
+      "p95_us": 147.071,
+      "max_us": 967.88,
+      "sum_ms": 85.03255
+    },
+    "_commit_deferred_weights": {
+      "count": 835,
+      "mean_us": 112.18644670658682,
+      "p50_us": 93.161,
+      "p95_us": 172.099,
+      "max_us": 1090.776,
+      "sum_ms": 93.675683
+    },
+    "observe_draft": {
+      "count": 188,
+      "mean_us": 455.6870319148936,
+      "p50_us": 350.9645,
+      "p95_us": 1009.383,
+      "max_us": 1507.314,
+      "sum_ms": 85.669162
+    },
+    "run_verify": {
+      "count": 17,
+      "mean_us": 19447.47888235294,
+      "p50_us": 18276.652,
+      "p95_us": 23885.724,
+      "max_us": 23885.724,
+      "sum_ms": 330.607141
+    }
+  },
+  "copies": {
+    "Host-to-Device": {
+      "count": 2054,
+      "bytes": 7880051764,
+      "gpu_busy_ms": 297.861626,
+      "explicit_memcpy_host_api": {
+        "count": 2054,
+        "mean_us": 8.312013631937683,
+        "p50_us": 7.251,
+        "p95_us": 14.692,
+        "max_us": 818.285,
+        "sum_ms": 17.072876
+      }
+    },
+    "Device-to-Host": {
+      "count": 4152,
+      "bytes": 15853368,
+      "gpu_busy_ms": 6.982431,
+      "explicit_memcpy_host_api": {
+        "count": 972,
+        "mean_us": 7.159543209876543,
+        "p50_us": 5.6235,
+        "p95_us": 12.98,
+        "max_us": 44.947,
+        "sum_ms": 6.959076
+      }
+    },
+    "Device-to-Device": {
+      "count": 16075,
+      "bytes": 5275260,
+      "gpu_busy_ms": 13.733527,
+      "explicit_memcpy_host_api": {
+        "count": 357,
+        "mean_us": 6.958966386554621,
+        "p50_us": 5.408,
+        "p95_us": 14.081,
+        "max_us": 20.641,
+        "sum_ms": 2.484351
+      }
+    }
+  },
+  "expert_h2d_count": 1670,
+  "expert_h2d_bytes": 7880048640,
+  "metadata_d2h_count": 816,
+  "metadata_d2h_bytes": 3225024,
+  "metadata_d2h_busy_ms": 2.57357,
+  "metadata_submit_return_to_dma_start": {
+    "count": 816,
+    "mean_us": 5608.7965955882355,
+    "p50_us": 3193.9235,
+    "p95_us": 29088.397,
+    "max_us": 50135.346,
+    "sum_ms": 4576.778022
+  },
+  "expert_h2d_busy_ms": 297.735993,
+  "expert_h2d_overlap_other_kernel_ms": 160.533766,
+  "expert_h2d_overlap_fraction": 0.5391815896440845,
+  "expert_d2d_dma_count": 0,
+  "expert_d2d_dma_busy_ms": 0.0,
+  "paired_copy_kernel": {
+    "count": 827,
+    "mean_us": 13.655097944377268,
+    "p50_us": 13.472,
+    "p95_us": 14.624,
+    "max_us": 16.224,
+    "sum_ms": 11.292766
+  },
+  "kernels": {
+    "_grouped_gemm_forward_kernel": {
+      "count": 6102,
+      "mean_us": 54.32605195018027,
+      "p50_us": 51.712,
+      "p95_us": 127.17,
+      "max_us": 234.915,
+      "sum_ms": 331.497569
+    },
+    "kernel": {
+      "count": 6815,
+      "mean_us": 20.22988628026412,
+      "p50_us": 19.552,
+      "p95_us": 26.177,
+      "max_us": 653.897,
+      "sum_ms": 137.866675
+    },
+    "vectorized_elementwise_kernel": {
+      "count": 94729,
+      "mean_us": 0.9251168491169547,
+      "p50_us": 0.896,
+      "p95_us": 1.184,
+      "max_us": 3.712,
+      "sum_ms": 87.635394
+    },
+    "Kernel2": {
+      "count": 2401,
+      "mean_us": 24.58211911703457,
+      "p50_us": 23.904,
+      "p95_us": 30.08,
+      "max_us": 663.401,
+      "sum_ms": 59.021668
+    },
+    "elementwise_kernel": {
+      "count": 36170,
+      "mean_us": 1.3487730163118605,
+      "p50_us": 1.152,
+      "p95_us": 2.144,
+      "max_us": 3.168,
+      "sum_ms": 48.78512
+    },
+    "reduce_kernel": {
+      "count": 20880,
+      "mean_us": 1.8467154693486592,
+      "p50_us": 1.665,
+      "p95_us": 2.72,
+      "max_us": 5.632,
+      "sum_ms": 38.559419
+    },
+    "unrolled_elementwise_kernel": {
+      "count": 21668,
+      "mean_us": 1.5162579841240538,
+      "p50_us": 1.696,
+      "p95_us": 1.92,
+      "max_us": 5.408,
+      "sum_ms": 32.854278
+    },
+    "indexSelectSmallIndex": {
+      "count": 9163,
+      "mean_us": 2.396392884426498,
+      "p50_us": 1.92,
+      "p95_us": 3.616,
+      "max_us": 6.304,
+      "sum_ms": 21.958148
+    },
+    "flash_fwd_splitkv_combine_kernel": {
+      "count": 2256,
+      "mean_us": 9.400816932624114,
+      "p50_us": 9.408,
+      "p95_us": 9.472,
+      "max_us": 9.536,
+      "sum_ms": 21.208243
+    },
+    "radixSortKVInPlace": {
+      "count": 3846,
+      "mean_us": 5.464852314092564,
+      "p50_us": 5.344,
+      "p95_us": 6.401,
+      "max_us": 6.464,
+      "sum_ms": 21.017822
+    },
+    "flash_fwd_splitkv_kernel": {
+      "count": 3051,
+      "mean_us": 6.6102782694198625,
+      "p50_us": 6.464,
+      "p95_us": 9.344,
+      "max_us": 9.76,
+      "sum_ms": 20.167959
+    },
+    "gatherTopK": {
+      "count": 5307,
+      "mean_us": 3.646753909930281,
+      "p50_us": 3.296,
+      "p95_us": 5.12,
+      "max_us": 5.504,
+      "sum_ms": 19.353323
+    },
+    "_scatter_gather_elementwise_kernel": {
+      "count": 15567,
+      "mean_us": 1.21970276867733,
+      "p50_us": 1.12,
+      "p95_us": 1.376,
+      "max_us": 8.192,
+      "sum_ms": 18.987113
+    },
+    "bitonicSortKVInPlace": {
+      "count": 5307,
+      "mean_us": 2.932671754286791,
+      "p50_us": 2.913,
+      "p95_us": 3.136,
+      "max_us": 3.2,
+      "sum_ms": 15.563689
+    },
+    "_copy_expert_pair": {
+      "count": 827,
+      "mean_us": 13.655097944377268,
+      "p50_us": 13.472,
+      "p95_us": 14.624,
+      "max_us": 16.224,
+      "sum_ms": 11.292766
+    }
+  },
+  "caution": "Separate CUPTI/NVTX diagnostic, not TPOT. GPU intervals are clipped to the first host draft through last host verify envelope; delayed work outside it is excluded. Expert transfers are identified by Qwen 6/3 MiB size, not by useful consumption. Other kernels include bookkeeping but exclude the paired D2D copy kernel. Overlap is interval union, not proof that all transfers meet their use deadline. Idle gaps alone do not establish blocking causes. Host timings overlap and are not additive."
+}

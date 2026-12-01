@@ -1,0 +1,27 @@
+{
+  "created_at_utc": "2026-09-11T09:55:25.217388+00:00",
+  "git_commit": "81c4590f4241a623013e26903774f3414915ffdf",
+  "source": "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/profile_k4_20260911_0332/results_with_wait",
+  "original_measurements_unchanged": true,
+  "gpu_experiment_rerun": false,
+  "sources_sha256": {
+    "off.json": "7e162ddd4ea785869b9492b05c958075fe0a5b672edfa135d3dd9cd25bd5bada",
+    "on.json": "f4c7b2b7af5073af8dc18880ec6b30503da945e55763b6dd6cb5c1dcf82315f7",
+    "summary.json": "d6e3b19c2278e2b73b35f2d0d9b974740cf865a593ff6a84346762dbb5a0200c",
+    "off.sqlite": "4c9af4b91b012518ac0073ebc7ce4d488f836c227c8366aa8dcfed7771cbd3ce",
+    "on.sqlite": "9e4f11e0c7da002c18e2796466f5d0faa5ad9809157473366ea6d20b652fab84"
+  },
+  "validation": {
+    "all_saved_rounds_acceptance_reconstructed": true,
+    "token_prefix_checks": true,
+    "final_64_output_tokens_equal": true,
+    "selected_pair_constraints": true,
+    "four_verify_batches_eight_copies_each": true,
+    "all_readme_links_exist": true
+  },
+  "limitations": [
+    "Samples selected after examining data; not independent replications.",
+    "No original candidate/skip/batch-ID data to diagnose every draft no-copy segment.",
+    "Unique runtime correlation verifies recorded H2D records, not absolute capture completeness."
+  ]
+}

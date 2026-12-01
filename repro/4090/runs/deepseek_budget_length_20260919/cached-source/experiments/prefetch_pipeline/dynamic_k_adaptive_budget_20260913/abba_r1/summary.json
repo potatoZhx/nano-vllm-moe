@@ -1,0 +1,50 @@
+{
+  "fixed4": {
+    "processes": 2,
+    "requests": 12,
+    "mean_tpot_ms": 21.242440032659385,
+    "first_request_ms": 21.676952196728614,
+    "repeated_request_ms": 21.155537599845537,
+    "max_request_ms": 23.094207344074096,
+    "process_means_ms": [
+      21.39995141181523,
+      21.084928653503535
+    ],
+    "chosen_k": {
+      "4": 161,
+      "1": 6,
+      "2": 3
+    },
+    "all_weight_samples_equal": true
+  },
+  "joint": {
+    "processes": 2,
+    "requests": 12,
+    "mean_tpot_ms": 22.115477005995455,
+    "first_request_ms": 22.731404574144456,
+    "repeated_request_ms": 21.992291492365656,
+    "max_request_ms": 23.85507577231952,
+    "process_means_ms": [
+      21.78450331840881,
+      22.4464506935821
+    ],
+    "chosen_k": {
+      "2": 42,
+      "3": 94,
+      "4": 52,
+      "0": 2,
+      "1": 6,
+      "5": 9
+    },
+    "all_weight_samples_equal": true
+  },
+  "acceptance": {
+    "target_ms": 25.0,
+    "mean_below_target": true,
+    "all_requests_below_target": true,
+    "no_mean_regression": false,
+    "no_repeated_request_regression": false,
+    "reduction_percent": -4.109871427170386,
+    "scope": "One 38-token prompt, 64 output tokens, batch=1, two independent processes per group."
+  }
+}

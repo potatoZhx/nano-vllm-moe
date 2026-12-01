@@ -1,0 +1,176 @@
+diff --git a/configs/options.toml b/configs/options.toml
+index 0226ebd..a653cce 100644
+--- a/configs/options.toml
++++ b/configs/options.toml
+@@ -118,6 +118,7 @@ cost_calibration_repeats = { type = "int", default = 3, min = 3, models = ["*"],
+ predictive_segment_fence = { type = "bool", default = false, models = ["*"], cli = "--predictive-segment-fence" }
+ predictive_verify_submit_after_replay = { type = "bool", default = false, models = ["*"], cli = "--predictive-verify-submit-after-replay" }
+ predictive_dynamic_budget = { type = "bool", default = false, models = ["*"], cli = "--predictive-dynamic-budget" }
++predictive_adaptive_verify_budget = { type = "bool", default = false, models = ["*"], cli = "--predictive-adaptive-verify-budget" }
+ predictive_draft_budget_ratio = { type = "float", default = 0.35, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-draft-budget-ratio" }
+ predictive_verify_budget_ratio = { type = "float", default = 0.8, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-verify-budget-ratio" }
+ predictive_budget_ema_alpha = { type = "float", default = 0.2, min = 0.0, max = 1.0, models = ["*"], cli = "--predictive-budget-ema-alpha" }
+diff --git a/docs/cache_update/cache_update_results_20260912.md b/docs/cache_update/cache_update_results_20260912.md
+index 6b7d230..9be6835 100644
+--- a/docs/cache_update/cache_update_results_20260912.md
++++ b/docs/cache_update/cache_update_results_20260912.md
+@@ -1,5 +1,7 @@
+ # Qwen cache update：验证结果与配置选择
+ 
++当前完整方案的独立说明见 [技术报告：架构、算法、正确性与性能](qwen_incremental_cache_update_report_20260913.md)，包含实际配置与三数据集复现命令。
++
+ 历史最优记录为 **24.257 ms/token**（MMLU-Pro offset16、8×128）。
+ 9月13日补做原窗口直接ABBA：**历史版24.743 → 当前增量方案25.291 ms**，
+ 当前方案平均慢2.22%，95%区间[-1.02%, +6.22%]，未验证额外TPOT收益。
+diff --git a/nanovllm/config/__init__.py b/nanovllm/config/__init__.py
+index 3f6719f..a7fdf74 100644
+--- a/nanovllm/config/__init__.py
++++ b/nanovllm/config/__init__.py
+@@ -217,6 +217,7 @@ class Config:
+     predictive_segment_fence: bool = False
+     predictive_verify_submit_after_replay: bool = False
+     predictive_dynamic_budget: bool = False
++    predictive_adaptive_verify_budget: bool = False
+     predictive_draft_budget_ratio: float = 0.35
+     predictive_verify_budget_ratio: float = 0.8
+     predictive_budget_ema_alpha: float = 0.2
+diff --git a/nanovllm/config/validation.py b/nanovllm/config/validation.py
+index 2b25d05..836c026 100644
+--- a/nanovllm/config/validation.py
++++ b/nanovllm/config/validation.py
+@@ -267,6 +267,11 @@ def validate_prefetch(cfg) -> None:
+     assert 0 <= cfg.predictive_verify_budget_ratio <= 1
+     if cfg.predictive_dynamic_budget and not cfg.cost_auto_calibrate:
+         raise ValueError("predictive_dynamic_budget requires cost_auto_calibrate")
++    if cfg.predictive_adaptive_verify_budget:
++        if not cfg.predictive_dynamic_budget or not cfg.predictive_verify_submit_after_replay:
++            raise ValueError("adaptive verify budget requires dynamic budgets and post-replay submission")
++        if cfg.prefetch_transfer_stream_count != 1:
++            raise ValueError("adaptive verify feedback currently requires one transfer stream")
+     if cfg.predictive_dynamic_budget and not cfg.predictive_segment_fence:
+         raise ValueError("predictive_dynamic_budget requires device segment fences")
+     if cfg.predictive_verify_submit_after_replay and not cfg.predictive_segment_fence:
+diff --git a/nanovllm/engine/profiling.py b/nanovllm/engine/profiling.py
+index 5e4ba89..d49acb8 100644
+--- a/nanovllm/engine/profiling.py
++++ b/nanovllm/engine/profiling.py
+@@ -448,6 +448,8 @@ class ProfilingMixin:
+                     or getattr(self, "_cost_calibrating", False)):
+                 row += (int(getattr(self, "_prefetch_cost_timing_bucket", 1)),)
+             self._dual_queue_segment_timing_events.append(row)
++            if phase == "verify" and getattr(self.config, "predictive_adaptive_verify_budget", False):
++                self.prefetch_runtime.mark_adaptive_verify_graph_end(end)
+             return
+         prefetch_runtime = getattr(self, "prefetch_runtime", None)
+         if prefetch_runtime is not None:
+@@ -724,6 +726,8 @@ class ProfilingMixin:
+         runtime = getattr(self, "prefetch_runtime", None)
+         if runtime is not None and hasattr(runtime, "calibrated_cost_snapshot"):
+             runtime.drain_direct_active_ready(step_id=int(getattr(self, "_prefetch_step_id", 0)))
++            if getattr(self.config, "predictive_adaptive_verify_budget", False):
++                runtime.poll_adaptive_verify_feedback(block=True)
+             runtime._cost_calibrating = False
+             return runtime.calibrated_cost_snapshot()
+         return {}
+diff --git a/nanovllm/expert/prefetcher/base.py b/nanovllm/expert/prefetcher/base.py
+index 08ad561..170a0d8 100644
+--- a/nanovllm/expert/prefetcher/base.py
++++ b/nanovllm/expert/prefetcher/base.py
+@@ -1002,6 +1002,7 @@ class PrefetchRuntime:
+         """Submit prefetch for a verify segment's layers. Reads from draft-prepared candidate index."""
+         submit_t0 = time.perf_counter()
+         self._profile["verify_segment_prefetch_call_count"] += 1
++        adaptive_verify = bool(getattr(self.config, "predictive_adaptive_verify_budget", False))
+         if int(self.config.prefetch_step_budget) <= 0:
+             self._profile["verify_segment_prefetch_skipped_by_budget_count"] += 1
+             return 0
+@@ -1125,6 +1126,10 @@ class PrefetchRuntime:
+                 self._profile["verify_segment_prefetch_skipped_by_budget_count"] += 1
+                 filter_ms += (time.perf_counter() - filter_t0) * 1000.0
+                 continue
++            if adaptive_verify and not self.adaptive_verify_can_admit(submitted, used_transfer_ms, transfer_ms):
++                self._profile["verify_segment_prefetch_skipped_by_budget_count"] += 1
++                filter_ms += (time.perf_counter() - filter_t0) * 1000.0
++                break
+             if (
+                 transfer_budget_ms > 0.0
+                 and submitted >= min_submit
+@@ -1162,6 +1167,8 @@ class PrefetchRuntime:
+                 continue
+ 
+             transfer_call_t0 = time.perf_counter()
++            if adaptive_verify:
++                self.mark_adaptive_verify_transfer_start()
+             ready_event, submit_ts_ms, enqueue_ms, num_bytes, stream_idx = self._begin_prefetch_transfer(
+                 cache=cache, reservation=reservation, weights=weights,
+                 source="verify_segment", direct_active=True,
+@@ -1201,6 +1208,8 @@ class PrefetchRuntime:
+             bookkeeping_ms += (time.perf_counter() - bookkeeping_t0) * 1000.0
+ 
+         self._profile["verify_segment_prefetch_loop_ms"] += (time.perf_counter() - loop_t0) * 1000.0
++        if adaptive_verify:
++            self.finish_adaptive_verify_batch(submitted)
+         self._profile["verify_segment_prefetch_filter_ms"] += filter_ms
+         self._profile["verify_segment_prefetch_victim_select_ms"] += victim_select_ms
+         self._profile["verify_segment_prefetch_reservation_ms"] += reservation_ms
+diff --git a/nanovllm/expert/prefetcher/calibration.py b/nanovllm/expert/prefetcher/calibration.py
+index b977aad..6d29415 100644
+--- a/nanovllm/expert/prefetcher/calibration.py
++++ b/nanovllm/expert/prefetcher/calibration.py
+@@ -7,9 +7,10 @@ from time import perf_counter
+ import torch
+ 
+ from nanovllm.expert.cpu_weights import CpuExpertWeights
++from nanovllm.expert.prefetcher.adaptive_budget import AdaptiveVerifyBudgetMixin
+ 
+ 
+-class CalibratedPrefetchMixin:
++class CalibratedPrefetchMixin(AdaptiveVerifyBudgetMixin):
+     def calibrate_transfer_costs(self):
+         """Measure the configured packed/unpacked copy path without cache mutation."""
+         pools = [p for p in self.cpu_expert_pool.values() if p]
+@@ -88,11 +89,14 @@ class CalibratedPrefetchMixin:
+         """Release this batch only at its compute-stream boundary, after publication."""
+         self._segment_cost_context = (str(phase), int(bucket), int(segment_id))
+         if getattr(self.config, "predictive_segment_fence", False):
+-            boundary = torch.cuda.Event()
++            adaptive = phase == "verify" and getattr(self.config, "predictive_adaptive_verify_budget", False)
++            boundary = torch.cuda.Event(enable_timing=True) if adaptive else torch.cuda.Event()
+             boundary.record(torch.cuda.current_stream())
+             for stream in self.transfer_streams:
+                 stream.wait_event(boundary)
+             self._profile["predictive_cyclic_segment_fence_count"] += 1
++            if adaptive:
++                self.prepare_adaptive_verify_budget(self._segment_cost_context, boundary)
+ 
+     def segment_transfer_budget_ms(self, phase, fallback):
+         if not getattr(self.config, "predictive_dynamic_budget", False):
+@@ -109,12 +113,15 @@ class CalibratedPrefetchMixin:
+         publication_ms = getattr(self, "_calibrated_publication_ms", 0)
+         share = transfer_ms / (transfer_ms + publication_ms) if transfer_ms > 0 else 1
+         budget = max(1e-9, ratio * elapsed * share)
++        if phase == "verify" and getattr(self.config, "predictive_adaptive_verify_budget", False):
++            budget = self.adaptive_verify_budget_ms(context, elapsed, ratio)
+         self._profile[f"predictive_cyclic_{phase}_deadline_budget_ms"] += budget
+         self._profile[f"predictive_cyclic_{phase}_deadline_budget_count"] += 1
+         return budget
+ 
+     def calibrated_cost_snapshot(self):
+         return dict(transfer=getattr(self, "_transfer_calibration", {}),
++                    adaptive_verify=self.adaptive_verify_snapshot(),
+                     segments=[dict(phase=k[0], bucket=k[1], segment=k[2], ms=v,
+                                    warmup_samples=len(self._segment_cost_samples[k]))
+                               for k, v in sorted(getattr(self, "_segment_cost_ms", {}).items())])
+diff --git a/nanovllm/expert/prefetcher/predictive.py b/nanovllm/expert/prefetcher/predictive.py
+index 3df4ef7..ea66bc7 100644
+--- a/nanovllm/expert/prefetcher/predictive.py
++++ b/nanovllm/expert/prefetcher/predictive.py
+@@ -846,7 +846,7 @@ class PredictivePrefetchRuntime(CalibratedPrefetchMixin, PrefetchRuntime):
+             key = f"predictive_phase1_history_{suffix}"
+             extra[key] = int(self._profile.get(key, 0))
+         extra.update({key: value for key, value in self._profile.items()
+-                      if key.startswith(("predictive_cyclic_", "predictive_candidate_"))})
++                      if key.startswith(("predictive_cyclic_", "predictive_candidate_", "predictive_adaptive_verify_"))})
+         out = super().get_profile(reset=reset)
+         out.update(extra)
+         return out

@@ -1,0 +1,26 @@
+{
+  "time": 1788957609.0570326,
+  "completed_ordinal": 10,
+  "thread_count": 122,
+  "all_within_assigned_cpus": true,
+  "affinity_repairs": [
+    {
+      "tid": 1104763,
+      "before": [
+        1
+      ],
+      "after": [
+        59
+      ]
+    },
+    {
+      "tid": 1104764,
+      "before": [
+        2
+      ],
+      "after": [
+        60
+      ]
+    }
+  ]
+}

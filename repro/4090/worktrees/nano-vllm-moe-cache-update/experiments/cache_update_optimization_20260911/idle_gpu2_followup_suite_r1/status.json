@@ -1,0 +1,12 @@
+{
+  "started_utc": "2026-09-12 04:08:41 UTC",
+  "completed": [
+    "idle_gpu2_slab_abba_r1",
+    "idle_gpu2_candidate_abba_r4",
+    "idle_gpu2_early_candidate_abba_r1",
+    "idle_gpu2_snapshot_abba_r1",
+    "idle_gpu2_margin_prune_abba_r1"
+  ],
+  "running": null,
+  "finished_utc": "2026-09-12 05:26:55 UTC"
+}

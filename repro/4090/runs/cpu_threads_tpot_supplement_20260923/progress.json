@@ -1,0 +1,12 @@
+{
+  "phase": "formal",
+  "job": {
+    "variant": "three_dataset",
+    "model": "deepseek",
+    "system": "nano",
+    "threads": 64
+  },
+  "pid": 2133130,
+  "completed_requests": 80,
+  "updated_at": 1790188578.529278
+}

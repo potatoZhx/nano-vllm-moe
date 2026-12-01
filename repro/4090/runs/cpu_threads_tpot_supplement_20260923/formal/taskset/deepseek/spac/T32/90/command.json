@@ -1,0 +1,20 @@
+[
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/llama-speculative",
+  "-m",
+  "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf",
+  "-md",
+  "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf",
+  "-e",
+  "-ot",
+  "\\.ffn_(up|down|gate)_exps=CPU",
+  "-n",
+  "512",
+  "-c",
+  "4096",
+  "-s",
+  "8",
+  "--draft",
+  "8",
+  "-p",
+  "Edit the following paragraph to correct any grammatical errors:\nShe didn't remembre where is her purse, so I thinks its in the car but he's say it's on kitchen table but he are not sure, and then they asked me to looking for it, she's say, \"Can you?\", and I responds with, \"Maybe, but ain't no sure,\" and he not heard me, and, \"What?\", he asks, \"Did you found it?\"."
+]

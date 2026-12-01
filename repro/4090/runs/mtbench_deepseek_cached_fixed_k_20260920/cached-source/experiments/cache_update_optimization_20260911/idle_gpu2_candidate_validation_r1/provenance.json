@@ -1,0 +1,24 @@
+{
+  "commit": "b0df09f2294e0c7fcb946316fa20848e0e5de463",
+  "CUDA_VISIBLE_DEVICES": "2",
+  "argv": [
+    "taskset",
+    "-c",
+    "64-96",
+    "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_packed_prefetch_transfer.py",
+    "tests/test_cache_update_ordering.py",
+    "tests/test_candidate_snapshots.py",
+    "tests/test_candidate_streaming.py",
+    "tests/test_history_backfill.py",
+    "tests/test_prefetch_index_fast_path.py",
+    "tests/test_metadata_publication.py",
+    "tests/test_config_predictive_prefetch.py",
+    "tests/test_file_config.py",
+    "--junitxml=experiments/cache_update_optimization_20260911/idle_gpu2_candidate_validation_r1/tests.xml"
+  ],
+  "gpu_before": "GPU-6723430a-7b5a-911c-4872-82dbccf61781, 3298743, 622 MiB\n"
+}

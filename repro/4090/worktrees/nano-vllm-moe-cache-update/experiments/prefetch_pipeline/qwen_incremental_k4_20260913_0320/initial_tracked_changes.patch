@@ -1,0 +1,12 @@
+diff --git a/docs/cache_update/cache_update_results_20260912.md b/docs/cache_update/cache_update_results_20260912.md
+index 6b7d230..9be6835 100644
+--- a/docs/cache_update/cache_update_results_20260912.md
++++ b/docs/cache_update/cache_update_results_20260912.md
+@@ -1,5 +1,7 @@
+ # Qwen cache update：验证结果与配置选择
+ 
++当前完整方案的独立说明见 [技术报告：架构、算法、正确性与性能](qwen_incremental_cache_update_report_20260913.md)，包含实际配置与三数据集复现命令。
++
+ 历史最优记录为 **24.257 ms/token**（MMLU-Pro offset16、8×128）。
+ 9月13日补做原窗口直接ABBA：**历史版24.743 → 当前增量方案25.291 ms**，
+ 当前方案平均慢2.22%，95%区间[-1.02%, +6.22%]，未验证额外TPOT收益。

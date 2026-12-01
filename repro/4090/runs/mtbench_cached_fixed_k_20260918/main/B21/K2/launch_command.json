@@ -1,0 +1,14 @@
+[
+  "/home/linke/miniconda3/envs/nano_moe/bin/python",
+  "/home/linke/mtbench_cached_fixed_k_20260918/scripts/worker.py",
+  "--hbm",
+  "21",
+  "--slots",
+  "34",
+  "--util",
+  ".99",
+  "--k",
+  "2",
+  "--out",
+  "/home/linke/mtbench_cached_fixed_k_20260918/main/B21/K2"
+]

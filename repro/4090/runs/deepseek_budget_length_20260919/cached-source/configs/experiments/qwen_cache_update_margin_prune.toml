@@ -1,0 +1,18 @@
+[profile]
+name = "qwen_cache_update_margin_prune"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe"]
+
+[values]
+kt_graph_output_copy = "mapped"
+cuda_readback_mode = "pinned"
+prefetch_metadata_cpu_backend = "torch"
+predictive_verify_history_early_publish = false
+verify_defer_segment_metadata = true
+predictive_next_segment = true
+predictive_reroute_confidence = true
+predictive_admission_policy = "lru_margin"
+predictive_admission_margin = 0.25
+
+predictive_admission_prune = true

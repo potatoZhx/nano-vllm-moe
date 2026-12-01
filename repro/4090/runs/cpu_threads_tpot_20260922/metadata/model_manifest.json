@@ -1,0 +1,197 @@
+{
+  "/data1/datasets/mt_bench/question.jsonl": {
+    "size": 48929,
+    "mtime_ns": 1782757244530700821,
+    "sha256": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7"
+  },
+  "/data1/models/DeepSeek-V2-Lite/config.json": {
+    "size": 1522,
+    "mtime_ns": 1780743810969062788,
+    "sha256": "f346286b0f1c8b044252fd54cb4fa78b9fab6472a6e8bebb9edfe03d414ea03d"
+  },
+  "/data1/models/DeepSeek-V2-Lite/configuration_deepseek.py": {
+    "size": 10338,
+    "mtime_ns": 1780743811172064571,
+    "sha256": "6de5e7445ab490a16482027b131d5bd6a003da9b58a182a11432115fac84ce59"
+  },
+  "/data1/models/DeepSeek-V2-Lite/generation_config.json": {
+    "size": 181,
+    "mtime_ns": 1780743811417066723,
+    "sha256": "63ec07f6cb36bd8359b44f671123518dd6fbf55007e0c74aa96c296a75def8b5"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00001-of-000004.safetensors": {
+    "size": 8594887408,
+    "mtime_ns": 1780744314289477066,
+    "sha256": "0d7e9f39bde40111a4c0f390b87497dce4565cf578d916395e6b2c7851f1e8da"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00002-of-000004.safetensors": {
+    "size": 8591757448,
+    "mtime_ns": 1780744314062476214,
+    "sha256": "e0656832b0d594b4a64cad40ff8465231de6ed44c854f74f6b217797660aa4bb"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00003-of-000004.safetensors": {
+    "size": 8590718520,
+    "mtime_ns": 1780744315892483096,
+    "sha256": "843ec689624f3a520526e040f0326c4dc9865e8172942ca98a084fe136fdb21a"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00004-of-000004.safetensors": {
+    "size": 5636263200,
+    "mtime_ns": 1780744142994940746,
+    "sha256": "cfb51658f67cedfbbc4d62ad14187830ceec8ee82c788c5f718feea98905ef31"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model.safetensors.index.json": {
+    "size": 479924,
+    "mtime_ns": 1780743812634077409,
+    "sha256": "d2cdb2f325f6682cf3ad1ad2526a9f979d857390b579380c0331d975136e0acf"
+  },
+  "/data1/models/DeepSeek-V2-Lite/modeling_deepseek.py": {
+    "size": 78672,
+    "mtime_ns": 1780743812270074213,
+    "sha256": "7d8e5221095286eea991137760893fd7ba52727c0b4ebf48ec09e8bc56b45b9c"
+  },
+  "/data1/models/DeepSeek-V2-Lite/tokenization_deepseek_fast.py": {
+    "size": 1368,
+    "mtime_ns": 1780743814498093775,
+    "sha256": "702fc7dbadc450f2fecfbc59e248ecca5845b49101e8f58f805261c920a3effa"
+  },
+  "/data1/models/DeepSeek-V2-Lite/tokenizer.json": {
+    "size": 4607451,
+    "mtime_ns": 1780743815414101816,
+    "sha256": "41f3bf64213da8c012d8bd0871a58a1fdf70463e8f08f110ddbb1082f529f669"
+  },
+  "/data1/models/DeepSeek-V2-Lite/tokenizer_config.json": {
+    "size": 1279,
+    "mtime_ns": 1780743813796087612,
+    "sha256": "31181eaf79394ea26728d95ecb54fe7c8413e6f56085dbabc8b0818134380ec8"
+  },
+  "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf": {
+    "size": 13043923968,
+    "mtime_ns": 1788264163403596599,
+    "sha256": "f313c985f58a0e1b29552731499679a113a815e49a74d33fd4f0666094ec720c"
+  },
+  "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf": {
+    "size": 35853220864,
+    "mtime_ns": 1788397479801565937,
+    "sha256": "4327121f051f3ff601c3edf6bf69643330365ea7871178ae0b41998d4ba27a94"
+  },
+  "/data1/models/Qwen3-30B-A3B/config.json": {
+    "size": 963,
+    "mtime_ns": 1780807271302587837,
+    "sha256": "2850ddb3bf7aecad20b611e2d44f3077fc8193f4827c93beddd4c02ad63c2297"
+  },
+  "/data1/models/Qwen3-30B-A3B/generation_config.json": {
+    "size": 239,
+    "mtime_ns": 1780807272578596437,
+    "sha256": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00001-of-00016.safetensors": {
+    "size": 3999417504,
+    "mtime_ns": 1780807705741557710,
+    "sha256": "454e77b346a61bfb201d54df60e15158838cf930617ee135113556204f2802b5"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00002-of-00016.safetensors": {
+    "size": 3999974192,
+    "mtime_ns": 1780807706335561962,
+    "sha256": "47f015d6e5bb1782a834d75c06113c5e8c77ddca1cb7daf89686a4ec0deda19e"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00003-of-00016.safetensors": {
+    "size": 3997360832,
+    "mtime_ns": 1780807702332533307,
+    "sha256": "ac0bf5990f2da995c1e8b77a3149dee71900b4fe1b8a614231dea9647193d96b"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00004-of-00016.safetensors": {
+    "size": 3999975056,
+    "mtime_ns": 1780807707692571674,
+    "sha256": "89b01fd34a683c70fdb7f22c2e7090538d65063335ba0db46f3654642b17d1e5"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00005-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780807704822551132,
+    "sha256": "9849eb3584d928e35bf5956ccfd91b64207467e1fad8304aae68dc4d92d6d6d9"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00006-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780807705789558054,
+    "sha256": "f7a0f1525557d740158fb692986ad43506e1b5901e7406ae65808c6457bc53ad"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00007-of-00016.safetensors": {
+    "size": 3999975472,
+    "mtime_ns": 1780807702232532591,
+    "sha256": "920702a50f27a009e5f676da3b02978dbd794f6ad7854f301d709136154c1a84"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00008-of-00016.safetensors": {
+    "size": 3997362064,
+    "mtime_ns": 1780807705620556844,
+    "sha256": "a85bf0cc8a8047c116172d4c08cf4792eb59d4375032708ba3e1a7ffca0f708a"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00009-of-00016.safetensors": {
+    "size": 3999975408,
+    "mtime_ns": 1780808082819236807,
+    "sha256": "25cd8aaed86b8e17685efb152912f92448ea3fffb1bdc247f257f04d05907604"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00010-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780808086999266332,
+    "sha256": "7c3307ee214797c4bc61c0994f81d690e768150df5f14d18edf84e53ba4810dc"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00011-of-00016.safetensors": {
+    "size": 3999975408,
+    "mtime_ns": 1780808088561277364,
+    "sha256": "c658cad2842d36fa4c7c7f726f8515dc5670a3d80c94e13257d4e322ffe61988"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00012-of-00016.safetensors": {
+    "size": 3987400496,
+    "mtime_ns": 1780808082079231580,
+    "sha256": "8cb898bc5e78492600053d1105c9ff61d7a719f5cc2802df63e41535a652cc26"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00013-of-00016.safetensors": {
+    "size": 3997353632,
+    "mtime_ns": 1780808090558291468,
+    "sha256": "599594421f314cb8e8ab4474db0eb490cc6310585067e82d73821254b93319ce"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00014-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780808088802279066,
+    "sha256": "66d3294e9976b5f01d117a0a0bed768f128a8898eb6937e224d051de2961d363"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00015-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780808079508213419,
+    "sha256": "2fe000da4fc7399ff6303bb0daec8c415a5d850f5ea53863392758c77fc37664"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00016-of-00016.safetensors": {
+    "size": 1087928584,
+    "mtime_ns": 1780807829693442394,
+    "sha256": "0c979e314faf06e94a5e1841abd285d4e26e763c79c1abe7710d543192d9da48"
+  },
+  "/data1/models/Qwen3-30B-A3B/model.safetensors.index.json": {
+    "size": 1699758,
+    "mtime_ns": 1780807831148452752,
+    "sha256": "df0d481ec595c55a0ba58426d517390c6214a566ec4ff1c8fc4bbce9f57b3c24"
+  },
+  "/data1/models/Qwen3-30B-A3B/tokenizer.json": {
+    "size": 11422654,
+    "mtime_ns": 1780807834867479223,
+    "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "/data1/models/Qwen3-30B-A3B/tokenizer_config.json": {
+    "size": 9732,
+    "mtime_ns": 1780807835504483757,
+    "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+  },
+  "/data1/models/Qwen3-30B-A3B/vocab.json": {
+    "size": 2776833,
+    "mtime_ns": 1780807837939501085,
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  "/data1/models/Qwen3-4B-Q8_0.gguf": {
+    "size": 4280405184,
+    "mtime_ns": 1780817538210347003,
+    "sha256": "6bc38e6b65cded798ec17b2fab3e11864da66a95818e7bc3f13beef16a8f3147"
+  },
+  "/home/linke/mtbench_legacy_config_budget_20260917/models/slots_1106.gguf": {
+    "size": 71533328576,
+    "mtime_ns": 1789649369323213012,
+    "sha256": "3a14eb51f97d919fc743e4090deaedc68bf4ecb667c93653d1dde57c805e2aea"
+  }
+}

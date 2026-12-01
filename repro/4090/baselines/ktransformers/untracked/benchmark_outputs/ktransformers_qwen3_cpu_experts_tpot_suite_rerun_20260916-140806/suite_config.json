@@ -1,0 +1,33 @@
+{
+  "datasets": [
+    "mmlu_pro",
+    "mt_bench",
+    "humaneval"
+  ],
+  "output_dir": "/home/linke/ktransformers/benchmark_outputs/ktransformers_qwen3_cpu_experts_tpot_suite_rerun_20260916-140806",
+  "worker_python": "/home/linke/miniconda3/envs/ktransformers/bin/python3.12",
+  "worker_script": "/home/linke/ktransformers/sosp25-ae/ktransformers-utils/bench_qwen3_cpu_experts_dataset_tpot.py",
+  "dataset_root": "/data1/datasets",
+  "model_path": "/data1/models/Qwen3-30B-A3B",
+  "rule_path": "/home/linke/ktransformers/sosp25-ae/ktransformers-utils/Qwen3Moe-serve-bf16-cpu-experts.yaml",
+  "mmlu_split": "validation",
+  "limit": -1,
+  "offset": 0,
+  "max_new_tokens": 512,
+  "max_context_length": 4096,
+  "prompt_format": "chat",
+  "seed": 123,
+  "cpu_infer_threads": 16,
+  "threads_env": 16,
+  "cpu_affinity": "0-31",
+  "cuda_visible_devices": "0",
+  "cuda_graph_capture_step": 2,
+  "disable_cuda_graph": false,
+  "empty_cache_between_samples": false,
+  "no_sample": false,
+  "dry_run": false,
+  "worker_extra_args": [],
+  "started_at": "2026-09-16T14:08:06+00:00",
+  "finished_at": "2026-09-16T15:50:53+00:00",
+  "all_processes_ok": true
+}

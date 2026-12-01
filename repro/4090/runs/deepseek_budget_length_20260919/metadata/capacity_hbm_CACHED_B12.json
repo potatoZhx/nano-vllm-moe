@@ -1,0 +1,30 @@
+{
+  "status": "ok",
+  "slots": 364,
+  "ratio": 0.21875,
+  "peak_bytes": 12568494080,
+  "non_cache_bytes": 6270746624,
+  "limit_with_guard_bytes": 12616466432,
+  "guard_bytes": 268435456,
+  "default_maximum": 1092,
+  "granularity": 26,
+  "formula": "min(default maximum, floor_q((budget - measured noncache - 256 MiB)/expert_bytes))",
+  "evidence": [
+    {
+      "ok": true,
+      "requests": 2,
+      "finished_at": 1789825518.677918,
+      "peak_bytes": 13443006464,
+      "path": "/home/linke/deepseek_budget_length_20260919/calibration/hbm/CACHED/B12/slots_416",
+      "slots": 416
+    },
+    {
+      "ok": true,
+      "requests": 2,
+      "finished_at": 1789825622.5267837,
+      "peak_bytes": 12568494080,
+      "path": "/home/linke/deepseek_budget_length_20260919/calibration/hbm/CACHED/B12/slots_364",
+      "slots": 364
+    }
+  ]
+}

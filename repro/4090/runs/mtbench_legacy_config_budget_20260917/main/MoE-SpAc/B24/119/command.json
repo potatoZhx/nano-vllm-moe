@@ -1,0 +1,20 @@
+[
+  "/home/linke/mtbench_hbm_budget_20260915/MoE-SpAc/build/bin/llama-speculative",
+  "-m",
+  "/home/linke/mtbench_legacy_config_budget_20260917/models/slots_1106.gguf",
+  "-md",
+  "/data1/models/Qwen3-4B-Q8_0.gguf",
+  "-p",
+  "Benjamin went to a bookstore and purchased a variety of books. He bought 5 copies of a sci-fi novel, each priced at $20, 3 copies of a history book priced at $30 each, and 2 copies of a philosophy book for $45 each.\nWhat was the total cost of his purchases?",
+  "-e",
+  "-ot",
+  "\\.ffn_(up|down|gate)_exps=CPU",
+  "-n",
+  "512",
+  "-c",
+  "4096",
+  "-s",
+  "8",
+  "--draft",
+  "8"
+]

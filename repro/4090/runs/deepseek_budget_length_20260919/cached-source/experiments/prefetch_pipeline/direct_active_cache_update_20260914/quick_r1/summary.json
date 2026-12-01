@@ -1,0 +1,60 @@
+{
+  "scope": {
+    "gpu": "NVIDIA GeForce RTX 4090 GPU0",
+    "cpu_affinity": "64-96",
+    "batch_size": 1,
+    "prompt_tokens": 38,
+    "output_tokens": 64,
+    "requests_per_primary_case": 3,
+    "kv_block_cap": 25,
+    "note": "Quick directional screen. The runtime warned that restricted CPU affinity is suboptimal, so this is not a formal performance gate."
+  },
+  "cases": {
+    "staging": {
+      "staging_slots_per_layer": 2,
+      "tpot_ms": [23.923466129908487, 25.699861052017365, 23.092972439905953],
+      "mean_tpot_ms": 24.2387665406106,
+      "raw_kv_blocks_before_common_cap": 60,
+      "submitted": 4127,
+      "verify_pending_skips": 356,
+      "draft_pending_skips": 13,
+      "weight_samples_equal": true
+    },
+    "empty_direct": {
+      "staging_slots_per_layer": 2,
+      "tpot_ms": [24.911760722124388, 23.83672922021813, 23.812374898365565],
+      "mean_tpot_ms": 24.186954946902695,
+      "relative_to_staging_percent": -0.21375507545361438,
+      "raw_kv_blocks_before_common_cap": 60,
+      "instrumented_one_request": {
+        "segment_safe_direct_submitted": 0,
+        "deferred_submitted": 1489,
+        "reason": "All active cache slots are populated after model initialization."
+      },
+      "weight_samples_equal": true
+    },
+    "all_direct_zero_staging": {
+      "staging_slots_per_layer": 0,
+      "tpot_ms": [23.42811767898855, 24.924725767165896, 22.3786500947816],
+      "mean_tpot_ms": 23.57716451364535,
+      "relative_to_staging_percent": -2.7295201917835965,
+      "raw_kv_blocks_before_common_cap": 96,
+      "released_staging_mib": 864,
+      "segment_safe_direct_submitted": 4242,
+      "segment_safe_direct_to_occupied_slots": 4242,
+      "verify_pending_skips": 0,
+      "draft_pending_skips": 0,
+      "weight_samples_checked": 126720,
+      "weight_samples_equal": true,
+      "pending_transfers_after_drain": 0
+    }
+  },
+  "microbenchmark": {
+    "expert_bytes": 9437184,
+    "samples_after_warmup": 200,
+    "packed_h2d_only_median_ms": 0.35679998993873596,
+    "direct_two_h2d_median_ms": 0.35836800932884216,
+    "packed_h2d_plus_two_d2d_median_ms": 0.3707520067691803,
+    "direct_vs_staged_percent": -3.340237467156326
+  }
+}

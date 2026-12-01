@@ -1,0 +1,25 @@
+{
+  "created_at": "2026-09-13",
+  "selection": "both_accept_4",
+  "source_experiment": "/home/linke/nano-vllm-moe-cache-update/experiments/prefetch_pipeline/qwen_incremental_k4_20260913_0320",
+  "source_profile": "qwen_incremental_k4_20260913_0320/profile",
+  "source_sha256": {
+    "profile/off.timeline.json.gz": "a802a3d7e2bb82a121afa200054d4b88b075ef61439875e5d1f5886da432074e",
+    "profile/on.timeline.json.gz": "3b13663fc0724f2d0cb72228e916131621905241cab7dffab8615df5f034f7a0",
+    "profile/selected_pairs.json": "a08d735b0e75d44d0884c54fbc79494509d66e150340f31167054a4bb89b9b50",
+    "plots/off_segments.csv": "002e25f2693f6bd6dcc85bc1bbb053cb42e3e6985dbf06d2c0135e4a67f0094b",
+    "plots/on_segments.csv": "060798281057c7c944dace1f8010ee89182073b6100387f47d9d204f7e6a147c"
+  },
+  "selected_pair": {
+    "off_round": 13,
+    "on_round": 14,
+    "accepted_draft_tokens": 4,
+    "off_verify_ms": 85.417639,
+    "on_verify_ms": 37.132387,
+    "verify_reduction_pct": 56.52843202561475,
+    "off_cpu_expert_ms": 69.354721,
+    "on_cpu_expert_ms": 16.212036,
+    "cpu_reduction_pct": 76.62446655938533
+  },
+  "scope": "Fixed K=4 full-round pipeline illustration (D1-D4 plus V); independent OFF/ON runs with different starting contexts."
+}

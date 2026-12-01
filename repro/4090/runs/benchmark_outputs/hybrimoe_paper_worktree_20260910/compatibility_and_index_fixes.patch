@@ -1,0 +1,52 @@
+diff --git a/ktransformers/operators/experts.py b/ktransformers/operators/experts.py
+index 89c4fcc..6c2de9f 100644
+--- a/ktransformers/operators/experts.py
++++ b/ktransformers/operators/experts.py
+@@ -1130,7 +1130,10 @@ class KExpertsCache:
+         if not generate:
+             return [], all_idxs, org_indexes
+         else:
+-            return self.HSS(load_idxs, unload_idxs, id_counts)
++            cpu, gpu, _ = self.HSS(load_idxs, unload_idxs, id_counts)
++            # HSS orders IDs by placement; weights still use the original router order.
++            positions = dict(zip(all_idxs, org_indexes))
++            return cpu, gpu, [positions[idx] for idx in cpu + gpu]
+ 
+     # HybridSchedulingStrategy
+     def HSS(self, load_experts, unload_experts, id_counts):
+diff --git a/ktransformers/util/custom_gguf.py b/ktransformers/util/custom_gguf.py
+index 84ada15..8bfb0a6 100644
+--- a/ktransformers/util/custom_gguf.py
++++ b/ktransformers/util/custom_gguf.py
+@@ -339,6 +339,9 @@ class GGUFLoader:
+ 
+     def load_gguf_tensor(self, name: str, device:str = "cpu", target_dtype = None)->torch.Tensor:
+         t = self.tensor_info[name]
++        # This GGUF uses Q5_0 tensors; the repository GPU decoder is unimplemented.
++        if "cuda" in device.lower() and t["ggml_type"] == 6:
++            return self.load_gguf_tensor(name, "cpu", target_dtype).to(device=device, dtype=target_dtype or torch.get_default_dtype())
+         if device.lower() == "cpu":
+             print(f"loading {name} with CPU")
+         if target_dtype == None:
+diff --git a/ktransformers/util/utils.py b/ktransformers/util/utils.py
+index e0e79b7..022ef01 100644
+--- a/ktransformers/util/utils.py
++++ b/ktransformers/util/utils.py
+@@ -88,7 +88,16 @@ def load_cur_state_dict(module: nn.Module, gguf_loader: GGUFLoader, prefix: str
+             load_dequantized_tensor = gguf_loader.load_gguf_tensor
+             tensor_file_map = gguf_loader.tensor_file_map
+         
+-        if translated_key in tensor_file_map:
++        if (translated_key.endswith("attn_kv_b.weight") and translated_key not in tensor_file_map
++                and translated_key.replace("attn_kv_b", "attn_k_b") in tensor_file_map):
++            device = get_device(translated_key.rsplit(".", 1)[0], gguf_loader.tensor_device_map)
++            k = load_dequantized_tensor(translated_key.replace("attn_kv_b", "attn_k_b"), device=device)
++            v = load_dequantized_tensor(translated_key.replace("attn_kv_b", "attn_v_b"), device=device)
++            weights = torch.cat((k.transpose(1, 2).contiguous(), v), dim=1).flatten(0, 1).contiguous()
++            if weights.shape != param.shape:
++                raise ValueError(f"Reconstructed KV projection shape {weights.shape} != {param.shape}")
++            set_param(module, name, weights.to(dtype=torch.get_default_dtype()))
++        elif translated_key in tensor_file_map:
+             target_dtype = torch.get_default_dtype()
+             device = get_device(translated_key[:translated_key.rfind(".")], gguf_loader.tensor_device_map)
+             print(f"loading {translated_key} to {device}")

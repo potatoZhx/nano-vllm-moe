@@ -1,0 +1,24 @@
+{
+  "datasets": [
+    "mmlu_pro",
+    "mt_bench",
+    "humaneval"
+  ],
+  "python": "/home/linke/MoE-SpAc/.venv/bin/python",
+  "benchmark_script": "/home/linke/MoE-SpAc/scripts/bench_speculative_tpot.py",
+  "benchmark_args": [
+    "--taskset",
+    "32-63",
+    "--draft",
+    "8",
+    "--limit",
+    "-1",
+    "--timeout",
+    "900"
+  ],
+  "output_dir": "/home/linke/MoE-SpAc/bench-results/tpot-suite-20260719-gpu1-cpu32-63",
+  "started_at_utc": "2026-07-19T14:32:47+00:00",
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1"
+  }
+}

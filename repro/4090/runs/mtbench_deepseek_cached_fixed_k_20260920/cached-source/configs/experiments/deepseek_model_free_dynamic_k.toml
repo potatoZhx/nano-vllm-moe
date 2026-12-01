@@ -1,0 +1,38 @@
+[profile]
+name = "deepseek_model_free_dynamic_k"
+kind = "experiment"
+base = "auto"
+model_types = ["deepseek_v2"]
+
+# Explicit reproduction alias for the predecessor route-work policy over every
+# K in [1, 9]. It inherits DeepSeek-V2-Lite's validated single-4090 runtime and
+# makes decisions only at exact verify CUDA Graph
+# boundaries. It uses the same online-history + relative entropy + dual
+# accuracy-gated route acceptance/cost algorithm as Qwen and loads no trained
+# artifact.
+[values]
+max_draft_tokens = 9
+draft_stop_policy = "tpot"
+draft_tpot_cost_model = "history"
+draft_tpot_stop_rule = "model_free_boundary"
+draft_tpot_min_steps = 1
+draft_tpot_stop_margin = 0.0
+draft_tpot_continue_min_improve_ms = 0.0
+draft_tpot_model_free_forecast_window = 3
+draft_tpot_model_free_route_cost_mode = "active"
+draft_tpot_model_free_route_cost_feature = "token_work"
+draft_tpot_verify_model_mode = "off"
+draft_tpot_verify_model_path = ""
+draft_tpot_alpha_calibration_path = ""
+acceptance_predictor_enabled = true
+acceptance_predictor_kind = "model_free"
+acceptance_model_free_source = "online_guarded"
+acceptance_model_free_entropy_gamma = 0.2
+acceptance_model_free_route_discount = true
+acceptance_model_free_route_floor = 0.5
+acceptance_model_free_route_source = "runtime_cache"
+acceptance_model_free_signal_interval = 4
+acceptance_model_free_online_prior_alpha = 0.9
+acceptance_model_free_online_prior_weight = 8.0
+acceptance_model_free_expert_policy = "global_gate"
+verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]

@@ -1,0 +1,7 @@
+cache_size,dataset,sample_id,generated_tokens,tpot_ms,ttft_ms,request_ok,output_quality_required
+16,mmlu_pro,0,512,108.92649424315199,1081.0419730842113,True,False
+16,mt_bench,81,512,111.60316073687459,587.5286404043436,True,False
+16,humaneval,HumanEval_0,128,112.0028098766494,664.6157652139664,True,False
+64,mmlu_pro,0,512,102.91618512261753,998.2908237725496,True,False
+64,mt_bench,81,435,102.91157454286578,489.19239081442356,True,False
+64,humaneval,HumanEval_0,71,101.54024466340032,539.0530098229647,True,False

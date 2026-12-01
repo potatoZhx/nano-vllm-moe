@@ -1,0 +1,21 @@
+{
+  "profile_sha256": "cfe4158a2e4a339fb8580208bb972e1855fa57a0f64e268b9133c843ea352364",
+  "values": {
+    "kt_graph_output_copy": "mapped",
+    "cuda_readback_mode": "pinned",
+    "prefetch_metadata_cpu_backend": "torch",
+    "predictive_verify_history_early_publish": false,
+    "verify_defer_segment_metadata": true,
+    "predictive_next_segment": true,
+    "predictive_reroute_confidence": true,
+    "prefetch_packed_transfer": true,
+    "prefetch_packed_host_slab_experts": 7,
+    "predictive_draft_drain": false,
+    "predictive_target_wait": true,
+    "predictive_rank_cache_lazy": true
+  },
+  "gpu_work": false,
+  "cpu_list": "0",
+  "manual_check_note": "Initial inspection used the nonexistent key direct_active_prefetch_target_wait; corrected to predictive_target_wait and additionally checked predictive_draft_drain=False. The profile itself was already correct.",
+  "selection_note": "Predeclared combination of the positive lazy-rank candidate and target wait. Requires full Qwen probe and an independent 32-prompt comparison; component effect sizes must not be added."
+}

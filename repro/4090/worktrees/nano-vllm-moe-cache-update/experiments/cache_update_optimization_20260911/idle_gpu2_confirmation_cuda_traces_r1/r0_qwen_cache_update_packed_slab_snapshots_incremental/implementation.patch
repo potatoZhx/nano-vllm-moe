@@ -1,0 +1,314 @@
+diff --git a/docs/cache_update/idle_recovery_20260912.md b/docs/cache_update/idle_recovery_20260912.md
+index 037173a..cf24053 100644
+--- a/docs/cache_update/idle_recovery_20260912.md
++++ b/docs/cache_update/idle_recovery_20260912.md
+@@ -1,5 +1,7 @@
+ # 空闲 GPU 下的基线恢复与 cache update 优化
+ 
++最终结论与默认配置见 [结果报告](cache_update_results_20260912.md)。本文按实验推进记录，保留各阶段当时的状态。
++
+ ## 实验约束
+ 
+ 2026-09-12 UTC 重新测试。GPU 占位服务已停止，不再启动假任务；所有性能测试串行运行。
+@@ -505,3 +507,13 @@ lazy25.685→25.114 ms，+2.22%，CI[+0.30%,+4.43%]，drift0.26%；
+ lazy+target-wait26.148→24.898 ms，+4.78%，CI[+2.04%,+7.12%]，drift2.77%。
+ 这不是第二份独立确认，不能替代完整32条结果。尤其 lazy 在8条中正向、完整32条
+ 却无明确收益，说明短窗口的外推限制。原始数据和完整区间均不删除。
++
++## 14:12 UTC：短确认完成，选择默认设计
++
++增量快照8×128、offset24：27.113356→25.086386 ms，降低7.4759%，95% CI
++[3.6679%,10.3587%]，control drift2.4552%，全部guard通过。归档92 files、4,944,138 bytes。
++按提前记录的同窗口相对收益比较，target-wait减增量为-2.6955个百分点，95%区间
++[-6.8286,+1.9588]个百分点，未显示target-wait的明确优势。该分析仅为辅助设计选择，
++不是直接head-to-head或新的独立确认。按用户偏好默认选择完整增量快照profile。
++实际两遍增量draft来源 previous/current/older/future=8751/0/21/0；无future提交。
++最后仅为原安全控制和默认方案各采1×64的Nsight诊断，不再增加性能实验。
+diff --git a/docs/cache_update/metadata_pipeline_optimization_20260912.md b/docs/cache_update/metadata_pipeline_optimization_20260912.md
+index 8d0688d..edc9cfd 100644
+--- a/docs/cache_update/metadata_pipeline_optimization_20260912.md
++++ b/docs/cache_update/metadata_pipeline_optimization_20260912.md
+@@ -1,6 +1,7 @@
+ # Metadata worker 与已发布候选：机制、效果和边界
+ 
+-模型源码已冻结到 `c0b1da3`；新增功能均由独立选项控制，默认关闭。
++模型源码已冻结到 `c0b1da3`；基础 Config 默认值保留，benchmark 默认选择完整增量快照 profile。
++最终选择、不同样本量和完整区间见 [结果报告](cache_update_results_20260912.md)。
+ 完整实验历史见 [基线恢复与消融记录](idle_recovery_20260912.md)，
+ 独立确认计划见 [预先冻结的计划](../../experiments/cache_update_optimization_20260911/independent_confirmation_plan_20260912.json)。
+ 该计划先于任何独立样本结果提交，确认窗口为 MMLU-Pro 24–55，筛选窗口为 16–23。
+@@ -117,12 +118,12 @@ r3 被用户中断后仅完成首个对照；r4 完整重跑仍出现 7.70% 对
+ 
+ | 改动及对照 | TPOT ms/token | 降低 | 95% CI | 判定 |
+ |---|---:|---:|---:|---|
+-| slab → lazy rank | 24.971→24.053 | +3.68% | [+0.44%, +6.80%] | 独立样本待确认 |
++| slab → lazy rank | 24.971→24.053 | +3.68% | [+0.44%, +6.80%] | 后续32请求未确认速度收益 |
+ | slab → streaming，有效重复 | 24.445→24.968 | -2.14% | [-5.59%, +0.97%] | 未证明收益 |
+ | streaming → early publication | 24.919→24.676 | +0.98% | [-2.50%, +3.91%] | 未证明收益 |
+ | early publication → 全量 snapshots | 24.461→31.170 | -27.43% | [-30.84%, -24.11%] | 全量复制明显回退 |
+ | 全量 snapshots → 复用未变对象 | 30.229→25.118 | +16.91% | [+12.22%, +21.65%] | 修复昂贵父配置 |
+-| 复用对象 → 增量顺序 | 26.190→24.683 | +5.75% | [+4.08%, +8.00%] | 相对父配置有效，需对原基线确认 |
++| 复用对象 → 增量顺序 | 26.190→24.683 | +5.75% | [+4.08%, +8.00%] | 后续8请求对原基线确认见下 |
+ 
+ 全量 snapshots 降低了 draft boundary 取锁等待（136→58 ms/8 请求），但每轮 verify
+ 复制约 4893 个候选，build 约 20.21 ms/verify。复用后约 197 个、6.97 ms/verify。
+@@ -162,10 +163,16 @@ target-wait 组合的 32 请求确认随后完成：26.685→25.794 ms，降低
+ publication8030→7455 ms；这些累计时间仍不能作为可相加的关键路径收益。
+ 用户要求尽快完成后，完整增量快照改为独立 8×128、offset24，前两组32请求原始结果保留。
+ 
++增量快照的短确认最终为27.113→25.086 ms，降低7.48%，95% CI[3.67%,10.36%]，
++drift2.46%，全部 guard通过。边界锁等待115→50 ms/8请求，但draft host-buffer reuse
++wait38→338 ms，verify snapshot build1601 ms/8请求；worker影响仍未完全消除。
++实际draft提交两遍合计 previous/current/older/future = 8751/0/21/0。
++完整发布设计按用户偏好成为默认benchmark配置，选择过程及小样本限制见结果报告。
++
+ ## 进一步优化的判据
+ 
+-先完成已冻结的 32 prompt 确认，再决定推广。若增量快照没有整机收益，仍保留为实验开关，
+-不因发布架构更完整就替代简单的 lazy rank。进一步开发应由确认 profile 和 trace 定位：
++确认已完成，默认选择完整增量快照；32请求target-wait作为有较大样本收益证据的可选配置。
++下一步应由实际profile和trace定位，优先处理新增的host-buffer复用等待：
+ 
+ - worker 的 collect / canonical 更新仍占主要 CPU 时间时，考虑固定布局的拥有型数组、批量更新，避免每次 Python 对象转换；原 NumPy/GPU histogram 微测加速未带来 TPOT 收益，不能直接重推。
+ - runtime 锁或 GIL 仍阻塞边界时，测量发布延迟分位数及实际消费版本，再考虑 native publisher；多 worker 需要先重新证明捕获值的所有权。
+diff --git a/experiments/cache_update_optimization_20260911/confirmation_result_catalog_20260912.json b/experiments/cache_update_optimization_20260911/confirmation_result_catalog_20260912.json
+index dbab308..120dd55 100644
+--- a/experiments/cache_update_optimization_20260911/confirmation_result_catalog_20260912.json
++++ b/experiments/cache_update_optimization_20260911/confirmation_result_catalog_20260912.json
+@@ -6,6 +6,12 @@
+       "sha256": "d14f16ddee1864bdd6dbd74abdbbfecffa48f3c16a3a3238bdfbbd8fabcdd777",
+       "legacy_workload_invocations": [],
+       "profile_summary_sha256": "c4c714ac8a502837fccb105c90b293ed16800fd6af887cad5be011fe02bc9cd4"
++    },
++    {
++      "path": "experiments/cache_update_optimization_20260911/idle_gpu2_incremental_confirmation_short_abba_r1/comparison.json",
++      "sha256": "ad0e9c4d87c426b4b258e3c1c4d1fd278e857c42c92723f137e554d6aa98b3c4",
++      "legacy_workload_invocations": [],
++      "profile_summary_sha256": "d264f7f9d47ecc3d6296170f2111a76ad4447a0e626a3a51331b8a4e8ede4593"
+     }
+   ],
+   "comparisons": [
+@@ -442,6 +448,223 @@
+           "rss_gib": 111.24656295776367
+         }
+       }
++    },
++    {
++      "batch": "idle_gpu2_incremental_confirmation_short_abba_r1",
++      "workload": {
++        "samples": 8,
++        "offset": 24,
++        "tokens": 128
++      },
++      "control_tpot_ms": 27.11335596111493,
++      "variant_tpot_ms": 25.08638625850857,
++      "reduction": 0.0747590857256244,
++      "prompt_bootstrap_95_reduction": [
++        0.036679179209209045,
++        0.10358665775494491
++      ],
++      "control_drift": 0.024552282865994975,
++      "caution": "Bootstrap resamples prompts; it does not establish independence of shared-host noise.",
++      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
++      "control": "qwen_cache_update",
++      "control_runs": 2,
++      "variant_runs": 2,
++      "source_consistent": true,
++      "protocol_exclusions": [],
++      "configuration_valid": true,
++      "resources_recorded": true,
++      "same_external_gpu_jobs": true,
++      "eligible_for_performance_claim": true,
++      "kv_blocks": [
++        25
++      ],
++      "same_kv_capacity": true,
++      "fresh_control_stable": true,
++      "control_summary": {
++        "run_names": [
++          "qwen_cache_update_packed_slab_snapshots_incremental_p0_i0",
++          "qwen_cache_update_packed_slab_snapshots_incremental_p0_i3"
++        ],
++        "source_commits": [
++          "13a61572a948958b22cb2f86b083f39fa21f323a",
++          "61b2815066c78b28b9b7702093f2d161e052e84e"
++        ],
++        "mean_descriptive_counters": {
++          "accepted_tokens": 761.0,
++          "actual_draft_source_versions.current_call": 1.5,
++          "actual_draft_source_versions.future_call": 0.0,
++          "actual_draft_source_versions.older_call": 0.0,
++          "actual_draft_source_versions.previous_call": 6829.5,
++          "actual_prefetch_sources.draft.draft_live": 6831.0,
++          "actual_prefetch_sources.draft.prefill_history": null,
++          "actual_prefetch_sources.draft.verify_history": 4210.5,
++          "actual_prefetch_sources.draft.verify_latest_expert": 1175.0,
++          "actual_prefetch_sources.draft.verify_latest_layer": 1276.5,
++          "actual_prefetch_sources.verify.draft_live": 3855.5,
++          "actual_prefetch_sources.verify.prefill_history": null,
++          "actual_prefetch_sources.verify.verify_history": 75.0,
++          "actual_prefetch_sources.verify.verify_latest_expert": 0.0,
++          "actual_prefetch_sources.verify.verify_latest_layer": 0.0,
++          "admission_pruned_candidates.draft": null,
++          "admission_pruned_candidates.verify": null,
++          "candidate_cursor_count": null,
++          "candidate_cursor_ms": null,
++          "draft_boundary_lock_wait_ms": 114.53382298350334,
++          "draft_calls": 923.5,
++          "draft_collect_ms_per_call": 2.4917719907580933,
++          "draft_rank_ms_per_call": 1.1922856057543143,
++          "draft_victim_ms": 185.42476929724216,
++          "entry_drain_ms": 514.0021853148937,
++          "entry_drain_ticket_syncs": 3123.0,
++          "history_backfill_submissions": null,
++          "history_observe_expired_candidates": 0.0,
++          "kv_blocks": 25,
++          "mean_observed_confidence": 0.7840478907178847,
++          "metadata.draft.async_turnaround_ms": 35053.967436790466,
++          "metadata.draft.buffer_host_reuse_wait_ms": 37.59525902569294,
++          "metadata.draft.candidate_snapshot_build_ms": null,
++          "metadata.draft.candidate_snapshot_capture_ms": null,
++          "metadata.draft.candidate_snapshot_cloned_candidates": null,
++          "metadata.draft.candidate_snapshot_reused_candidates": null,
++          "metadata.draft.candidate_snapshot_swap_ms": null,
++          "metadata.draft.collect_ms": 2300.6019107997417,
++          "metadata.draft.history_publish_ms": 0.0,
++          "metadata.draft.observe_call_ms": 1363.6362319812179,
++          "metadata.draft.observe_ms": 1891.3005581125617,
++          "metadata.draft.runtime_lock_hold_ms": 1764.5797356963158,
++          "metadata.draft.runtime_lock_wait_ms": 155.9684881940484,
++          "metadata.draft.wait_ms": 5095.162097364664,
++          "metadata.verify_kt_hybrid.async_turnaround_ms": 14970.074230194092,
++          "metadata.verify_kt_hybrid.buffer_host_reuse_wait_ms": 1.6330312937498093,
++          "metadata.verify_kt_hybrid.candidate_snapshot_build_ms": null,
++          "metadata.verify_kt_hybrid.candidate_snapshot_capture_ms": null,
++          "metadata.verify_kt_hybrid.candidate_snapshot_cloned_candidates": null,
++          "metadata.verify_kt_hybrid.candidate_snapshot_reused_candidates": null,
++          "metadata.verify_kt_hybrid.candidate_snapshot_swap_ms": null,
++          "metadata.verify_kt_hybrid.collect_ms": 2087.451171129942,
++          "metadata.verify_kt_hybrid.history_publish_ms": 0.0,
++          "metadata.verify_kt_hybrid.observe_call_ms": 940.3692269697785,
++          "metadata.verify_kt_hybrid.observe_ms": 1064.5282240584493,
++          "metadata.verify_kt_hybrid.runtime_lock_hold_ms": 1066.2693697959185,
++          "metadata.verify_kt_hybrid.runtime_lock_wait_ms": 0.3946581855416298,
++          "metadata.verify_kt_hybrid.wait_ms": 10644.735186360776,
++          "profiles": 8,
++          "publication_host_ms": 2001.78387388587,
++          "published_gib": 131.60302734375,
++          "requests": 8,
++          "signal_admission_checks": 0.0,
++          "signal_admission_rejects": 0.0,
++          "target_wait_enqueued": 0.0,
++          "transfer_enqueue_host_ms": 1104.9015931785107,
++          "verify_calls": 255.0,
++          "verify_collect_ms_per_call": 8.190239273441525,
++          "verify_cpu_experts": 65259.0,
++          "verify_cpu_route_fraction": 0.20494819513602355,
++          "verify_cpu_routes": 92737.0,
++          "verify_rank_ms_per_call": 0.17706993795358217,
++          "verify_stats_host_ms": 1066.880851984024,
++          "verify_total_routes": 452544.0,
++          "verify_victim_ms": 65.3689019382,
++          "worker_yield_count": null
++        },
++        "mean_after_bucket_warmup_memory": {
++          "pinned_allocated_gib": 72.04859940521419,
++          "pinned_reserved_gib": 72.04857988934964,
++          "rss_gib": 128.3982048034668
++        }
++      },
++      "variant_summary": {
++        "run_names": [
++          "qwen_cache_update_packed_slab_snapshots_incremental_p0_i1",
++          "qwen_cache_update_packed_slab_snapshots_incremental_p0_i2"
++        ],
++        "source_commits": [
++          "13a61572a948958b22cb2f86b083f39fa21f323a"
++        ],
++        "mean_descriptive_counters": {
++          "accepted_tokens": 722.0,
++          "actual_draft_source_versions.current_call": 0.0,
++          "actual_draft_source_versions.future_call": 0.0,
++          "actual_draft_source_versions.older_call": 10.5,
++          "actual_draft_source_versions.previous_call": 4375.5,
++          "actual_prefetch_sources.draft.draft_live": 4386.0,
++          "actual_prefetch_sources.draft.prefill_history": null,
++          "actual_prefetch_sources.draft.verify_history": 4900.0,
++          "actual_prefetch_sources.draft.verify_latest_expert": 1764.0,
++          "actual_prefetch_sources.draft.verify_latest_layer": 2036.5,
++          "actual_prefetch_sources.verify.draft_live": 3988.0,
++          "actual_prefetch_sources.verify.prefill_history": null,
++          "actual_prefetch_sources.verify.verify_history": 399.5,
++          "actual_prefetch_sources.verify.verify_latest_expert": 0.0,
++          "actual_prefetch_sources.verify.verify_latest_layer": 0.0,
++          "admission_pruned_candidates.draft": null,
++          "admission_pruned_candidates.verify": null,
++          "candidate_cursor_count": 16921.0,
++          "candidate_cursor_ms": 189.93163667619228,
++          "draft_boundary_lock_wait_ms": 50.042834132909775,
++          "draft_calls": 831.5,
++          "draft_collect_ms_per_call": 2.592029936156151,
++          "draft_rank_ms_per_call": 0.193315924620531,
++          "draft_victim_ms": 157.02949836850166,
++          "entry_drain_ms": 377.8139231726527,
++          "entry_drain_ticket_syncs": 2282.0,
++          "history_backfill_submissions": null,
++          "history_observe_expired_candidates": 0.0,
++          "kv_blocks": 25,
++          "mean_observed_confidence": 0.7823003863121114,
++          "metadata.draft.async_turnaround_ms": 39616.54366493225,
++          "metadata.draft.buffer_host_reuse_wait_ms": 338.4264335036278,
++          "metadata.draft.candidate_snapshot_build_ms": 279.29274551570415,
++          "metadata.draft.candidate_snapshot_capture_ms": 52.28057876229286,
++          "metadata.draft.candidate_snapshot_cloned_candidates": 75334.0,
++          "metadata.draft.candidate_snapshot_reused_candidates": 0.0,
++          "metadata.draft.candidate_snapshot_swap_ms": 24.71895609050989,
++          "metadata.draft.collect_ms": 2155.314582400024,
++          "metadata.draft.history_publish_ms": 590.1448493823409,
++          "metadata.draft.observe_call_ms": 605.8657066896558,
++          "metadata.draft.observe_ms": 1515.8629165962338,
++          "metadata.draft.runtime_lock_hold_ms": 949.9795660376549,
++          "metadata.draft.runtime_lock_wait_ms": 0.7086275145411491,
++          "metadata.draft.wait_ms": 3246.1608201265335,
++          "metadata.verify_kt_hybrid.async_turnaround_ms": 15244.21656703949,
++          "metadata.verify_kt_hybrid.buffer_host_reuse_wait_ms": 1.8846653401851654,
++          "metadata.verify_kt_hybrid.candidate_snapshot_build_ms": 1601.4028619974852,
++          "metadata.verify_kt_hybrid.candidate_snapshot_capture_ms": 58.62050782889128,
++          "metadata.verify_kt_hybrid.candidate_snapshot_cloned_candidates": 65875.0,
++          "metadata.verify_kt_hybrid.candidate_snapshot_reused_candidates": 1511880.0,
++          "metadata.verify_kt_hybrid.candidate_snapshot_swap_ms": 22.401418536901474,
++          "metadata.verify_kt_hybrid.collect_ms": 2313.8866079971194,
++          "metadata.verify_kt_hybrid.history_publish_ms": 335.518185980618,
++          "metadata.verify_kt_hybrid.observe_call_ms": 204.16485238820314,
++          "metadata.verify_kt_hybrid.observe_ms": 669.7985446080565,
++          "metadata.verify_kt_hybrid.runtime_lock_hold_ms": 329.2350908741355,
++          "metadata.verify_kt_hybrid.runtime_lock_wait_ms": 7.33848474919796,
++          "metadata.verify_kt_hybrid.wait_ms": 9518.81456375122,
++          "profiles": 8,
++          "publication_host_ms": 1913.5564547032118,
++          "published_gib": 120.17724609375,
++          "requests": 8,
++          "signal_admission_checks": 0.0,
++          "signal_admission_rejects": 0.0,
++          "target_wait_enqueued": 0.0,
++          "transfer_enqueue_host_ms": 1053.994038142264,
++          "verify_calls": 294.0,
++          "verify_collect_ms_per_call": 7.87075864151465,
++          "verify_cpu_experts": 68739.0,
++          "verify_cpu_route_fraction": 0.21683250193672388,
++          "verify_cpu_routes": 93721.0,
++          "verify_rank_ms_per_call": 0.2089665395127363,
++          "verify_stats_host_ms": 809.0855944901705,
++          "verify_total_routes": 432192.0,
++          "verify_victim_ms": 74.09849669784307,
++          "worker_yield_count": null
++        },
++        "mean_after_bucket_warmup_memory": {
++          "pinned_allocated_gib": 54.92359939403832,
++          "pinned_reserved_gib": 54.92357988934964,
++          "rss_gib": 111.24732780456543
++        }
++      }
+     }
+   ]
+ }

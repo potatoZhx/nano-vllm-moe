@@ -1,0 +1,18 @@
+[
+  {
+    "ok": true,
+    "requests": 4,
+    "finished_at": 1789815249.4061778,
+    "peak_bytes": 16917987328,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/length/MoE-SpAc/B24/slots_64",
+    "slots": 64
+  },
+  {
+    "ok": true,
+    "requests": 1,
+    "finished_at": 1789815678.6148767,
+    "peak_bytes": 20235681792,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/length/MoE-SpAc/B24/slots_256",
+    "slots": 256
+  }
+]

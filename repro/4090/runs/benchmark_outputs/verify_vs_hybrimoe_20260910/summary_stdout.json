@@ -1,0 +1,50 @@
+{
+  "route_counts": {
+    "layers": 468,
+    "cpu_experts": 7.087606837606837,
+    "cpu_routes": 11.260683760683762,
+    "gpu_experts": 20.78205128205128
+  },
+  "cpu_unified": {
+    "decode_q1_all_cpu": 1.2355328051962404,
+    "verify_q9_sparse_cpu": 1.505164659391038
+  },
+  "cpu_hyb": {
+    "decode_q1_all_cpu": 0.6681954434428078,
+    "verify_q9_sparse_cpu": 1.2455728953767917
+  },
+  "gpu": {
+    "False": {
+      "mean_ms": 0.48040350881906657,
+      "routes_computed": 54,
+      "active_experts": 25.76923076923077
+    },
+    "True": {
+      "mean_ms": 0.4033211088524415,
+      "routes_computed": 42.80769230769231,
+      "active_experts": 21.53846153846154
+    }
+  },
+  "hyb_plain": {
+    "tpot_ms": 36.17970179988043
+  },
+  "hyb_plain_n1": {
+    "tpot_ms": 24.139431122264916
+  },
+  "hyb_trace_v2": {
+    "tpot_ms": 38.124629392646675
+  },
+  "hyb_trace_n1": {
+    "tpot_ms": 26.257142922257394
+  },
+  "unified_trace_v4": {
+    "tpot_ms": 24.428287461873083,
+    "verify_round_ms": 78.28186659349336,
+    "rounds": 18
+  },
+  "unified_local": {
+    "tpot_ms": 21.84891514480114,
+    "verify_round_ms": 62.38869494862027,
+    "rounds": 18
+  }
+}

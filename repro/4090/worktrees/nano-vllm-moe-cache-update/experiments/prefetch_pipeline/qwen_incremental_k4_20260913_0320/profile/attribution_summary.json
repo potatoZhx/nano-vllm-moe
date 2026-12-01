@@ -1,0 +1,18 @@
+{
+  "weight_transfer_calls": 982,
+  "weight_h2d_dma": 982,
+  "packed_bytes_per_dma": 9437184,
+  "weight_d2d_dma": 1964,
+  "weight_d2d_commits": 982,
+  "d2d_commits_without_captured_transfer": 0,
+  "draft_batch_outcomes": {
+    "submitted": 244
+  },
+  "verify_batch_outcomes": {
+    "submitted": 64
+  },
+  "every_boundary_target_sequence_1_2_3_0": true,
+  "all_batches_main_thread_before_source_graph": true,
+  "all_weight_h2d_correlated": true,
+  "streaming_preserved": true
+}

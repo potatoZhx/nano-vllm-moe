@@ -1,0 +1,17 @@
+{
+  "/home/linke/nano-vllm-moe-cache-correctness-baseline": [
+    "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+    "040000 tree e979f6bd857b9dba2fa9291a89e4b0dd4b017aa9\tconfigs",
+    "100644 blob 9428a2c5bcb8813bc8ab9dd292d510e1ae5875b9\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+    "040000 tree c4c36932273854946f8578d86af2d89d64dc8998\tnanovllm",
+    "040000 tree 069c495a41b993f1b5264da8960dddea3a5516a2\tscripts"
+  ],
+  "/home/linke/nano-vllm-moe-cache-update": [
+    "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+    "040000 tree 36d09bb53b5b199742e863436d0b6558a07a27bd\tconfigs",
+    "100644 blob bf834f910ef9d5b46e5c79e42c592e57d74b76ac\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+    "100644 blob 9b22a704ccc9556c0db0cc16d3785320e13d47cc\texperiments/cache_update_optimization_20260911/lut_probe.py",
+    "040000 tree 19fe1357a5b02fcb047c27e50085491b4e449ff6\tnanovllm",
+    "040000 tree 069c495a41b993f1b5264da8960dddea3a5516a2\tscripts"
+  ]
+}

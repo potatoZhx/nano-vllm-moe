@@ -1,0 +1,8 @@
+{
+  "peaks": {
+    "load": 510590976,
+    "load:long_context_probe": 510590976
+  },
+  "peak_bytes": 510590976,
+  "sample_interval_s": 0.5
+}

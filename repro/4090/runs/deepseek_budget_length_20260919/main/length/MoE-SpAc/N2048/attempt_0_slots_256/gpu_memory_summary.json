@@ -1,0 +1,19 @@
+{
+  "peaks": {
+    "load": 510590976,
+    "load:lbw_en_0057": 7562592256,
+    "warmup:lbw_en_0057": 20235681792,
+    "inference:lbw_en_0057": 20235681792,
+    "load:lbw_en_0058": 7562592256,
+    "warmup:lbw_en_0058": 20235681792,
+    "inference:lbw_en_0058": 20235681792,
+    "load:lbw_en_0059": 920911872,
+    "warmup:lbw_en_0059": 20239876096,
+    "inference:lbw_en_0059": 975437824,
+    "load:lbw_en_0060": 7562592256,
+    "warmup:lbw_en_0060": 20237778944,
+    "inference:lbw_en_0060": 20237778944
+  },
+  "peak_bytes": 20239876096,
+  "sample_interval_s": 0.5
+}

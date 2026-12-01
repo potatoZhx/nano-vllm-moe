@@ -1,0 +1,1333 @@
+{
+  "config_dtype": "torch.bfloat16",
+  "default_dtype": "torch.bfloat16",
+  "cpu_expert_layers": [
+    {
+      "name": "model.orig_module.layers.1.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.2.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.3.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.4.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.5.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.6.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.7.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.8.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.9.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.10.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.11.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.12.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.13.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.14.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.15.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.16.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.17.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.18.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.19.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.20.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.21.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.22.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.23.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.24.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.25.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    },
+    {
+      "name": "model.orig_module.layers.26.mlp.orig_module.experts",
+      "types": {
+        "gate": 1,
+        "up": 1,
+        "down": 1
+      },
+      "numpy_dtypes": {
+        "gate": "uint8",
+        "up": "uint8",
+        "down": "uint8"
+      }
+    }
+  ],
+  "gpu_linears": [
+    {
+      "name": "model.orig_module.layers.0.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.0.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.0.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.0.mlp.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.0.mlp.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.0.mlp.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.1.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.1.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.1.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.1.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.1.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.1.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.2.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.2.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.2.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.2.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.2.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.2.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.3.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.3.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.3.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.3.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.3.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.3.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.4.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.4.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.4.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.4.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.4.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.4.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.5.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.5.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.5.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.5.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.5.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.5.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.6.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.6.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.6.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.6.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.6.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.6.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.7.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.7.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.7.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.7.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.7.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.7.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.8.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.8.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.8.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.8.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.8.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.8.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.9.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.9.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.9.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.9.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.9.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.9.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.10.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.10.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.10.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.10.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.10.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.10.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.11.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.11.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.11.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.11.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.11.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.11.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.12.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.12.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.12.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.12.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.12.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.12.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.13.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.13.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.13.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.13.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.13.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.13.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.14.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.14.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.14.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.14.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.14.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.14.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.15.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.15.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.15.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.15.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.15.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.15.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.16.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.16.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.16.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.16.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.16.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.16.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.17.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.17.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.17.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.17.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.17.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.17.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.18.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.18.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.18.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.18.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.18.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.18.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.19.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.19.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.19.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.19.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.19.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.19.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.20.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.20.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.20.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.20.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.20.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.20.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.21.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.21.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.21.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.21.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.21.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.21.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.22.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.22.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.22.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.22.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.22.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.22.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.23.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.23.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.23.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.23.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.23.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.23.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.24.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.24.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.24.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.24.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.24.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.24.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.25.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.25.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.25.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.25.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.25.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.25.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.26.self_attn.orig_module.q_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.26.self_attn.orig_module.kv_a_proj_with_mqa",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.26.self_attn.orig_module.o_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.26.mlp.orig_module.shared_experts.gate_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.26.mlp.orig_module.shared_experts.up_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "model.orig_module.layers.26.mlp.orig_module.shared_experts.down_proj",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    {
+      "name": "lm_head",
+      "backend": "KLinearTorch",
+      "weight_dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    }
+  ],
+  "cpu_buffers": {
+    "input_tensor_cpu": "torch.bfloat16",
+    "output_cpu": "torch.bfloat16",
+    "weights_cpu": "torch.float32"
+  },
+  "gguf_type_counts": {
+    "1": 299,
+    "0": 108
+  }
+}

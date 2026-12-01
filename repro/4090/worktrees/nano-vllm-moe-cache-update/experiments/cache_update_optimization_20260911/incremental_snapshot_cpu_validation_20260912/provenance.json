@@ -1,0 +1,17 @@
+{
+  "cpu_list": "0",
+  "CUDA_VISIBLE_DEVICES": "",
+  "gpu_work": false,
+  "sha256": {
+    "configs/options.toml": "4ba9f039542d5d4114b0c25e4516739022b6108a7d978b7e65ebb8743fc9b5c0",
+    "experiments/cache_update_optimization_20260911/analyze_comparison.py": "fe018a8600d7cb704d2c147da893bb4faf8c96a1ebd5fdd6d420c1e3bb4b7a61",
+    "experiments/cache_update_optimization_20260911/benchmark_candidate_snapshot.py": "7668a6c1fcd03721edc6326e1833b76e27e2217cd8e87b91bb81d772c9921384",
+    "experiments/cache_update_optimization_20260911/run_comparison.py": "b1889629458cb11233caaa73b21a371ce7cc74d6c4d07400590e149f326e8dc1",
+    "nanovllm/config/__init__.py": "3ef98888b87950c640ad2e0fddb6b5b014ee29c52d722247d3693fd900a28ab0",
+    "nanovllm/config/validation.py": "bf8a9eab1e227bb8438266ce0aa7b73973ca4456490653b1653e4d3a2e004c1b",
+    "nanovllm/expert/prefetcher/candidate_snapshot.py": "f974d887ceaf193347a575336c1737f8824b19ca20f48433c62e43b9f451ee67",
+    "nanovllm/expert/prefetcher/predictive.py": "c3946954148b61712e379464bfa48a97db197b49a92da20d5625c661725e2bec",
+    "tests/test_candidate_snapshots.py": "855323c6995d554d03c3576743b0f2b11e11185b011162a604451e9dc142b1d7",
+    "tests/test_config_predictive_prefetch.py": "f7901f0925a641e0edaa007844f2662c9f788157b3b754273dbce7a642257dab"
+  }
+}

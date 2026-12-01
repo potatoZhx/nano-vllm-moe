@@ -1,0 +1,10 @@
+{
+  "expected_groups": 30,
+  "expected_requests": 1200,
+  "completed_groups": 30,
+  "recorded_requests": 1200,
+  "failed_groups": 0,
+  "source_unchanged": true,
+  "issues": [],
+  "model_unchanged": true
+}

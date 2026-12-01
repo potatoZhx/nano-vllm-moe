@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "configured": {
+    "target": 16,
+    "batch": 16,
+    "draft": 16,
+    "draft_batch": 16,
+    "actual_team": 16
+  },
+  "observed_openmp_teams": [],
+  "evidence": "same frozen binary and env as smoke; parameter probe and process snapshots",
+  "process_thread_count_max": 24
+}

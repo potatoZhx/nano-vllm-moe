@@ -1,0 +1,38 @@
+[
+  {
+    "remote_host": "3080",
+    "remote_path": "/home/edge/zx/MoE-SpAc/bench-results/deepseek-full-test-ngld11/deepseek_profile.json",
+    "local_path": "/home/linke/deepseek_3080_config_check_20260920/remote/bench-results/deepseek-full-test-ngld11/deepseek_profile.json",
+    "sha256": "aee64989634b93243a13b631112670df883d3e81fb08764b3d635c953cb166ac"
+  },
+  {
+    "remote_host": "3080",
+    "remote_path": "/home/edge/zx/MoE-SpAc/bench-results/deepseek-full-test-ngld11/suite_status.json",
+    "local_path": "/home/linke/deepseek_3080_config_check_20260920/remote/bench-results/deepseek-full-test-ngld11/suite_status.json",
+    "sha256": "ca195c3abcb651ec7493a582dd2ce418d97a3b35861def5783721cb4aff2ad66"
+  },
+  {
+    "remote_host": "3080",
+    "remote_path": "/home/edge/zx/MoE-SpAc/bench-results/deepseek-full-test-ngld11/mt_bench/summary.csv",
+    "local_path": "/home/linke/deepseek_3080_config_check_20260920/remote/bench-results/deepseek-full-test-ngld11/mt_bench/summary.csv",
+    "sha256": "f70383d36423c131681b7f13a1ad3c5f1bc6f3649cb8c88bccde19d207315dbb"
+  },
+  {
+    "remote_host": "3080",
+    "remote_path": "/home/edge/zx/MoE-SpAc/bench-results/deepseek-memory-20260911/draft11/memory-summary.json",
+    "local_path": "/home/linke/deepseek_3080_config_check_20260920/remote/bench-results/deepseek-memory-20260911/draft11/memory-summary.json",
+    "sha256": "845a0f2f9321ed2c29effc21c6f7273d920d92dea486f60025ca64f09f27fcc9"
+  },
+  {
+    "remote_host": "3080",
+    "remote_path": "/home/edge/zx/MoE-SpAc/bench-results/deepseek-memory-20260911/draft11/mmlu_pro/logs/mmlu_pro_00000_12015.log",
+    "local_path": "/home/linke/deepseek_3080_config_check_20260920/remote/bench-results/deepseek-memory-20260911/draft11/mmlu_pro/logs/mmlu_pro_00000_12015.log",
+    "sha256": "b4ce91da6840b4791ca59b690be3b0c5afb9b73bfa0d2753aba44dc7564fe8d9"
+  },
+  {
+    "remote_host": "3080",
+    "remote_path": "/home/edge/zx/MoE-SpAc/docs/deepseek-v2-lite.md",
+    "local_path": "/home/linke/deepseek_3080_config_check_20260920/remote/docs/deepseek-v2-lite.md",
+    "sha256": "e8eeee37485675084861d4c0fb188831b08655806b2b4117b0fb3b789403314a"
+  }
+]

@@ -1,0 +1,63 @@
+{
+  "command_flags": [
+    "-m",
+    "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf",
+    "-md",
+    "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf",
+    "-e",
+    "-ot",
+    "\\.ffn_(up|down|gate)_exps=CPU",
+    "-n",
+    "512",
+    "-c",
+    "4096",
+    "-s",
+    "8",
+    "--draft",
+    "8"
+  ],
+  "binary": "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/llama-speculative",
+  "native_threads": {
+    "target": 128,
+    "batch": 128,
+    "draft": 128,
+    "draft_batch": 128,
+    "actual_team": 128
+  },
+  "sampling": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "min_p": 0.05
+  },
+  "placement": "external taskset only",
+  "allowed_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "native_thread_flags": false,
+  "thread_environment_limits": false,
+  "smoke_observer": false
+}

@@ -1,0 +1,5 @@
+{
+  "ok": false,
+  "status": "error",
+  "error": "Traceback (most recent call last):\n  File \"/home/linke/deepseek_budget_length_20260919/scripts/worker.py\", line 126, in main\n    {'CACHED':cached,'KTransformers':kt,'MoE-SpAc':spac}[a.system](a,reqs,m)\n  File \"/home/linke/deepseek_budget_length_20260919/scripts/worker.py\", line 79, in spac\n    assert spac_ids==req.get('spac_ids',[100000]+req['raw_ids'])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+}

@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "created_at_utc": "2026-09-24T08:22:31.202112+00:00",
+  "formal_cells": 54,
+  "formal_requests": 4320,
+  "valid_requests": 4320,
+  "smoke_excluded": true,
+  "smoke_cells": 54,
+  "smoke_requests": 108,
+  "kt_including_capture_fallback_requests": 0,
+  "summary_matches_original": true,
+  "frozen_input_checks_passed": true,
+  "performance_anomalies_retained": [
+    "deepseek/three_dataset/nano/T64"
+  ],
+  "inference_reruns": 0,
+  "input_files_hashed": 7040,
+  "organizer_sha256": "5fe900d13e728c9e7801b4dc86ecf5d5b690c891b4af9b2ea515754d73edd9d6"
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "ok": true,
+    "requests": 1,
+    "finished_at": 1789869114.5975595,
+    "peak_bytes": 3689152512,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/length/KTransformers/B24/slots_0",
+    "slots": 0
+  }
+]

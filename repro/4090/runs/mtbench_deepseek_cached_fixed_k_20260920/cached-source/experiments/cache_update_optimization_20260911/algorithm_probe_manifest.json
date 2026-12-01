@@ -1,0 +1,56 @@
+{
+  "correctness_base": "e2526df",
+  "description": "Source patches in each run apply to correctness_base; new_sources supplies untracked module/profile files. Timings are diagnostic only.",
+  "sha256": {
+    "cyclic_probe_r1": {
+      "exit.json": "7a8e751a8173e04b4dede0661c027243b49011453f6ddb7a0a84919d33d71ab0",
+      "gpu_before.txt": "a75ddc4ea7a1ad0995ca64d9383e08452b833919c5a9acfab63c3f31cda4d127",
+      "implementation.patch": "d2eda2d97e3d2316fe36762f660e62cac140ba4520f0d132f9d7bb3d91792c29",
+      "invocation.json": "504cfd53f2d28982a37f1feae33eefb36ecbc20c578e3aa1385ae14450e008c8",
+      "new_sources/configs/experiments/qwen_cache_update.toml": "87ad707cc0613019198d13f7cc45e09bf9a582330afaad1364b90e8dded35920",
+      "new_sources/nanovllm/expert/reroute_confidence.py": "bbd2539504166caac943c9770bf3e3bbd80dd7520d1926a7c062ca1e338d1df7",
+      "result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0.json": "aa828a6cf283e91afca5e1190f47c8cc437171c1461bb4b97e7c40a3d23d8ae0",
+      "result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0000.json": "1aae1fd3a7de31fa4d41659f7744e41b458722501235a3eb806dfe9819ec5e69",
+      "result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0001.json": "1f98882753492659d2d12a44cf10ca0d833a450e84743ffa0b1f8eee3bc76fae",
+      "result/resolved_config.json": "d2b2afb5afb165b2ed8aed4e81edf722b0a4b71c3c673d4fec8091e3ad615bba",
+      "result/rows.csv": "033884d73c56a542bd1c7f838d9bfec03ce00de12347778f9bc6f0dbdda021fb",
+      "result/summary.csv": "ebadc36504d40d2b7bafd5c97c165f0bbca52fa39d91cc3d1252405d17c9c201",
+      "result/summary.json": "e142b218415d603f33556d553953be6cf6abd4ac94686a2f41c413f97e8afefb",
+      "result/summary.md": "9835ebec1df66aa2e6d4a5474da489e7c8cd5616e45420c7cb61c4735a5b8ee5",
+      "result/warmup_cost_prior.json": "7fb0776b543aaa878690bbb8cb5f7149b5f0d3c39c2cc1095548881a312febce",
+      "result/weight_probe.json": "628deb0f59a3eca9953ef47a8c780ba5e714d37f52eeb95aa394ec004a967892",
+      "result/weight_probe_initialization.json": "3b04215999a89c15f124abbcac0712665ae566fa140088a6d5044dbd1632b9af",
+      "run.log": "ca24f2ffab90538739511e1f1b88e719c30942084c1d8df59c3d43d1bbf9368d"
+    },
+    "signal_overlap_probe_r1": {
+      "exit.json": "2dcf820fb362f0349a582b011ec5119d805266ef27590fcb3d3de53d74f3b4a1",
+      "gpu_before.txt": "992ddcd5fb408f19bace5dbddd4bbc052e803a1c199bbd439394533f21b35a28",
+      "implementation.patch": "6a356474bd5a2259921360012298164a11a70c9c0b469bfe63149904286114c4",
+      "invocation.json": "68014822439d7a40357c5a5734f3aee518aadc852eda22dbc53d7a15f951881f",
+      "new_sources/configs/experiments/qwen_cache_update_signal_overlap.toml": "38eaeb77e4328a61ace2284318759bcbc0fd61b6deeb5a9928ed6ea6414f251e",
+      "new_sources/nanovllm/expert/reroute_confidence.py": "bbd2539504166caac943c9770bf3e3bbd80dd7520d1926a7c062ca1e338d1df7",
+      "result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0.json": "5d7bb11a352fbccac27d45113f6bdc47ae58752ec9060e553d3d2a069f9ed42b",
+      "result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0000.json": "652fff26d8bda014ab8ae904728776378033095758c730ca1f331f13239db77d",
+      "result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0001.json": "ca2344bce3f161ac6566dc8e71292cc95f2f9622b613f63b5b1f96caa656ed41",
+      "result/resolved_config.json": "b58f59de3f778f03378ac8b0c9e0c72c1efc25cf9ac077731713b187fe440e90",
+      "result/rows.csv": "7f21a342211952488495ff2feb0d9c70b471cfb2b3ed3dd6bbc176f8cc0095c4",
+      "result/summary.csv": "e4462bed3b1764ebd5e932356ac086487b8716ab1b55846a67c0c41ef4f4e595",
+      "result/summary.json": "9b9176929ff68dde8d417e7973091083578cf568214d47365d65d93c672da614",
+      "result/summary.md": "ec9705b8b2c484cd102274968b8a3f82290063f4937f727c4034ff36acaebeb7",
+      "result/warmup_cost_prior.json": "542f99caf4f5838e66d05bc060c4a0293fd09a3b28118fa4c64bd63c149e329c",
+      "result/weight_probe.json": "c0931b753ded1849c6991f0a6b465ac4d645dc6a70361a9a64cbddb879ae6aeb",
+      "result/weight_probe_initialization.json": "3b04215999a89c15f124abbcac0712665ae566fa140088a6d5044dbd1632b9af",
+      "run.log": "7be8d499d5e0c7b0766ffccb40899fb8affd8748f9b396d2e20394412b38eea5"
+    },
+    "partition_numpy_probe_r1": {
+      "exit.json": "f640c810ca36b85235424767fcf487a63c699a66cfb2a390b70c380be980ae26",
+      "gpu_before.txt": "65c59f733393061b7e3e66663dfdc04e63b659d589fa697b34eff2c353c24597",
+      "implementation.patch": "e16979145b40bec0c29969298dcee5a3971c17ac66f7a2fe3f3a2ac6e94f5217",
+      "invocation.json": "b2121a78d293f15b51f8637fce5da71cd7bcf6f0dd0294dec583e9451fb384fd",
+      "new_sources/configs/experiments/qwen_cache_update_signal_overlap_numpy.toml": "5ab6c22b7f4570bf7c7b59fb7a03f48a781e2df9f01f41480313f0717732c518",
+      "new_sources/nanovllm/expert/reroute_confidence.py": "bbd2539504166caac943c9770bf3e3bbd80dd7520d1926a7c062ca1e338d1df7",
+      "result/weight_probe.json": "3cdd079756be701a69fb53ad2a1303cc3d3bf37713bf07ab13cad653ec45fbcf",
+      "run.log": "132e70e9e60d23d07ed7aa4893a195f387e7dcc821bf1f5c136bd2c3e6077e3d"
+    }
+  }
+}

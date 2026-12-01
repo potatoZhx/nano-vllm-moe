@@ -1336,6 +1336,10 @@ class SpeculativeEngine(TpotTrackerMixin):
                 "drafted_tokens": 0,
                 "verify_trace_len": 0,
                 "accepted_draft_tokens": 0,
+                "committed_draft_tokens": 0,
+                "emitted_bonus_tokens": 0,
+                "emitted_tokens": 0,
+                "eos_terminated": False,
                 "next_token": None,
             })
 
@@ -3337,11 +3341,36 @@ class SpeculativeEngine(TpotTrackerMixin):
                 next_pos = min(keep_after_start, verify_trace_len - 1)
                 next_token = verify_result[next_pos]
 
+            # An accepted EOS can occur inside the draft prefix, not only in
+            # the final verify token. Commit only through that EOS; rejected
+            # draft tokens must never terminate the request. Keep the existing
+            # acceptance fields as verification statistics, and expose actual
+            # emitted-token counts separately for variable-length accounting.
+            committed_draft_tokens = keep_after_start
+            emitted_bonus_tokens = 1
+            eos = getattr(self.scheduler, "eos", -1)
+            honor_eos = not getattr(seq, "ignore_eos", False)
+            if honor_eos:
+                try:
+                    eos_position = draft_tokens.index(eos, 0, keep_after_start)
+                except ValueError:
+                    pass
+                else:
+                    committed_draft_tokens = eos_position + 1
+                    emitted_bonus_tokens = 0
+            eos_terminated = honor_eos and (
+                emitted_bonus_tokens == 0 or int(next_token) == eos
+            )
+
             for seq_trace in step_trace["sequences"]:
                 if seq_trace["seq_id"] == int(seq.seq_id):
                     seq_trace["drafted_tokens"] = int(len(draft_tokens))
                     seq_trace["verify_trace_len"] = int(verify_trace_len)
                     seq_trace["accepted_draft_tokens"] = int(keep_after_start)
+                    seq_trace["committed_draft_tokens"] = int(committed_draft_tokens)
+                    seq_trace["emitted_bonus_tokens"] = int(emitted_bonus_tokens)
+                    seq_trace["emitted_tokens"] = int(committed_draft_tokens + emitted_bonus_tokens)
+                    seq_trace["eos_terminated"] = bool(eos_terminated)
                     seq_trace["next_token"] = int(next_token)
                     seq_trace["acceptance_mode"] = str(accept_result.get("mode", self.acceptance_strategy_name))
                     seq_trace["rejected"] = bool(accept_result.get("rejected", keep_after_start < len(draft_tokens)))
@@ -3492,18 +3521,21 @@ class SpeculativeEngine(TpotTrackerMixin):
                         seq_trace["accept_probs"] = [float(x) for x in accept_probs]
                     break
 
-            self.scheduler.accept_draft_kv(seq, keep_after_start)
+            self.scheduler.accept_draft_kv(seq, committed_draft_tokens)
             base_tokens = base_tokens_map[seq.seq_id]
-            accepted_draft = draft_tokens[:keep_after_start]
-            seq.token_ids = base_tokens + accepted_draft + [next_token]
+            accepted_draft = draft_tokens[:committed_draft_tokens]
+            seq.token_ids = base_tokens + accepted_draft + ([next_token] if emitted_bonus_tokens else [])
             seq.num_tokens = len(seq.token_ids)
-            seq.last_token = next_token
+            seq.last_token = seq.token_ids[-1]
             seq.finish_draft()
             seq.num_cached_tokens = original_cached_tokens[seq.seq_id]
 
             final_token_ids.append(seq.last_token)
             self._maybe_mark_finished(seq)
             self._profile["accepted_tokens_total"] += keep_after_start
+            self._profile["committed_draft_tokens_total"] += committed_draft_tokens
+            self._profile["emitted_bonus_tokens_total"] += emitted_bonus_tokens
+            self._profile["emitted_tokens_total"] += committed_draft_tokens + emitted_bonus_tokens
             self._profile["draft_tokens_total"] += len(draft_tokens)
             if self.perfect_match_trace_enabled and perfect_match_outcome is None:
                 perfect_match_outcome = {

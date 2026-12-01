@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "groups": 2,
+  "requests": 80,
+  "slots": 1092,
+  "admission_limit_bytes": 25488785408,
+  "bound_relative_tpot_percent": -0.9057866767740452
+}

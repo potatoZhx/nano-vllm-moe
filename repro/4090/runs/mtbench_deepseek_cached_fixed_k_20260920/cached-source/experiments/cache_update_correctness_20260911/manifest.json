@@ -1,0 +1,35 @@
+{
+  "commit": "31e8c0c36b5c37dc14b31cc5c3d56979d527ea46",
+  "worktree": "/home/linke/nano-vllm-moe-cache-update",
+  "production_diff_empty": true,
+  "controlled_cuda_cases": 8,
+  "repeats": 3,
+  "existing_regression_result": "48 passed, 3 subtests passed",
+  "cuda_command": "CUDA_VISIBLE_DEVICES=2 taskset --cpu-list 64-96 /home/linke/miniconda3/envs/nano_moe_refactor/bin/python experiments/cache_update_correctness_20260911/audit_cuda.py --output results/cache_ordering_recheck.json --repeat 3",
+  "tests_command": "CUDA_VISIBLE_DEVICES=2 taskset --cpu-list 64-96 /home/linke/miniconda3/envs/nano_moe_refactor/bin/python -m pytest -q tests/test_cache_lut.py tests/test_expert_cache_generation.py tests/test_expert_cache_staging.py tests/test_predictive_prefetch.py tests/test_prefetch_runtime.py tests/test_prefetch_wait.py tests/test_verify_prefetch_integration.py tests/test_model_runner_prefetch.py tests/test_spec_engine_prefetch.py",
+  "source_sha256": {
+    "nanovllm/expert/cache.py": "95e7b78302c0b79868faeaf3563a1e83f672a3811b68b4855041d8bff8c8c491",
+    "nanovllm/expert/cache_lut.py": "fc514cc8c08647faa3d5dabc631c38393560af5907757679a694f3b0cff15d88",
+    "nanovllm/expert/prefetcher/base.py": "376ccf70e51c8b68a638776f8613fe0a6bba041f7f4505d3916270ba3f9be777",
+    "nanovllm/expert/prefetcher/predictive.py": "635e1554862fa49da7d3898ad534431b4c09d07d6e30214aa1260553cc9b538c",
+    "nanovllm/expert/placement.py": "c88983de6a1e58501e10c2eba171bbe1f381e733577fbc3284f4dc0a392ed0d8",
+    "nanovllm/expert/runtime_meta.py": "24ad2aa71f0710203e9c277ee2e3e3905c22679b40db4d5838c698b5b298f3a1",
+    "nanovllm/engine/model_runner.py": "cc32d6350b513804e8f6be0025a74106fd201ab00fd58dbdfa07f802c19fc681",
+    "nanovllm/engine/prefetch_wiring.py": "5830dd9594ed4bc5a0c2daffa74510c0fa40f01f277c90e8ed57208431b0c060",
+    "nanovllm/engine/execution/cudagraph/draft.py": "21c98de25e4ca44b938e389986affa445945533061b5a050c0483470d764cd21",
+    "nanovllm/engine/execution/cudagraph/verify.py": "11f223b9097b9af913ecd9b6becde35c1df767c4643784b01faa158ab0a30328",
+    "nanovllm/models/qwen3_moe.py": "11c26d1d459a5cd88f8cbf3021d6736b781f934ac5543e5cd1dbaf510ad4d5f9",
+    "nanovllm/layers/fuse_moe/kt_direct_backend.py": "c41eccc920910907a1050bcbd5918ce60dfc881bee89ffec4753a0ad24e4c338",
+    "nanovllm/engine/speculative/acceptance.py": "d32e4f3ac931793b779af67c0e355b9a2a245fa8d1858cdee07b1a8dffffea69",
+    "nanovllm/utils/cuda_readback.py": "81d927add149b963be6a0db0faf6201954cc20a8862547322582a1aea88cbe2e",
+    "configs/experiments/qwen_best_20260911.toml": "5666f9c2e49f518d5c6a14559ca15e796404b9ce92fb490d7cc6e47c0c1a867e",
+    "configs/models/qwen3-30b-a3b.toml": "d6608dcfd1609798e592ef236ced002cbc2f7f9acee49d29f77b80ae70b2f707"
+  },
+  "artifact_sha256": {
+    "experiments/cache_update_correctness_20260911/existing_tests.log": "2417a6ae9532aea63b8af91e67dbf26949eaa27590f7ba9bdcfe827a382d8e0c",
+    "experiments/cache_update_correctness_20260911/audit_cuda.py": "9e1d736bc86d0210e79f54ecb2cb8cf720b0fa816a7c547fffbd39431b7a3cd9",
+    "experiments/cache_update_correctness_20260911/cuda_results.json": "d159c9a844382151fafdec1088791571c1943c3d9019f224701c9230e71f1e81",
+    "experiments/cache_update_correctness_20260911/cuda_run.log": "43697af362f1b48c0f67cbfe52729efa30fbda20f6931e94834f8e6f3d0fab2c",
+    "docs/optimize_ops/cache_update_correctness_audit_20260911.md": "1764c2a54dd8c3f2016593c8b042cd4906cc18231fe7c7555e32bf4ce0a25abe"
+  }
+}

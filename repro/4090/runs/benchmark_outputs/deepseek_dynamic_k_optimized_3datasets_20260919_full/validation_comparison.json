@@ -1,0 +1,39 @@
+{
+  "commit": "45bf1da161bc823a55a1e87cb60320c4d88b03c8",
+  "results": [
+    {
+      "dataset": "mmlu_pro",
+      "samples": 70,
+      "tpot_ms_mean": 17.139451566959664,
+      "tpot_ms_p50": 17.08371772698752,
+      "tpot_ms_p90": 18.763029666839863,
+      "historical_tpot_ms_mean": 19.357719206711266,
+      "reduction_percent": 11.459344027381768
+    },
+    {
+      "dataset": "mt_bench",
+      "samples": 80,
+      "tpot_ms_mean": 16.901100492387382,
+      "tpot_ms_p50": 16.76984970620059,
+      "tpot_ms_p90": 18.425679244757166,
+      "historical_tpot_ms_mean": 18.78909817318124,
+      "reduction_percent": 10.048367747041242
+    },
+    {
+      "dataset": "humaneval",
+      "samples": 164,
+      "tpot_ms_mean": 17.197381736918082,
+      "tpot_ms_p50": 17.11627507104799,
+      "tpot_ms_p90": 18.131774322379474,
+      "historical_tpot_ms_mean": 19.378910005431525,
+      "reduction_percent": 11.257228956128095
+    }
+  ],
+  "weighted_tpot_ms": 17.108981700422717,
+  "historical_weighted_tpot_ms": 19.223915411512923,
+  "weighted_reduction_percent": 11.001576244054856,
+  "validated_requests": 314,
+  "generated_tokens": 160768,
+  "tracked_source_unchanged": true,
+  "comparison_note": "Historical same-protocol run used GPU 0; current run uses GPU 1. Not a controlled kernel-only A/B. Temperature 0.8; not directly comparable to earlier greedy 14.09 ms."
+}

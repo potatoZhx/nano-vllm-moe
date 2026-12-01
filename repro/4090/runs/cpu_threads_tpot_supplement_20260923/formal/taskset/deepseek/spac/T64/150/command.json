@@ -1,0 +1,20 @@
+[
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/llama-speculative",
+  "-m",
+  "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf",
+  "-md",
+  "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf",
+  "-e",
+  "-ot",
+  "\\.ffn_(up|down|gate)_exps=CPU",
+  "-n",
+  "512",
+  "-c",
+  "4096",
+  "-s",
+  "8",
+  "--draft",
+  "8",
+  "-p",
+  "How have the Alps and Rhine River influenced settlement and agriculture in Western Europe? List three impacts."
+]

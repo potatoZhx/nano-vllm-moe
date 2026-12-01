@@ -1,0 +1,24 @@
+{
+  "cpu_list": "0",
+  "CUDA_VISIBLE_DEVICES": "",
+  "gpu_work": false,
+  "reproducer": {
+    "expired_query_candidates": [
+      0,
+      0
+    ],
+    "reobserved_score_eager": 1.0,
+    "reobserved_score_streaming": 1.6886463284492494
+  },
+  "sha256": {
+    "configs/options.toml": "c2a3cdcb5d0ec3fef801890fac6c77f80b2deb22703a966edc78232d625045f3",
+    "docs/cache_update/published_candidates_20260912.md": "e3a580b0186a87b279bcb150bb4f3f1defcfb227138bef65a0997d2a6ba398b3",
+    "experiments/cache_update_optimization_20260911/analyze_comparison.py": "fc77c984ce9aabee24cc9366ceee3866f3fbccec6054501e46acd18c5aa0162b",
+    "experiments/cache_update_optimization_20260911/run_comparison.py": "44859d8a4ef0c01e28921fcc147fe5f0bb73932f834baaa3f1717fb980e0acc0",
+    "nanovllm/config/__init__.py": "2049737358bda451ff899610b3623ba5152dd0e271ee61c110f29590be45b1a8",
+    "nanovllm/config/validation.py": "e18c4c430cd311944962f97f223a67e8ce27678934da4c60c93bb10a96936e16",
+    "nanovllm/expert/prefetcher/indexes.py": "c90e54fd0376cc42da748b244f93f0ba22cda9fdf09731ef0d3deb78c03b6e88",
+    "nanovllm/expert/prefetcher/predictive.py": "c9011f46b9089be91a573abe1ff6989ba1427fb78efa79d2fc1bf57e7c3b29cd",
+    "tests/test_config_predictive_prefetch.py": "30a8f17fd5ad584b5f8fe2adc1886d80d2e9c587e37f464ff96be73db9855ceb"
+  }
+}

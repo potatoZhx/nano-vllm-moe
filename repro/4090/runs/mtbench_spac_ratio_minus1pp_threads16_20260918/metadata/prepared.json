@@ -1,0 +1,25 @@
+{
+  "formal_runs": 400,
+  "requests_per_budget": 80,
+  "budgets_gib": [
+    12,
+    15,
+    18,
+    21,
+    24
+  ],
+  "ratio_change": "minus 1 percentage point; round to nearest integer slot",
+  "native_threads": [
+    16,
+    16,
+    16,
+    16
+  ],
+  "unchanged_from": "/home/linke/mtbench_spac_threads16_B24_20260918",
+  "legacy_capacity_source": "/home/linke/mtbench_legacy_config_budget_20260917/metadata/calibrated_MoE-SpAc.json",
+  "gpu": 1,
+  "cpu_affinity": "32-63",
+  "seed": 8,
+  "context": 4096,
+  "output_budget": 512
+}

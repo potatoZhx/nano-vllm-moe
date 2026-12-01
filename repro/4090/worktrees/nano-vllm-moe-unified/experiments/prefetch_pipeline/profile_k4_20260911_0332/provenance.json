@@ -1,0 +1,38 @@
+{
+  "created_at_utc": "2026-09-11T04:00:48.819664+00:00",
+  "repository": "/home/linke/nano-vllm-moe-unified",
+  "git_branch": "research/model-free-dynamic-k",
+  "git_commit": "81c4590f4241a623013e26903774f3414915ffdf",
+  "outside_experiments_clean": true,
+  "python": "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+  "packages": {
+    "torch": "2.9.1",
+    "matplotlib": "3.11.1",
+    "kt-kernel": "0.6.2.post4",
+    "numpy": "2.4.6"
+  },
+  "nsys": "NVIDIA Nsight Systems version 2025.3.2.474-253236389321v0",
+  "gpu": "index, name, uuid, driver_version, memory.total [MiB], memory.used [MiB], utilization.gpu [%]\n0, NVIDIA GeForce RTX 4090, GPU-6723430a-7b5a-911c-4872-82dbccf61781, 580.159.03, 24564 MiB, 1 MiB, 0 %\n1, NVIDIA GeForce RTX 4090, GPU-8bc20170-8d8b-acf1-8538-5f5aad171841, 580.159.03, 24564 MiB, 1 MiB, 0 %\n2, NVIDIA GeForce RTX 4090, GPU-d8bb3c97-0da6-ab86-01d3-23fd556be220, 580.159.03, 24564 MiB, 1 MiB, 0 %\n3, NVIDIA GeForce RTX 4090, GPU-05601d90-7d22-690c-d452-0ae2d1dc7e74, 580.159.03, 24564 MiB, 1 MiB, 0 %",
+  "sources_sha256": {
+    "README.md": "e90a4a6fa8af260f4fa0d5483301be8a43d21081b2c2a7ec93166a2498802ce4",
+    "viewer.py": "fb66257952ae967bb33ea4fb16cdb05b066eb45f2930f99c9bd4f11f82505fee",
+    "native_trace.cpp": "a2487d7891a8cbd7af6bce0a3f391dc03c4bdcb99153f0b8e70be362c491cfb5",
+    "abi_queue_disassembly.txt": "2788b2b977df081e6e66df679307f1694779ec99bb484e27d46ae5204944968a",
+    "run.py": "10b5860ed30e488025831607b2f993c155520a0a6507e13bf6a61e2926f1ff96",
+    "instrument.py": "5afcad3218ecd3dae377b65d29cc9a76440869719192265dbdd784b089193791",
+    "reproduce.sh": "2e7a0cf28192744ad34c4f8bda09c1a8527fa28628bbacfe17796f79744adb73",
+    "abi_callback_disassembly.txt": "62ea723a8eebcb4fa799af17d41602be593a32e0dac0f0757564bdb1f61ebfca",
+    "smoke_native.py": "3e914c6f29573d019f7b7829d3cec58051caeb677963d04cbce3af07d8ef3a65",
+    "analyze.py": "a1428b31fa6f205a0f2147200c375ab149fa120409c18fb94b1a923de1ca7895",
+    "test_intervals.py": "c997c615e0cf940309bceae51e41333cda468797e0d894f1787bf3472470e822"
+  },
+  "final_results": "results_with_wait",
+  "previous_results": {
+    "results": "Discarded artifact-relative-path failure before decode.",
+    "results_checked": "Preliminary CPU body / DMA trace before result-sync annotation; not final report."
+  },
+  "commands": [
+    "bash experiments/prefetch_pipeline/profile_k4_20260911_0332/reproduce.sh results_with_wait",
+    "python -m pytest -q experiments/prefetch_pipeline/profile_k4_20260911_0332/test_intervals.py"
+  ]
+}

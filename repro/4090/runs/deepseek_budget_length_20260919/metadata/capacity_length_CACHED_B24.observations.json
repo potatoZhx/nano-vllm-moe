@@ -1,0 +1,26 @@
+[
+  {
+    "ok": true,
+    "requests": 1,
+    "finished_at": 1789823821.8396962,
+    "peak_bytes": 14202241024,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/length/CACHED/B24/slots_416",
+    "slots": 416
+  },
+  {
+    "ok": true,
+    "requests": 1,
+    "finished_at": 1789824006.6471245,
+    "peak_bytes": 25489047552,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/length/CACHED/B24/slots_1066",
+    "slots": 1066
+  },
+  {
+    "ok": true,
+    "requests": 1,
+    "finished_at": 1789824195.0766442,
+    "peak_bytes": 24998313984,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/length/CACHED/B24/slots_1040",
+    "slots": 1040
+  }
+]

@@ -1,0 +1,68 @@
+diff --git a/experiments/cache_update_optimization_20260911/analyze_comparison.py b/experiments/cache_update_optimization_20260911/analyze_comparison.py
+index 5e53d85..e5a199f 100644
+--- a/experiments/cache_update_optimization_20260911/analyze_comparison.py
++++ b/experiments/cache_update_optimization_20260911/analyze_comparison.py
+@@ -106,6 +106,9 @@ def paired_statistics(controls, variants):
+ 
+ def analyze(batch, control, drift_limit, profiles=None):
+     commands = json.loads((batch/'commands.json').read_text())
++    # Invocation retains the original absolute path. Read actual payloads from
++    # this batch so a verified archive can be extracted on another machine.
++    commands = [{**item, 'output': str(batch / Path(item['output']).name)} for item in commands]
+     unselected = []
+     if profiles:
+         # Select whole ABBA groups, including their fresh controls. Never silently
+diff --git a/experiments/cache_update_optimization_20260911/run_comparison.py b/experiments/cache_update_optimization_20260911/run_comparison.py
+index 25b3811..f7f374a 100644
+--- a/experiments/cache_update_optimization_20260911/run_comparison.py
++++ b/experiments/cache_update_optimization_20260911/run_comparison.py
+@@ -95,6 +95,18 @@ def descendants(pid):
+         owned = expanded
+ 
+ 
++def process_memory_status(pid):
++    # These are kernel process-accounting fields, not a measurement of unique
++    # pinned allocations or a sum across processes with shared mappings.
++    wanted = {'VmRSS', 'VmHWM', 'VmLck', 'VmPin', 'RssAnon', 'RssFile', 'RssShmem', 'Threads', 'Cpus_allowed_list'}
++    try:
++        rows = Path(f'/proc/{pid}/status').read_text().splitlines()
++    except (FileNotFoundError, ProcessLookupError):
++        return None
++    return {key: value.strip() for row in rows if ':' in row
++            for key, value in [row.split(':', 1)] if key in wanted}
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument('--gpu', type=int, default=2)
+@@ -255,6 +267,12 @@ def run_batch(args, commands, batch, lease):
+                             'cpu_stat': [line for line in Path('/proc/stat').read_text().splitlines()
+                                          if line.startswith('cpu')],
+                         }
++                        sample['gpu_process_host_memory'] = {
++                            pid: process_memory_status(pid)
++                            for row in sample['gpu_processes'].splitlines()
++                            for uuid, pid, _ in [[value.strip() for value in row.split(',')]]
++                            if uuid == state['uuid']
++                        }
+                         with resource_path.open('a') as resource_log:
+                             resource_log.write(json.dumps(sample) + '\n')
+                     owned = descendants(proc.pid) | controlled
+diff --git a/experiments/cache_update_optimization_20260911/summarize_profiles.py b/experiments/cache_update_optimization_20260911/summarize_profiles.py
+index 5f860d7..a7d7324 100644
+--- a/experiments/cache_update_optimization_20260911/summarize_profiles.py
++++ b/experiments/cache_update_optimization_20260911/summarize_profiles.py
+@@ -28,6 +28,13 @@ def summarize(run):
+         kv_blocks=config.get('num_kvcache_blocks'),
+         draft_calls=draft, verify_calls=verify,
+         accepted_tokens=totals['spec_accepted_tokens_total'],
++        verify_cpu_routes=totals.get('model_verify_cpu_routes_sum'),
++        verify_total_routes=totals.get('model_verify_pre_transfer_active_count_sum'),
++        verify_cpu_route_fraction=(totals['model_verify_cpu_routes_sum'] /
++                                  totals['model_verify_pre_transfer_active_count_sum']
++                                  if totals.get('model_verify_pre_transfer_active_count_sum') else None),
++        verify_cpu_experts=totals.get('model_verify_realized_cpu_expert_count_sum'),
++        transfer_enqueue_host_ms=totals.get('model_prefetch_transfer_enqueue_ms'),
+         published_gib=totals['model_prefetch_published_bytes'] / 2**30,
+         draft_collect_ms_per_call=totals['model_run_draft_metadata_collect_ms'] / max(1, draft),
+         verify_collect_ms_per_call=totals['model_run_verify_kt_hybrid_metadata_collect_ms'] / max(1, verify),

@@ -1,0 +1,106 @@
+{
+  "copy_count": 2030,
+  "six_mib_copies": 1015,
+  "three_mib_copies": 1015,
+  "every_recorded_weight_dma_has_unique_runtime_correlation": true,
+  "note": "This checks recorded events, not an absolute proof against all possible CUPTI loss. The original Nsight diagnostics remain applicable.",
+  "verify_round": 2,
+  "segments": [
+    {
+      "segment": 0,
+      "gpu_start_ms": 1.523856,
+      "gpu_end_ms": 31.251564,
+      "host_graph_start_ms": 1.309075,
+      "host_graph_end_ms": 3.427551,
+      "h2d_all_busy_ms": 10.015864,
+      "h2d_weight_busy_ms": 9.984472
+    },
+    {
+      "segment": 1,
+      "gpu_start_ms": 31.261324,
+      "gpu_end_ms": 52.443301,
+      "host_graph_start_ms": 5.215749,
+      "host_graph_end_ms": 7.498273,
+      "h2d_all_busy_ms": 0.028418,
+      "h2d_weight_busy_ms": 0.0
+    },
+    {
+      "segment": 2,
+      "gpu_start_ms": 52.458053,
+      "gpu_end_ms": 83.556977,
+      "host_graph_start_ms": 9.284839,
+      "host_graph_end_ms": 11.683648,
+      "h2d_all_busy_ms": 0.028512,
+      "h2d_weight_busy_ms": 0.0
+    },
+    {
+      "segment": 3,
+      "gpu_start_ms": 83.57189,
+      "gpu_end_ms": 102.532976,
+      "host_graph_start_ms": 13.492918,
+      "host_graph_end_ms": 15.939599,
+      "h2d_all_busy_ms": 0.028416,
+      "h2d_weight_busy_ms": 0.0
+    }
+  ],
+  "batches": [
+    {
+      "after_host_segment": 0,
+      "target_segment_from_code": 1,
+      "copies": 8,
+      "experts": 4,
+      "mib": 36,
+      "host_submit_start_ms": 4.18261,
+      "host_submit_end_ms": 4.810548,
+      "dma_start_ms": 4.524979,
+      "dma_end_ms": 5.957604,
+      "dma_busy_ms": 1.425009,
+      "actual_gpu_segment_during_dma": 0,
+      "attribution": "Main-thread copies after graph replay and before next segment hook; target inferred from synchronous boundary code."
+    },
+    {
+      "after_host_segment": 1,
+      "target_segment_from_code": 2,
+      "copies": 8,
+      "experts": 4,
+      "mib": 36,
+      "host_submit_start_ms": 8.223407,
+      "host_submit_end_ms": 8.753707,
+      "dma_start_ms": 8.601027,
+      "dma_end_ms": 10.033076,
+      "dma_busy_ms": 1.424305,
+      "actual_gpu_segment_during_dma": 0,
+      "attribution": "Main-thread copies after graph replay and before next segment hook; target inferred from synchronous boundary code."
+    },
+    {
+      "after_host_segment": 2,
+      "target_segment_from_code": 3,
+      "copies": 8,
+      "experts": 4,
+      "mib": 36,
+      "host_submit_start_ms": 12.429904,
+      "host_submit_end_ms": 12.935096,
+      "dma_start_ms": 12.80082,
+      "dma_end_ms": 14.233349,
+      "dma_busy_ms": 1.425009,
+      "actual_gpu_segment_during_dma": 0,
+      "attribution": "Main-thread copies after graph replay and before next segment hook; target inferred from synchronous boundary code."
+    },
+    {
+      "after_host_segment": 3,
+      "target_segment_from_code": 0,
+      "copies": 8,
+      "experts": 4,
+      "mib": 36,
+      "host_submit_start_ms": 16.676821,
+      "host_submit_end_ms": 17.232169,
+      "dma_start_ms": 17.05751,
+      "dma_end_ms": 18.499255,
+      "dma_busy_ms": 1.433521,
+      "actual_gpu_segment_during_dma": 0,
+      "attribution": "Main-thread copies after graph replay and before next segment hook; target inferred from synchronous boundary code."
+    }
+  ],
+  "draft_round2_metadata_boundary_events": 16,
+  "draft_no_dma_reason_limit": "Old trace has metadata enqueue NVTX ranges but no candidate/skip/batch-ID snapshots; individual zero-copy reasons cannot be recovered exactly."
+}

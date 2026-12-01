@@ -1,0 +1,59 @@
+{
+  "configs_equal": true,
+  "details": [
+    {
+      "mode": "bound",
+      "expert_cpus": [
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "mean_actual_draft": 3.4300274402195217,
+      "generated_tokens": 10179,
+      "requests_below_256": 1,
+      "requests_above_256": 0,
+      "warmup_all_buckets_verified": true
+    },
+    {
+      "mode": "native",
+      "expert_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "mean_actual_draft": 3.7713926174496644,
+      "generated_tokens": 10180,
+      "requests_below_256": 2,
+      "requests_above_256": 0,
+      "warmup_all_buckets_verified": true
+    }
+  ],
+  "identical_output_requests": 0,
+  "verified_requests": 80
+}

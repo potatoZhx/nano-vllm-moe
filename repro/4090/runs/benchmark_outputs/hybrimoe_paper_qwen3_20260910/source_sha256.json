@@ -1,0 +1,9 @@
+{
+  "ktransformers/operators/qwen3_paper.py": "563331b2f24ac446a978f452cb8e91c1cb8d0a522574e95d39d28a8f45767c96",
+  "ktransformers/optimize/optimize_rules/Qwen3-30B-A3B-Paper.yaml": "03917dfeae139aa8ab92d61f8ae4eb7f530d252769670bfcde4e7ef79624609e",
+  "ktransformers/operators/models.py": "aab27ed9eeea5098938b273e473a765e185ffce48293a62b8454d2596ab92e5b",
+  "ktransformers/util/custom_gguf.py": "a128f973aa06475d2a6961ff1c01b9db82d44139a9622d708e66f0b7e0cee0c2",
+  "tests_local/bench_qwen3_paper.py": "446b164c75b334bb49febdc73264a1a9527c78370d8f99584651c002b7a6f765",
+  "tests_local/run_qwen3_paper.sh": "a3e8051dde987afaf96bcdfba0a328b859f2704627aca1b394f8cc6d62e0ee3e",
+  "tests_local/run_qwen3_paper_suite.py": "77c92126c4882f9126ab7abaa6c32dbe054ae7d34e4714c2e51ee4088a0cfca9"
+}

@@ -1,0 +1,389 @@
+{
+  "caution": "CPU timers can overlap and include enqueue or worker waits; do not sum them as critical-path GPU time. Published bytes count enqueued prefetch weight publications, not total PCIe traffic or uniquely useful transfers. Missing counters are null, not proof of zero events. Actual prefetch source counters count successful submissions; freshness is against the latest started verify (previous round during draft, possibly current round during verify). A fresh layer can still supply a decayed older expert.",
+  "runs": [
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_expiry_p0_i0",
+      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "requests": 8,
+      "profiles": 8,
+      "kv_blocks": 25,
+      "draft_calls": 843.0,
+      "verify_calls": 283.0,
+      "accepted_tokens": 733.0,
+      "verify_cpu_routes": 80305.0,
+      "verify_total_routes": 432384.0,
+      "verify_cpu_route_fraction": 0.18572611382474838,
+      "verify_cpu_experts": 58932.0,
+      "transfer_enqueue_host_ms": 1052.641225978732,
+      "published_gib": 121.4296875,
+      "draft_collect_ms_per_call": 2.5581294938055787,
+      "verify_collect_ms_per_call": 7.7421859946667935,
+      "draft_rank_ms_per_call": 0.18969068385457372,
+      "verify_rank_ms_per_call": 0.19886349278498874,
+      "draft_victim_ms": 157.96726383268833,
+      "verify_victim_ms": 71.7217605561018,
+      "target_wait_enqueued": 0.0,
+      "entry_drain_ms": 407.2257801890373,
+      "entry_drain_ticket_syncs": 2342.0,
+      "publication_host_ms": 1939.3937177956104,
+      "signal_admission_checks": 0.0,
+      "signal_admission_rejects": 0.0,
+      "mean_observed_confidence": 0.8132518935943455,
+      "metadata": {
+        "draft": {
+          "wait_ms": 3422.5000012665987,
+          "collect_ms": 2156.503163278103,
+          "observe_ms": 1556.8892396986485,
+          "observe_call_ms": 638.2107436656952,
+          "history_publish_ms": 593.9679816365242,
+          "async_turnaround_ms": 38421.082374572754,
+          "buffer_host_reuse_wait_ms": 274.63583648204803,
+          "runtime_lock_wait_ms": 0.7463004440069199,
+          "runtime_lock_hold_ms": 987.0205204933882,
+          "candidate_snapshot_capture_ms": 53.597381338477135,
+          "candidate_snapshot_build_ms": 260.4733444750309,
+          "candidate_snapshot_swap_ms": 24.55599047243595,
+          "candidate_snapshot_reused_candidates": 0.0,
+          "candidate_snapshot_cloned_candidates": 66509.0
+        },
+        "verify_kt_hybrid": {
+          "wait_ms": 8802.638379856944,
+          "collect_ms": 2191.0386364907026,
+          "observe_ms": 630.8041661977768,
+          "observe_call_ms": 201.26288570463657,
+          "history_publish_ms": 299.6426038444042,
+          "async_turnaround_ms": 14112.489822387695,
+          "buffer_host_reuse_wait_ms": 1.9250717014074326,
+          "runtime_lock_wait_ms": 5.574023351073265,
+          "runtime_lock_hold_ms": 327.79883965849876,
+          "candidate_snapshot_capture_ms": 52.52145975828171,
+          "candidate_snapshot_build_ms": 1494.2863453179598,
+          "candidate_snapshot_swap_ms": 19.769197329878807,
+          "candidate_snapshot_reused_candidates": 1406489.0,
+          "candidate_snapshot_cloned_candidates": 56083.0
+        }
+      },
+      "candidate_cursor_ms": 187.0568860322237,
+      "candidate_cursor_count": 17028.0,
+      "draft_boundary_lock_wait_ms": 58.052247390151024,
+      "actual_draft_source_versions": {
+        "previous_call": 4539.0,
+        "current_call": 0.0,
+        "older_call": 18.0,
+        "future_call": 0.0
+      },
+      "verify_stats_host_ms": 714.9203605949879,
+      "worker_yield_count": null,
+      "history_backfill_submissions": null,
+      "history_observe_expired_candidates": 0.0,
+      "admission_pruned_candidates": {
+        "draft": null,
+        "verify": null
+      },
+      "actual_prefetch_sources": {
+        "draft": {
+          "draft_live": 4557.0,
+          "verify_history": 4918.0,
+          "prefill_history": null,
+          "verify_latest_layer": 2094.0,
+          "verify_latest_expert": 1753.0
+        },
+        "verify": {
+          "draft_live": 4100.0,
+          "verify_history": 241.0,
+          "prefill_history": null,
+          "verify_latest_layer": 0.0,
+          "verify_latest_expert": 0.0
+        }
+      }
+    },
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_expiry_p0_i1",
+      "profile": "qwen_cache_update_packed_slab_snapshots_expiry",
+      "requests": 8,
+      "profiles": 8,
+      "kv_blocks": 25,
+      "draft_calls": 874.0,
+      "verify_calls": 284.0,
+      "accepted_tokens": 732.0,
+      "verify_cpu_routes": 74068.0,
+      "verify_total_routes": 444672.0,
+      "verify_cpu_route_fraction": 0.1665677173287277,
+      "verify_cpu_experts": 54211.0,
+      "transfer_enqueue_host_ms": 1111.67205683887,
+      "published_gib": 128.865234375,
+      "draft_collect_ms_per_call": 2.138685479811318,
+      "verify_collect_ms_per_call": 7.3524258020793045,
+      "draft_rank_ms_per_call": 0.19092925822093776,
+      "verify_rank_ms_per_call": 0.20736183735056662,
+      "draft_victim_ms": 169.8267050087452,
+      "verify_victim_ms": 72.56737165153027,
+      "target_wait_enqueued": 0.0,
+      "entry_drain_ms": 462.5380616635084,
+      "entry_drain_ticket_syncs": 2788.0,
+      "publication_host_ms": 1920.294526964426,
+      "signal_admission_checks": 0.0,
+      "signal_admission_rejects": 0.0,
+      "mean_observed_confidence": 0.8202827790029941,
+      "metadata": {
+        "draft": {
+          "wait_ms": 4837.035067379475,
+          "collect_ms": 1869.211109355092,
+          "observe_ms": 1586.8338383734226,
+          "observe_call_ms": 652.2506643086672,
+          "history_publish_ms": 571.6885775327682,
+          "async_turnaround_ms": 31898.119871139526,
+          "buffer_host_reuse_wait_ms": 65.30705839395523,
+          "runtime_lock_wait_ms": 0.7961466908454895,
+          "runtime_lock_hold_ms": 1039.3535029143095,
+          "candidate_snapshot_capture_ms": 54.902929812669754,
+          "candidate_snapshot_build_ms": 259.87965054810047,
+          "candidate_snapshot_swap_ms": 26.262307539582253,
+          "candidate_snapshot_reused_candidates": 0.0,
+          "candidate_snapshot_cloned_candidates": 65284.0
+        },
+        "verify_kt_hybrid": {
+          "wait_ms": 8409.896297380328,
+          "collect_ms": 2088.0889277905226,
+          "observe_ms": 773.6409790813923,
+          "observe_call_ms": 200.09076222777367,
+          "history_publish_ms": 448.5802408307791,
+          "async_turnaround_ms": 12732.320556640625,
+          "buffer_host_reuse_wait_ms": 1.805344596505165,
+          "runtime_lock_wait_ms": 1.993311569094658,
+          "runtime_lock_hold_ms": 325.0541351735592,
+          "candidate_snapshot_capture_ms": 30.667219310998917,
+          "candidate_snapshot_build_ms": 564.1298443078995,
+          "candidate_snapshot_swap_ms": 13.320833444595337,
+          "candidate_snapshot_reused_candidates": 404108.0,
+          "candidate_snapshot_cloned_candidates": 51434.0
+        }
+      },
+      "candidate_cursor_ms": 178.88236790895462,
+      "candidate_cursor_count": 18208.0,
+      "draft_boundary_lock_wait_ms": 95.46593949198723,
+      "actual_draft_source_versions": {
+        "previous_call": 6453.0,
+        "current_call": 0.0,
+        "older_call": 0.0,
+        "future_call": 0.0
+      },
+      "verify_stats_host_ms": 694.1699162125587,
+      "worker_yield_count": null,
+      "history_backfill_submissions": null,
+      "history_observe_expired_candidates": 34103.0,
+      "admission_pruned_candidates": {
+        "draft": null,
+        "verify": null
+      },
+      "actual_prefetch_sources": {
+        "draft": {
+          "draft_live": 6453.0,
+          "verify_history": 3881.0,
+          "prefill_history": null,
+          "verify_latest_layer": 977.0,
+          "verify_latest_expert": 830.0
+        },
+        "verify": {
+          "draft_live": 4224.0,
+          "verify_history": 103.0,
+          "prefill_history": null,
+          "verify_latest_layer": 0.0,
+          "verify_latest_expert": 0.0
+        }
+      }
+    },
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_expiry_p0_i2",
+      "profile": "qwen_cache_update_packed_slab_snapshots_expiry",
+      "requests": 8,
+      "profiles": 8,
+      "kv_blocks": 25,
+      "draft_calls": 844.0,
+      "verify_calls": 286.0,
+      "accepted_tokens": 730.0,
+      "verify_cpu_routes": 74851.0,
+      "verify_total_routes": 433920.0,
+      "verify_cpu_route_fraction": 0.17249953908554572,
+      "verify_cpu_experts": 54975.0,
+      "transfer_enqueue_host_ms": 1071.4383516460657,
+      "published_gib": 125.314453125,
+      "draft_collect_ms_per_call": 2.1501941345985185,
+      "verify_collect_ms_per_call": 8.04653244053984,
+      "draft_rank_ms_per_call": 0.18002000588800104,
+      "verify_rank_ms_per_call": 0.18140484767777104,
+      "draft_victim_ms": 162.83772699534893,
+      "verify_victim_ms": 68.65651719272137,
+      "target_wait_enqueued": 0.0,
+      "entry_drain_ms": 443.7991473823786,
+      "entry_drain_ticket_syncs": 2507.0,
+      "publication_host_ms": 1871.9432204961777,
+      "signal_admission_checks": 0.0,
+      "signal_admission_rejects": 0.0,
+      "mean_observed_confidence": 0.8175599954402188,
+      "metadata": {
+        "draft": {
+          "wait_ms": 4430.240765213966,
+          "collect_ms": 1814.7638496011496,
+          "observe_ms": 1524.3970435112715,
+          "observe_call_ms": 617.4670644104481,
+          "history_publish_ms": 545.540452003479,
+          "async_turnaround_ms": 31570.244821548462,
+          "buffer_host_reuse_wait_ms": 39.62499648332596,
+          "runtime_lock_wait_ms": 0.7313694804906845,
+          "runtime_lock_hold_ms": 1004.486670717597,
+          "candidate_snapshot_capture_ms": 52.63889208436012,
+          "candidate_snapshot_build_ms": 248.99044632911682,
+          "candidate_snapshot_swap_ms": 25.128288194537163,
+          "candidate_snapshot_reused_candidates": 0.0,
+          "candidate_snapshot_cloned_candidates": 63452.0
+        },
+        "verify_kt_hybrid": {
+          "wait_ms": 9682.537749409676,
+          "collect_ms": 2301.3082779943943,
+          "observe_ms": 753.0989702790976,
+          "observe_call_ms": 203.52964289486408,
+          "history_publish_ms": 426.2441787868738,
+          "async_turnaround_ms": 13945.252325057983,
+          "buffer_host_reuse_wait_ms": 1.8120519816875458,
+          "runtime_lock_wait_ms": 1.234857365489006,
+          "runtime_lock_hold_ms": 327.81460881233215,
+          "candidate_snapshot_capture_ms": 29.67892214655876,
+          "candidate_snapshot_build_ms": 572.8458072990179,
+          "candidate_snapshot_swap_ms": 12.706896290183067,
+          "candidate_snapshot_reused_candidates": 406245.0,
+          "candidate_snapshot_cloned_candidates": 52073.0
+        }
+      },
+      "candidate_cursor_ms": 168.55732537806034,
+      "candidate_cursor_count": 17692.0,
+      "draft_boundary_lock_wait_ms": 132.56936706602573,
+      "actual_draft_source_versions": {
+        "previous_call": 5975.0,
+        "current_call": 0.0,
+        "older_call": 0.0,
+        "future_call": 0.0
+      },
+      "verify_stats_host_ms": 464.7863879799843,
+      "worker_yield_count": null,
+      "history_backfill_submissions": null,
+      "history_observe_expired_candidates": 33398.0,
+      "admission_pruned_candidates": {
+        "draft": null,
+        "verify": null
+      },
+      "actual_prefetch_sources": {
+        "draft": {
+          "draft_live": 5975.0,
+          "verify_history": 3982.0,
+          "prefill_history": null,
+          "verify_latest_layer": 786.0,
+          "verify_latest_expert": 714.0
+        },
+        "verify": {
+          "draft_live": 4183.0,
+          "verify_history": 120.0,
+          "prefill_history": null,
+          "verify_latest_layer": 0.0,
+          "verify_latest_expert": 0.0
+        }
+      }
+    },
+    {
+      "run": "qwen_cache_update_packed_slab_snapshots_expiry_p0_i3",
+      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "requests": 8,
+      "profiles": 8,
+      "kv_blocks": 25,
+      "draft_calls": 822.0,
+      "verify_calls": 283.0,
+      "accepted_tokens": 733.0,
+      "verify_cpu_routes": 73281.0,
+      "verify_total_routes": 424320.0,
+      "verify_cpu_route_fraction": 0.17270220588235294,
+      "verify_cpu_experts": 54175.0,
+      "transfer_enqueue_host_ms": 1063.8810824602842,
+      "published_gib": 118.1162109375,
+      "draft_collect_ms_per_call": 2.5537124882540563,
+      "verify_collect_ms_per_call": 7.382113111366653,
+      "draft_rank_ms_per_call": 0.1938465524945236,
+      "verify_rank_ms_per_call": 0.20511384540016997,
+      "draft_victim_ms": 154.52276915311813,
+      "verify_victim_ms": 71.68281264603138,
+      "target_wait_enqueued": 0.0,
+      "entry_drain_ms": 368.82635578513145,
+      "entry_drain_ticket_syncs": 2246.0,
+      "publication_host_ms": 1854.4443473219872,
+      "signal_admission_checks": 0.0,
+      "signal_admission_rejects": 0.0,
+      "mean_observed_confidence": 0.8198484158963313,
+      "metadata": {
+        "draft": {
+          "wait_ms": 3471.9315264374018,
+          "collect_ms": 2099.1516653448343,
+          "observe_ms": 1563.4831618517637,
+          "observe_call_ms": 648.5161725431681,
+          "history_publish_ms": 582.652447745204,
+          "async_turnaround_ms": 35405.54223060608,
+          "buffer_host_reuse_wait_ms": 165.87394289672375,
+          "runtime_lock_wait_ms": 0.7153116166591644,
+          "runtime_lock_hold_ms": 1004.0075946599245,
+          "candidate_snapshot_capture_ms": 51.877452060580254,
+          "candidate_snapshot_build_ms": 241.45367555320263,
+          "candidate_snapshot_swap_ms": 24.29220639169216,
+          "candidate_snapshot_reused_candidates": 0.0,
+          "candidate_snapshot_cloned_candidates": 61666.0
+        },
+        "verify_kt_hybrid": {
+          "wait_ms": 8122.549006715417,
+          "collect_ms": 2089.1380105167627,
+          "observe_ms": 628.7284679710865,
+          "observe_call_ms": 199.66903142631054,
+          "history_publish_ms": 311.69299967586994,
+          "async_turnaround_ms": 13241.655303955078,
+          "buffer_host_reuse_wait_ms": 1.6796011477708817,
+          "runtime_lock_wait_ms": 3.5558361560106277,
+          "runtime_lock_hold_ms": 315.5038096010685,
+          "candidate_snapshot_capture_ms": 50.541769713163376,
+          "candidate_snapshot_build_ms": 1371.7632349580526,
+          "candidate_snapshot_swap_ms": 20.644741132855415,
+          "candidate_snapshot_reused_candidates": 1400498.0,
+          "candidate_snapshot_cloned_candidates": 51680.0
+        }
+      },
+      "candidate_cursor_ms": 181.1684761196375,
+      "candidate_cursor_count": 16584.0,
+      "draft_boundary_lock_wait_ms": 172.6816687732935,
+      "actual_draft_source_versions": {
+        "previous_call": 4548.0,
+        "current_call": 0.0,
+        "older_call": 3.0,
+        "future_call": 0.0
+      },
+      "verify_stats_host_ms": 769.0588720142841,
+      "worker_yield_count": null,
+      "history_backfill_submissions": null,
+      "history_observe_expired_candidates": 0.0,
+      "admission_pruned_candidates": {
+        "draft": null,
+        "verify": null
+      },
+      "actual_prefetch_sources": {
+        "draft": {
+          "draft_live": 4551.0,
+          "verify_history": 4610.0,
+          "prefill_history": null,
+          "verify_latest_layer": 1988.0,
+          "verify_latest_expert": 1666.0
+        },
+        "verify": {
+          "draft_live": 4037.0,
+          "verify_history": 241.0,
+          "prefill_history": null,
+          "verify_latest_layer": 0.0,
+          "verify_latest_expert": 0.0
+        }
+      }
+    }
+  ]
+}

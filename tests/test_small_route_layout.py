@@ -9,15 +9,18 @@ from nanovllm.expert.placement import _build_grouped_layout_for_contiguous_route
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
 @pytest.mark.parametrize("num_slots", [1, 2, 42, 64])
 @pytest.mark.parametrize("dtype", [torch.int32, torch.int64])
-def test_small_layout_replays_live_cached_slots(monkeypatch, num_slots, dtype):
+@pytest.mark.parametrize("num_routes", [6, 8])
+def test_small_layout_replays_live_cached_slots(monkeypatch, num_slots, dtype, num_routes):
     torch.manual_seed(619)
-    slots = torch.zeros(6, device="cuda", dtype=dtype)
+    slots = torch.zeros(num_routes, device="cuda", dtype=dtype)
     monkeypatch.setenv("NANOVLLM_DEEPSEEK_ROUTE_PLAN", "1")
+    monkeypatch.setenv("NANOVLLM_QWEN_ROUTE_PLAN", "1")
     _build_grouped_layout_for_contiguous_routes(slots, num_slots)
     graph = torch.cuda.CUDAGraph()
     with torch.cuda.graph(graph):
         counts, order = _build_grouped_layout_for_contiguous_routes(slots, num_slots)
     monkeypatch.setenv("NANOVLLM_DEEPSEEK_ROUTE_PLAN", "0")
+    monkeypatch.setenv("NANOVLLM_QWEN_ROUTE_PLAN", "0")
     for _ in range(20):
         slots.random_(0, num_slots)
         graph.replay()

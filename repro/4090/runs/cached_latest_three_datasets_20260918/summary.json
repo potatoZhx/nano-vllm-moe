@@ -1,0 +1,35 @@
+[
+  {
+    "dataset": "mmlu_pro",
+    "count": 70,
+    "expected": 70,
+    "request_mean_tpot_ms": 24.68243843173806,
+    "median_tpot_ms": 24.576421531824916,
+    "actual_cache_ratio": 0.328125,
+    "expert_slots": 2016,
+    "peak_gib": 23.92218017578125,
+    "mean_output_tokens": 509.2142857142857
+  },
+  {
+    "dataset": "mt_bench",
+    "count": 80,
+    "expected": 80,
+    "request_mean_tpot_ms": 23.43904098396512,
+    "median_tpot_ms": 23.123152891206765,
+    "actual_cache_ratio": 0.328125,
+    "expert_slots": 2016,
+    "peak_gib": 23.92218017578125,
+    "mean_output_tokens": 512
+  },
+  {
+    "dataset": "humaneval",
+    "count": 164,
+    "expected": 164,
+    "request_mean_tpot_ms": 25.50540221056679,
+    "median_tpot_ms": 25.654819179800157,
+    "actual_cache_ratio": 0.328125,
+    "expert_slots": 2016,
+    "peak_gib": 23.42218017578125,
+    "mean_output_tokens": 512
+  }
+]

@@ -1,0 +1,49 @@
+{
+  "datasets": [
+    "mmlu_pro",
+    "mt_bench",
+    "humaneval"
+  ],
+  "python": "/home/linke/MoE-SpAc/.venv/bin/python",
+  "benchmark_script": "/home/linke/MoE-SpAc/scripts/bench_speculative_tpot.py",
+  "benchmark_args": [
+    "--dataset-root",
+    "/data1/datasets",
+    "--mmlu-split",
+    "validation",
+    "--limit",
+    "-1",
+    "--offset",
+    "0",
+    "--repo-root",
+    "/home/linke/MoE-SpAc",
+    "--binary",
+    "/home/linke/MoE-SpAc/build/bin/llama-speculative",
+    "--model",
+    "/data1/models/Qwen3-30B-A3B-gguf.gguf",
+    "--draft-model",
+    "/data1/models/Qwen3-4B-Q8_0.gguf",
+    "--n-predict",
+    "512",
+    "--ctx-size",
+    "4096",
+    "--seed",
+    "8",
+    "--draft",
+    "8",
+    "--taskset",
+    "32-63",
+    "--threads-env",
+    "16",
+    "--timeout",
+    "900",
+    "--escape",
+    "--prompt-preview-chars",
+    "160"
+  ],
+  "output_dir": "/home/linke/MoE-SpAc/bench-results/tpot-suite-rerun-20260916-155202",
+  "started_at_utc": "2026-09-16T15:52:02+00:00",
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1"
+  }
+}

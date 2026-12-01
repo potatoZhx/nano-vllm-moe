@@ -1,0 +1,307 @@
+"""Per-domain validation for :class:`nanovllm.config.Config`.
+
+Each validator is a verbatim slice of the original monolithic
+``Config.__post_init__`` (config.py before the 2026-08 refactor), grouped by
+domain. ``Config.__post_init__`` invokes them in the exact original order:
+
+    engine -> speculative -> prefetch -> cpu_expert -> execution -> tpot_stop
+
+Cross-domain mutation is intentional and preserved: the prefetch validator
+forces CUDA-graph fields for dual_queue, the cpu_expert validator unions
+``kt_capture_bs`` with verify buckets, and the execution validator derives
+``verify_cuda_graph_kt_hybrid``. See docs/deprecation_status.md for the
+P0/P1/P2 grading referenced in comments.
+"""
+from __future__ import annotations
+
+import os
+
+from transformers import AutoConfig
+
+
+def validate_engine(cfg) -> None:
+    """Core engine + inference-mode resolution (original lines 178-209, 324)."""
+    assert os.path.isdir(cfg.model)
+    assert cfg.kvcache_block_size % 256 == 0
+    assert 1 <= cfg.tensor_parallel_size <= 8
+    assert 1024 <= cfg.dist_port <= 65535
+
+    valid_modes = {"standard", "heter", "spec", "auto"}
+    assert cfg.inference_mode in valid_modes, f"invalid inference_mode: {cfg.inference_mode}"
+
+    # Backward-compatible inference from legacy flags.
+    if cfg.inference_mode == "auto" or (
+        cfg.inference_mode == "standard" and (cfg.enable_heterogeneous or cfg.enable_speculative)
+    ):
+        if cfg.enable_speculative:
+            cfg.inference_mode = "spec"
+        elif cfg.enable_heterogeneous:
+            cfg.inference_mode = "heter"
+        else:
+            cfg.inference_mode = "standard"
+
+    if cfg.inference_mode == "standard":
+        cfg.enable_speculative = False
+    elif cfg.inference_mode == "heter":
+        assert cfg.enable_heterogeneous, "heter mode requires enable_heterogeneous=True"
+        cfg.enable_speculative = False
+    else:  # spec
+        assert cfg.enable_heterogeneous, "spec mode requires enable_heterogeneous=True"
+        cfg.enable_speculative = True
+
+    assert cfg.perf_profile_level in {"basic", "detailed"}
+
+
+def validate_speculative(cfg) -> None:
+    """Draft/acceptance/reroute/predictor checks (original lines 186-189, 211-223, 283-284, 344-351)."""
+    valid_stop_policies = {"none", "alpha_threshold", "tpot"}
+    assert cfg.draft_stop_policy in valid_stop_policies, (
+        f"invalid draft_stop_policy: {cfg.draft_stop_policy}"
+    )
+
+    assert cfg.max_draft_tokens >= 1
+    assert cfg.draft_top_c >= 0
+    assert cfg.draft_reroute_policy in {
+        "round_robin",
+        "drop_miss",
+        "entropy_cache_bias",
+        "bounded_cache_bias",
+        "similarity_replace",
+    }
+    if cfg.draft_reroute_policy != "round_robin":
+        assert cfg.draft_top_c == 0, "draft reroute policies are implemented only for draft_top_c=0"
+    if cfg.draft_reroute_policy == "similarity_replace":
+        assert cfg.draft_reroute_artifact, "similarity_replace requires draft_reroute_artifact"
+
+    assert cfg.acceptance_strategy in {"greedy", "standard", "standard_sampling", "sampling", "spec_sampling"}
+    assert cfg.spec_verify_miss_policy in {"cpu", "cache_fill", "cache_fill_no_cpu"}
+
+    assert cfg.acceptance_predictor_step_horizon >= 1
+    if cfg.acceptance_predictor_enabled:
+        assert cfg.inference_mode == "spec", "acceptance predictor requires spec mode"
+        assert cfg.acceptance_predictor_path, "acceptance_predictor_enabled requires acceptance_predictor_path"
+    if cfg.transfer_aware_profile:
+        assert cfg.acceptance_predictor_enabled, (
+            "transfer-aware profile requires acceptance_predictor_enabled=True"
+        )
+
+
+def validate_prefetch(cfg) -> None:
+    """Cache strategy + all prefetch/dual-queue checks and forcing (original lines 224, 235-282)."""
+    assert cfg.cache_strategy in {"lru", "lfu", "adaptive", "lfu_rankguard", "lfu_rankguard_online"}
+    assert 0.0 <= cfg.rank_guard_threshold <= 1.0
+    assert 0.0 < cfg.rank_guard_ema_alpha <= 1.0
+    assert cfg.prefetch_strategy in {"noop", "history_window"}
+    assert cfg.prefetch_staging_slots_per_layer >= 0
+    assert cfg.prefetch_max_inflight >= 0
+    assert cfg.prefetch_transfer_stream_count >= 1
+    assert cfg.prefetch_step_budget >= 0
+    assert cfg.cache_eviction_budget_per_step >= 0
+    assert cfg.prefetch_verify_wait_ms >= 0.0
+    assert cfg.prefetch_global_queue_capacity >= 0
+    assert 0.0 <= cfg.prefetch_history_decay <= 1.0
+    assert cfg.prefetch_history_ttl_steps >= 1
+    assert 0.0 < cfg.prefetch_verify_layer_safety_ratio <= 1.0
+    assert cfg.prefetch_verify_layer_min_compute_ms >= 0.0
+    assert cfg.prefetch_verify_layer_transfer_bandwidth_gbps > 0.0
+    assert cfg.prefetch_verify_layer_max_budget >= 0
+    assert cfg.prefetch_metadata_host_buffer_pool_size >= 1
+    assert cfg.prefetch_runtime_kind in {"legacy", "predictive", "dual_queue"}
+    assert 0.0 < cfg.prefetch_verify_attention_ratio <= 1.0
+    assert cfg.predictive_phase1_budget >= 0
+    assert cfg.dual_queue_segment_size >= 1
+    assert 0.0 <= cfg.dual_queue_ground_truth_decay <= 1.0
+    assert cfg.dual_queue_ground_truth_ttl_rounds >= 1
+    assert cfg.dual_queue_ground_truth_count_weight >= 0.0
+    assert 0.0 < cfg.dual_queue_budget_safety_ratio <= 1.0
+    assert 0.0 < cfg.dual_queue_segment_time_ema_alpha <= 1.0
+    assert 0.0 <= cfg.dual_queue_secondary_index_weight <= 1.0
+    if cfg.prefetch_runtime_kind in {"predictive", "dual_queue"}:
+        # The predictive prefetcher reuses the segment-indexed integration
+        # gates in model_runner; force the mode so those gates fire.
+        cfg.prefetch_runtime_mode = "draft_segment_indexed"
+    if cfg.prefetch_runtime_kind == "dual_queue":
+        assert not cfg.enforce_eager, "dual_queue requires CUDA graph execution"
+        assert cfg.cpu_expert_backend == "kt_direct", "dual_queue verify requires cpu_expert_backend=kt_direct"
+        assert cfg.spec_verify_miss_policy == "cpu", "dual_queue verify requires spec_verify_miss_policy=cpu"
+        cfg.draft_prefetch_frontier_granularity = "segment"
+        cfg.draft_prefetch_segment_size = int(cfg.dual_queue_segment_size)
+        cfg.verify_prefetch_segment_size = int(cfg.dual_queue_segment_size)
+        cfg.draft_cuda_graph_enabled = True
+        cfg.verify_cuda_graph = True
+        cfg.verify_cuda_graph_kt_hybrid = True
+    assert cfg.prefetch_runtime_mode in {"baseline_staging", "draft_direct_active", "draft_segment_indexed"}
+    assert cfg.draft_prefetch_frontier_granularity in {"iteration", "segment", "layer"}
+    assert cfg.draft_prefetch_segment_size >= 1
+    assert cfg.draft_prefetch_segment_host_buffer_pool_size >= 0
+    assert cfg.draft_prefetch_visible_budget_ms >= 0.0
+    assert cfg.draft_prefetch_min_per_boundary >= 0
+    assert cfg.draft_prefetch_max_per_boundary >= cfg.draft_prefetch_min_per_boundary
+
+
+def validate_cpu_expert(cfg) -> None:
+    """Slot allocation + CPU/kt backends + kt_capture_bs union (original lines 225-234, 285-323)."""
+    assert cfg.heterogeneous_slot_allocation in {"uniform", "profile_weighted"}, (
+        f"invalid heterogeneous_slot_allocation: {cfg.heterogeneous_slot_allocation}"
+    )
+    assert 2 <= cfg.heterogeneous_slot_buckets <= 4
+    assert cfg.heterogeneous_slot_max_bucket_ratio > 1.0
+    if cfg.heterogeneous_slot_allocation == "profile_weighted":
+        assert cfg.draft_reroute_artifact or cfg.heterogeneous_slot_profile_csv, (
+            "profile_weighted slot allocation requires draft_reroute_artifact or "
+            "heterogeneous_slot_profile_csv"
+        )
+
+    assert cfg.cpu_expert_backend in {"torch", "torch_packed", "fused", "kt_kernel", "kt_direct"}
+    assert cfg.cpu_expert_workspace_max_routes >= 1
+    assert cfg.cpu_expert_packed_min_routes >= 1
+    assert cfg.cpu_expert_num_threads >= 1
+    assert cfg.cpu_expert_parallel_mode in {"serial", "expert_parallel", "auto"}
+    assert cfg.cpu_gpu_parallel_execution_enabled in {"off", "on", "auto"}
+    assert 0.0 <= cfg.cpu_gpu_parallel_min_cpu_route_ratio <= 1.0
+    assert cfg.kt_num_threads >= 0
+    assert cfg.kt_threadpool_count >= 1
+    assert cfg.kt_chunked_prefill_size >= 1
+    assert cfg.kt_direct_backend in {
+        "auto",
+        "amx_bf16",
+        "avx2_bf16",
+        "llamafile_bf16",
+        "llamafile_f16",
+    }
+    if cfg.kt_direct_backend.startswith("llamafile_") and cfg.kt_llamafile_extension_path:
+        assert os.path.isfile(cfg.kt_llamafile_extension_path), (
+            "kt_llamafile_extension_path must point to cpuinfer_ext when "
+            "using a llamafile kt_direct_backend"
+        )
+    assert not cfg.kt_numa_nodes or len(cfg.kt_numa_nodes) == cfg.kt_threadpool_count
+    # kt_direct embeds pinned host pointers in CUDA-graph host callbacks.
+    # Every verify bucket therefore needs a persistent buffer; a temporary
+    # buffer can be replaced while later buckets are captured and leave an
+    # earlier graph with a stale pointer.  Keep the public knob, but make
+    # the safe relationship automatic for every entry point.
+    cfg.kt_capture_bs = sorted(
+        {
+            *(int(batch_size) for batch_size in cfg.kt_capture_bs),
+            *(
+                int(batch_size)
+                for batch_size in cfg.verify_cuda_graph_bucket_steps
+            ),
+        }
+    )
+    assert cfg.kt_capture_bs
+    assert all(batch_size >= 1 for batch_size in cfg.kt_capture_bs)
+
+
+def validate_execution(cfg) -> None:
+    """CUDA graph families + verify prefetch boundary knobs (original lines 325-341)."""
+    assert cfg.draft_cuda_graph_max_bs >= 1
+    assert len(cfg.draft_cuda_graph_bucket_steps) > 0
+    assert all(x >= 1 for x in cfg.draft_cuda_graph_bucket_steps)
+    assert cfg.draft_cuda_graph_cpu_backend in {"none", "fused", "fused_sync"}
+    assert len(cfg.verify_cuda_graph_bucket_steps) > 0
+    assert all(x >= 1 for x in cfg.verify_cuda_graph_bucket_steps)
+    assert cfg.verify_prefetch_segment_size >= 1
+    assert cfg.verify_prefetch_visible_budget_ms >= 0.0
+    assert cfg.verify_prefetch_max_per_boundary >= cfg.verify_prefetch_min_per_boundary
+    if cfg.verify_cuda_graph and cfg.enforce_eager:
+        cfg.verify_cuda_graph = False
+    if (
+        cfg.verify_cuda_graph
+        and cfg.cpu_expert_backend == "kt_direct"
+        and cfg.spec_verify_miss_policy == "cpu"
+    ):
+        cfg.verify_cuda_graph_kt_hybrid = True
+        cfg.prefetch_verify_layer_enabled = False
+
+
+def validate_tpot_stop(cfg) -> None:
+    """TPOT stop-policy family checks incl. transfer_aware_step (original lines 352-424)."""
+    assert cfg.draft_tpot_cost_model in {"static", "history"}
+    assert 0.0 < cfg.draft_tpot_history_alpha <= 1.0
+    assert cfg.draft_tpot_min_steps >= 0
+    assert cfg.draft_tpot_stop_margin >= 0.0
+    assert cfg.draft_tpot_continue_min_improve_ms >= 0.0
+    assert cfg.draft_tpot_stop_patience >= 1
+    assert cfg.draft_tpot_lookahead_cache_credit_ms_per_step >= 0.0
+    assert cfg.draft_tpot_short_verify_penalty_ms >= 0.0
+    assert cfg.draft_tpot_verify_cost_floor_ms >= 0.0
+    assert 0.0 <= cfg.draft_tpot_alpha_error_p90 <= 1.0
+    assert cfg.draft_tpot_draft_error_p90_ms >= 0.0
+    assert cfg.draft_tpot_uncertainty_scale >= 0.0
+    assert cfg.draft_tpot_stop_rule in {
+        "first_increase",
+        "best_margin",
+        "lookahead",
+        "lookahead_hysteresis",
+        "bucket_lookahead",
+        "transfer_aware_step",
+    }
+    assert cfg.draft_tpot_verify_model_mode in {"off", "shadow", "active"}
+    if cfg.draft_tpot_alpha_calibration_path:
+        assert cfg.acceptance_predictor_enabled, (
+            "alpha calibration requires acceptance_predictor_enabled=True"
+        )
+        assert os.path.isfile(cfg.draft_tpot_alpha_calibration_path), (
+            "draft_tpot_alpha_calibration_path must be a calibration artifact"
+        )
+    if cfg.draft_tpot_verify_model_mode != "off":
+        assert cfg.draft_tpot_verify_model_path, (
+            "draft_tpot_verify_model_path is required for shadow/active mode"
+        )
+        assert cfg.acceptance_predictor_enabled, (
+            "verify cost route proxy requires acceptance_predictor_enabled=True"
+        )
+    if cfg.draft_tpot_verify_model_mode == "active":
+        assert cfg.draft_stop_policy == "tpot", (
+            "active verify cost model requires draft_stop_policy='tpot'"
+        )
+    if cfg.draft_tpot_stop_rule == "bucket_lookahead":
+        assert cfg.draft_tpot_verify_model_mode == "active", (
+            "bucket_lookahead requires draft_tpot_verify_model_mode='active'"
+        )
+    if cfg.draft_tpot_stop_rule == "transfer_aware_step":
+        dense_buckets = {5, 7, 8, 9, 10, 11, 12, 13}
+        assert cfg.draft_tpot_verify_model_mode in {"shadow", "active"}, (
+            "transfer_aware_step requires draft_tpot_verify_model_mode="
+            "'shadow' or 'active'"
+        )
+        assert cfg.draft_stop_policy == "tpot", (
+            "transfer_aware_step requires draft_stop_policy='tpot'"
+        )
+        assert cfg.max_draft_tokens == 12, (
+            "transfer_aware_step is validated only with max_draft_tokens=12"
+        )
+        assert cfg.draft_tpot_min_steps == 6, (
+            "transfer_aware_step is validated only with draft_tpot_min_steps=6; "
+            "min_steps=4 collapses to K=4 on this 4090 path"
+        )
+        assert cfg.verify_cuda_graph, (
+            "transfer_aware_step requires verify CUDA graphs"
+        )
+        assert dense_buckets.issubset(
+            {int(value) for value in cfg.verify_cuda_graph_bucket_steps}
+        ), (
+            "transfer_aware_step requires dense verify buckets "
+            "5,7,8,9,10,11,12,13"
+        )
+        assert cfg.draft_tpot_lookahead_cache_credit_ms_per_step == 0.0, (
+            "transfer_aware_step does not use legacy lookahead cache credit"
+        )
+    assert cfg.verify_prefetch_tpot_dynamic_budget_token_threshold >= 1
+    assert cfg.verify_prefetch_tpot_dynamic_budget_small >= 0
+
+
+def finalize(cfg) -> None:
+    """Post-validation finalization (original lines 426-436)."""
+    cfg.hf_config = AutoConfig.from_pretrained(cfg.model)
+    if cfg.prefetch_runtime_kind == "dual_queue":
+        assert cfg.prefetch_staging_slots_per_layer >= 1, (
+            "dual_queue requires prefetch_staging_slots_per_layer >= 1"
+        )
+        assert int(cfg.hf_config.num_hidden_layers) > int(cfg.dual_queue_segment_size), (
+            "dual_queue requires at least two segments"
+        )
+    cfg.max_model_len = min(cfg.max_model_len, cfg.hf_config.max_position_embeddings)
+    assert cfg.max_num_batched_tokens >= cfg.max_model_len
+    assert cfg.warmup_model_tokens >= 0

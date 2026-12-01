@@ -1,0 +1,90 @@
+{
+  "systems": {
+    "CACHED": {
+      "12": {
+        "total_cache_slots": 576,
+        "ratio": 0.09375,
+        "expert_cache_bytes": 5435817984,
+        "calibration_peak_bytes": 11954028544,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B12/slots_576",
+        "physical_memory_bytes": 25757220864
+      },
+      "15": {
+        "total_cache_slots": 912,
+        "ratio": 0.1484375,
+        "expert_cache_bytes": 8606711808,
+        "calibration_peak_bytes": 15110242304,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B15/slots_912",
+        "physical_memory_bytes": 25757220864
+      },
+      "18": {
+        "total_cache_slots": 1296,
+        "ratio": 0.2109375,
+        "expert_cache_bytes": 12230590464,
+        "calibration_peak_bytes": 18914476032,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B18/slots_1296",
+        "physical_memory_bytes": 25757220864
+      },
+      "21": {
+        "total_cache_slots": 1632,
+        "ratio": 0.265625,
+        "expert_cache_bytes": 15401484288,
+        "calibration_peak_bytes": 22089564160,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B21/slots_1632",
+        "physical_memory_bytes": 25757220864
+      },
+      "24": {
+        "total_cache_slots": 2016,
+        "ratio": 0.328125,
+        "expert_cache_bytes": 19025362944,
+        "calibration_peak_bytes": 25149308928,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B24/anchor",
+        "physical_memory_bytes": 25757220864
+      }
+    },
+    "MoE-SpAc": {
+      "12": {
+        "total_cache_slots": 181,
+        "ratio": 0.029459635416666668,
+        "expert_cache_bytes": 1708130304,
+        "calibration_peak_bytes": 11792547840,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B12/slots_181",
+        "physical_memory_bytes": 25757220864
+      },
+      "15": {
+        "total_cache_slots": 412,
+        "ratio": 0.06705729166666667,
+        "expert_cache_bytes": 3888119808,
+        "calibration_peak_bytes": 13973585920,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B15/slots_412",
+        "physical_memory_bytes": 25757220864
+      },
+      "18": {
+        "total_cache_slots": 643,
+        "ratio": 0.10465494791666667,
+        "expert_cache_bytes": 6068109312,
+        "calibration_peak_bytes": 16152526848,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B18/slots_643",
+        "physical_memory_bytes": 25757220864
+      },
+      "21": {
+        "total_cache_slots": 874,
+        "ratio": 0.14225260416666666,
+        "expert_cache_bytes": 8248098816,
+        "calibration_peak_bytes": 18333564928,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B21/slots_874",
+        "physical_memory_bytes": 25757220864
+      },
+      "24": {
+        "total_cache_slots": 1106,
+        "ratio": 0.18001302083333334,
+        "expert_cache_bytes": 10437525504,
+        "calibration_peak_bytes": 20522991616,
+        "calibration_path": "/home/linke/mtbench_legacy_config_budget_20260917/calibration/MoE-SpAc/B24/anchor",
+        "physical_memory_bytes": 25757220864
+      }
+    }
+  },
+  "frozen_at": 1789650265.539114,
+  "physical_memory_bytes": 25757220864
+}

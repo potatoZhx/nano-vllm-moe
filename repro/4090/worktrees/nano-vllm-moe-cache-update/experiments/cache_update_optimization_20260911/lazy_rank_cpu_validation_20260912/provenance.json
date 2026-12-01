@@ -1,0 +1,19 @@
+{
+  "base": "75f3fa3",
+  "cuda_visible_devices": "",
+  "cpus": "0",
+  "python": "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+  "tests": [
+    "test_prefetch_index_fast_path.py",
+    "test_history_backfill.py",
+    "test_predictive_cyclic_prefetch.py",
+    "test_file_config.py"
+  ],
+  "additional": [
+    "test_config_predictive_prefetch.py"
+  ],
+  "micro_args": [
+    "--optimization lazy --format histogram --iterations 60",
+    "--optimization lazy --format histogram --bounded-every 4 --iterations 60"
+  ]
+}

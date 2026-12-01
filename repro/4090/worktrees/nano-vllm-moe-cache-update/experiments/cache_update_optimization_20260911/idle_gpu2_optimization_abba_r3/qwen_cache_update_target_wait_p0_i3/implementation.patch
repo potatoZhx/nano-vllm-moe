@@ -1,0 +1,37 @@
+diff --git a/docs/cache_update/idle_recovery_20260912.md b/docs/cache_update/idle_recovery_20260912.md
+index 73de268..93462c5 100644
+--- a/docs/cache_update/idle_recovery_20260912.md
++++ b/docs/cache_update/idle_recovery_20260912.md
+@@ -166,6 +166,7 @@ CPU 搜索开销与更差的生成轨迹一起抵消了少传输的收益，不
+ | 融合 GPU histogram | 25.015→24.993 | +0.09% | [-5.21%, +4.50%] | 2.56% |
+ | packed H2D | 25.474→24.451 | +4.02% | [+0.84%, +6.38%] | 0.55% |
+ | LRU + frequency ties | 25.204→24.827 | +1.50% | [-2.24%, +5.49%] | 2.57% |
++| latest history window | 25.192→24.984 | +0.83% | [-2.77%, +3.89%] | 0.57% |
+ 
+ GPU histogram 微基准的 6–8× 没有转化为当前小样本 TPOT 加速。
+ packed 是目前需要扩大样本确认的候选；8 prompt 筛选多个配置有选择偏差，
+@@ -311,6 +312,24 @@ miss，所有候选都被拒绝：margin 每边界 16.984→3.143 ms（5.40×）
+ 46.173→3.526 ms（13.09×）。没有模拟 H2D，也没有据此估计真实 workload 中该情形
+ 的比例或 TPOT 收益；结果在 `admission_pruning_cpu_20260912.json`。
+ 
++## 后续隔离开发
++
++在 `nano-vllm-moe-cache-history-backfill` 中完成三个独立选项，尚未加入正在运行的
++r3 源文件快照，也尚未验证完整 Qwen 性能：
++
++- `75f3fa3`：`predictive_history_backfill`，已有 draft snapshot 但无可传输预测时，
++  在原候选之后补充最近 verify generation 中实际出现的专家。沿用该层最新 draft
++  snapshot 的因果 C，并严格保护其已命中专家；不绕过零 C，不污染 ground-truth 频次。
++- `7676283`：`predictive_rank_cache_lazy`，只在有数量上限的查询需要时重建 dirty
++  排序缓存。候选和过滤语义保持一致，避免每个更新生成尚未使用就被替换的排序结果。
++- `96bfd01`：`prefetch_packed_host_slab_experts=7`，7 个 9 MiB 专家共用一个 63 MiB
++  pinned storage，实际取整为 64 MiB。解决单专家 9→16 MiB 取整造成的 24 GiB RSS
++  增量。原始 packed ABBA 中最后 RSS 为对照约 128.414 GiB、候选约 152.410 GiB。
++  理论权重池 pinned 分配由 96 降到 54.875 GiB，整个 Qwen 的实测占用仍待验证。
++
++各自的边界、测试和微基准说明在对应开发分支的 `history_backfill_20260912.md`、
++`lazy_rank_20260912.md`、`packed_host_slabs_20260912.md`。后续合入后与公平对照串行验证。
++
+ ## event 等待的额外归因
+ 
+ 旧 cyclic trace 的 host API 与 event record 按

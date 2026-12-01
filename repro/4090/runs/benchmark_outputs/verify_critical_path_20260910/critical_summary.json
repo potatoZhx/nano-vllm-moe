@@ -1,0 +1,73 @@
+{
+  "pearson_native_vs_critical": 0.9918238787654418,
+  "native_sum_ms": 39.137242982784905,
+  "all_cpu_critical_ms": 36.06443215782444,
+  "cpu_experts_per_layer": 8.615384615384615,
+  "cpu_routes_per_layer": 14.576923076923077,
+  "top_layers": [
+    {
+      "layer": 3,
+      "cpu_routes": 24,
+      "cpu_experts": 12,
+      "native_ms": 2.2898754104971886,
+      "critical_saved_ms": 2.3264906679590567,
+      "hidden_equal": true
+    },
+    {
+      "layer": 9,
+      "cpu_routes": 23,
+      "cpu_experts": 12,
+      "native_ms": 2.316364087164402,
+      "critical_saved_ms": 2.3235383753975256,
+      "hidden_equal": true
+    },
+    {
+      "layer": 5,
+      "cpu_routes": 23,
+      "cpu_experts": 12,
+      "native_ms": 2.2656346360842385,
+      "critical_saved_ms": 2.2181225940585136,
+      "hidden_equal": true
+    },
+    {
+      "layer": 11,
+      "cpu_routes": 18,
+      "cpu_experts": 11,
+      "native_ms": 2.011717607577642,
+      "critical_saved_ms": 2.058519360919796,
+      "hidden_equal": true
+    },
+    {
+      "layer": 1,
+      "cpu_routes": 19,
+      "cpu_experts": 11,
+      "native_ms": 2.091306261718273,
+      "critical_saved_ms": 2.031044724086925,
+      "hidden_equal": true
+    },
+    {
+      "layer": 20,
+      "cpu_routes": 19,
+      "cpu_experts": 11,
+      "native_ms": 2.082664519548416,
+      "critical_saved_ms": 2.0106201991438866,
+      "hidden_equal": true
+    },
+    {
+      "layer": 22,
+      "cpu_routes": 17,
+      "cpu_experts": 11,
+      "native_ms": 1.9102090348800023,
+      "critical_saved_ms": 1.9651151572664602,
+      "hidden_equal": true
+    },
+    {
+      "layer": 21,
+      "cpu_routes": 15,
+      "cpu_experts": 11,
+      "native_ms": 1.900285171965758,
+      "critical_saved_ms": 1.9115572795271873,
+      "hidden_equal": true
+    }
+  ]
+}

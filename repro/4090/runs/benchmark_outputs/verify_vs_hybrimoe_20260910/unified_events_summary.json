@@ -1,0 +1,29 @@
+{
+  "rounds": 18,
+  "events_ms": {
+    "layer.input_layernorm": 0.3768888899228639,
+    "layer.attention": 2.5321813859045506,
+    "layer.attn_residual_add": 0.1086577784218308,
+    "layer.post_attention_layernorm": 0.3810417795450323,
+    "layer.moe": 55.85584367397759,
+    "layer.moe_residual_add": 0.10626844466767377,
+    "layer.total": 59.697139432032905,
+    "moe.router_gate": 0.45203911709702677,
+    "moe.softmax_topk": 0.30236444818890756,
+    "moe.plan": 1.3883164301514626,
+    "moe.runtime_metadata_record": 0.22385777926279438,
+    "kt.cpu_prepare_copies": 0.5480444444239967,
+    "kt.forward_task_create": 0.046725333040942334,
+    "kt.cpuinfer_submit": 1.3844675583144028,
+    "moe.cpu_submit": 2.16454401322537,
+    "moe.gpu_gather": 0.27571911113854086,
+    "moe.gpu_gate_up": 7.808419548802906,
+    "moe.gpu_down": 3.9764195601973267,
+    "moe.gpu_weight_mul": 0.15672711466646028,
+    "kt.cpuinfer_sync": 29.333333322364425,
+    "kt.output_cpu_to_gpu_copy": 7.27807467078997,
+    "moe.cpu_sync_copy": 36.76128714159131,
+    "moe.accumulate": 0.3617137772962451,
+    "model.final_norm": 0.01325511099356744
+  }
+}

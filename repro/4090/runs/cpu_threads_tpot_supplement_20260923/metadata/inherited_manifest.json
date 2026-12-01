@@ -1,0 +1,2827 @@
+{
+  "/data1/datasets/mt_bench/question.jsonl": {
+    "size": 48929,
+    "mtime_ns": 1782757244530700821,
+    "sha256": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7"
+  },
+  "/data1/models/DeepSeek-V2-Lite/config.json": {
+    "size": 1522,
+    "mtime_ns": 1780743810969062788,
+    "sha256": "f346286b0f1c8b044252fd54cb4fa78b9fab6472a6e8bebb9edfe03d414ea03d"
+  },
+  "/data1/models/DeepSeek-V2-Lite/configuration_deepseek.py": {
+    "size": 10338,
+    "mtime_ns": 1780743811172064571,
+    "sha256": "6de5e7445ab490a16482027b131d5bd6a003da9b58a182a11432115fac84ce59"
+  },
+  "/data1/models/DeepSeek-V2-Lite/generation_config.json": {
+    "size": 181,
+    "mtime_ns": 1780743811417066723,
+    "sha256": "63ec07f6cb36bd8359b44f671123518dd6fbf55007e0c74aa96c296a75def8b5"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00001-of-000004.safetensors": {
+    "size": 8594887408,
+    "mtime_ns": 1780744314289477066,
+    "sha256": "0d7e9f39bde40111a4c0f390b87497dce4565cf578d916395e6b2c7851f1e8da"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00002-of-000004.safetensors": {
+    "size": 8591757448,
+    "mtime_ns": 1780744314062476214,
+    "sha256": "e0656832b0d594b4a64cad40ff8465231de6ed44c854f74f6b217797660aa4bb"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00003-of-000004.safetensors": {
+    "size": 8590718520,
+    "mtime_ns": 1780744315892483096,
+    "sha256": "843ec689624f3a520526e040f0326c4dc9865e8172942ca98a084fe136fdb21a"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model-00004-of-000004.safetensors": {
+    "size": 5636263200,
+    "mtime_ns": 1780744142994940746,
+    "sha256": "cfb51658f67cedfbbc4d62ad14187830ceec8ee82c788c5f718feea98905ef31"
+  },
+  "/data1/models/DeepSeek-V2-Lite/model.safetensors.index.json": {
+    "size": 479924,
+    "mtime_ns": 1780743812634077409,
+    "sha256": "d2cdb2f325f6682cf3ad1ad2526a9f979d857390b579380c0331d975136e0acf"
+  },
+  "/data1/models/DeepSeek-V2-Lite/modeling_deepseek.py": {
+    "size": 78672,
+    "mtime_ns": 1780743812270074213,
+    "sha256": "7d8e5221095286eea991137760893fd7ba52727c0b4ebf48ec09e8bc56b45b9c"
+  },
+  "/data1/models/DeepSeek-V2-Lite/tokenization_deepseek_fast.py": {
+    "size": 1368,
+    "mtime_ns": 1780743814498093775,
+    "sha256": "702fc7dbadc450f2fecfbc59e248ecca5845b49101e8f58f805261c920a3effa"
+  },
+  "/data1/models/DeepSeek-V2-Lite/tokenizer.json": {
+    "size": 4607451,
+    "mtime_ns": 1780743815414101816,
+    "sha256": "41f3bf64213da8c012d8bd0871a58a1fdf70463e8f08f110ddbb1082f529f669"
+  },
+  "/data1/models/DeepSeek-V2-Lite/tokenizer_config.json": {
+    "size": 1279,
+    "mtime_ns": 1780743813796087612,
+    "sha256": "31181eaf79394ea26728d95ecb54fe7c8413e6f56085dbabc8b0818134380ec8"
+  },
+  "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf": {
+    "size": 13043923968,
+    "mtime_ns": 1788264163403596599,
+    "sha256": "f313c985f58a0e1b29552731499679a113a815e49a74d33fd4f0666094ec720c"
+  },
+  "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf": {
+    "size": 35853220864,
+    "mtime_ns": 1788397479801565937,
+    "sha256": "4327121f051f3ff601c3edf6bf69643330365ea7871178ae0b41998d4ba27a94"
+  },
+  "/data1/models/Qwen3-30B-A3B/config.json": {
+    "size": 963,
+    "mtime_ns": 1780807271302587837,
+    "sha256": "2850ddb3bf7aecad20b611e2d44f3077fc8193f4827c93beddd4c02ad63c2297"
+  },
+  "/data1/models/Qwen3-30B-A3B/generation_config.json": {
+    "size": 239,
+    "mtime_ns": 1780807272578596437,
+    "sha256": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00001-of-00016.safetensors": {
+    "size": 3999417504,
+    "mtime_ns": 1780807705741557710,
+    "sha256": "454e77b346a61bfb201d54df60e15158838cf930617ee135113556204f2802b5"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00002-of-00016.safetensors": {
+    "size": 3999974192,
+    "mtime_ns": 1780807706335561962,
+    "sha256": "47f015d6e5bb1782a834d75c06113c5e8c77ddca1cb7daf89686a4ec0deda19e"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00003-of-00016.safetensors": {
+    "size": 3997360832,
+    "mtime_ns": 1780807702332533307,
+    "sha256": "ac0bf5990f2da995c1e8b77a3149dee71900b4fe1b8a614231dea9647193d96b"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00004-of-00016.safetensors": {
+    "size": 3999975056,
+    "mtime_ns": 1780807707692571674,
+    "sha256": "89b01fd34a683c70fdb7f22c2e7090538d65063335ba0db46f3654642b17d1e5"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00005-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780807704822551132,
+    "sha256": "9849eb3584d928e35bf5956ccfd91b64207467e1fad8304aae68dc4d92d6d6d9"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00006-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780807705789558054,
+    "sha256": "f7a0f1525557d740158fb692986ad43506e1b5901e7406ae65808c6457bc53ad"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00007-of-00016.safetensors": {
+    "size": 3999975472,
+    "mtime_ns": 1780807702232532591,
+    "sha256": "920702a50f27a009e5f676da3b02978dbd794f6ad7854f301d709136154c1a84"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00008-of-00016.safetensors": {
+    "size": 3997362064,
+    "mtime_ns": 1780807705620556844,
+    "sha256": "a85bf0cc8a8047c116172d4c08cf4792eb59d4375032708ba3e1a7ffca0f708a"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00009-of-00016.safetensors": {
+    "size": 3999975408,
+    "mtime_ns": 1780808082819236807,
+    "sha256": "25cd8aaed86b8e17685efb152912f92448ea3fffb1bdc247f257f04d05907604"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00010-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780808086999266332,
+    "sha256": "7c3307ee214797c4bc61c0994f81d690e768150df5f14d18edf84e53ba4810dc"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00011-of-00016.safetensors": {
+    "size": 3999975408,
+    "mtime_ns": 1780808088561277364,
+    "sha256": "c658cad2842d36fa4c7c7f726f8515dc5670a3d80c94e13257d4e322ffe61988"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00012-of-00016.safetensors": {
+    "size": 3987400496,
+    "mtime_ns": 1780808082079231580,
+    "sha256": "8cb898bc5e78492600053d1105c9ff61d7a719f5cc2802df63e41535a652cc26"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00013-of-00016.safetensors": {
+    "size": 3997353632,
+    "mtime_ns": 1780808090558291468,
+    "sha256": "599594421f314cb8e8ab4474db0eb490cc6310585067e82d73821254b93319ce"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00014-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780808088802279066,
+    "sha256": "66d3294e9976b5f01d117a0a0bed768f128a8898eb6937e224d051de2961d363"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00015-of-00016.safetensors": {
+    "size": 3999975400,
+    "mtime_ns": 1780808079508213419,
+    "sha256": "2fe000da4fc7399ff6303bb0daec8c415a5d850f5ea53863392758c77fc37664"
+  },
+  "/data1/models/Qwen3-30B-A3B/model-00016-of-00016.safetensors": {
+    "size": 1087928584,
+    "mtime_ns": 1780807829693442394,
+    "sha256": "0c979e314faf06e94a5e1841abd285d4e26e763c79c1abe7710d543192d9da48"
+  },
+  "/data1/models/Qwen3-30B-A3B/model.safetensors.index.json": {
+    "size": 1699758,
+    "mtime_ns": 1780807831148452752,
+    "sha256": "df0d481ec595c55a0ba58426d517390c6214a566ec4ff1c8fc4bbce9f57b3c24"
+  },
+  "/data1/models/Qwen3-30B-A3B/tokenizer.json": {
+    "size": 11422654,
+    "mtime_ns": 1780807834867479223,
+    "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "/data1/models/Qwen3-30B-A3B/tokenizer_config.json": {
+    "size": 9732,
+    "mtime_ns": 1780807835504483757,
+    "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+  },
+  "/data1/models/Qwen3-30B-A3B/vocab.json": {
+    "size": 2776833,
+    "mtime_ns": 1780807837939501085,
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  "/data1/models/Qwen3-4B-Q8_0.gguf": {
+    "size": 4280405184,
+    "mtime_ns": 1780817538210347003,
+    "sha256": "6bc38e6b65cded798ec17b2fab3e11864da66a95818e7bc3f13beef16a8f3147"
+  },
+  "/home/linke/mtbench_legacy_config_budget_20260917/models/slots_1106.gguf": {
+    "size": 71533328576,
+    "mtime_ns": 1789649369323213012,
+    "sha256": "3a14eb51f97d919fc743e4090deaedc68bf4ecb667c93653d1dde57c805e2aea"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_metrics.py": {
+    "size": 22261,
+    "mtime_ns": 1788749330819028850,
+    "sha256": "d4964c06eb317d71a8b63531971329e2f53e573f7933012ab6804f1e322737bb"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/omp_observer.so": {
+    "size": 16280,
+    "mtime_ns": 1790065026394797928,
+    "sha256": "86ceaf49fd0ebccee6c0f4cf8060cecfd63e763c8adb82d7fd585c7c40fe696b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/libggml-base.so": {
+    "size": 818600,
+    "mtime_ns": 1788396364371563538,
+    "sha256": "d03b1692901fc1b300b9f6722137a35175e50aa22415949ac18ef2920a5ad910"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/libggml.so": {
+    "size": 55648,
+    "mtime_ns": 1788396369869651053,
+    "sha256": "d704309448000efc6d06836cd704597e7b9109aa43ab419280a81be1365157a3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/libggml-cuda.so": {
+    "size": 27649704,
+    "mtime_ns": 1788396369761649338,
+    "sha256": "e76fff8340b1558a0dd825b4143d2ada393b8eaec55d55abed60d327ebf5f5d9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/libllama.so": {
+    "size": 2606200,
+    "mtime_ns": 1788397396985771107,
+    "sha256": "5f277044cc287c35666e37314430d873ec6dfbf2fe806c7f1e7c1cb9202b2a8a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/llama-speculative": {
+    "size": 2450712,
+    "mtime_ns": 1788399019211699700,
+    "sha256": "a00cb60bc6d5e141db1279f25365b551843c49391945d9f0cd8e0e26866a27c9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/libmtmd.so": {
+    "size": 803400,
+    "mtime_ns": 1788353096538708834,
+    "sha256": "7ecef0d737c2356991973bbe9af9eac49ae3726ff9616eb7515573f4b7922ed6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/params_probe": {
+    "size": 2418344,
+    "mtime_ns": 1790065026318798058,
+    "sha256": "4ff416a054ba5829d0c953bd633de2b130855035dd9fe4999376e399e577acd2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/llama-tokenize": {
+    "size": 334152,
+    "mtime_ns": 1788353097089712624,
+    "sha256": "e68b926d3fd976a53673156724ed5d1cf38b76f1abea965754a1bcead463ecbd"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/libggml-cpu.so": {
+    "size": 1093528,
+    "mtime_ns": 1788396364491565452,
+    "sha256": "5e7dea0757222b0d16c7dbac98fd8d5da1ec6ab743f91c302cfb2f6df56981be"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/libggml-base.so": {
+    "size": 818600,
+    "mtime_ns": 1789471390703568541,
+    "sha256": "462a207e58f7ace3d62d1be1b581182abeb19f516d0744215e2e5646c5a3d32c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/libggml.so": {
+    "size": 55648,
+    "mtime_ns": 1789471468746204264,
+    "sha256": "f81a444bd73cf86f8f789ff5bee0f8283813a25c11029dc64795739347689437"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/libggml-cuda.so": {
+    "size": 42623456,
+    "mtime_ns": 1789471467723195723,
+    "sha256": "1bf85c8345e21705f7a04d2bf87fa40f4d54abbf52e34378698d5cd3db609a0f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/libllama.so": {
+    "size": 2606200,
+    "mtime_ns": 1789471481541311522,
+    "sha256": "ef44d4152a624b85c17e0cb13fc1b6adafab199a2dfa5014531dae9deb4c5da1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/llama-speculative": {
+    "size": 2450704,
+    "mtime_ns": 1789471501922484011,
+    "sha256": "c10ecdab6c07ac9143b8cfd351410f4c35d8ad2363d88f55f0236984f18ed628"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/params_probe": {
+    "size": 2418336,
+    "mtime_ns": 1790065025416799617,
+    "sha256": "bc3487b09b1fcc78c362001b28f7007fe43eee882cad4c26592eba2e898c9b08"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/llama-tokenize": {
+    "size": 334144,
+    "mtime_ns": 1789471503058493683,
+    "sha256": "2004cbdb0c138c1bdb2c539e0accdb02c75372f7fad5b11ceba6a31e9ba15689"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_qwen/libggml-cpu.so": {
+    "size": 1093528,
+    "mtime_ns": 1789471396336613301,
+    "sha256": "53e10d8fe613f04a166b37ce914b8109a5f19b07cfb8b977379379855dbc224e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/README.md": {
+    "size": 3339,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "f759ed01b8899c392cee7f1bc9012356090dd46014898c2cface1cca5f1e18af"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/LICENSE": {
+    "size": 1072,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "ef78c7e6659e34c798194f0d344e807c722de70cbca1359ef54772661e11ca38"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/pyproject.toml": {
+    "size": 1214,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "b947b3169c07e4905ba1fb02b8aef6a5a2b23b03c99107b09556f5d318ab1d6d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/README.md": {
+    "size": 38850,
+    "mtime_ns": 1789306508354058817,
+    "sha256": "e8336cc0cf8e71b5b5b1e46cd23ceec4724a8d6d37891c15e620d1827f62aee6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/pyproject.toml": {
+    "size": 903,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "49bc54116c67e151703f14dcf9cff227728e1803420f850ac2608738b9334c5f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1790065024509801201,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/options.toml": {
+    "size": 28207,
+    "mtime_ns": 1789957799044082056,
+    "sha256": "8755f8961ceb9d8cf7547612ebd2ba67a1746f353f499e7bc94705b7e4e7ffef"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/sampling_params.py": {
+    "size": 426,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "f39f71e70212594a8ac22cb91162dabc593090ce67102fd5a6ca728c258dcddc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/__init__.py": {
+    "size": 273,
+    "mtime_ns": 1789306509885069067,
+    "sha256": "4c510315b3b330ec24119c819fd42fed91740d9b406dea738d48cacd69a127e4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/llm.py": {
+    "size": 82,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "ffe74fe7f64ba5169471a17596757b8d8f309e75f4db7040ac41b84db2e38179"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/__pycache__/sampling_params.cpython-312.pyc": {
+    "size": 1181,
+    "mtime_ns": 1790065241205816299,
+    "sha256": "3742613d0d734c85c578b7b6bd5916b28d56d411732817cfbe82ae0fee19ce41"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/__pycache__/__init__.cpython-312.pyc": {
+    "size": 604,
+    "mtime_ns": 1790065241205816299,
+    "sha256": "3b762df2e420284b34e40c19aa861668b7f0431864ad980291f54a4501ebfa73"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/llm_engine.py": {
+    "size": 17210,
+    "mtime_ns": 1789306509887069081,
+    "sha256": "b079e0c4c4cf32395f406b422abb8cb1a41d41999ed234391800a05a0dfdc3d8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/cost_calibration.py": {
+    "size": 3568,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "89e534644818ec40c9c4eaba16184c523146c02f99aad83dcf3041cbcd2cbf0b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/sequence.py": {
+    "size": 3940,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "daaebd155ec18752a62612ade5e27fdd52d1ce23b0f85b3642bd8a0af0e95461"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/profiling.py": {
+    "size": 38554,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "8fa4d992a499a0d8aa264693c44a6d9482fa0e5af9407ab3779b6eb0f68e7c3f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/model_runner.py": {
+    "size": 96850,
+    "mtime_ns": 1789957799051082112,
+    "sha256": "0e7f3f6ad44d8c7d9c6dd9fcc0be6326f063a89ab3ddd7d2d04040d4cd3321b5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/scheduler.py": {
+    "size": 3232,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "186930a151dbf457b659fd55cd39404480db0cf05f80da81f1ab3b79bf0a84e1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/block_manager.py": {
+    "size": 6211,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "c05b235ea7ad4789f118f724cfcaff401bc98133505bc7d3dd6e3895edfd9a2c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/prefetch_wiring.py": {
+    "size": 98168,
+    "mtime_ns": 1789306509887069081,
+    "sha256": "0c714aa23f3c60d0c2a8009c185479b412cc66cdfdd15c9efd95261180c5b2ce"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/utils/context.py": {
+    "size": 820,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "dbc19643452c5edfc28f6f28296a2f23ea4452ec01d3bcb50fbd4f6937f15835"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/utils/heterogeneous_loader.py": {
+    "size": 15279,
+    "mtime_ns": 1789957861122584337,
+    "sha256": "b1d78a37275d5cbb6175514ff73519a2677107e7650708ff8ea31e8d82053139"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/utils/verify_op_events.py": {
+    "size": 4639,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "e1b1f75d1c8bf6b06c961e907ccb86c9ae529701fc9d87dcb2d62a7678177b1e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/utils/loader.py": {
+    "size": 222,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "2ee2802798ca14d629288916d0d22ea11708b82fe2f56eb80a024649a24196db"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/utils/cuda_readback.py": {
+    "size": 2241,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "81d927add149b963be6a0db0faf6201954cc20a8862547322582a1aea88cbe2e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/activation.py": {
+    "size": 284,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "13d88b460e7610df28c6a7c719dd8bf21c5c59ae0f85c94d505d499215618a82"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/sampler.py": {
+    "size": 5495,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "848c22b29dc396ce3f70b036eda80ef9ab88652fef9744f9d07c09cb84c0d2c8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/layernorm.py": {
+    "size": 2999,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "b6bac458a2c1a525dcda3494b3f7b7a15bd9cfc44e4d8374b0d23361c031c0e6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/embed_head.py": {
+    "size": 2338,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "e823fbd0a1eb9d64a90e93ade7d32f32235f0039bafc97d367d92a8ee06b3d0f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/deepseek_mla.py": {
+    "size": 4053,
+    "mtime_ns": 1789794325556514975,
+    "sha256": "6ee8535cf75c3f9529674a565053eefbd56cbb53de0f78258c5511bb78ecfaaa"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/linear.py": {
+    "size": 5186,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "aacc4796efda1ababd94aad87888c364a92f2926a7a8fdf533b8b642e2f28483"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/rotary_embedding.py": {
+    "size": 1710,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "5d9c3abee56f7587e694ef8f6e69f1128e655005d81978e40116f8066dbb57bd"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/attention.py": {
+    "size": 3038,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "9063155a0aafd4eda9a3daea9e3e52bc8bbd48aefd6f6708bc58c0663d5ad9e3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/scheduling/__init__.py": {
+    "size": 709,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "f7329dc8f441fe441e8ea8a836d7bf9410bf5a02450f9ffdb7ccbd115318d673"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/scheduling/draft_reroute.py": {
+    "size": 11872,
+    "mtime_ns": 1789988053819058895,
+    "sha256": "00c0c051ae26cd48061c44dcaaf546d8d496d15967bdd309ac6c4446578556a5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/scheduling/prefetch_strategy.py": {
+    "size": 1505,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "c6ea9aa506af1ad58400f795a14a0e3c7618cc4c23ed3d637ac85eb79b3fcce4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/scheduling/draft_reroute_profile.py": {
+    "size": 9613,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "a664788d39f5b0975a6c9a0a933274c725698e4e698110b8c90c50aae0fc5a45"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/scheduling/cache_strategy.py": {
+    "size": 9616,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "45f7d9457b921301b89abd12f53da57a229aacd3a352afba112820d217f891ed"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/scheduling/draft_scheduler.py": {
+    "size": 6735,
+    "mtime_ns": 1789306509895069134,
+    "sha256": "5e2e3a4cd7f6d9f417d959d6018499a85a23cd17ac788c96fe49ef908d99e9a1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/models/__init__.py": {
+    "size": 170,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "7d453998ad017db8b36ba932349c3a95dbf2de906ef37d54ebcda44ccdf6b1af"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/models/deepseek_v2.py": {
+    "size": 17765,
+    "mtime_ns": 1789794325557514982,
+    "sha256": "1961e39f57814c0ce7561a212e361f63780fc180df5064539958ab02d03e3d73"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/models/qwen3.py": {
+    "size": 8457,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "0acea73f67cd09ecc7ac74a612822aa142fac98f65abd22db8c9578393762d42"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/models/qwen3_moe.py": {
+    "size": 72053,
+    "mtime_ns": 1789957799053082129,
+    "sha256": "c0f9d866fefbc2e0e5639dc8cc03b05c72ccc4fba2d1dc4088036e514044c526"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/__init__.py": {
+    "size": 84,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "086334eea81420ee7fc7a415ef10e5753ed91c7176a3e92824212fa142323c01"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/cache.py": {
+    "size": 50241,
+    "mtime_ns": 1789957799047082080,
+    "sha256": "b694c0505e3728c4f3618d7d7d5be3b1f883bf051c0fa1cb5ba2e1737a8d0e81"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/metadata_stats.py": {
+    "size": 1811,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "9280e85fc24ded4db992183ff81a73590e4e7567de5a714748cc5956959e90c8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/cache_copy.py": {
+    "size": 1224,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "0751224a7285fe55b8736bc26fce1e751761d20ceaa92db92aee775da1031bde"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/reroute_confidence.py": {
+    "size": 3843,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "bbd2539504166caac943c9770bf3e3bbd80dd7520d1926a7c062ca1e338d1df7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/route_layout.py": {
+    "size": 1571,
+    "mtime_ns": 1789794573228218464,
+    "sha256": "7d8bb37600e9adaeff880489f64f8dc55769633ddc0b186264cc24288629e419"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/cache_lut.py": {
+    "size": 3702,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "fc514cc8c08647faa3d5dabc631c38393560af5907757679a694f3b0cff15d88"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/metadata_histogram.py": {
+    "size": 4484,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "3c9a4f3bcd8829273a40bb83740e9e6b17944ded4a35bb474ec4753d7164bf22"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/runtime_meta.py": {
+    "size": 46154,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "1f66e04f6e99423984a8cb034f0d697ac7af856d298d4632378ba9937437f680"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/slot_allocation.py": {
+    "size": 5277,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "db3e3737ae6f4295cc98d9a015e23f1a6109d4f0960af8f08326940f0613f3cf"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/placement.py": {
+    "size": 50605,
+    "mtime_ns": 1789796486963946309,
+    "sha256": "4997f62946e49f00efc60108fa34d9e12bb2ae52683b1c310fada111651d049c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/cpu_weights.py": {
+    "size": 8932,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "cbd76ec6500c9a09a92da6e39be1ff25aca1c4c5c68228020a52649092e52e31"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/__main__.py": {
+    "size": 64,
+    "mtime_ns": 1789306509885069067,
+    "sha256": "44735e46850a993daa08163ef1f6f7aeee037ba134753d37e0e2fe116de10a82"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/__init__.py": {
+    "size": 20621,
+    "mtime_ns": 1789957799043082047,
+    "sha256": "dd2669eceebf365b4a2c240f0e4c18948a6dacbb749bd685a6510c2ce8d1d5e3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/hf_config.py": {
+    "size": 1857,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "caa0878795cd5cfda7d10ef9b984ff34ab14c5a5edd7ca879dded61e5d98a81a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/env.py": {
+    "size": 7393,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "6a072ac80dc5ea082b3dae5fb2f6f3716caf8e2708d89329675af189306a1a2d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/file_config.py": {
+    "size": 15520,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "ad3efb852250cdd6f126c03ff3e46c8eb7b84fa330d97849cd657988012c6397"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/validation.py": {
+    "size": 35107,
+    "mtime_ns": 1789958516651774789,
+    "sha256": "4dddd3d4e74c8b3355bdb193531c41f8cfe92ea7f010216d81e1407ac3915f79"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/cli.py": {
+    "size": 3794,
+    "mtime_ns": 1789306509885069067,
+    "sha256": "a9cca4de34ddc224fc2ef60e465fa84e3e567e2a84831ae841a5c5f1213ec3d1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/__pycache__/hf_config.cpython-312.pyc": {
+    "size": 2544,
+    "mtime_ns": 1790065243001819288,
+    "sha256": "ef3205ea535b530aceed77fd2f937f66dfb402d24f742ab556bd2a8052bd4e13"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/__pycache__/validation.cpython-312.pyc": {
+    "size": 44243,
+    "mtime_ns": 1790065243000819287,
+    "sha256": "afd1d6fa8d29fe9b5b44d9ac71875e8b9775dec962ad5f8291110ac1fb63accc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/__pycache__/file_config.cpython-312.pyc": {
+    "size": 23164,
+    "mtime_ns": 1790065243008819300,
+    "sha256": "a99e4d43dc22d1a849957d90c1b65265e4c05965f1d1f4dbb1ccceea8c21b209"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/config/__pycache__/__init__.cpython-312.pyc": {
+    "size": 15788,
+    "mtime_ns": 1790065241213816312,
+    "sha256": "1c9a476e0cf8db3b19e59d957ca331e01e94904fd0946087336284c7058b64f3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/indexes.py": {
+    "size": 41500,
+    "mtime_ns": 1789400238159569647,
+    "sha256": "13092053a11625b1b5d1543c5b7ece1784aab7c0ca7f5cd0ab53ddd47c565fef"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/__init__.py": {
+    "size": 950,
+    "mtime_ns": 1789306509891069107,
+    "sha256": "ed5438930ce62988d499a32809d6f449052a0ba3a436258dac06743cd5b7ab3c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/calibration.py": {
+    "size": 7263,
+    "mtime_ns": 1789306509891069107,
+    "sha256": "e7ecb4452c0a9c74cac92de504403fadd5edbfc50019c3459dbc0c47dcba937c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/predictive.py": {
+    "size": 46004,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "3f26b386aa3cae25a5a2025ce306e16aab0f23f253d419384d0644ada78864e8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/adaptive_budget.py": {
+    "size": 7661,
+    "mtime_ns": 1789306509891069107,
+    "sha256": "4c3d0ef2597144d598f1f183436450c1255078f9040d64109255a78d2d452137"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/base.py": {
+    "size": 116740,
+    "mtime_ns": 1789403186567299414,
+    "sha256": "dd18b6ee82b39d09d57252cca864b98ba538e83ce0663d38a066aa370d04f122"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/dual_queue.py": {
+    "size": 41606,
+    "mtime_ns": 1789306509892069114,
+    "sha256": "49a5a0c9a79f2260947ab788e3db6423b2d1ba505ae572fd1e752ae2e0bbc612"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/expert/prefetcher/candidate_snapshot.py": {
+    "size": 4071,
+    "mtime_ns": 1789306509891069107,
+    "sha256": "f974d887ceaf193347a575336c1737f8824b19ca20f48433c62e43b9f451ee67"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/kt_backend.py": {
+    "size": 9679,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "c00d16246f6224b9b63ed09b7a4111eb5f78d9b0381021c47de6fb731709cca6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/indexing.py": {
+    "size": 800,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "96bdbccdbc3bba4a729ea81387b0867f54798d42c4a93a51dd38c7d4a3788b30"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/__init__.py": {
+    "size": 299,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "b59dcd08cd0e9d3fa5691df950492a2500bc68d79ac7a4bae8034968ab55a424"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/mapped_output.py": {
+    "size": 4191,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "acead8b2282f3852513cc5bacfbea0305e65a1a215965ba635a3ee6f74a1d2cc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/grouped_gemm.py": {
+    "size": 11190,
+    "mtime_ns": 1789796486964946318,
+    "sha256": "d24055cf629222eb43fdd66bd1bf9892ac1ee81c20747dff7cafecb775056f5a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/layer.py": {
+    "size": 4405,
+    "mtime_ns": 1789306509894069127,
+    "sha256": "31bf88c5ee9fd4e18f0f7f26302d324c9553bd237f9e91e89d29e551c19a6ecd"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/kt_direct_backend.py": {
+    "size": 47700,
+    "mtime_ns": 1789957799055082145,
+    "sha256": "354703dae20326fb242628c751d2f3994710baa3e54815d847be746ae1201172"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/autotuning.py": {
+    "size": 3426,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "34ac80f7bed8ada1bb6130dd20513ea4da851422bb765080d4cca895764ba25b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/cuda_host_callback.py": {
+    "size": 2116,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "5ebd02008383f7bcd5d45db8b48b56781b34222345454865becdb7e5881a1f25"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/cpu_backend.py": {
+    "size": 29928,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "683d28c86b455151dd2f4362af8be4c8842a6afc6496f4509067e0dc9e633585"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/functional.py": {
+    "size": 241,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "a374acb16c8f7b8961f01f97587eba08e8ec64c0d88e558c17d61c849d94806d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/heterogeneous.py": {
+    "size": 46198,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "a560eb0db9a8febe9f4e68a6613d99b60a300d9617a3ff058e6f17d8ea8073b6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/layers/fuse_moe/cpu_workspace.py": {
+    "size": 2646,
+    "mtime_ns": 1789306509893069121,
+    "sha256": "e6cb1b9628ab0a1fc30dc2723acf4142541596d96a8a0c8b8e6240a7159161aa"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/verify_cost_model.py": {
+    "size": 40301,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "5f5a9c161da4dc916ed8f0679a077c9fd9020586f944125ebec5b5ea76d3caee"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/__init__.py": {
+    "size": 302,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "2fdb79aecab1683160944fc8d76189bf0f024ce8f0fb518afb3b636b5d1cb3ed"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/acceptance_calibration.py": {
+    "size": 5532,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "b08aa9c936f2e2059eb1bcd6eaf06acda12b2071e1a1abfc28c48005de321194"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/acceptance_predictor.py": {
+    "size": 22937,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "5b45ca418e0d7d678e182e8f431e341585bb0ac91d9b6d22453ffba1bdbab94a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/cost_proxy.py": {
+    "size": 32039,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "3bd4ef21e5dedd0a7f644d7368ccd193473d08e6743d06b8eb9d317403847daa"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/model_free_controller.py": {
+    "size": 22896,
+    "mtime_ns": 1789306509889069094,
+    "sha256": "909f4be76aeecc8d115cdecfff0a53e43b8b40e7aac78df2954f5218b0389b63"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/tpot_tracker.py": {
+    "size": 18664,
+    "mtime_ns": 1789306509889069094,
+    "sha256": "a37ef2b3eb4a16c33f18277fc66e200836ae7653a04e1ac35a69377d3b26d884"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/spec_engine.py": {
+    "size": 180863,
+    "mtime_ns": 1789387271013160240,
+    "sha256": "39b4c07f2e7158810c0a8b9efddd4082c3a300e4ea401b2890d40fcadfe56e86"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/transfer_aware_cost_model.py": {
+    "size": 96464,
+    "mtime_ns": 1789306509890069100,
+    "sha256": "e6a7a56929d0612820c8b5505835660258cd4b5d1f89d048d3a952c987400fab"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/model_free_acceptance.py": {
+    "size": 17344,
+    "mtime_ns": 1789387271012160234,
+    "sha256": "7320bcdf88f54f1d401a1c9636bd0ada6ed3fb53e7676293856904a0f135d7b5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/speculative/acceptance.py": {
+    "size": 9635,
+    "mtime_ns": 1789306509888069087,
+    "sha256": "d32e4f3ac931793b779af67c0e355b9a2a245fa8d1858cdee07b1a8dffffea69"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/execution/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/execution/cudagraph/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/execution/cudagraph/verify.py": {
+    "size": 63282,
+    "mtime_ns": 1789306509887069081,
+    "sha256": "eca967c20a6cce549ceccceda535f6703b38f38dce9d44cd531a509a8de97061"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/execution/cudagraph/draft.py": {
+    "size": 27878,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "a25b9540a80bc055046c80c9e44746f9d4ab96c694ff5d5c733e23dae5d090fe"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/nanovllm/engine/execution/cudagraph/decode.py": {
+    "size": 5717,
+    "mtime_ns": 1789306509886069074,
+    "sha256": "f846fdcaf2a1afdf764063288e82fb5f2c517a1f8628635d74f8c3e63d2c3bca"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_history_backfill.toml": {
+    "size": 544,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "2166ecf08968b62a260d0fcb152a1625dbc9bce3e83b14651d77ccc8ec580514"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_margin.toml": {
+    "size": 449,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "23911f48b1626fbe1be321c28caa9d1ef777b27f2803c6fcd3de4cd0c9e9123a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_budget1.toml": {
+    "size": 408,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "558bbf52c00329abda017698eb568cf279572fd380b0769a6c26a11742625ddc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_system_yield.toml": {
+    "size": 523,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "27753809f500e30513a2cfebef95fc06cce914e8c040fe09ba64c3bb06e23754"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_streaming.toml": {
+    "size": 413,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "eb526141a37d8f0796538d4a17ff4f9e4d80e1735b6e30f301b7ac9ce3640500"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_early_candidates.toml": {
+    "size": 423,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "52a318effb6573066b43aa51d27dc35ae05a0803534cd911566d1f17ba35d3a3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_lru_tie.toml": {
+    "size": 414,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "c2e8ed5ffe28ed9b08cb4fffb665a502c8f5bba1363e259e87d3778b3e126cdb"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_yield.toml": {
+    "size": 408,
+    "mtime_ns": 1789306508495059761,
+    "sha256": "d86b056482211efcb26c5b2a2c3c5d194d6dc50ecd7fa30b6097abf95620118f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_budget6.toml": {
+    "size": 447,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "b50b93d0eecfd07a60ea9e5a9b39a65e9191b7839d43ba82284e62a734926323"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_snapshots.toml": {
+    "size": 610,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "c093c356c68713cf56dd01518893cb3297290c2d7e3df23ef275ec7ffb835b8d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_lazy_rank.toml": {
+    "size": 409,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "d128a5cc0be6117bbd24eab1ebe5fd4fae347961c2a6dc0b5ccc3fc7d419aa17"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_history.toml": {
+    "size": 500,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "db0e221f8c50891b3436db5f54801017f75806681d7a8fa58096e1204b559954"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_signal_overlap_numpy.toml": {
+    "size": 455,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "5ab6c22b7f4570bf7c7b59fb7a03f48a781e2df9f01f41480313f0717732c518"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_snapshots.toml": {
+    "size": 527,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "b7d6cb89c1e855a082f3a21ca0366c680b2365c155fd71a5c7d5cf7c081e9724"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_snapshots_incremental.toml": {
+    "size": 712,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "eb2910a4b08ecbc1c64a3d5f8138ee68876f7eaf654127fd82a6b5543df204d7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_system.toml": {
+    "size": 479,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "a3bce8c554c252abe9be5403a9b12678e9e263f33b0c37856defb281dc397be0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update.toml": {
+    "size": 1397,
+    "mtime_ns": 1789439493337719997,
+    "sha256": "eb55ef1ff8953ff4ebd845ae304e5c854cb87cd2ecbee9507d0bbf133f854cb7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_stats_yield.toml": {
+    "size": 456,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "3f1cf7506c2bfe7ee053e2b7fee6f51d8166264abc8ddd962017cf8a24c52611"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_index.toml": {
+    "size": 404,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "7345df4bdeb6e0d3d413b9e0c11f37f2340f97ab06189a6e4755de0e428d413e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/deepseek_dynamic_k_cache_update_adaptive_budget.toml": {
+    "size": 3329,
+    "mtime_ns": 1789442554230332967,
+    "sha256": "35f6a2d00498997fbd7e4cf052e0265189a7cf8d0efb5d53441c7417abf5ed64"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_correctness_copy.toml": {
+    "size": 338,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "f35e25c8aaf36c9fb61ce86f4c98044eccc7eb3711cf574ba2ce929a2c01e3e9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_numpy.toml": {
+    "size": 370,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "ddf3736249729fc2b62fcafb41acdb898d3fcde8df61192eba5f3d0fa9df70be"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_system_target_wait_yield.toml": {
+    "size": 596,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "c69c71f6a40d51cb38a6fc846629920ec158b6084aee981b67bde14f3e7012e7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_budget4.toml": {
+    "size": 447,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "64428441128287ebb349996522ef2b5b358d02ce7eb17f04697409cd588a23ad"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_adaptive_budget.toml": {
+    "size": 1291,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "0343fd20e8417a2bf65da09b7ce494629b99729e637b68de1f9f4c26fca12cf8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_backfill.toml": {
+    "size": 409,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "72e9e701dabc6563fc07795b77a7e4c0d156a032dad5e082fbf11671f6cf0d52"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_streaming.toml": {
+    "size": 497,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "7883c72cfedfcd58a7d4265bc818e758a7941d10ba38ca7bc3327c6d46f4337f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_lazy_target_wait.toml": {
+    "size": 562,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "cfe4158a2e4a339fb8580208bb972e1855fa57a0f64e268b9133c843ea352364"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_overlap.toml": {
+    "size": 403,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "24065b596d511c89e8643b8c35b42b841f81a5a37040195782f4834ecb076b2c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab.toml": {
+    "size": 448,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "716bdcdfe7a925e5e47ec7b4e4aadab3b62bbc8f2e7322288b530424f95557b9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/deepseek_model_free_dynamic_k_joint.toml": {
+    "size": 884,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "15f33302eed8444bc69868a925f27e160fe2150c9db4cdb52601fb2a4350f11a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/deepseek_model_free_dynamic_k.toml": {
+    "size": 1528,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "d5ec8330074c47c326a309b79681d7af3b17d09f55c14a8b72823b580e4b18a1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_dynamic_k_cache_update_direct_empty.toml": {
+    "size": 2316,
+    "mtime_ns": 1789439382453794559,
+    "sha256": "f57cfa6057636705bbdbf89677c89da78194ce78b9517fbb4c8d954f8a4be976"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_best_20260911.toml": {
+    "size": 1610,
+    "mtime_ns": 1789439493336720006,
+    "sha256": "23225ba223ede8503ceff2b59c2f46527386bb38205a50dfc3e0977db23ebdd0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_system_target_wait.toml": {
+    "size": 552,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "d60fbf0a87cbfb154a83a5a69cd10d59d9c77a57db2baac3329225b30b3c175c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_stats.toml": {
+    "size": 412,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "57660b147fce32fa0f06c33c2d3f8c85a61bac431e4c0a544d530a9f6244e97b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_signal_overlap.toml": {
+    "size": 449,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "38eaeb77e4328a61ace2284318759bcbc0fd61b6deeb5a9928ed6ea6414f251e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_calibrated.toml": {
+    "size": 1136,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "6ba4886502810f24d3ca3cc1d1ad27fe2ecfdbd21fde1c72e2941fc3ca568dc9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_backfill.toml": {
+    "size": 493,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "99ac28116645eb5511624e5ab4fd196a34cf3249a81b9a1c58dab516250cdd53"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/deepseek_dynamic_k_cache_update_direct_all.toml": {
+    "size": 2481,
+    "mtime_ns": 1789442033367972677,
+    "sha256": "492bdbef7b36e706524153764096a5f3e7396640f1a34bbf4431d4f04340044a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_latest_history.toml": {
+    "size": 424,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "736a308e11edeb6cb10df2463d4cb65027d011c2fe263c109414b5882c8876bd"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_lazy.toml": {
+    "size": 488,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "1bacd35b8b3dcf874caedc3fa8ecdf843aa786555bb771184e4e3f1e358eb369"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_snapshots_expiry.toml": {
+    "size": 752,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "58abcc15b0cd4952c20950033e68b0d558bb033c90d6e4cedfcbd57b642eb7f0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_budget2.toml": {
+    "size": 408,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "66382d169e626bc4eca1aad7fb1cb64403754b450329fb647bed4375828e825c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_prefetch_pipeline.toml": {
+    "size": 422,
+    "mtime_ns": 1789306508495059761,
+    "sha256": "0f0bc16c4ba4f6a37fb2fccbdc03145eb9009746448253b44d1d0d95bbef22a3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/model_free_dynamic_k_joint.toml": {
+    "size": 870,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "2deb30e3520f4b4e98ae45dd46970553bdc4421565429cb0aa28aefbf12339b4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_published.toml": {
+    "size": 454,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "b068e4108b04844a5955072e97165a68a0c8dfdcdc1db24fcacfc6705dcdb28b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_gpu_meta.toml": {
+    "size": 415,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "9185c773de8a8ee5493f086f85e146942e49fda7fe98df3dd142f94d4296f34a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/dynanmick.toml": {
+    "size": 747,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "3d7bf78ad2490d4a66a874c8aece16716a02addb7ef7bcf2ca3c55032d6a957d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_metadata.toml": {
+    "size": 415,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "1fe13357c44294009358f6c10ec5ffcfa8ddb1253798a4926d0fa6f413dc38f2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_dynamic_k_cache_update_adaptive_budget.toml": {
+    "size": 2790,
+    "mtime_ns": 1789439382452794570,
+    "sha256": "19272dd0c7150afee80ad13718de48a26ba8b1a10fe1e4c111cfd9be62454f47"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_system_yield_early.toml": {
+    "size": 528,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "19a85f245dbaf97d9d98b89c98c2a894f643ba467176bccfbd604ae64e666ceb"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_target_wait.toml": {
+    "size": 437,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "7566491eab91c121e4b16575d8e799c6ec6ea97e36e40528e576b86ba208915c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_lfu.toml": {
+    "size": 391,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "293a6457382090e67e87f2c986c3e4d9f9fd5c0b87190c179ad59941bc43888e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed.toml": {
+    "size": 404,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "559664fcd5653a71914cc20e189a34628f0e92ad5bac4e9d5fa96e19bd2c17d1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_copy.toml": {
+    "size": 401,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "177dc6007c87cd791b99e5898c2ae5a15a66b9dfcba8be6e31097cf36f188750"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_lazy_history_backfill.toml": {
+    "size": 584,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "41efdaf6138e5823d7a4f4c7bb87fd59016645507a4f1ecc618465b901cf9065"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_signal.toml": {
+    "size": 410,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "b5da5bff38225776f9578aed98cf1bfe753c2391eced9e75689abc2e167448fc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/model_free_dynamic_k.toml": {
+    "size": 1512,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "fa540f3567928db06f5d3c44267a325681c16dcc26a3f61b567d8b3a60eb473b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/cached.toml": {
+    "size": 250,
+    "mtime_ns": 1789306508492059741,
+    "sha256": "929ef17163a2dcc0b99ee08682c139fe32422a8b0ca3a23e9ddb936bae992570"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_target_wait.toml": {
+    "size": 522,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "d50936328b72d8484590dab56b0a1fd69a6db31c5b116d4fa1ccb02fb3b768e8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_published.toml": {
+    "size": 538,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "2f8e4cc2475222f4fa3e82f3a857a058ed9a8263e9958be26542b8e0a73f0e93"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_lazy_history.toml": {
+    "size": 540,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "8a62dd03e434dfc92ac9c13dddf674ec937cc77e92b7b7ca75942b568c5717f5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_dynamic_k_cache_update_direct_all.toml": {
+    "size": 2399,
+    "mtime_ns": 1789401906381238511,
+    "sha256": "c4e12c5609737df7efeff71200f41b00780ca9ce6742ba32643abc1cb29ce026"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_margin_prune.toml": {
+    "size": 490,
+    "mtime_ns": 1789306508493059748,
+    "sha256": "6f74d4fed6bacc27cd6611a53e46683ca765fdd0fc6d2c592426d99795997f02"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/experiments/qwen_cache_update_packed_slab_snapshots_reuse.toml": {
+    "size": 660,
+    "mtime_ns": 1789306508494059754,
+    "sha256": "9e07f0f267ce83749b07b4f5cd00070bf12aaa125cc307139979dbb9f2762a36"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/models/qwen3-30b-a3b.toml": {
+    "size": 3592,
+    "mtime_ns": 1789439382451794580,
+    "sha256": "5620ce30df18c510acd69f3c0d87586ecfc3deaf8026450b0d9fb6a406dc4238"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/configs/models/deepseek-v2-lite.toml": {
+    "size": 3218,
+    "mtime_ns": 1789446919204235800,
+    "sha256": "039c2b3f7cb8ce5172b50a2d8165f9f8ee0ccba15508f02612409f35548fcd72"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/artifacts/reroute/qwen3-30b-a3b-act-frequency.safetensors": {
+    "size": 24944,
+    "mtime_ns": 1789306508488059714,
+    "sha256": "10d88d287d20de24eed495188336fb9e5e1ec2209809c95de097e2eb5f67d1ef"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/artifacts/slot_profiles/unique_count_plot_summary_n1024.csv": {
+    "size": 21138,
+    "mtime_ns": 1789306508488059714,
+    "sha256": "8e3437fa182fb1ad55e4f958e21b8dc758935d090dee7fc424d193ce8867338e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/artifacts/acceptance_predictor/run_20260614_133025/final_test_report.json": {
+    "size": 255,
+    "mtime_ns": 1789306508487059708,
+    "sha256": "930115f45f822e9a758a80a9bdcb002ef3e059372a20d8c1506edb37fa764dd5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/artifacts/acceptance_predictor/run_20260614_133025/best_model.pth": {
+    "size": 441493,
+    "mtime_ns": 1789306508487059708,
+    "sha256": "e11fcb8706ca1634cd2f5f919954f913a21e66686fce995cfa06d65f03bb158e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/artifacts/acceptance_predictor/run_20260614_133025/config.json": {
+    "size": 627,
+    "mtime_ns": 1789306508487059708,
+    "sha256": "19a6b1cdf41b8ad2a954b3cb04a6c03f721816031638da21a6781971219ea60c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/artifacts/acceptance_predictor/run_20260614_133025/training_log.csv": {
+    "size": 5185,
+    "mtime_ns": 1789306508487059708,
+    "sha256": "25e98e835fd537f9372c92373093a5ffcd3d1ce044053de6f5294e73f8bb283d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/artifacts/acceptance_predictor/run_20260614_133025/analysis/analysis_summary.md": {
+    "size": 28710,
+    "mtime_ns": 1789306508485059694,
+    "sha256": "6e11fc6707e73bed8faf9f43eb43dae6d07bb9f204de31ecd93b7979a345e02f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/__init__.py": {
+    "size": 466,
+    "mtime_ns": 1789306508488059714,
+    "sha256": "d1571df9ca8d9ea72a48b8bb0ff475c0dace56bdd9dd9c6b414c20c5f40bbc1d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/reporting.py": {
+    "size": 9884,
+    "mtime_ns": 1789306508489059721,
+    "sha256": "8a916c0a53a742e6296c1cb58c712ab9fe54b03cc4dfaea9de9c81d188fe2e9f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/config.py": {
+    "size": 69592,
+    "mtime_ns": 1789443005274191755,
+    "sha256": "75306cf1b050ec93c6d5052f80313a9f4511b6708ec42236b2ca2edf4c4f96af"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/cases.py": {
+    "size": 5866,
+    "mtime_ns": 1789306508488059714,
+    "sha256": "35e5aaf3169d26c754f93693f4e8b85e924a7e6f18be54cb0b840fa4046b64da"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/runtime.py": {
+    "size": 22128,
+    "mtime_ns": 1789443005275191761,
+    "sha256": "a130d91ebb94c652ce1c833dbbb7dfd0c5c12d8972e5a3dd1b8b88a198c8c3f3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/metrics.py": {
+    "size": 27038,
+    "mtime_ns": 1789306508489059721,
+    "sha256": "6ca0a24b9338da364a020400bb7885c5af402df9e8b21400a2570fb1b89010d1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/data.py": {
+    "size": 11316,
+    "mtime_ns": 1789306508488059714,
+    "sha256": "f90f85a703bcc0a2fa237a4ce96649090e617bc26ca6ea26e96bf5e0213003ac"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/nano/benchmarks/eval_tpot/runner.py": {
+    "size": 34424,
+    "mtime_ns": 1789387271010160220,
+    "sha256": "9eef0b5067be7105ba1a653a4d550d7ba4a6384e8f1978109d3062819fe0cb94"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/examples/writer.py": {
+    "size": 1080,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "d96ade060e50cfe8a2f371217a388d70f1cd4bc3124fe5c65a75cb960d930a92"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/examples/reader.py": {
+    "size": 1626,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "ce0846a9968f3cd63a6d93032502a9c7c4a4c4526d65a2afe5bf32644a58c3a3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/tests/test_quants.py": {
+    "size": 10505,
+    "mtime_ns": 1780725757377245551,
+    "sha256": "7d11fc48e8819973dd9f7e43faf461a4cd30e13518e2657e5a6aeae12f931138"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/tests/__init__.py": {
+    "size": 29,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "11ed0f04731b689a1f5e62114fa6cf5ae2ada2f6ebcae44622ec1d89a52043b5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/tests/test_metadata.py": {
+    "size": 15627,
+    "mtime_ns": 1780725757377245551,
+    "sha256": "aef6bfa4c96cb07cf08199777cec6c620a9539d844c49356242a6eba4e939365"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/lazy.py": {
+    "size": 9214,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "031cbfa656c7a02df89cc78afce45b6f11321059be173f01c4521ea9e8a94980"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/__init__.py": {
+    "size": 219,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "3ccfc0104cd7ea88c6028743b7bf3f2c89b5f474425de03a217a6072320d7c2f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/utility.py": {
+    "size": 11008,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "c077cdc7b29fddf530473168f43e390981711147722693da5b87705385141c4c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/gguf_reader.py": {
+    "size": 14828,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "eae238bda2de442d8c255fae52382c468519f9176cce2f2613f6c43f09e4e901"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/gguf_writer.py": {
+    "size": 46833,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "aef9bce42ceae6182027777fdc6ff9ea6af8e9b69f4cad1ffc4fd6fb938ed956"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/tensor_mapping.py": {
+    "size": 71550,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "5e7c554ad3f8c79efe483693424cb5d28772a979a0e0a7eff6bc083aebdc6492"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/quants.py": {
+    "size": 62500,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "46461f4f9db2fccaf9364c06566b281af2520fbcc1e01f223a3973aa122adc5b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/vocab.py": {
+    "size": 38994,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "006e2c86a66cb2223176d01ed0c2e90f9479bf5a93c88771c07d46f8eeafcf6c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/py.typed": {
+    "size": 0,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/gguf.py": {
+    "size": 478,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "f0c0eeedad0911784b52ffed8e162a0eb5ae6d535ce35705bc16196e46597a72"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/metadata.py": {
+    "size": 33554,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "43df7ab63abdeab0fa5c800a38a010b5017761096a90417dc3aeb9a0815820cc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/constants.py": {
+    "size": 111893,
+    "mtime_ns": 1780725757375245525,
+    "sha256": "833acc921c6decc58ec875aa8d9f76a6a99a6e70cec291bb0b987615044b69e7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/scripts/gguf_editor_gui.py": {
+    "size": 64398,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "7eb744ad2201f7437eb00bea5296cb7dd0ec69418c30e590fb48ae9b0cf39bf3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/scripts/gguf_dump.py": {
+    "size": 23104,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "d8b8fc28e96d15d8a4d6f05cdff4a747f5a06f31172efee9dfc971998ed0203f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/scripts/gguf_set_metadata.py": {
+    "size": 4145,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "c8612a7109428a677ea55976dd5eeed6088934ddef7ef01246a5bc7a6e585b3b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/scripts/gguf_new_metadata.py": {
+    "size": 10196,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "7ce89f51534a001de616d56f4d9e484098d430a055516738cfda60b85fa34414"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/scripts/gguf_convert_endian.py": {
+    "size": 6974,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "1c1d996d626728b053c2c0ce3fcd3013b59bbd56c13ca7d20352996422b89660"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/gguf-py/gguf/scripts/gguf_hash.py": {
+    "size": 3725,
+    "mtime_ns": 1780725757376245538,
+    "sha256": "9f277c9338d12a73857a4e54683d7da4d5de01531751f14401267c9289e4197f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/__init__.py": {
+    "size": 221,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "8e9b5c9c56957979b8d943d58517586ff8787d87fb10356a8a78082e7b4329c8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/local_chat_test.py": {
+    "size": 6968,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "d69e1e5b627b3cbbd5bb77d9fb4622b98e11a29955c513489de520e3b15e9d98"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/local_chat.py": {
+    "size": 8163,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "9e25fd3f182226681260310608bd0e4f8d3fadf77c321694eef03d1011f86103"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/experts.py": {
+    "size": 83521,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "961bb42068edb91703245cdb8ed38632101920960e8c9cfad19607e5cb71877c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/base_operator.py": {
+    "size": 2949,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "472c32859afafb1688991195d52a9996c6e879602301f999479f8da06f54041b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/gate.py": {
+    "size": 11460,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "0ec8c72e9ba73e54b268ac7737c572a00868ff8312935f9cc1e75cb634de7170"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/__init__.py": {
+    "size": 1,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/triton_attention_prefill.py": {
+    "size": 5914,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "7961726a2a2d3054aadef5580ecfd7993e59eb243b6a981ba3817331386c398f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/RoPE.py": {
+    "size": 15746,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "0fc99b99c4efe2a0689121e4e33ebb22f7382af8061ac7c79cc37a19ad0bc30f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/triton_attention.py": {
+    "size": 11898,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "db04b1b3cae9290e830cafcda3a4176a14451c24c6a892593a580702f825453f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/dynamic_attention.py": {
+    "size": 29612,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "04f193f03261c82d09ec137398399c475a683ac57825206a5a0a11e06656c23e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/layernorm.py": {
+    "size": 9463,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "b84279e3e7406429a18a2850faa4070194ec32d5947b556f0abadb5dfbf1ece6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/mlp.py": {
+    "size": 1832,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "345fd046adee56130a5da6db527c6ba8a07882ecfa531f3f49c9235ed7d9c81a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/cpuinfer.py": {
+    "size": 26061,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "31d95757fe5360b2ef528203d6184c556064386f90ecfac16ac2a02ae07f2da2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/models.py": {
+    "size": 60118,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "9d6b154550386648546f418ebfd09e2001579548896cd78751495d113be14ee5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/balance_serve_attention.py": {
+    "size": 24927,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "53d4f817134709c62f91b67f49610a3afb71eb209a3a4a7540dba532c0059c0e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/flashinfer_batch_prefill_wrapper.py": {
+    "size": 12566,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "26ef15a55e94367178163b92376ae2647c08e8a980ae482c1273ecdff56de23e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/linear.py": {
+    "size": 38122,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "9aa89930ccfb8af2217a0543b455494c5fa598b2c9b4c29bd9bf399a7175f5ee"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/attention.py": {
+    "size": 46094,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "f0ef227c299edb9a8419b1b87a50b2a3108ea49bac4603132add082af59f36f2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/operators/flashinfer_wrapper.py": {
+    "size": 16832,
+    "mtime_ns": 1781697088128982559,
+    "sha256": "3d5490f6e150d0c38a80cdb678b9b976b6f46b7c4bb20f03a66feb510df733cf"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/configs/config.yaml": {
+    "size": 1325,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "b9a4c3301cdba895165ddccabd7e1386af76f68c072a429a665e66daf668958e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/configs/log_config.ini": {
+    "size": 861,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "d04a7cafdd660f19895a59c25549286827ff3d17f44e5ef1927d91edf44c5ec9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/function_call_test.py": {
+    "size": 1255,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "58ca19bdd44f4df66b5d0800ff195db5cedb50717e8c2f309670c7f7db1be743"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/score.py": {
+    "size": 4365,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "22e320398aec5cb388601f0375cfa2b699e0187d06388d401b2480b94383c0c7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/test_client.py": {
+    "size": 4195,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "80dd742811dbf774ffbb6c503800c36eb6d16daa5921c08c4312b66fef336a9a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/test_prefix.py": {
+    "size": 5039,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "d60acca13c5909bc50df377fad79ce82f5aaaa0b4f17595c8e3a7eeee88591ae"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/test_speed.py": {
+    "size": 9410,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "e09089585a06d7af1a628107a7f9f564c59c4ce7001ea3972b3332478d788260"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/triton_fp8gemm_test.py": {
+    "size": 4304,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "f46e48d67a565ae819978a82427b2598f5a750ada350d32478c2553298070c6e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/test_pytorch_q8.py": {
+    "size": 1460,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "9b1a694761b64910feeab8dff95c25b21713108cfc3e560d1fa5fcf336c52deb"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/mmlu_test_multi.py": {
+    "size": 8458,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "e524b3f093c716465889249f283dcbf12708af7b0409ba690fcf4dbf9cb3ad6c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/mmlu_test.py": {
+    "size": 7447,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "05815ec065753e3385a076cc0f2dc2c7af58b64d168d4294f7840efaae4e02ef"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/mmlu_pro_test.py": {
+    "size": 7622,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "50dd8d6d6dc9ffb6faf94d05de396359d290117fd84e24f74d74a32bcfe9f9d8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/dequant_gpu.py": {
+    "size": 1733,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "9af96e6ef149c7ee6763f577b1c53e2913cb05dd29cbfd6340ff01a3823ee2ef"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/.gitignore": {
+    "size": 8,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "55ed90c2d578d9dcc400f1d475114b2077e8ec90d0ee68796c1538a0889474b2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/dequant_gpu_t.py": {
+    "size": 1248,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "af6ae3d699138c15ba9ecee2595a56b6ef1827980db2f06c18ceb08e66e9ddb1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/README.md": {
+    "size": 363,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "9c5bee7654595baab2643f89fcc258651632e28aeb267afa13e0f5366e3da63a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/package.json": {
+    "size": 1746,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "74065faa5d895d5b5010090757fd14be41dc9a84b9da5da9cf3d758c2097c4c8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/package-lock.json": {
+    "size": 962188,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "3496922cf404ab4f54e87b73746e4322b26432de5b93a7994b14f709b19f6294"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/config.d.ts": {
+    "size": 118,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "da7793778dc7b2ba38303b13d454c8350d8a05f9483440e97709a12d959e22c8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/tsconfig.json": {
+    "size": 808,
+    "mtime_ns": 1781697088141982704,
+    "sha256": "1a846aeb2ed351215b96be5a8762da9b50b96b9e70feb3c6c0852a62de898300"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/.eslintrc.js": {
+    "size": 564,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "ea5ebd380e3e81db46bdf4ce98f89dd657facce63386810d561a689b4cbf588c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/jest.config.js": {
+    "size": 78,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "a04779973900fe77b084315663fdad4495912c4635aa70a6dd4b6a1a86c51d9c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/.browserslistrc": {
+    "size": 40,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "00e4c16758c933c5411680decad48410c2e608760544315399a435b14141e419"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/.gitignore": {
+    "size": 231,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "3f802a1cbbab09b6ac6e767bccf18c570844f429916c9265efbc536096df2ec0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/vue.config.js": {
+    "size": 1435,
+    "mtime_ns": 1781697088141982704,
+    "sha256": "4f3cdd2925134c93a036eb487dc5db769ad6dafb30f469f01fa17bec611ff31a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/modeling_qwen3_moe.py": {
+    "size": 67685,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "e390c869986f5741a4a9f83a367bd53b34e4e17575f51b56a75ddcd678057846"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/configuration_deepseek.py": {
+    "size": 10641,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "84a5c3d10d50e88920b0704b4c1a191d4bbafa032d71c48e5c9c430ea1f31f7d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/configuration_qwen2_moe.py": {
+    "size": 8900,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "4fdce9b7d34ca809a3bfb6c5e4120dd40cba2f5a254064031ffd2db8389817eb"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/custom_modeling_qwen2_moe.py": {
+    "size": 5835,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "8b43c7b9829b8c645caf23d59372decdf7f8312f59318aadb14ef22b9dfbb262"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/configuration_deepseek_v3.py": {
+    "size": 9891,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "dad04d13f9def8797d29ef2f87d5c172a02214d398fa43c615c00ea682947a53"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/custom_modeling_qwen3_moe.py": {
+    "size": 5843,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "4c232fad4ea412858a1f13d0c6d1954f5b25a35900f31f21309272cc4f727887"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/modeling_qwen2_moe.py": {
+    "size": 82081,
+    "mtime_ns": 1781697088127982548,
+    "sha256": "8f31c8dca17cbb8de085fbce7739ba07d80ee1a68ccca69198e8e5da93205162"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/custom_modeling_deepseek_v3.py": {
+    "size": 6601,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "c19640d09f6dc022dfbc4d71f6bc05842e26dd3eea9e9fbbcca1a9cf016992d4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/modeling_deepseek_v3.py": {
+    "size": 80842,
+    "mtime_ns": 1781697088126982537,
+    "sha256": "51d8739d344b8a15eb5a2dfca31a7b886de83eab7408b210a27fc41293512eb0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/modeling_llama.py": {
+    "size": 75112,
+    "mtime_ns": 1781697088126982537,
+    "sha256": "132a77f19206546798c23294f89bff020e4bfb178690d3c0d7655583a15ebb9d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/custom_modeling_deepseek_v2.py": {
+    "size": 6952,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "d9529cb34dc76489a56fa67f5add10e4b3800cc4476699843c82020668fc4a90"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/modeling_deepseek.py": {
+    "size": 84594,
+    "mtime_ns": 1781697088126982537,
+    "sha256": "2e1c05fab7277efc2a7c8fe1684e850bfebc351600aaf9a94d07219744d2bcb5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/custom_cache.py": {
+    "size": 14756,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "41e38193592e6f2f56f87b73485b04b59baa2a66551cfc924981049fc8854888"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/configuration_llama.py": {
+    "size": 11057,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "8218b4a03526deab8e0b5f9dff0b855e5d83a4544b755e4a74b34e24011f592d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/modeling_mixtral.py": {
+    "size": 79557,
+    "mtime_ns": 1781697088126982537,
+    "sha256": "5f1d8121af9e43845d886a34bf1eac660027d9d0e862c3d4a10357950109dd85"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/models/configuration_qwen3_moe.py": {
+    "size": 12997,
+    "mtime_ns": 1781697088125982525,
+    "sha256": "83cfba5dd62d5f82f7d959f0f1fab2e7b1d086d37ddd0e5aedde212ed5bf92d5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/utils.py": {
+    "size": 18856,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "45c271a474de516d173cecfb6014cac14ac0487e9eec71584a375b5fed8a14d9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/modeling_rope_utils.py": {
+    "size": 29686,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "0d9980dd0789049dd2f763560052d65d2d446603729f5e58d515d045233fbfbe"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/custom_loader.py": {
+    "size": 23211,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "b1a3452d6a7269790dd1b35f07df8a6ec46650cbd6967a1cc94e3a66d41662ff"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/textstream.py": {
+    "size": 3576,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "d9bafaa2e100e2efc5c030cdeb8a8d4ca00d44b1803f4e5e86b740b6eabec3e1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/custom_gguf.py": {
+    "size": 29154,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "0223c85f19cd8dc0f7e5edd47c1c761c3d28fa6575ed9bf31e2989cbf68bf2e6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/vendors.py": {
+    "size": 6721,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "91f8d57a6d0419707dcedcbac42dc338c67530c5f4da0693e64b272efc06bb53"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/cuda_graph_runner.py": {
+    "size": 2844,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "2fa70b5f6fb49d3d9adc5d8bf8c987d3ba77437336b86c48ce26c544064f2124"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/util/weight_loader.py": {
+    "size": 12709,
+    "mtime_ns": 1781697088135982637,
+    "sha256": "1e7ad8fd414d41f4deb990596b066ecfeb9752f9e577f179db87c0bcd84781d6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/exceptions.py": {
+    "size": 578,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "cd9bca36e6601984c6810cd108dbb87521fd7d701df4cfd24637e066527c40e1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/args.py": {
+    "size": 10029,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "eb121a387bdbb76527ae369b5bd9616e426f1fc58f96608823ce9f9022b5d39b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/main.py": {
+    "size": 3903,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "58e0db8b38c1d79542168124ac19dabcd632e253ce1e83847db609f22d4c509e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/requirements.txt": {
+    "size": 199,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "f2a3fcb11ccf4900a881e3467b8c922f4fadc6c065c484603d87b1439cc968d1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize.py": {
+    "size": 6932,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "6812210b051c833063fd6f0974e44002833971b5ed656fbd905d162d59eddb3c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-amx.yaml": {
+    "size": 2718,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "99daf7b400ab00a2f8743e76997ac9869188b481f28cb83a1d5c50495a7896ce"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Qwen2-57B-A14B-Instruct.yaml": {
+    "size": 2192,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "0f4313cf0991c1cf4dbae2b9faa1c4a0fbfb5b8e203e3df7d692cc7ea22c6d28"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat.yaml": {
+    "size": 2653,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "8799b6c8ccaa8fbc4e70139172b16431e6d3c20cabc6219c19d65e8f4fa53ad4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V2-Lite-Chat-gpu-cpu.yaml": {
+    "size": 5553,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "fadf06f0e36d0a76c9995460497d1eba94a439fd043fe37334b0c417cbf175d2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V2-Chat-multi-gpu.yaml": {
+    "size": 4495,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "32c1cf9fc2a0a968f0cce64bd55d49d69042544b9bd0b69b99a913ab7d519361"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-fp8-linear-ggml-experts-serve.yaml": {
+    "size": 2994,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "5b8f0ae354be8db8bcc9ebf78ab459fe3bfda3597d9553ba93d4c6d5e9be6ad6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-serve.yaml": {
+    "size": 3096,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "6b713afc6824b021b2beb45efc2248ae610671b73e3b30bfc8d3786c3b08178f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-amx-serve.yaml": {
+    "size": 3161,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "fc44b8b2d15fd055cdc8e489a281501e50dcfbd316391f5e6b38756df44df311"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-amx-defer.yaml": {
+    "size": 2748,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "45799fc98c015cad35b335b2e206be6654758b07d40b0e731cae1297dfd463ce"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Qwen3Moe-serve-amx.yaml": {
+    "size": 3298,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "460ea9fabf39c2de8dee63d6535019c609e0dd487677d87131c7f5e453cc6492"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-multi-gpu-4.yaml": {
+    "size": 10926,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "3d98216a34dbf1b73b53c83e5c7db7307340f90249d7337b3277c8c67fa637c6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V2-Chat-multi-gpu-4.yaml": {
+    "size": 8428,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "5e87c61d71974f1388b5f3998b9c8745bc2b04f714ed82ace785802cb7376897"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-multi-gpu-8.yaml": {
+    "size": 20512,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "630f75367cb60ec0c0928ecdd938164a09ef19e6ab4a62ed5036dc14660cb73e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-amx-defer-serve.yaml": {
+    "size": 3202,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "8dbe752dd70fb8a670854aa4e08435db7ecaa2f610969b178dde46c341cb18c7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Internlm2_5-7b-Chat-1m.yaml": {
+    "size": 771,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "06103ca1bd57abbb56b026c8e409f3a471d7902e84a150117b4d209a1afc586a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Qwen2-serve.yaml": {
+    "size": 3233,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "d875ab47e250caac34d805bd73313bc010bf28c4c6fbefd81156d9fb57ebb821"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-fp8-linear-ggml-experts-serve-amx.yaml": {
+    "size": 3021,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "69296f85ed48ef4ec6a579bdb1ad3cb0d4c7eeab609777c53910e6cc901a59d3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Qwen2-serve-amx.yaml": {
+    "size": 3298,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "079ca7ec5c3f22d7ea66991946a0ce4fec13687e5bb01c99716c4decf07efc9a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Moonlight-16B-A3B.yaml": {
+    "size": 3071,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "720f2aaadabb207fc6b600c02bc06bea06d0df3f7665b539b71ad2c07a9ee3fb"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-fp8-linear-ggml-experts.yaml": {
+    "size": 2152,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "792b95f8bf5c8c04fa857dd8dd9733ab23fc573aff6248b764af43e3f3e47406"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Mixtral.yaml": {
+    "size": 1764,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "86faec9c75f774c7e7b3a3a829d503a31705276d872a476a0568bfd2f3771c22"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Qwen3Moe-serve.yaml": {
+    "size": 3233,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "9cdbbbbc5abca4264326f36449384262b580bcaa16e4824df9dc505bbdff80da"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V2-Lite-Chat-multi-gpu.yaml": {
+    "size": 4405,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "3113b3e52621e2a5dafa58285251166f87699af93f0178204e222abccae8d5a9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Qwen2-57B-A14B-Instruct-multi-gpu.yaml": {
+    "size": 4041,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "6830a60c6bf684bbf48073e8c3a2a4c82db13919c4fc74a312df8ee1fa8b0a95"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V2-Lite-Chat.yaml": {
+    "size": 2217,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "ebaca25f1c5b628fbe07bf8c5ca0a5b4d81765973792080fd57b3523fec98a8d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-multi-gpu-marlin.yaml": {
+    "size": 5686,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "44fc133dbcf133253f0324614243da3fb184dbd915a6433ea2c24ed54c3d12e3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-multi-gpu-fp8-linear-ggml-experts.yaml": {
+    "size": 5172,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "6006ccae834bdbd3cf9eaf8cfea12d2341a4a3d7ef1a939c2dbfa673996bd9e8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/Moonlight-16B-A3B-serve.yaml": {
+    "size": 3094,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "a3ed200abfc5214b8d4cddd59acd0e147d9e1f25f128082e4f57a98e1f65576d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V3-Chat-multi-gpu.yaml": {
+    "size": 5088,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "43d10e699c8d21ec3de4d951c4211fe80cff3438de78b60432c70b7d76ffaa96"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/DeepSeek-V2-Chat.yaml": {
+    "size": 2217,
+    "mtime_ns": 1781697088129982570,
+    "sha256": "ebaca25f1c5b628fbe07bf8c5ca0a5b4d81765973792080fd57b3523fec98a8d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/xpu/Qwen3Moe-Chat.yaml": {
+    "size": 2727,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "9379e6463e24ce79475289a594a2006783c535952a16657c7d83649b775bd6b7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/xpu/DeepSeek-V3-Chat.yaml": {
+    "size": 2849,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "96151f89ffd09922a215a26799f7f381868e8baee0ac2063202afb7aa78f2dc9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/xpu/DeepSeek-V2-Chat.yaml": {
+    "size": 2156,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "a9671d9bc47829356ebe8c66d09481dd34a46de9c9c5ecafb22a48a47487f8d6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/optimize/optimize_rules/rocm/DeepSeek-V3-Chat.yaml": {
+    "size": 2650,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "903c5c8b0107e53552e75de39a917be0652cc20082c02b80aaca3237d35c7816"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/utils/create_interface.py": {
+    "size": 2020,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "d0ccda8dfb47a4cb1125a3186927ac4cf1566c16c451aa370ac7e8e4a38ef6d9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/utils/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/utils/sql_utils.py": {
+    "size": 4139,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "4b7162909d1e471f26afce47bd3cb0187e37f34daf3830204e99583966da5c87"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/utils/multi_timer.py": {
+    "size": 2460,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "5ac3312734a9c43bafe48db8132bb5187ba92fa21dabb92bf2c3af5ea00c4791"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/sched_rpc.py": {
+    "size": 8107,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "431d01fa1f41dcbce5e0852a76a854e03c94d7a85a493d4e607dc79c2affc1d6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/settings.py": {
+    "size": 6998,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "d7e5d0860b1a5c98477d15f4f82ea38386d037043a4f45c2945a4245e08a20ba"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/crud/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/models/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/__init__.py": {
+    "size": 315,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "cb6a9635701382347d8af6aec117e8268ee461b1ea6bb5c7959c6ff9bf52b1e3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/context_manager.py": {
+    "size": 3320,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "dd2ec8f1806428e21a60a298b0181c29623eb80dc123307b7d92be798ccf0378"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/args.py": {
+    "size": 4954,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "27e03b5dbc181277ea8baeeb0e12c156bf03f6715e5240b74ba910562bca22d1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/base.py": {
+    "size": 6807,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "9b47061fd56742f66ecfaea608ad8fa6cb1ff7afb3d22f846cae43d882fb5b3b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/config/config.py": {
+    "size": 10174,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "397e482660a7338c1974a545b4b963cf5316ae8dcbd5826869d99a03d5758399"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/config/log.py": {
+    "size": 5537,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "0220b509bbbd7b384b0bcff4e73a39e562db8634f0fa4f5f604f1cbad4f294f4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/config/singleton.py": {
+    "size": 1105,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "66d54c0130c8244090d4a2bd1720084c85f5b6ce189822f98dccbaaec9ea410c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/conversation.py": {
+    "size": 360,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "954949db6327ba75753156f81e9c9cc302b94d25bb8576ab957a8e8c7931789d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/base.py": {
+    "size": 820,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "4db0f72851b2eca553ce0d572d1470478785b09195cefd90609bde3c7af8d470"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/legacy/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/legacy/completions.py": {
+    "size": 1533,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "a5a43e8bade03e6baef45590320f1380118830c9319218f88256c2f06b6b16f9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/endpoints/chat.py": {
+    "size": 3163,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "21da588b2403a61e3d64c97a46a420c799853769626cee3a1d0dfe2a78b10405"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/assistants/streaming.py": {
+    "size": 5189,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "36e4c74ead0ca5858fe79c98e2b38c2acd523d45a17ff49f4b38d657f78d291e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/assistants/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/assistants/messages.py": {
+    "size": 6162,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "bc4ff5ee9b03bdac95c2ba5ff2bcc9488071051ef68aaa62341d0ff684397c65"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/assistants/runs.py": {
+    "size": 6148,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "0936e08e33dc2be7a9a248db852f167f1bcf06c963199871846867e8915f8257"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/assistants/assistants.py": {
+    "size": 8484,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "6ffe06f1d31d7a7546befc1fb586e92558f39d6f0f4bcb8311a81c6afd33adb4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/assistants/tool.py": {
+    "size": 1182,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "1f7c579bf5e3bb2455c97b27a1bdd001a95c9d4830d7b4ade083476bec8aa125"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/schemas/assistants/threads.py": {
+    "size": 1446,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "3e18b833c24b7ed05a06dc48abb8b2c0801248ef76106ca46d667ddb2090f0f0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/interfaces/ktransformers.py": {
+    "size": 11178,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "c9a337c1b54cfa5b041a92dadd61cbe0af474677cd27d13fdeef5239fbbcc953"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/interfaces/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/interfaces/exllamav2.py": {
+    "size": 925,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "12e87596c28a35d0393dda1ff9f9137a2a4d2b06db2436183cb5295b471f8f2a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/interfaces/balance_serve.py": {
+    "size": 20974,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "a4e9f12d2d9a065904548d1f354d1dab158342bce7c9d7990f1f5a180a6fb014"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/backend/interfaces/transformers.py": {
+    "size": 21309,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "510434ba5e7a92175b54330ee7b0cf59dbd3083f095bdd3d5b55b3069454e607"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/ollama/__init__.py": {
+    "size": 149,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "72c0a000b321bc83e563903f5a3042ac99ed1e8b71ac3c10266042a15f565324"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/ollama/completions.py": {
+    "size": 11378,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "7484e2e1801a4d616e0d576d527fd4332bb377e31acc7b2bff2ea5f54f62590e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/web/__init__.py": {
+    "size": 134,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "f9ed00933a99414fdcf9890812ad5167ccbe40d5171536e02ea93a738ee1682a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/web/system.py": {
+    "size": 145,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "ac87a5849c4c9539aaffd5f35288156da4c13e604d381fd61c22b34016affa35"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/__init__.py": {
+    "size": 418,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "1afac118061b20b7d235a5c2952541320d80ba108ebefc673c80fdff960cda60"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/legacy/__init__.py": {
+    "size": 120,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "f686f10113b83d4190ac40521228ddf2393bf6665730f529beb482ffb722000d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/legacy/completions.py": {
+    "size": 3309,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "20c1b5e43269f2c63c9e5173993eb640bb64ffc7e5c3848f2c8dc0377eff0c3c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/endpoints/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/endpoints/chat.py": {
+    "size": 22693,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "8fa12856a64d598ece22c46c97476adf368404f5f06924acce867c522a212c71"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/assistants/__init__.py": {
+    "size": 436,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "de73ef9330ed6b1976cb7a1fcda75eb223040c4ea680dea388199cb8399430fe"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/assistants/messages.py": {
+    "size": 2445,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "afb198555a9d72c79704b5bf7e271388c50f747f1bd0d98f7f7b01a6d52c83f2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/assistants/runs.py": {
+    "size": 3630,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "a34045dd3769dc92b7f7535a5d615fb162d7d6d525641b8f63ab994f75310678"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/assistants/assistants.py": {
+    "size": 3966,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "28afc58afbecc6d62932248d021157a511b5941fdc7ee9d2be6f336fcd9ee27c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/api/openai/assistants/threads.py": {
+    "size": 1461,
+    "mtime_ns": 1781697088130982581,
+    "sha256": "53e0c179bda0a4cf8c077565bcfbc8fabde5d68333a599befcdb2bb6a0333b64"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/models/assistants/run_steps.py": {
+    "size": 1144,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "716f1a5d58394d0862c495e110d19918a301204ceb9db8618c5ec1ed390fb10d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/models/assistants/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/models/assistants/messages.py": {
+    "size": 1093,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "a44c7de80ff7f4d8ce592aa119a73e1376b510ce3edbb866afa27356ac16a507"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/models/assistants/runs.py": {
+    "size": 1553,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "a4b34e13268c91a27678d17c4ac51d969aaafe0a18e5918897058bac9232f33e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/models/assistants/assistants.py": {
+    "size": 938,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "a98a67ca13fd6a14551b95f7f9fae5f7cc5dcaed5c8750ec4ddb117f925a3c96"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/models/assistants/threads.py": {
+    "size": 549,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "ca6ce6f175bee2ad70a019b8aea602f35b90f5bfaa914bc26ac95595e6735f47"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/crud/assistants/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/crud/assistants/messages.py": {
+    "size": 3466,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "c68d31358c0324f6a5ad35d7cad360973120fe0f8bb640ac17a2e53a10b30069"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/crud/assistants/runs.py": {
+    "size": 1771,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "ec01c0ceef1cb092ad476fb767a858b04330192ae67293569341d012a182d527"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/crud/assistants/assistants.py": {
+    "size": 2726,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "3107a41f3ae44ee81a0138a42bde4b805d231aada08bbcaf6b036bf18d79c088"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/crud/assistants/threads.py": {
+    "size": 4251,
+    "mtime_ns": 1781697088133982615,
+    "sha256": "b402ef2b53d23c7f837ead037a559a49a349ce85348ca103bd3b33c44e47e22d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/forward_batch.py": {
+    "size": 17716,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "ab2b7532afabda0b8b999f6fbf2851c23a9d60652f90dee321c10a6ce3aeefee"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/config.py": {
+    "size": 4298,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "70bd1ffc1e4c8a7fe92c00a90e15757ebdb2d39489e56fe64ef5afce790aca35"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/model_runner.py": {
+    "size": 12620,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "c5735a24f226e34f5289ebac6d7837d38ae62c9d666fcdf9ff4ea180fb4b5dcd"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/query_manager.py": {
+    "size": 6721,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "88ee0d5731a1e2f5b352585d55f248eb7b1b4217fe081bdbcfb7a9a4f468b613"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/sampling/sampler.py": {
+    "size": 3360,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "fcdd4156fe807997244c5e912c5b375dacfa616ee2f9e7601dc832b106588fd9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/communication_op.py": {
+    "size": 1237,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "006843a2471a7aee2153d48b5a56ced1f13802100c2f1a4bb78c3e625e00b1d8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/utils.py": {
+    "size": 8271,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "07d34bc4640f14fb31f02c983f61b2fb8d752ae03bfa8467b0adc1aae793bd5f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/__init__.py": {
+    "size": 83,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "fffb65f45aeb7f73c5ad2c8d61c9f98becb6acbf89e3e427e91270aec678c607"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/custom_all_reduce.py": {
+    "size": 12612,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "4957d55552e4a20434661708d0122fb8b781c4e54c00d1d175bbeb14761d52f6"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/pynccl.py": {
+    "size": 7030,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "85ca5b0d87012302e88957b83edcbbe1a5708251834e21c25dcf32ebae7108c5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/custom_all_reduce_utils.py": {
+    "size": 10321,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "ce1efa8a89dbfbed50764554f7202af4e98f3f417a8b19ed92c05090b324c667"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/parallel_state.py": {
+    "size": 48120,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "7894e6776b2548a4f5f1c4d0287cc5f923294ef635775a35b4ce286ef4f5ad7c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/pynccl_wrapper.py": {
+    "size": 10557,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "4adb7be39f8f0f78ebf46212a844052739502453d2e3c52431179ac1c6060651"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/distributed/cuda_wrapper.py": {
+    "size": 6794,
+    "mtime_ns": 1781697088131982592,
+    "sha256": "987d6ab559fe60c19f34d8bee56f9b48cb2bd541cf49d62daa991e8cd81eff05"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/sampling/penaltylib/__init__.py": {
+    "size": 513,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "e6f430d18e434b39aca0583521d30828bc05561619e40ac00c754161b4a639e7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/sampling/penaltylib/orchestrator.py": {
+    "size": 11328,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "922cdc3e7c6d45ac260edeaeb51ba16e4e327cdb391f99b1d430250d511946ff"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/sampling/penaltylib/penalizers/repetition_penalty.py": {
+    "size": 2820,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "bfd8ce800d3e237d5672b848c9d8856e9cb66493cbcad14b18cf7c3513dddac5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/sampling/penaltylib/penalizers/presence_penalty.py": {
+    "size": 2533,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "d0f940353ad1f79f5fa13037363e6a044ee775a399806fbd5fa2e1ce598451cf"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/sampling/penaltylib/penalizers/min_new_tokens.py": {
+    "size": 3717,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "3267ea46a27e95e4a863d88ee4783f20b957f8cd0cd2d39b62bc6b6ffaae4ad8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/server/balance_serve/inference/sampling/penaltylib/penalizers/frequency_penalty.py": {
+    "size": 2557,
+    "mtime_ns": 1781697088132982603,
+    "sha256": "22f622a17e7756afe38bed1985ccffaf99946b74f719a2327554ba2b816159f1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/ktransformers_ext/triton/fp8gemm.py": {
+    "size": 8217,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "498b22891baf8f1d3f7d53da573322b3e3cfe395f809828a4aebdbf3f972016b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/ktransformers_ext/operators/custom_marlin/quantize/utils/marlin_perms.py": {
+    "size": 2270,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "daa010f45d0d7a1f4511b1bfcf0dd2a9a1e894d38aebb680d6100afe9c417176"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/ktransformers_ext/operators/custom_marlin/quantize/utils/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/ktransformers_ext/operators/custom_marlin/quantize/utils/marlin_utils.py": {
+    "size": 8812,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "0f0ee991b38fe2e4f5aa59709ae75b8a908302f6fb339eb26900ac9f729322d5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/ktransformers_ext/operators/custom_marlin/quantize/utils/marlin_24_perms.py": {
+    "size": 2391,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "a9d8e716bab4a660467d85a0d6511ea51cab4d32cc5587ae5e2bc5362d58f9ba"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/ktransformers_ext/operators/custom_marlin/quantize/utils/quant_utils.py": {
+    "size": 3688,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "cbaa5c35b09ea8c053180d32297355b90cd4c18e29ecb9eb3a2ac16e6a773fa8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/ktransformers_ext/operators/custom_marlin/quantize/utils/format_24.py": {
+    "size": 12767,
+    "mtime_ns": 1781697088124982514,
+    "sha256": "6262d1c4ddbeb213c8552575f13a3847a970db814be0a5657396f9d02e7a3bdc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/index.html": {
+    "size": 800,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "25cdd0d34799fed270ee91e8234e806d97c05fc1f4d1fcf9e45bd2e1d01646f4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/balck.ico": {
+    "size": 4286,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "3fb2451fd73f95866a1cd2a206d61b14030893a96e3b753747dd2682f0a75929"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/config.js": {
+    "size": 87,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "cde35b8d61eee23cd644e3659808fa1e3b09a7f88a56cbba3bd6967382780a3d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/App.vue": {
+    "size": 335,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "5353aec0d3570e21ecfb0e55ff4879ea563a15f78cdb0bfcf6ebddc23c041ad8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/main.ts": {
+    "size": 403,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "51adaace1b2101e0dcfa269102a3ce9fae1e3ac167d724f9ab0cdb0edb2e890b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/shims-vue.d.ts": {
+    "size": 226,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "5b16ed3c3f813ef7c1245e4abb9ac14a7a6da8cef224fd8827c9dbba67e6cce9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/router/index.ts": {
+    "size": 529,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "5f47016fe92a5ba453d1df1149ce5111a71a20d81c6504a6c331e681ff9f37b9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/views/home.vue": {
+    "size": 20081,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "8650c98f977b8ad4cb8982d0ddd32d7e03084d2476186da19c3c4bdda23268e7"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/utils/copy.ts": {
+    "size": 3512,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "23a75285056fd605ecaa5e686e0e2c36363ec0db9cb213571e9921e7cc4c842d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/utils/types.ts": {
+    "size": 2561,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "f0b993be8bda583c3c8c1208da50e8d0c485755da6e55c5aec563db0b3db0f18"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/locals/en.js": {
+    "size": 2312,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "d32f914d6533cb4978309b97e14bbe1a498ee4ef1d7935f5945a11242f0144b1"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/locals/zh.js": {
+    "size": 2093,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "7c1a8aeb4f6392dc8c43c6307d259649e11a96e4203e42a9fac9ea2a5d5b406f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/locals/index.js": {
+    "size": 538,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "b2ea89496dbb0cbc02ef7f2ef77902d6641536560f25763c77d2bfd043d12c3e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/api/message.ts": {
+    "size": 1897,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "10b3e0d2288ec38cfdf6386c156a1437b4fc78e165c877ba8f746e75962f9c60"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/api/assistant.ts": {
+    "size": 4957,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "f2e16339a9f5d831235e2ba45301d2a0404ccb73fbd9e81cfedeca7dc7147349"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/api/api-client.ts": {
+    "size": 302,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "9688471247a30f16d3ec8fdf352016fccbbc1d62667474599b812f30e04b2000"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/api/run.ts": {
+    "size": 3244,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "64abda50f725a6367df39d22cd1c12b541810718c88401e9950da4cb0408c567"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/api/thread.ts": {
+    "size": 1374,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "16e298a3ad20f6d164a18b6d295064923ffa481e99d90b41fc0f6ffa0efe5263"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/conf/config.ts": {
+    "size": 222,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "5908314aa9ea8c7b829d33bd5b0ce50f7b21508de5d4865b3cdc6581b97b73c5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/store/index.ts": {
+    "size": 157,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "45dc1a2595fe8f8a5fba39e258f3a872bd7d5c7c96fbbeaa381cafe8873f2d25"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/components/chat/index.vue": {
+    "size": 21740,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "f8f9b7e707d3780e06b6c09eeef83572c2d46a9b6ec0192a6a35f98f8f9aa91d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/iconfont.svg": {
+    "size": 13287,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "c9e6332b908840ee2a4b6ad9ba0dc6d47f9ab5a34d0754b067d1a1db0b409bc8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/iconfont.js": {
+    "size": 13938,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "2f3f1eb1669094d531a0a7739cf07d9b31cf1a25165ec593e9c279e916a811e3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/iconfont.woff2": {
+    "size": 2360,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "21c6fe7399fc02278d33bcb2412531da6109fcdd9bfa29cc14db49913ecca234"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/demo.css": {
+    "size": 8426,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "23bdcc40dc19f469d654c30411c00e61129af0feec84fc741c8e06ca49a6ebe5"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/iconfont.css": {
+    "size": 1230,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "5eacef4e4b861cf75badd86a9e0cda8d3a1cd529fc39bf85252df59bb8ef1cfc"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/iconfont.ttf": {
+    "size": 4608,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "e5b604fdf6b131c1038d8f41fd0674444525df232f305ddd515a9b4404818d5e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/iconfont.json": {
+    "size": 2630,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "f0eb2b6cdc863b0ec6e3c48c4991e31cf94ef6f5529ee78bcc95bfc84ce332de"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/demo_index.html": {
+    "size": 20070,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "fbda30246402947281fe918c0e0368cde4130576e179d35f26b01ee7d937da56"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/iconfont/iconfont.woff": {
+    "size": 2944,
+    "mtime_ns": 1781697088140982692,
+    "sha256": "f47caaba475e5b8f2c742f759a4b087402e944b024aaea7eec68259503c3ee9c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/src/assets/css/mixins.styl": {
+    "size": 3408,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "8f9904cdbe7b4b56dd1ef9b3dbccb945f529a234f6d731df5ddb40cdfd2367be"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/tests/unit/example.spec.ts": {
+    "size": 335,
+    "mtime_ns": 1781697088141982704,
+    "sha256": "dd2340e8e722bf60bdffeb4ec561a85381a79f876dc7db1d6493afd2e9fb09fd"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/images/avatar.png": {
+    "size": 996,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "1a8e777dd4d89044f356733393284e150672200c5abaebb055242e8b4eb3ac74"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/images/assistant-avatar.png": {
+    "size": 1258,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "4529802884c2cc5aae72b341b309235f97027218836860bffacd03230dc7c0f8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/images/logo.ico": {
+    "size": 4286,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "179c44d5b3d4a4ec32aa63ee8a8f4ba9d79141ba1398b4a4a41db43b3af46544"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/images/user-filling.png": {
+    "size": 1681,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "470898c3d9356cab9d67039733071fda187b46c1322562d24074106e0831182f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/images/logo.png": {
+    "size": 14178,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "90d3f7c78adc84bef92852c1e9c4009bb8a92c35b170158e543c69f3dd48c223"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/images/bgbg.png": {
+    "size": 6290,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "d794feb1cf0760f4f6ff4032b63df72f7999ea1925673cf4dc2293ca51230c0f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/images/three.png": {
+    "size": 2189,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "c058ea96b04563e5c8787d91bab2dddd649bec8de40933a50ce7667b91976743"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/website/public/css/reset.css": {
+    "size": 1470,
+    "mtime_ns": 1781697088139982681,
+    "sha256": "72741ffbe2a989845fc0c45adcfc07e10708bf01a362810d27fa07d692988ba0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/humaneval/prompts.py": {
+    "size": 872,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "eec4c7caca797d0c7c8a1504e19884d71d7c28f7da15151af7080d7b5445cdc4"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/humaneval/evaluation.py": {
+    "size": 677,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "764effba2484ffba9dc510fc4fe76792249d00ca74a29386b234b0164438749e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/humaneval/eval_api.py": {
+    "size": 4091,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "3865584ae7dbad8d5ab7029705dd59e04c95e5402ec48f9c711327500c626ace"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/AIME_2024/prompts.py": {
+    "size": 325,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "f918e78968e70a2c395c0e6cb7dc05e55688b065ad5da5bef4bc88a297332bb8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/AIME_2024/evaluation.py": {
+    "size": 446,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "44e7efed99e297bc414b864c5f1cd853e303065d425a5590088dc5131adf428d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/ktransformers/tests/AIME_2024/eval_api.py": {
+    "size": 5134,
+    "mtime_ns": 1781697088134982626,
+    "sha256": "d47af75823b0d615db8141c8ab9203536286ebbaabe57b5d47acead780407785"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/scoring.py": {
+    "size": 1159,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "53fb625dba55d19ead4f10fe4894debb053baab584f01f6f84b42b164b5831bb"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/bench_qwen3_cpu_experts_dataset_tpot.py": {
+    "size": 35829,
+    "mtime_ns": 1788073428340680253,
+    "sha256": "eb28ddc0b384ed2dc20d8063c3712ea7080ed29179d52fa80e79ddfdff76b177"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/Qwen3Moe-serve-bf16-cpu-experts-minimal.yaml": {
+    "size": 732,
+    "mtime_ns": 1781713771437539618,
+    "sha256": "3b98e8996d97e263f0ca96c9c044e3746e314dcfc02c61e98ef75de275f40a4a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/deepseek_v2_lite_cpu_experts_benchmark_guide.md": {
+    "size": 35009,
+    "mtime_ns": 1788077507607066167,
+    "sha256": "cab9ef25bae4fb9db07e0774f1958c473aa459c04102303ddc93d268c5ecee23"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/run_deepseek_v2_lite_cpu_experts_dataset_tpot_suite.py": {
+    "size": 1327,
+    "mtime_ns": 1788073428343680278,
+    "sha256": "534f7b4f74439f80527c604457587e838962186665134b4f2bd5761969bbfa25"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/run_qwen3_cpu_experts_dataset_tpot_suite.py": {
+    "size": 15799,
+    "mtime_ns": 1788073428342680270,
+    "sha256": "09c3b2adea82e0ec454a602c62f08e2862d0dbd88e835b43b70d880a0a711462"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/bench_qwen3_cpu_experts_once.py": {
+    "size": 17677,
+    "mtime_ns": 1781719984634421477,
+    "sha256": "15a5dfd5e93c5f6af881167bf4b5e80899172301237a0413c830c5ae6b19d8b2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/eval_decode.py": {
+    "size": 6714,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "66917deefd730d6daed0c1faa48a0f79e6d1e583dc17210cbff116a739dfd5e8"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/Qwen3Moe-serve-bf16-cpu-experts.yaml": {
+    "size": 1744,
+    "mtime_ns": 1781712126454718293,
+    "sha256": "00a12c9523bd7a50cf4a0d7c935d407727e50d6d9d4ae3eb82f01fc57096d002"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/bench_deepseek_v2_lite_cpu_experts_dataset_tpot.py": {
+    "size": 4556,
+    "mtime_ns": 1788073734962186316,
+    "sha256": "77811a9f205f8f7241f4353ac9560a9f24982223f60d570644763485ab96eb36"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/eval_accuracy.py": {
+    "size": 9174,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "24f4c7ce03df47bd4767806b5b3c86c5a429738730bfda843db67db1f0340091"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/DeepSeek-V2-Lite-serve-bf16-cpu-experts.yaml": {
+    "size": 2046,
+    "mtime_ns": 1788073286463553239,
+    "sha256": "697ab0a1518210610c25bd8a44020c53d53eac696c33008ff11b80e97c12cdd3"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/eval_prefill.py": {
+    "size": 3416,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "0a88a814e6fe77d01535f9aee6fd89b5b9fa4787f27119becbe3c00fed6e312e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds2_bf16_2+4.yaml": {
+    "size": 2518,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "132f027158b9ae65ce7f43fda12ec3e9fd20c8b7be48feddf2477e1655cd86df"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/qw2_bf16_6+2.yaml": {
+    "size": 2285,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "19db0b8c04ac0458890b8593622edffdd87865439fd4baa075dc22a148df8b70"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds3_int4_2+6.yaml": {
+    "size": 2771,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "1229490885dec39d45e7a457373ef2fbf39f4d4b8f91b78113e3eea791df9405"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/qw2_bf16_8+0.yaml": {
+    "size": 2255,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "ebaa315426a0eb79506e2ce5f1b6282ba5ae9fc2bac1d374b0f27b506b21cda2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds2_int8_6+0.yaml": {
+    "size": 2507,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "00a02d5ac0492e186215339a582c973b24668dd743cd22b34f4c961a6bbdb59a"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/qw2_int8_8+0.yaml": {
+    "size": 2274,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "c313765a2dec663e670e64b82cca423bfc3152cd30bbe8d5cc5c965f8bbbcc97"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds3_bf16_8+0.yaml": {
+    "size": 2722,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "440aebf2b69aa9e6f2d7c45f82d0e4fdf38c1bbd49b5c14f07309067382aeb4c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds2_int8_2+4.yaml": {
+    "size": 2537,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "fbe01b6b1bd0fd53bfbce24bd99d1aea9bf39c5e0397b902c2e934aed32d8d66"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds3_int4_8+0.yaml": {
+    "size": 2741,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "77ead1c080bfc073196b18bc94d99e14a063ec6a8e43a0d1894fe620f60be44c"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds3_bf16_5+3.yaml": {
+    "size": 2752,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "1bcf0182ae55527b223a25670b998a077b8effa3ae52161195fb065fcc181353"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/ds2_bf16_6+0.yaml": {
+    "size": 2488,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "5cb8f63e7f35615ea7adc729cb911a73dc4737a152ae141ffdefe917fa1fc9ff"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/optimize_rules/qw2_int8_4+4.yaml": {
+    "size": 2304,
+    "mtime_ns": 1781697088197983327,
+    "sha256": "bd36643a4188cbcf22594583ac81b944c1fbcc59ff928a9848fb5c839f396917"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/__init__.py": {
+    "size": 0,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/base.py": {
+    "size": 2545,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "d1fddfc335d9aa99bdc1c4dee79fbb711474a1979d9f009beb487c76cbd20a8b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/evaluator.py": {
+    "size": 3269,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "944dd1649eb3ae068ae88a714d223ac9a12df90d987e810e73f4cee001d9a6a9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/gsm8k/test.jsonl": {
+    "size": 778957,
+    "mtime_ns": 1781697088185983194,
+    "sha256": "808032c126465739c2a4887c8bea0200eacd53730bb9ff573b5dbd1f07b4b219"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/gsm8k/input.jsonl": {
+    "size": 3350690,
+    "mtime_ns": 1781697088181983149,
+    "sha256": "45ca415528eaa42efe0c6affc86754121c83df85a960dc163f759d12af1d5660"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/gsm8k/shots.md": {
+    "size": 2235,
+    "mtime_ns": 1781697088182983160,
+    "sha256": "2e058fda4c0737a2c86b2f2c8e09da09af8f7a6497c055d2069e83f869123a7d"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/human_eval/test.jsonl": {
+    "size": 214438,
+    "mtime_ns": 1781697088185983194,
+    "sha256": "1d49078ba3e2b196b9344535bef34a43021f038fad9561d6ee7c53450609a6a2"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/human_eval/input.jsonl": {
+    "size": 81041,
+    "mtime_ns": 1781697088185983194,
+    "sha256": "b59d3294221edcce2fea05ea6e73047bb095f689a14e65cc5d678ce32ce3eb6b"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/strategy_qa/test.jsonl": {
+    "size": 1258636,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "c0323f5cc1cf6dfc86ed6ebd2998c4b1bc22d44039d96a1cc86fecfefb9155b0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/strategy_qa/input.jsonl": {
+    "size": 2592418,
+    "mtime_ns": 1781697088192983271,
+    "sha256": "ec30c3137c2c9cce9b6ed80efc5d0a4318ec85aba7b72a67625b43599032ea65"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/strategy_qa/shots.md": {
+    "size": 1025,
+    "mtime_ns": 1781697088192983271,
+    "sha256": "9986fef7d0bf060f5675031e5660dd430570717cae877773a248b8af7c62fb1e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/mbpp/test.jsonl": {
+    "size": 287032,
+    "mtime_ns": 1781697088188983227,
+    "sha256": "88d690200dbe7f37274844b41276646481b217c4995df688914b5fb3eced79ce"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/mbpp/input.jsonl": {
+    "size": 918040,
+    "mtime_ns": 1781697088187983216,
+    "sha256": "14d07062c5ed68682f05f51aa78e0b785a35a947b6a1b1c51de3236312060817"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/data/mbpp/shots.md": {
+    "size": 1400,
+    "mtime_ns": 1781697088187983216,
+    "sha256": "65b3ec12edda6dc60201bb829ddcba1bcdd9b2f12847d6d9b11fe4c0138bbf89"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/tasks/__init__.py": {
+    "size": 721,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "3006472c06b7c4d77a5e1acdf30c32a158e75d00e99e597762889db7491e160e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/tasks/mbpp.py": {
+    "size": 5223,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "ff5bb9adc50b49b18664041099b4be5f72e0950ea8f53173ab4f0de6ecbdfb9f"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/tasks/strategy_qa.py": {
+    "size": 4015,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "df934f7e9dac1b087bb6bdaed65534969ee7a301166389146cd3456cff5ac351"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/tasks/human_eval.py": {
+    "size": 6126,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "0d1bcf30214f1d5cb5cface2867e48ff068495870d6589d46aef293c7deae894"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/sources/kt/sosp25-ae/ktransformers-utils/lm_eval/tasks/gsm8k.py": {
+    "size": 11983,
+    "mtime_ns": 1781697088196983316,
+    "sha256": "18b0ff4045fda3dea2cf0767a3d5d1252c014df9300a4f772f2336f9174bd3c9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/scripts/common.py": {
+    "size": 5545,
+    "mtime_ns": 1790064712712547689,
+    "sha256": "30fe82ccf3a9845fbd9e88aaa6c336ec1508e6fa01607a35e4724b75ce3a467e"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/scripts/prepare.py": {
+    "size": 5542,
+    "mtime_ns": 1790065024112801897,
+    "sha256": "d33383864e76d6fda2a488de5bd7c4f6305fa07a5ee1f3ab449f31f8ea89e760"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/scripts/worker.py": {
+    "size": 14760,
+    "mtime_ns": 1790064944028008273,
+    "sha256": "2c414cdd55f529259e157ac19c2407410f6db4e392ac255f77614faa448255cf"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/scripts/report.py": {
+    "size": 12849,
+    "mtime_ns": 1790069792834998682,
+    "sha256": "af17eedc22f9a5b23159a0ee5abc589e7c9a6abf9e9076cf40bc8b90277fe8ca"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/scripts/run.py": {
+    "size": 6219,
+    "mtime_ns": 1790065877318626061,
+    "sha256": "d5bb38c254b7dbe2a7ae9980c339e76ea9abb2316e3336da186b8789dc32c8ac"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/scripts/status.py": {
+    "size": 668,
+    "mtime_ns": 1790065877319626068,
+    "sha256": "400c51de88688ee8c3b89b1bbd9f05dbffa774fc1592d0ce6255a7da65c82df0"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/scripts/test_harness.py": {
+    "size": 3694,
+    "mtime_ns": 1790065392146196621,
+    "sha256": "48ca6a4150946dd9bb0432bcdab64fad75e39fbaad9131500ba22942cb3e4c67"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/summary.json": {
+    "size": 17465,
+    "mtime_ns": 1790110873477013494,
+    "sha256": "9992d660e4d6134ddf2e7505a6c686292679e2c3442e31562d90f6af423055d9"
+  },
+  "/home/linke/cpu_threads_tpot_20260922/audit.json": {
+    "size": 180,
+    "mtime_ns": 1790110873526013890,
+    "sha256": "8fa041436238ba637791d0c02b7b3bfd410a84f4ad79a3b3e3dcdaff6be4fbd9"
+  },
+  "/home/linke/nano-vllm-moe-dynamic-k-adaptive/results/deepseek_no_reroute_rebench_20260921/plan.json": {
+    "size": 858760,
+    "mtime_ns": 1789988354081480061,
+    "sha256": "1bcbae13f80d9fcf26b7e63cf9a17172485ba46f9b7eeaaf936e9364a9e39283"
+  },
+  "/home/linke/nano-vllm-moe-dynamic-k-adaptive/results/deepseek_no_reroute_rebench_20260921/formal/three/mt_bench/r0_S1092/summary.json": {
+    "size": 831,
+    "mtime_ns": 1789989964689014702,
+    "sha256": "fc975bfcab0306d7498c9e05cfc4006b268748cfc32a71546fc1b46068a2613c"
+  }
+}

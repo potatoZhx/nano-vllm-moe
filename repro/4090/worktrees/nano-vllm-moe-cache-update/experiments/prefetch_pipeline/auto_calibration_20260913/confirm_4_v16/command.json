@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "taskset",
+    "--cpu-list",
+    "64-96",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+    "/home/linke/nano-vllm-moe-prefetch-calibration/experiments/prefetch_pipeline/auto_calibration_20260913/latency.py",
+    "--mode",
+    "on",
+    "--output",
+    "/home/linke/nano-vllm-moe-prefetch-calibration/experiments/prefetch_pipeline/auto_calibration_20260913/confirm_4_v16"
+  ],
+  "cwd": "/home/linke/nano-vllm-moe-prefetch-calibration",
+  "overrides": {
+    "cost_auto_calibrate": true,
+    "predictive_segment_fence": true,
+    "predictive_dynamic_budget": true,
+    "draft_prefetch_max_per_boundary": 3,
+    "prefetch_max_inflight": 48,
+    "verify_prefetch_max_per_boundary": 16
+  },
+  "gpu": 2,
+  "cpu_affinity": "64-96"
+}

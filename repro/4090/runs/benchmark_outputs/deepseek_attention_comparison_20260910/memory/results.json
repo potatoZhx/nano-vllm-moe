@@ -1,0 +1,164 @@
+[
+  {
+    "context_tokens_including_queries": 73,
+    "query_tokens": 1,
+    "timings": {},
+    "incremental_peak_allocated_bytes": {
+      "unified_path": 82944,
+      "hybrimoe_mla_path": 55296
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.00339669082313776,
+        "max_abs": 0.0007921755313873291,
+        "cosine": 0.999994158744812
+      },
+      "hybrimoe": {
+        "relative_l2": 0.003402672940865159,
+        "max_abs": 0.0007518231868743896,
+        "cosine": 0.9999942779541016
+      },
+      "pair_relative_l2": 0.004767561797052622
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 3145728,
+      "hybrimoe": 294912
+    },
+    "allocated_capacity_tokens": 256
+  },
+  {
+    "context_tokens_including_queries": 73,
+    "query_tokens": 9,
+    "timings": {},
+    "incremental_peak_allocated_bytes": {
+      "unified_path": 331776,
+      "hybrimoe_expand_history_path": 1829888
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0031969083938747644,
+        "max_abs": 0.0016154572367668152,
+        "cosine": 0.9999948740005493
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0031852317042648792,
+        "max_abs": 0.0014628693461418152,
+        "cosine": 0.9999949336051941
+      },
+      "pair_relative_l2": 0.0014971309574320912
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 3145728,
+      "hybrimoe": 294912
+    },
+    "allocated_capacity_tokens": 256
+  },
+  {
+    "context_tokens_including_queries": 4096,
+    "query_tokens": 1,
+    "timings": {},
+    "incremental_peak_allocated_bytes": {
+      "unified_path": 230912,
+      "hybrimoe_mla_path": 55296
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.0027827012818306684,
+        "max_abs": 0.000377703458070755,
+        "cosine": 0.9999961256980896
+      },
+      "hybrimoe": {
+        "relative_l2": 0.003035255940631032,
+        "max_abs": 0.00016186386346817017,
+        "cosine": 0.9999954700469971
+      },
+      "pair_relative_l2": 0.0038555432111024857
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 50331648,
+      "hybrimoe": 4718592
+    },
+    "allocated_capacity_tokens": 4096
+  },
+  {
+    "context_tokens_including_queries": 4096,
+    "query_tokens": 9,
+    "timings": {},
+    "incremental_peak_allocated_bytes": {
+      "unified_path": 331776,
+      "hybrimoe_expand_history_path": 85842432
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.002522721653804183,
+        "max_abs": 0.00021170824766159058,
+        "cosine": 0.9999967813491821
+      },
+      "hybrimoe": {
+        "relative_l2": 0.002536316402256489,
+        "max_abs": 0.00021170824766159058,
+        "cosine": 0.9999967217445374
+      },
+      "pair_relative_l2": 0.0027518649585545063
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 50331648,
+      "hybrimoe": 4718592
+    },
+    "allocated_capacity_tokens": 4096
+  },
+  {
+    "context_tokens_including_queries": 8192,
+    "query_tokens": 1,
+    "timings": {},
+    "incremental_peak_allocated_bytes": {
+      "unified_path": 218624,
+      "hybrimoe_mla_path": 55296
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.002567848889157176,
+        "max_abs": 0.0001359805464744568,
+        "cosine": 0.9999967217445374
+      },
+      "hybrimoe": {
+        "relative_l2": 0.0028923347126692533,
+        "max_abs": 0.0004045814275741577,
+        "cosine": 0.9999958276748657
+      },
+      "pair_relative_l2": 0.003575719427317381
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 100663296,
+      "hybrimoe": 9437184
+    },
+    "allocated_capacity_tokens": 8192
+  },
+  {
+    "context_tokens_including_queries": 8192,
+    "query_tokens": 9,
+    "timings": {},
+    "incremental_peak_allocated_bytes": {
+      "unified_path": 331776,
+      "hybrimoe_expand_history_path": 169551872
+    },
+    "errors": {
+      "unified": {
+        "relative_l2": 0.002400049241259694,
+        "max_abs": 0.000632360577583313,
+        "cosine": 0.9999971389770508
+      },
+      "hybrimoe": {
+        "relative_l2": 0.002407005988061428,
+        "max_abs": 0.000344201922416687,
+        "cosine": 0.9999971389770508
+      },
+      "pair_relative_l2": 0.0026234297547489405
+    },
+    "kv_cache_bytes_per_layer": {
+      "unified": 100663296,
+      "hybrimoe": 9437184
+    },
+    "allocated_capacity_tokens": 8192
+  }
+]

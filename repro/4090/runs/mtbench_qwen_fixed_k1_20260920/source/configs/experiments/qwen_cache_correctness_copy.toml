@@ -1,0 +1,13 @@
+[profile]
+name = "qwen_cache_correctness_copy"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe"]
+
+[values]
+kt_graph_output_copy = "mapped"
+cuda_readback_mode = "pinned"
+prefetch_metadata_cpu_backend = "torch"
+predictive_verify_history_early_publish = false
+verify_defer_segment_metadata = true
+deferred_weight_copy = "triton"

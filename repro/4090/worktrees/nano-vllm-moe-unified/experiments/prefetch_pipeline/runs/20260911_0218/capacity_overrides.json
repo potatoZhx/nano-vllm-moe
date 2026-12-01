@@ -1,0 +1,5 @@
+{
+  "max_num_seqs": 1,
+  "max_num_batched_tokens": 512,
+  "max_model_len": 512
+}

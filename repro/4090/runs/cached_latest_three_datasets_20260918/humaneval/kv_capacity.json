@@ -1,0 +1,9 @@
+{
+  "available_blocks": 32,
+  "required_blocks": 4,
+  "capacity_tokens": 8192,
+  "required_tokens": 903,
+  "batch_size": 1,
+  "blocks_per_request": 4,
+  "block_size": 256
+}

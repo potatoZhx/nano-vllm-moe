@@ -1,0 +1,338 @@
+{
+  "baseline_docs": {
+    "steps": {},
+    "preceding_experiments": [],
+    "documents": [
+      "README_deepseek_v2_lite_tpot.md",
+      "README_tpot.md",
+      "hybrimoe_deploy.md",
+      "mixtral_offloading_deploy.md",
+      "moe_infinity_deploy.md"
+    ]
+  },
+  "benchmark_outputs": {
+    "steps": {},
+    "preceding_experiments": [],
+    "documents": []
+  },
+  "cached-eval-v2-pack": {
+    "steps": {
+      "main": [
+        "bash",
+        "scripts/run_cached_eval_driver.sh"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "README.md"
+    ]
+  },
+  "cached_latest_three_datasets_20260918": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "REPORT.md"
+    ]
+  },
+  "cpu_threads_tpot_20260922": {
+    "steps": {
+      "smoke": [
+        "scripts/run.py",
+        "--stage",
+        "smoke"
+      ],
+      "formal": [
+        "scripts/run.py",
+        "--stage",
+        "formal"
+      ],
+      "main": [
+        "scripts/run.py",
+        "--stage",
+        "all"
+      ],
+      "prepare": [
+        "scripts/prepare.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "README.md",
+      "REPORT.md"
+    ]
+  },
+  "cpu_threads_tpot_supplement_20260923": {
+    "steps": {
+      "smoke": [
+        "scripts/run.py",
+        "--stage",
+        "smoke"
+      ],
+      "formal": [
+        "scripts/run.py",
+        "--stage",
+        "formal"
+      ],
+      "main": [
+        "scripts/run.py",
+        "--stage",
+        "all"
+      ],
+      "prepare": [
+        "scripts/prepare.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ]
+    },
+    "preceding_experiments": [
+      "cpu_threads_tpot_20260922"
+    ],
+    "documents": [
+      "FINAL_REPORT.md",
+      "README.md",
+      "REPORT.md"
+    ]
+  },
+  "deepseek_3080_config_check_20260920": {
+    "steps": {},
+    "preceding_experiments": [],
+    "documents": [
+      "REPORT.md"
+    ]
+  },
+  "deepseek_budget_length_20260919": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "prepare": [
+        "scripts/prepare.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ],
+      "audit": [
+        "scripts/audit.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "README.md",
+      "REPORT.md"
+    ]
+  },
+  "deepseek_budget_length_taskset_only_20260919": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ],
+      "audit": [
+        "scripts/audit.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "README.md",
+      "REPORT.md"
+    ]
+  },
+  "kt_tpot_diagnosis_20260920": {
+    "steps": {
+      "main": [
+        "run_probes.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "REPORT.md"
+    ]
+  },
+  "longbench_write_single_20260915": {
+    "steps": {
+      "smoke": [
+        "scripts/run.py",
+        "--phase",
+        "smoke"
+      ],
+      "main": [
+        "scripts/run.py",
+        "--phase",
+        "main"
+      ],
+      "prepare": [
+        "scripts/prepare.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ],
+      "audit": [
+        "scripts/audit.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "README.md",
+      "REPORT.md",
+      "request_mean_tpot.md"
+    ]
+  },
+  "mtbench_cached_fixed_k_20260918": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ]
+    },
+    "preceding_experiments": [
+      "mtbench_legacy_config_budget_20260917"
+    ],
+    "documents": [
+      "REPORT.md"
+    ]
+  },
+  "mtbench_deepseek_cached_fixed_k_20260920": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "prepare": [
+        "scripts/prepare.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "README.md",
+      "REPORT.md"
+    ]
+  },
+  "mtbench_hbm_budget_20260915": {
+    "steps": {
+      "calibrate": [
+        "scripts/run.py",
+        "--phase",
+        "cached_calibration"
+      ],
+      "main": [
+        "scripts/run.py",
+        "--phase",
+        "all"
+      ],
+      "prepare": [
+        "scripts/prepare.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ],
+      "audit": [
+        "scripts/audit.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "README.md",
+      "REPORT.md"
+    ]
+  },
+  "mtbench_legacy_config_budget_20260917": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "prepare": [
+        "scripts/prepare.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ],
+      "audit": [
+        "scripts/audit.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "REPORT.md"
+    ]
+  },
+  "mtbench_qwen_fixed_k1_20260920": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ]
+    },
+    "preceding_experiments": [
+      "mtbench_cached_fixed_k_20260918"
+    ],
+    "documents": [
+      "COMBINED_REPORT.md",
+      "REPORT.md"
+    ]
+  },
+  "mtbench_spac_ratio_minus1pp_threads16_20260918": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ],
+      "audit": [
+        "scripts/audit.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "REPORT.md"
+    ]
+  },
+  "mtbench_spac_threads16_B24_20260918": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "REPORT.md"
+    ]
+  },
+  "mtbench_unrestricted_20260917": {
+    "steps": {
+      "main": [
+        "scripts/run.py"
+      ],
+      "report": [
+        "scripts/report.py"
+      ],
+      "audit": [
+        "scripts/audit.py"
+      ]
+    },
+    "preceding_experiments": [],
+    "documents": [
+      "CONFIG_COMPARISON.md",
+      "REPORT.md"
+    ]
+  }
+}

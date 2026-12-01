@@ -1,0 +1,10 @@
+{
+  "/home/linke/nano-vllm-moe-cache-update": [
+    "040000 tree 3af4f7e86db49980715ab90b987ef56e4e50003b\tbenchmarks",
+    "040000 tree 3be666626b5aa82010abf79c9f175fd6afd168e2\tconfigs",
+    "100644 blob bf834f910ef9d5b46e5c79e42c592e57d74b76ac\texperiments/cache_update_optimization_20260911/benchmark_entry.py",
+    "100644 blob 9b22a704ccc9556c0db0cc16d3785320e13d47cc\texperiments/cache_update_optimization_20260911/lut_probe.py",
+    "040000 tree 5432443cfc4cb21fa228c7e069e2a625b5f3adfe\tnanovllm",
+    "040000 tree 069c495a41b993f1b5264da8960dddea3a5516a2\tscripts"
+  ]
+}

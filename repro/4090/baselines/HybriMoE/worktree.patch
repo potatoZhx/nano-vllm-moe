@@ -1,0 +1,254 @@
+diff --git a/ktransformers/ktransformers_ext/CMakeLists.txt b/ktransformers/ktransformers_ext/CMakeLists.txt
+index eefcadf..56ea651 100644
+--- a/ktransformers/ktransformers_ext/CMakeLists.txt
++++ b/ktransformers/ktransformers_ext/CMakeLists.txt
+@@ -3,7 +3,7 @@ project(cpuinfer_ext VERSION 0.1.0)
+ 
+ 
+ set(CMAKE_CXX_STANDARD 17)
+-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -ffast-math")
++set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -ffast-math -fno-finite-math-only")
+ set(CMAKE_BUILD_TYPE "Release")
+ include(CheckCXXCompilerFlag)
+ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+diff --git a/ktransformers/operators/experts.py b/ktransformers/operators/experts.py
+index 89c4fcc..c876a5e 100644
+--- a/ktransformers/operators/experts.py
++++ b/ktransformers/operators/experts.py
+@@ -685,13 +685,10 @@ class KScoreAwareCache:
+         end_idx = (layer_idx + 1) * self.num_experts
+         current_priority_scores = self.priority_scores[start_idx:end_idx]
+ 
+-        mask = torch.zeros(self.num_experts, dtype=torch.bool, device=top_p_id.device)
+-        mask[top_p_id] = True
+-
+-        current_priority_scores[mask] = self.alpha * top_p_scores + (1 - self.alpha) * current_priority_scores[mask]
+-        current_priority_scores[~mask] = (1 - self.alpha) * current_priority_scores[~mask]
+-
+-        self.priority_scores[start_idx:end_idx] = current_priority_scores
++        # Fixed-shape scatter is CUDA-Graph safe and keeps each score paired
++        # with its expert ID (boolean indexing would reorder the IDs).
++        current_priority_scores.mul_(1 - self.alpha)
++        current_priority_scores.scatter_add_(0, top_p_id, self.alpha * top_p_scores)
+ 
+     def get_expert_to_unload(self, experts=None):
+         # find the expert with the lowest priority score
+@@ -1311,6 +1308,10 @@ from ktransformers.models.modeling_deepseek import DeepseekV2MoE
+ from ktransformers.models.modeling_deepseek_v3 import DeepseekV3MoE
+ from ktransformers.models.modeling_qwen2_moe import Qwen2MoeSparseMoeBlock
+ from ktransformers.models.modeling_mixtral import MixtralSparseMoeBlock
++try:
++    from transformers.models.qwen3_moe.modeling_qwen3_moe import Qwen3MoeSparseMoeBlock as _Qwen3MoeSparseMoeBlock
++except ImportError:
++    _Qwen3MoeSparseMoeBlock = None
+ 
+ 
+ class KQwen2MoeSparseMoeBlock(BaseInjectedModule, Qwen2MoeSparseMoeBlock):
+@@ -1417,6 +1418,46 @@ class KQwen2MoeSparseMoeBlock(BaseInjectedModule, Qwen2MoeSparseMoeBlock):
+ 
+         return final_hidden_states
+ 
++if _Qwen3MoeSparseMoeBlock is not None:
++    class KQwen3MoeSparseMoeBlock(BaseInjectedModule, _Qwen3MoeSparseMoeBlock):
++        def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
++            orig_shape = hidden_states.shape
++            batch_size, sequence_length, hidden_dim = hidden_states.shape
++            hidden_states = hidden_states.view(-1, hidden_dim)
++            router_logits = self.gate(hidden_states)
++
++            routing_weights = F.softmax(router_logits, dim=1, dtype=torch.float)
++            routing_weights, selected_experts = torch.topk(routing_weights, self.top_k, dim=-1)
++            if self.norm_topk_prob:
++                routing_weights /= routing_weights.sum(dim=-1, keepdim=True)
++            routing_weights = routing_weights.to(hidden_states.dtype)
++
++            if sequence_length == 1 and hasattr(self.experts, 'generate_experts') and hasattr(self.experts.generate_experts, "submit_for_one_decode"):
++                self.experts.generate_experts.submit_for_one_decode(hidden_states[0], selected_experts[0], routing_weights[0])
++                y = self.experts.generate_experts.sync_for_one_decode().unsqueeze(0)
++                y = y.reshape(*orig_shape)
++                return y, router_logits
++
++            hidden_states_expert = hidden_states.to(self.experts.device) if isinstance(self.experts, KExpertsBase) else hidden_states
++            selected_experts_expert = selected_experts.to(self.experts.device) if isinstance(self.experts, KExpertsBase) else selected_experts
++            routing_weights_expert = routing_weights.to(self.experts.device) if isinstance(self.experts, KExpertsBase) else routing_weights
++
++            if isinstance(self.experts, KExpertsBase):
++                y = self.experts(hidden_states_expert, selected_experts_expert, routing_weights_expert, None).view(*orig_shape).to(device=hidden_states.device)
++            else:
++                final_hidden_states = torch.zeros(
++                    (batch_size * sequence_length, hidden_dim), dtype=hidden_states.dtype, device=hidden_states.device
++                )
++                expert_mask = torch.nn.functional.one_hot(selected_experts, num_classes=self.num_experts).permute(2, 1, 0)
++                for expert_idx in range(self.num_experts):
++                    expert_layer = self.experts[expert_idx]
++                    idx, top_x = torch.where(expert_mask[expert_idx])
++                    current_state = hidden_states[None, top_x].reshape(-1, hidden_dim)
++                    current_hidden_states = expert_layer(current_state) * routing_weights[top_x, idx, None]
++                    final_hidden_states.index_add_(0, top_x, current_hidden_states.to(hidden_states.dtype))
++                y = final_hidden_states.reshape(*orig_shape)
++            return y, router_logits
++
+ #finish
+ class KDeepseekV2MoE(BaseInjectedModule, DeepseekV2MoE):
+     def forward(self, hidden_states):
+diff --git a/ktransformers/operators/models.py b/ktransformers/operators/models.py
+index bbac29a..3dc07cb 100644
+--- a/ktransformers/operators/models.py
++++ b/ktransformers/operators/models.py
+@@ -312,6 +312,10 @@ class KQwen2MoeModel(BaseInjectedModule):
+         all_router_logits = () if output_router_logits else None
+         next_decoder_cache = None
+ 
++        position_embeddings = None
++        if hasattr(self, 'rotary_emb'):
++            position_embeddings = self.rotary_emb(hidden_states, position_ids)
++
+         for i, decoder_layer in enumerate(self.layers):
+             if self.transfer_map is not None and i in self.transfer_map:
+                 prev_stream = torch.cuda.current_stream()
+@@ -360,8 +364,7 @@ class KQwen2MoeModel(BaseInjectedModule):
+                     # print(f"to gpu")
+                     self.load_layer_to(decoder_layer, InferenceState.PREFILL)
+                     torch.cuda.empty_cache()
+-                layer_outputs = decoder_layer(
+-                    hidden_states,
++                layer_kwargs = dict(
+                     attention_mask=causal_mask,
+                     position_ids=position_ids,
+                     past_key_value=past_key_values,
+@@ -370,6 +373,12 @@ class KQwen2MoeModel(BaseInjectedModule):
+                     use_cache=use_cache,
+                     cache_position=cache_position,
+                 )
++                if position_embeddings is not None:
++                    layer_kwargs["position_embeddings"] = position_embeddings
++                layer_outputs = decoder_layer(
++                    hidden_states,
++                    **layer_kwargs,
++                )
+                 if per_layer_prefill_flag:
+                     # print(f"to cpu")
+                     self.load_layer_to(decoder_layer, InferenceState.UNLOAD)
+@@ -377,12 +386,16 @@ class KQwen2MoeModel(BaseInjectedModule):
+             hidden_states = layer_outputs[0]
+ 
+             if use_cache:
+-                next_decoder_cache = layer_outputs[2 if output_attentions else 1]
++                cache_idx = 2 if output_attentions else 1
++                if len(layer_outputs) > cache_idx:
++                    next_decoder_cache = layer_outputs[cache_idx]
++                else:
++                    next_decoder_cache = past_key_values
+ 
+-            if output_attentions:
++            if output_attentions and len(layer_outputs) > 1:
+                 all_self_attns += (layer_outputs[1],)
+ 
+-            if output_router_logits and layer_outputs[-1] is not None:
++            if output_router_logits and len(layer_outputs) > 1 and layer_outputs[-1] is not None:
+                 all_router_logits += (layer_outputs[-1],)
+ 
+         hidden_states = self.norm(hidden_states)
+diff --git a/ktransformers/util/custom_gguf.py b/ktransformers/util/custom_gguf.py
+index 84ada15..80a6ddc 100644
+--- a/ktransformers/util/custom_gguf.py
++++ b/ktransformers/util/custom_gguf.py
+@@ -176,8 +176,9 @@ class GGUFLoader:
+         # Check dir exist
+         if not os.path.exists(gguf_path):
+             raise FileNotFoundError(f"GGUF dir not found: {gguf_path}")
+-        if os.path.isfile(gguf_path):
+-            gguf_path = os.path.dirname(gguf_path)
++        single_gguf = os.path.abspath(gguf_path) if os.path.isfile(gguf_path) else None
++        if single_gguf is not None:
++            gguf_path = os.path.dirname(single_gguf)
+ 
+         self.safetensor_loader = None
+         
+@@ -190,13 +191,14 @@ class GGUFLoader:
+ 
+         # I know this is ugly, but I don't want to change the original code too much
+         # TODO: merge gguf load and other loads.
+-        safetensor_loader = SafeTensorLoader(gguf_path)
+-        if safetensor_loader.tensor_file_map:
++        safetensor_loader = SafeTensorLoader(gguf_path) if single_gguf is None else None
++        if safetensor_loader is not None and safetensor_loader.tensor_file_map:
+             self.safetensor_loader = safetensor_loader
+             return
+         # Walk through all the .gguf files in the directory
+         found_gguf = False
+-        for root, dirs, files in os.walk(gguf_path):
++        gguf_entries = [(gguf_path, [], [os.path.basename(single_gguf)])] if single_gguf else os.walk(gguf_path)
++        for root, dirs, files in gguf_entries:
+             for file in files:
+                 if file.endswith(".gguf"):
+                     found_gguf = True
+@@ -905,6 +907,8 @@ def translate_name_to_gguf(name):
+     name = name.replace(".self_attn.k_proj", ".attn_k")
+     name = name.replace(".self_attn.v_proj", ".attn_v")
+     name = name.replace(".self_attn.o_proj", ".attn_output")
++    name = name.replace(".self_attn.q_norm", ".attn_q_norm")
++    name = name.replace(".self_attn.k_norm", ".attn_k_norm")
+     name = name.replace(".self_attn.qkv_proj", ".attn_qkv")
+     name = name.replace(".self_attn.kv_a_proj_with_mqa", ".attn_kv_a_mqa")
+     name = name.replace(".self_attn.kv_a_layernorm", ".attn_kv_a_norm")
+diff --git a/ktransformers/util/utils.py b/ktransformers/util/utils.py
+index e0e79b7..e3028e2 100644
+--- a/ktransformers/util/utils.py
++++ b/ktransformers/util/utils.py
+@@ -88,7 +88,16 @@ def load_cur_state_dict(module: nn.Module, gguf_loader: GGUFLoader, prefix: str
+             load_dequantized_tensor = gguf_loader.load_gguf_tensor
+             tensor_file_map = gguf_loader.tensor_file_map
+         
+-        if translated_key in tensor_file_map:
++        if (translated_key.endswith("attn_kv_b.weight") and translated_key not in tensor_file_map
++                and translated_key.replace("attn_kv_b", "attn_k_b") in tensor_file_map):
++            device = get_device(translated_key.rsplit(".", 1)[0], gguf_loader.tensor_device_map)
++            k = load_dequantized_tensor(translated_key.replace("attn_kv_b", "attn_k_b"), device=device)
++            v = load_dequantized_tensor(translated_key.replace("attn_kv_b", "attn_v_b"), device=device)
++            weights = torch.cat((k.transpose(1, 2).contiguous(), v), dim=1).flatten(0, 1).contiguous()
++            if weights.shape != param.shape:
++                raise ValueError(f"Reconstructed KV projection shape {weights.shape} != {param.shape}")
++            set_param(module, name, weights.to(dtype=torch.get_default_dtype()))
++        elif translated_key in tensor_file_map:
+             target_dtype = torch.get_default_dtype()
+             device = get_device(translated_key[:translated_key.rfind(".")], gguf_loader.tensor_device_map)
+             print(f"loading {translated_key} to {device}")
+@@ -188,7 +197,16 @@ def prefill_and_generate(model, tokenizer, inputs, max_new_tokens=10000, use_cud
+             logits_warper = (
+                 model._get_logits_warper(generation_config,device=inputs.device)
+             )
+-        except: 
++        except AttributeError:
++            from transformers.generation.logits_process import LogitsProcessorList, TemperatureLogitsWarper, TopPLogitsWarper, TopKLogitsWarper
++            logits_warper = LogitsProcessorList()
++            if generation_config.temperature is not None and generation_config.temperature > 0 and generation_config.temperature != 1.0:
++                logits_warper.append(TemperatureLogitsWarper(generation_config.temperature))
++            if generation_config.top_p is not None and generation_config.top_p < 1.0:
++                logits_warper.append(TopPLogitsWarper(generation_config.top_p))
++            if generation_config.top_k is not None and generation_config.top_k > 0:
++                logits_warper.append(TopKLogitsWarper(generation_config.top_k))
++        except TypeError:
+             logits_warper = (
+                 model._get_logits_warper(generation_config)
+             )
+diff --git a/third_party/llama.cpp b/third_party/llama.cpp
+index 2189fd3..a94e6ff 160000
+--- a/third_party/llama.cpp
++++ b/third_party/llama.cpp
+@@ -1 +1 @@
+-Subproject commit 2189fd3b6327a1d17893694125da8edcf74a6468
++Subproject commit a94e6ff8774b7c9f950d9545baf0ce35e8d1ed2f
+diff --git a/third_party/llamafile/iqk_mul_mat.inc b/third_party/llamafile/iqk_mul_mat.inc
+index 35bc7b8..8d6255f 100644
+--- a/third_party/llamafile/iqk_mul_mat.inc
++++ b/third_party/llamafile/iqk_mul_mat.inc
+@@ -3261,7 +3261,7 @@ bool MulMat::set_mul_mat(int typeA, int typeB, int ne00, MulMat& mm, int Ny) {
+ 
+         default:
+         {
+-            printf("case:%d",typeA);
++            // Unsupported types use the regular SGEMM fallback. Keep this hot path silent.
+             return false;
+         }
+             

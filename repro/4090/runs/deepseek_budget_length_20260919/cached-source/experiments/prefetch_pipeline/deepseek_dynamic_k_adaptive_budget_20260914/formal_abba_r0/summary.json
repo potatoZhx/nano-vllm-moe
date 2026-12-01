@@ -1,0 +1,78 @@
+{
+  "groups": {
+    "auto": {
+      "processes": 2,
+      "requests": 16,
+      "mean_tpot_ms": 24.39176160953052,
+      "median_tpot_ms": 24.137154280666323,
+      "min_tpot_ms": 20.051218569278717,
+      "max_tpot_ms": 28.442525910952735,
+      "process_means_ms": [
+        24.6159469538797,
+        24.167576265181342
+      ],
+      "request_tpot_ms": [
+        27.65790435175101,
+        20.051218569278717,
+        28.442525910952735,
+        25.640301997699435,
+        22.552381757469405,
+        21.903653643907063,
+        26.885555288384833,
+        23.794034111594396,
+        25.34294001285046,
+        23.983195956264222,
+        23.169004934884253,
+        22.750504935781162,
+        21.85947137574355,
+        27.091514910497363,
+        24.852865390361302,
+        24.29111260506842
+      ],
+      "all_completed": true,
+      "all_weight_checks_passed": true
+    },
+    "adaptive": {
+      "processes": 2,
+      "requests": 16,
+      "mean_tpot_ms": 20.93067293107096,
+      "median_tpot_ms": 20.74767502823046,
+      "min_tpot_ms": 18.41172779954615,
+      "max_tpot_ms": 26.23715570994786,
+      "process_means_ms": [
+        21.722347627113024,
+        20.138998235028886
+      ],
+      "request_tpot_ms": [
+        21.232909005549217,
+        22.27722421761543,
+        26.23715570994786,
+        22.027546865126443,
+        19.873074921114103,
+        19.922432327081285,
+        21.489637741257273,
+        20.718800229212594,
+        21.412296930239314,
+        20.603303368839008,
+        18.71717872009391,
+        21.529322608359276,
+        18.41172779954615,
+        20.38308179804257,
+        20.77654982724833,
+        19.278524827862544
+      ],
+      "all_completed": true,
+      "all_weight_checks_passed": true
+    }
+  },
+  "comparison": {
+    "target_ms": 21.0,
+    "historical_16_thread_mean_ms": 21.897195260010896,
+    "adaptive_below_21ms": true,
+    "adaptive_below_historical": true,
+    "adaptive_below_current_auto": true,
+    "reduction_vs_historical_percent": 4.413909258529658,
+    "reduction_vs_current_auto_percent": 14.189580620971709,
+    "scope": "DeepSeek-V2-Lite BF16; MMLU-Pro validation offset 0; 8 prompts x 64 output tokens per process; batch 1; temperature 0; ignore EOS; KV slots 42/64; KT 16; GPU 0; CPU affinity 0-63; ABBA independent processes."
+  }
+}

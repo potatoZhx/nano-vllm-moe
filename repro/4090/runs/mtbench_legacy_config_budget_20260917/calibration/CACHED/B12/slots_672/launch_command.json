@@ -1,0 +1,16 @@
+[
+  "/home/linke/miniconda3/envs/nano_moe/bin/python",
+  "/home/linke/mtbench_legacy_config_budget_20260917/scripts/worker.py",
+  "--system",
+  "CACHED",
+  "--hbm",
+  "12",
+  "--slots",
+  "14",
+  "--util",
+  ".99",
+  "--out",
+  "/home/linke/mtbench_legacy_config_budget_20260917/calibration/CACHED/B12/slots_672",
+  "--requests",
+  "81,133"
+]

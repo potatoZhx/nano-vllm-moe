@@ -1,0 +1,11 @@
+[profile]
+name = "cached"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe"]
+
+# CACHED is an opt-in experiment family and never participates in auto model
+# profile selection.
+[values]
+engine_profile = false
+transfer_aware_profile = false

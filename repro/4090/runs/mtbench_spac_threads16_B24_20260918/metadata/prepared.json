@@ -1,0 +1,19 @@
+{
+  "baseline": "/home/linke/mtbench_legacy_config_budget_20260917/main/MoE-SpAc/B24",
+  "formal_runs": 80,
+  "budget_gib": 24,
+  "expert_cache_slots": 1106,
+  "expert_cache_ratio": 0.18001302083333334,
+  "model": "/home/linke/mtbench_legacy_config_budget_20260917/models/slots_1106.gguf",
+  "only_inference_command_change": [
+    "-t",
+    "16",
+    "-tb",
+    "16",
+    "-td",
+    "16",
+    "-tbd",
+    "16"
+  ],
+  "source_model_and_binary_unchanged": true
+}

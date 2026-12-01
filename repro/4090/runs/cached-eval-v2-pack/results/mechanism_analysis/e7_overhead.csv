@@ -1,0 +1,4 @@
+dataset,estimator_ms_mean,estimator_ms_p95,updater_bookkeeping_ms_per_round,prefetch_bookkeeping_ms_per_round,segment_boundary_ms_per_round,metadata_offload_mb_total,rounds
+mt_bench,92.548,122.223,198.895,2.060,0.000,2587.0,6725
+humaneval,106.279,135.883,231.128,2.416,0.000,5279.2,13573
+mmlu_pro,95.403,123.125,197.857,2.066,0.000,2293.8,5846

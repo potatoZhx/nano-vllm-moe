@@ -1,0 +1,67 @@
+{
+  "batch": "historical_incremental_cuda_attribution_20260913_r1",
+  "files": [
+    {
+      "path": "commands.json",
+      "bytes": 6916,
+      "sha256": "1739b7574d38ce8a59d9a6892c327987188ab0c84c56e264a96daeddbfc56e6d"
+    },
+    {
+      "path": "r0_historical_best/exit.json",
+      "bytes": 206,
+      "sha256": "b393dfe8455d0edc09d127157811de56e31eec886f6a0a7bf67b22e31fb3323f"
+    },
+    {
+      "path": "r0_historical_best/gpu_before.txt",
+      "bytes": 2793,
+      "sha256": "afd33dbaf54940fd7f80e098a54a3ce72d54c5b332311fb2c88d0439dc15345b"
+    },
+    {
+      "path": "r0_historical_best/implementation.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "r0_historical_best/invocation.json",
+      "bytes": 3586,
+      "sha256": "c794f390dccae130e6f70b08b7c6f48259e7c2140c2633351b089f8114ceaf3d"
+    },
+    {
+      "path": "r0_historical_best/resources.jsonl",
+      "bytes": 15175,
+      "sha256": "8ba1a3bd5ae8a366af47123121172e365860c6a4ca9cd3788be181ac11902e7d"
+    },
+    {
+      "path": "r0_historical_best/run.log",
+      "bytes": 545,
+      "sha256": "03f71f83db782988c0ef9555c7a39b03771e3291dd0e595d1807d62475913764"
+    },
+    {
+      "path": "source_snapshot.json",
+      "bytes": 1166,
+      "sha256": "84c0ea17f3448d098f175fe1596716cbe20f4e517d218d0d748c119a22f63005"
+    }
+  ],
+  "archive": "historical_incremental_cuda_attribution_20260913_r1.tar.gz",
+  "allow_incomplete": true,
+  "run_statuses": [
+    {
+      "run": "r0_historical_best",
+      "status": {
+        "returncode": 1,
+        "elapsed_seconds": 5.933045148849487,
+        "source_errors": [],
+        "external_load": [],
+        "configuration_errors": {},
+        "configuration_checked": false,
+        "valid_performance_run": false
+      }
+    },
+    {
+      "run": "r0_qwen_cache_update_packed_slab_snapshots_incremental",
+      "status": null
+    }
+  ],
+  "archive_bytes": 10913,
+  "archive_sha256": "ff276edf8ee43720ea130fe071618ff59cf99aa9c8fc7830ccf3b90892bb002e"
+}

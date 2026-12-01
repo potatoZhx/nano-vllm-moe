@@ -1,0 +1,32 @@
+[
+  {
+    "budget_gib": 12,
+    "k1_tpot_ms": 44.152500869647994,
+    "k1_vs_previous_best_percent": -7.730181876049668,
+    "best_k": 1
+  },
+  {
+    "budget_gib": 15,
+    "k1_tpot_ms": 35.01415495676902,
+    "k1_vs_previous_best_percent": -2.7858445591192105,
+    "best_k": 1
+  },
+  {
+    "budget_gib": 18,
+    "k1_tpot_ms": 29.258877527125456,
+    "k1_vs_previous_best_percent": 0.7972444421332492,
+    "best_k": 2
+  },
+  {
+    "budget_gib": 21,
+    "k1_tpot_ms": 25.94614990954078,
+    "k1_vs_previous_best_percent": 5.463705898408788,
+    "best_k": 3
+  },
+  {
+    "budget_gib": 24,
+    "k1_tpot_ms": 23.246723175383696,
+    "k1_vs_previous_best_percent": 3.8710652735286066,
+    "best_k": 3
+  }
+]

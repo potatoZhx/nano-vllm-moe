@@ -1,0 +1,12 @@
+{
+  "pid": 3100540,
+  "command": [
+    "/home/linke/miniconda3/bin/python",
+    "/home/linke/cpu_threads_tpot_20260922/scripts/run.py",
+    "--stage",
+    "all",
+    "--wait-for-runner"
+  ],
+  "started_at": 1790065877.3976812,
+  "log": "/home/linke/cpu_threads_tpot_20260922/main.log"
+}

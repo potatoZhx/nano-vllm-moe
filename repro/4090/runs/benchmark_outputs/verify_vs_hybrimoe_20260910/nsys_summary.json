@@ -1,0 +1,13 @@
+{
+  "device_span_ms": 72.612509,
+  "kernel_sum_ms": 20.035961,
+  "kernel_union_ms": 20.030585,
+  "kernel_and_copy_union_ms": 31.197587,
+  "no_kernel_or_copy_ms": 41.414922000000004,
+  "expert_gemm_ms": 12.284838,
+  "weight_bytes": 299892736,
+  "weight_dma_ms": 11.275549,
+  "weight_overlap_with_kernels_ms": 0.5215099999999993,
+  "cpu_output_copy_ms": 0.082848,
+  "cpu_output_copy_count": 26
+}

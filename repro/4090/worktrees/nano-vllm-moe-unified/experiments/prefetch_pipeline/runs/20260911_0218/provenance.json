@@ -1,0 +1,129 @@
+{
+  "started_utc": "2026-09-11T02:19:03.067551+00:00",
+  "git_commit": "81c4590f4241a623013e26903774f3414915ffdf",
+  "git_branch": "research/model-free-dynamic-k",
+  "outside_experiments_status": "",
+  "platform": "Linux-6.8.0-117-generic-x86_64-with-glibc2.39",
+  "python": "3.12.13",
+  "gpu": "index, name, uuid, driver_version, memory.total [MiB]\n0, NVIDIA GeForce RTX 4090, GPU-6723430a-7b5a-911c-4872-82dbccf61781, 580.159.03, 24564 MiB\n1, NVIDIA GeForce RTX 4090, GPU-8bc20170-8d8b-acf1-8538-5f5aad171841, 580.159.03, 24564 MiB\n2, NVIDIA GeForce RTX 4090, GPU-d8bb3c97-0da6-ab86-01d3-23fd556be220, 580.159.03, 24564 MiB\n3, NVIDIA GeForce RTX 4090, GPU-05601d90-7d22-690c-d452-0ae2d1dc7e74, 580.159.03, 24564 MiB\n",
+  "model": "/data1/models/Qwen3-30B-A3B",
+  "config": "auto",
+  "gpu_index": 0,
+  "k": 9,
+  "round_index": 2,
+  "output_tokens": 64,
+  "seed": 42,
+  "hashes": {
+    "configs/models/qwen3-30b-a3b.toml": "e81035384851b16c8873e13377f2da44a83be2d8b43c9fbce17c55d8aa942cce",
+    "experiments/prefetch_pipeline/files/scripts/prefetch_pipeline/prompt.txt": "eea50690fe441a2e526d94dfcccb68a2a37259521897ea3ef66f6e93e2ed25eb",
+    "experiments/prefetch_pipeline/files/scripts/prefetch_pipeline/collect.py": "e78feac5054091122320a46c3766d91836bea9d6a08d0e6552e7d2825597d3f4",
+    "experiments/prefetch_pipeline/files/scripts/prefetch_pipeline/run.py": "c8853783d91334371b4f342a43e71774a4e0ecf4ded6e1c2f2a1856a6d4ffbdf",
+    "experiments/prefetch_pipeline/files/scripts/prefetch_pipeline/plot.py": "e663519e69875bacfa5d7b6bdf3dfa7509d00a6915c251ead951604cc5b65a37",
+    "experiments/prefetch_pipeline/runs/20260911_0218/capacity_overrides.json": "08b784d17fa49a46059bc310153a7d638b38f8a35f22857f683bd6d255f0fc6a",
+    "experiments/prefetch_pipeline/runs/20260911_0218/capacity_graph_overrides.json": "77a42606702d41831a1c297769e0c31db3f37bfab15374b0fc9975de699546f0"
+  },
+  "prompt_tokens": 38,
+  "attempts": [
+    {
+      "output": "output",
+      "status": "failed before collection",
+      "reason": "CUDA OOM in warmup_model with default max_num_batched_tokens=16384, max_num_seqs=512, max_model_len=4096",
+      "log": "output/off.log"
+    },
+    {
+      "output": "output_capacity512",
+      "status": "failed before collection",
+      "overrides": "capacity_overrides.json",
+      "log": "run_capacity512.log",
+      "reason": "CUDA OOM at capture_verify_cudagraph with 67 KV blocks and gpu_memory_utilization=0.99"
+    },
+    {
+      "output": "output_capacity512_mem094",
+      "status": "stopped after user requested the default profile",
+      "overrides": "capacity_graph_overrides.json",
+      "log": "run_capacity512_mem094.log",
+      "accepted_result": false
+    },
+    {
+      "output": "output_auto",
+      "status": "failed during ON initialization; OFF completed",
+      "log": "run_auto.log",
+      "runner": "run_auto.py",
+      "overrides": {
+        "max_num_seqs": 1,
+        "spec_enable_prefetch": "off/on"
+      },
+      "reason": "ON KV cache budget is -142991523 bytes with all Qwen auto model settings unchanged",
+      "accepted_result": false,
+      "archived_runner": "run_auto_before_cpu_fix.py"
+    },
+    {
+      "output": "output_auto_allocator",
+      "status": "failed during ON initialization; OFF completed",
+      "log": "run_auto_allocator.log",
+      "runner": "run_auto.py",
+      "overrides": {
+        "max_num_seqs": 1,
+        "spec_enable_prefetch": "off/on"
+      },
+      "environment": {
+        "PYTORCH_ALLOC_CONF": "expandable_segments:True"
+      },
+      "reason": "ON KV cache budget remains -142991523 bytes; allocator setting had no effect",
+      "accepted_result": false,
+      "archived_runner": "run_auto_before_cpu_fix.py"
+    },
+    {
+      "output": "output_auto_cpu",
+      "status": "completed",
+      "log": "run_auto_cpu.log",
+      "runner": "run_auto.py",
+      "overrides": {
+        "max_num_seqs": 1,
+        "cpu_expert_execution_enabled": true,
+        "spec_enable_prefetch": "off/on"
+      },
+      "accepted_result": true,
+      "exit_code": 0
+    }
+  ],
+  "final_configuration_intent": "Preserve all 57 Qwen auto profile values except OFF prefetch switch; match benchmark single-request max_num_seqs=1 and CPU execution flag missing from auto derivation. No capacity, memory budget or allocator changes.",
+  "latest_user_steering_utc": "2026-09-11T02:28:50.270634+00:00",
+  "root_cause": {
+    "field": "cpu_expert_execution_enabled",
+    "auto": false,
+    "benchmark": true,
+    "gpu_fallback_weights_bytes_disabled": 1207959552,
+    "gpu_fallback_weights_bytes_enabled": 9437184,
+    "source": "nanovllm/engine/model_runner.py:330; benchmarks/eval_tpot/runtime.py:224"
+  },
+  "completed_utc": "2026-09-11T02:44:12.740085+00:00",
+  "final_output": "output_auto_cpu",
+  "validation": {
+    "collector_cpu_tests": "4 passed",
+    "pipeline_schema": "passed",
+    "raw_event_times": "finite and ordered",
+    "selected_round": "index 2, with draft and verify spans on both modes",
+    "generated_tokens": {
+      "off": 64,
+      "on": 64,
+      "shared_prefix": 61
+    },
+    "qwen_profile": {
+      "model_profile_keys_checked": 57,
+      "differences": {
+        "off": {
+          "spec_enable_prefetch": {
+            "profile": true,
+            "actual": false
+          }
+        },
+        "on": {}
+      }
+    },
+    "rendering": "PNG/PDF/SVG for both modes, PNGs visually inspected",
+    "repository_outside_experiments": ""
+  },
+  "final_runner_sha256": "0194009db81fdc46706a07ca26c0c03df1f9a295daf660470a9a3d05c48ada0a",
+  "final_reproduce_sha256": "69e9f0f7c1366117dde8abfba97c226042edbc5b136afd6b2a353f71edec55c7"
+}

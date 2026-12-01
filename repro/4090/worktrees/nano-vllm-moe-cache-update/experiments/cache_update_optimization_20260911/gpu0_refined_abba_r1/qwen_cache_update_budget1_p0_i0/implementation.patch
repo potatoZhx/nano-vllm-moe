@@ -1,0 +1,24 @@
+diff --git a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+index 61e43c1..59ea5b3 100644
+--- a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
++++ b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+@@ -93,6 +93,9 @@ stream 的 D2H 中，完成事件覆盖全部字段。没有增加同步 `.item(
+ $$A_e=C_l(w_s\,score_e+w_n\,count_e)-\lambda_{age}\,age_e.$$
+ 
+ History 的 C=1；draft 使用第 4 节的 C。激活次数项一起折扣，避免它绕过置信度。
++Qwen 当前参数为 `w_prefill=1.0`、`w_verify=1.2`、`w_draft=1.5`、`w_n=0.1`、
++`lambda_age=0.02`、history decay=0.9、TTL=64 step。C clamp 到 [0,1]；age 使用
++非负 step 差。来源先逐层选定，因此来源权重不代表把三个来源同时相加。
+ 非正优先级不准入。按 A 降序、layer/expert ID 确定性打破平局。verify 的 rank limit
+ 在按层 source 选择后应用，避免被无效来源提前占据截断位置。每个来源 index 最多
+ 扫描一次，非选中层先过滤；候选顺序与完整扫描一致。相关 CPU 微基准见
+@@ -102,6 +105,9 @@ History 的 C=1；draft 使用第 4 节的 C。激活次数项一起折扣，避
+ 容量限制。估计传输时间为两块权重总 bytes / 配置带宽，不把它误称为实测可隐藏时间。
+ Draft 保留根据 CPU submission 开销调整每边界数目上限的机制；verify 使用固定上限。
+ 传输失败、无 victim 或 staging 不足不发布 LUT，候选可以在后续边界再次评估。
++Qwen 当前为 1 条 transfer stream、每层 2 个 staging slots、全局最多 16 个 inflight；
++draft 每边界最多 16、估计预算 3 ms、带宽估计 12 GB/s，verify 每边界最多 4。
++这些是 resolved config 的值，具体提交量还受候选、保护和剩余 inflight 限制。
+ 
+ 当前基础 eviction 为原策略的 LRU/LFU：排除 pending slot，优先空位，再选择未受本轮
+ 保护的最旧/最低频专家；所有可选项都受保护时使用原 fallback。本轮换入专家受软保护，

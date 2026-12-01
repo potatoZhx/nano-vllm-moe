@@ -1,0 +1,16 @@
+[
+  "/home/linke/MoE-SpAc/.venv/bin/python",
+  "/home/linke/mtbench_unrestricted_20260917/scripts/worker.py",
+  "--system",
+  "MoE-SpAc",
+  "--slots",
+  "1711",
+  "--util",
+  "0",
+  "--out",
+  "/home/linke/mtbench_unrestricted_20260917/main/MoE-SpAc",
+  "--requests",
+  "all",
+  "--gguf",
+  "/home/linke/mtbench_unrestricted_20260917/models/unrestricted.gguf"
+]

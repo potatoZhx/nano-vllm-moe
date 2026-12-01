@@ -1,0 +1,14 @@
+[
+  "/home/linke/MoE-SpAc/.venv/bin/python",
+  "/home/linke/MoE-SpAc/scripts/bench_speculative_tpot.py",
+  "--dataset",
+  "mmlu_pro",
+  "--limit",
+  "-1",
+  "--output-dir",
+  "/home/linke/MoE-SpAc/bench-results/tpot-suite-20260719-full/mmlu_pro",
+  "--taskset",
+  "0-31",
+  "--timeout",
+  "900"
+]

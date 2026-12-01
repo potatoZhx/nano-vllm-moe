@@ -1,0 +1,5 @@
+{
+  "/home/linke/baseline_docs/bench_hybrimoe_tpot.py": "33f43d1efb7d03046d605db339d288f7dd242054227914e0814c5cbc57a0d217",
+  "/home/linke/HybriMoE/ktransformers/operators/experts.py": "86b8d5caf60b7923bdc47ebd4854d672e6986ae7f4bbe2d2e5d79e88012b0732",
+  "/home/linke/HybriMoE/ktransformers/optimize/optimize_rules/DeepSeek-V2-Lite-BF16.yaml": "4ce3043fe696ea44f6ccfbc6a887f39fd5d22acc15f019a0fc05806c5b36b0d1"
+}

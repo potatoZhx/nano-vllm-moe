@@ -1,0 +1,6 @@
+[
+  "/home/linke/miniconda3/envs/ktransformers/bin/python",
+  "/home/linke/deepseek_budget_length_20260919/scripts/worker.py",
+  "--job",
+  "/home/linke/deepseek_budget_length_20260919/main/length/KTransformers/N1024/attempt_0_slots_0/job.json"
+]

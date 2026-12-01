@@ -1,0 +1,177 @@
+diff --git a/benchmarks/eval_tpot/config.py b/benchmarks/eval_tpot/config.py
+index 4e657a4..9731c79 100644
+--- a/benchmarks/eval_tpot/config.py
++++ b/benchmarks/eval_tpot/config.py
+@@ -537,6 +537,7 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
+         "fused_cache_lut_updates": "--fused-cache-lut-updates",
+         "device_lut_scalar_copy": "--device-lut-scalar-copy",
+         "batch_deferred_publish": "--batch-deferred-publish",
++        "verify_overlap_shared_experts": "--verify-overlap-shared-experts",
+         "verify_compact_gpu_routes": "--verify-compact-gpu-routes",
+         "verify_all_cpu_experts": "--verify-all-cpu-experts",
+         "verify_graph_segment_size_override": "--verify-graph-segment-size-override",
+@@ -1275,6 +1276,8 @@ def build_parser() -> argparse.ArgumentParser:
+             "device LUT/mask publication by layer; experimental."
+         ),
+     )
++    parser.add_argument("--verify-overlap-shared-experts", type=str2bool, default=False,
++                        help="Compute DeepSeek shared experts while verify CPU experts run.")
+     parser.add_argument(
+         "--verify-compact-gpu-routes",
+         type=str2bool,
+diff --git a/benchmarks/eval_tpot/runtime.py b/benchmarks/eval_tpot/runtime.py
+index 0796203..bb37219 100644
+--- a/benchmarks/eval_tpot/runtime.py
++++ b/benchmarks/eval_tpot/runtime.py
+@@ -91,6 +91,7 @@ def resolved_runtime_config(args: argparse.Namespace) -> dict[str, Any]:
+         "cache_strategy": str(args.cache_strategy),
+         "device_lut_scalar_copy": bool(args.device_lut_scalar_copy),
+         "batch_deferred_publish": bool(args.batch_deferred_publish),
++        "verify_overlap_shared_experts": bool(args.verify_overlap_shared_experts),
+         "verify_compact_gpu_routes": bool(args.verify_compact_gpu_routes),
+         "verify_all_cpu_experts": bool(args.verify_all_cpu_experts),
+         "verify_graph_segment_size_override": int(
+@@ -261,6 +262,7 @@ def build_llm_kwargs(
+         "fused_cache_lut_updates": bool(args.fused_cache_lut_updates),
+         "device_lut_scalar_copy": bool(args.device_lut_scalar_copy),
+         "batch_deferred_publish": bool(args.batch_deferred_publish),
++        "verify_overlap_shared_experts": bool(args.verify_overlap_shared_experts),
+         "verify_compact_gpu_routes": bool(args.verify_compact_gpu_routes),
+         "verify_all_cpu_experts": bool(args.verify_all_cpu_experts),
+         "verify_graph_segment_size_override": int(
+diff --git a/configs/options.toml b/configs/options.toml
+index aba53e8..198dd2d 100644
+--- a/configs/options.toml
++++ b/configs/options.toml
+@@ -133,6 +133,7 @@ draft_cuda_graph_cpu_backend = { type = "str", default = "none", models = ["*"],
+ verify_cuda_graph = { type = "bool", default = false, models = ["*"], cli = "--verify-cuda-graph" }
+ verify_cuda_graph_auto_complete = { type = "bool", default = true, models = ["*"], cli = "--verify-cuda-graph-auto-complete" }
+ verify_cuda_graph_bucket_steps = { type = "list[int]", default = [4, 8, 12, 16], models = ["*"], cli = "--verify-cuda-graph-bucket-steps" }
++verify_overlap_shared_experts = { type = "bool", default = false, models = ["deepseek_v2"], cli = "--verify-overlap-shared-experts" }
+ verify_compact_gpu_routes = { type = "bool", default = false, models = ["qwen3_moe"], cli = "--verify-compact-gpu-routes" }
+ verify_all_cpu_experts = { type = "bool", default = false, models = ["qwen3_moe"], cli = "--verify-all-cpu-experts" }
+ verify_graph_segment_size_override = { type = "int", default = 0, min = 0, models = ["*"], cli = "--verify-graph-segment-size-override" }
+diff --git a/nanovllm/config/__init__.py b/nanovllm/config/__init__.py
+index 3f10215..29c0bdd 100644
+--- a/nanovllm/config/__init__.py
++++ b/nanovllm/config/__init__.py
+@@ -229,6 +229,7 @@ class Config:
+     verify_cuda_graph_bucket_steps: list[int] = field(default_factory=lambda: [4, 8, 12, 16])
+     # Group cached verify routes first while retaining a fixed route tensor.
+     # Qwen-only experiment, disabled by default.
++    verify_overlap_shared_experts: bool = False
+     verify_compact_gpu_routes: bool = False
+     # Route every Qwen verify expert through kt_direct CPU execution.
+     verify_all_cpu_experts: bool = False
+diff --git a/nanovllm/engine/model_runner.py b/nanovllm/engine/model_runner.py
+index dd22dbf..cbbcf7e 100644
+--- a/nanovllm/engine/model_runner.py
++++ b/nanovllm/engine/model_runner.py
+@@ -396,6 +396,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
+                 kt_capture_bs=getattr(config, "kt_capture_bs", None),
+                 draft_reroute_policy=getattr(config, "draft_reroute_policy", "round_robin"),
+                 draft_reroute_profile=draft_reroute_profile,
++                verify_overlap_shared_experts=getattr(config, "verify_overlap_shared_experts", False),
+                 verify_compact_gpu_routes=getattr(
+                     config,
+                     "verify_compact_gpu_routes",
+diff --git a/nanovllm/models/deepseek_v2.py b/nanovllm/models/deepseek_v2.py
+index 0788ffb..75aab49 100644
+--- a/nanovllm/models/deepseek_v2.py
++++ b/nanovllm/models/deepseek_v2.py
+@@ -365,6 +365,11 @@ class DeepseekV2HeterogeneousSparseMoeBlock(
+         return self._add_shared_experts(hidden_states, routed)
+ 
+     def forward_verify_kt_hybrid(self, hidden_states: torch.Tensor) -> torch.Tensor:
++        if getattr(self, "verify_overlap_shared_experts", False) and self.shared_experts is not None:
++            return super().forward_verify_kt_hybrid(
++                hidden_states, shared_experts=self.shared_experts,
++                routed_scaling_factor=self.routed_scaling_factor,
++            )
+         routed = super().forward_verify_kt_hybrid(hidden_states)
+         return self._add_shared_experts(hidden_states, routed)
+ 
+diff --git a/nanovllm/models/qwen3_moe.py b/nanovllm/models/qwen3_moe.py
+index 47ee444..fed2277 100644
+--- a/nanovllm/models/qwen3_moe.py
++++ b/nanovllm/models/qwen3_moe.py
+@@ -402,6 +402,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+         draft_reroute_policy: str = ROUND_ROBIN,
+         draft_reroute_cond_sim: torch.Tensor | None = None,
+         draft_reroute_skip_err: torch.Tensor | None = None,
++        verify_overlap_shared_experts: bool = False,
+         verify_compact_gpu_routes: bool = False,
+         verify_all_cpu_experts: bool = False,
+     ) -> None:
+@@ -480,6 +481,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+         self.cpu_gpu_parallel_min_cpu_route_ratio = float(cpu_gpu_parallel_min_cpu_route_ratio)
+         self.spec_verify_miss_policy = str(spec_verify_miss_policy)
+         self.cache_strategy = str(cache_strategy)
++        self.verify_overlap_shared_experts = bool(verify_overlap_shared_experts)
+         self.verify_compact_gpu_routes = bool(verify_compact_gpu_routes)
+         self.verify_all_cpu_experts = bool(verify_all_cpu_experts)
+         self._parallel_stream = None
+@@ -792,8 +794,11 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+         return out
+ 
+     @torch.no_grad()
+-    def forward_verify_kt_hybrid(self, hidden_states: torch.Tensor) -> torch.Tensor:
+-        """Graph-capturable verify: GPU cached experts + kt_direct miss experts."""
++    def forward_verify_kt_hybrid(
++        self, hidden_states: torch.Tensor, *, shared_experts=None,
++        routed_scaling_factor: float = 1.0,
++    ) -> torch.Tensor:
++        """Graph-capturable verify, optionally overlapping shared experts with CPU work."""
+         layer_idx = int(self.layer_idx)
+         with verify_op_event("moe.router_gate", layer_idx):
+             router_logits = self.gate(hidden_states)
+@@ -850,10 +855,12 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+                     routing_weights,
+                     include_gpu_cached_routes=True,
+                 )
++            shared_output = shared_experts(hidden_states) if shared_experts is not None else None
+             with verify_op_event("moe.cpu_sync_copy", layer_idx):
+-                return self.cpu_backend.finish_forward_graph_verify(
++                output = self.cpu_backend.finish_forward_graph_verify(
+                     hidden_states
+                 ).to(dtype=hidden_states.dtype, device=hidden_states.device)
++            return output if shared_output is None else output * routed_scaling_factor + shared_output
+ 
+         with verify_op_event("moe.cpu_submit", layer_idx):
+             self.cpu_backend.begin_forward_graph_verify(
+@@ -898,6 +905,10 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+         with verify_op_event("moe.gpu_weight_mul", layer_idx):
+             gpu_expert_out.mul_(gpu_weights.unsqueeze(-1))
+ 
++        # Keep routed GPU work first, then fill the remaining CPU wait with the
++        # independent shared MLP. Merge only after both branches are complete.
++        with verify_op_event("moe.shared_experts", layer_idx):
++            shared_output = shared_experts(hidden_states) if shared_experts is not None else None
+         with verify_op_event("moe.cpu_sync_copy", layer_idx):
+             kt_output = self.cpu_backend.finish_forward_graph_verify(hidden_states)
+ 
+@@ -911,7 +922,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+             token_output = route_buffer.view(num_tokens, top_k, hidden_dim).sum(dim=1)
+             output = token_output.to(dtype=hidden_states.dtype)
+             output.add_(kt_output.to(dtype=hidden_states.dtype, device=hidden_states.device))
+-        return output
++        return output if shared_output is None else output * routed_scaling_factor + shared_output
+ 
+     def graph_kt_hybrid_profile(self) -> dict[str, float]:
+         """Read the latest fixed-shape KT hybrid route counters after replay."""
+@@ -1379,6 +1390,7 @@ class Qwen3MoeForCausalLM(nn.Module):
+         kt_capture_bs: list[int] | None = None,
+         draft_reroute_policy: str = ROUND_ROBIN,
+         draft_reroute_profile: DraftRerouteProfile | None = None,
++        verify_overlap_shared_experts: bool = False,
+         verify_compact_gpu_routes: bool = False,
+         verify_all_cpu_experts: bool = False,
+     ):
+@@ -1425,6 +1437,7 @@ class Qwen3MoeForCausalLM(nn.Module):
+                     draft_reroute_policy=draft_reroute_policy,
+                     draft_reroute_cond_sim=cond_sim,
+                     draft_reroute_skip_err=skip_err,
++                    verify_overlap_shared_experts=verify_overlap_shared_experts,
+                     verify_compact_gpu_routes=verify_compact_gpu_routes,
+                     verify_all_cpu_experts=verify_all_cpu_experts,
+                 )

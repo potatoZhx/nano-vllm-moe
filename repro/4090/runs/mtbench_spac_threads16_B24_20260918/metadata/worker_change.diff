@@ -1,0 +1,27 @@
+--- legacy_worker.py
++++ threads16_worker.py
+@@ -91,13 +91,13 @@
+     del cache_tensors,reader
+     checks=json.loads((ROOT/'metadata/spac_tokenizer_verification.json').read_text())
+     write(a.out/'resolved_config.json',dict(slots=a.slots,ratio=a.slots/6144,model=a.gguf,context=4096,temperature=.8,top_k=40,top_p=.95,min_p=.05,seed=8,
+-          binary=str(REPOS['MoE-SpAc']/'build/bin/llama-speculative'),binary_sha256=file_hash(REPOS['MoE-SpAc']/'build/bin/llama-speculative')))
++          binary=str(REPOS['MoE-SpAc']/'build/bin/llama-speculative'),binary_sha256=file_hash(REPOS['MoE-SpAc']/'build/bin/llama-speculative'),native_threads=16,native_threads_batch=16,native_threads_draft=16,native_threads_batch_draft=16))
+     for req in requests:
+         assert checks[req['request_id']]==req['prompt_token_ids']
+         m.phase=req['request_id'];out=a.out/req['request_id'];out.mkdir(exist_ok=True)
+         command=[str(REPOS['MoE-SpAc']/'build/bin/llama-speculative'),'-m',a.gguf,'-md','/data1/models/Qwen3-4B-Q8_0.gguf',
+                  '-p',req['rendered_prompt'],'-e','-ot',r'\.ffn_(up|down|gate)_exps=CPU','-n','512','-c','4096',
+-                 '-s','8','--draft','8']
++                 '-s','8','--draft','8','-t','16','-tb','16','-td','16','-tbd','16']
+         write(out/'command.json',command)
+         with (out/'engine.log').open('w') as f:p=subprocess.run(command,cwd=REPOS['MoE-SpAc'],env=os.environ.copy(),stdout=f,stderr=subprocess.STDOUT,timeout=900)
+         log=(out/'engine.log').read_text(errors='replace');r=b.parse_metrics(log);write(out/'native.json',r)
+@@ -113,6 +113,8 @@
+     p=argparse.ArgumentParser();p.add_argument('--system',required=True);p.add_argument('--hbm',type=int,default=0)
+     p.add_argument('--slots',type=int,default=0);p.add_argument('--util',type=float,default=.5);p.add_argument('--out',type=Path,required=True)
+     p.add_argument('--requests',default='all');p.add_argument('--gguf');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
++    assert a.system=='MoE-SpAc' and a.hbm==24 and a.slots==1106
++    assert not (a.out/'complete.json').exists() and not list(a.out.glob('*/result.json')), 'Refusing to overwrite formal results'
+     os.sched_setaffinity(0,set(range(32,64)));os.chdir(REPOS[a.system]);sys.path.insert(0,str(REPOS[a.system]))
+     requests=json.loads((ROOT/'metadata'/('requests_cached.json' if a.system=='CACHED' else 'requests_spac.json')).read_text())
+     if a.requests!='all':requests=[r for r in requests if r['request_id'] in a.requests.split(',')]

@@ -1,0 +1,1 @@
+CPU affinity 消融：三个数据集全量314条，greedy、最多512 tokens、16计算线程、GPU2。无 taskset、无 sched_setaffinity；保留与绑核实验相同的 NUMA1 MPOL_BIND 内存策略，以隔离 CPU 绑核变量。当前为单 baseline 运行，原绑核数据来自三 baseline 并行任务，负载环境不同，不能将差异全部归因于绑核。resources.json 记录真实线程 affinity。

@@ -1,0 +1,89 @@
+{
+  "protocol": "Fresh OFF / ON / ON / OFF processes; 3 sequential identical requests per process; cache persists inside process.",
+  "off_dependency_overrides": [
+    "predictive_segment_fence",
+    "predictive_dynamic_budget",
+    "predictive_verify_submit_after_replay",
+    "predictive_adaptive_verify_budget"
+  ],
+  "config_differences": {
+    "spec_enable_prefetch": [
+      "False",
+      "True"
+    ],
+    "predictive_target_wait": [
+      "False",
+      "True"
+    ],
+    "predictive_segment_fence": [
+      "False",
+      "True"
+    ],
+    "predictive_verify_submit_after_replay": [
+      "False",
+      "True"
+    ],
+    "predictive_dynamic_budget": [
+      "False",
+      "True"
+    ],
+    "predictive_adaptive_verify_budget": [
+      "False",
+      "True"
+    ],
+    "draft_tpot_td_ms": [
+      "12.278473004698753",
+      "12.693816795945168",
+      "18.06708797812462",
+      "19.099553115665913"
+    ],
+    "draft_tpot_tv_ms": [
+      "37.01013848185539",
+      "37.53717318177223",
+      "76.36623941361904",
+      "76.42307206988335"
+    ]
+  },
+  "all_final_token_sequences_identical": false,
+  "modes": {
+    "off": {
+      "requests": 6,
+      "processes": 2,
+      "all_requests_mean_ms": 41.796056036319996,
+      "first_request_mean_ms": 42.07026238538443,
+      "warmed_requests_mean_ms": 41.65895286178778,
+      "process_means_ms": [
+        41.7126009743365,
+        41.87951109830349
+      ],
+      "per_request_position_mean_ms": [
+        42.07026238538443,
+        41.677564559947875,
+        41.64034116362768
+      ]
+    },
+    "on": {
+      "requests": 6,
+      "processes": 2,
+      "all_requests_mean_ms": 21.42433307710148,
+      "first_request_mean_ms": 23.21678159078435,
+      "warmed_requests_mean_ms": 20.528108820260044,
+      "process_means_ms": [
+        21.681056776768944,
+        21.167609377434015
+      ],
+      "per_request_position_mean_ms": [
+        23.21678159078435,
+        20.621274701423115,
+        20.43494293909697
+      ]
+    }
+  },
+  "on_reduction_percent": {
+    "all_requests_mean_ms": 48.74077817657213,
+    "first_request_mean_ms": 44.81426957096883,
+    "warmed_requests_mean_ms": 50.72341619251376
+  },
+  "off_control_drift_percent": 0.40014317033281177,
+  "limitations": "One prompt, two fresh processes per mode; warmed requests correlated. No confidence/significance or cross-dataset claim. Historical timings are not a concurrent baseline."
+}

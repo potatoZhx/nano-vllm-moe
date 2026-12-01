@@ -101,16 +101,15 @@ def verify_op_capture_context(bucket: int, segment: int, phase: str = "verify") 
         _capture_stack.pop()
 
 
-@contextmanager
 def verify_op_event(label: str, layer_idx: int = -1):
     if (
-        not verify_op_event_enabled()
-        or not _capture_stack
+        not _capture_stack
+        or not verify_op_event_enabled()
         or not torch.cuda.is_available()
     ):
-        with nullcontext():
-            yield
-        return
+        # Ordinary eager inference has no capture context. Avoid generator
+        # allocation and repeated environment lookups for every MoE sub-op.
+        return nullcontext()
 
     phase, bucket, segment = _capture_stack[-1]
     if (
@@ -121,9 +120,12 @@ def verify_op_event(label: str, layer_idx: int = -1):
         not in {"1", "true", "yes", "y", "on"}
         and str(label) not in _LATENCY_BREAKDOWN_LABELS
     ):
-        with nullcontext():
-            yield
-        return
+        return nullcontext()
+    return _record_verify_op_event(phase, bucket, segment, label, layer_idx)
+
+
+@contextmanager
+def _record_verify_op_event(phase, bucket, segment, label, layer_idx):
     start = torch.cuda.Event(enable_timing=True, external=True)
     end = torch.cuda.Event(enable_timing=True, external=True)
     start.record(torch.cuda.current_stream())

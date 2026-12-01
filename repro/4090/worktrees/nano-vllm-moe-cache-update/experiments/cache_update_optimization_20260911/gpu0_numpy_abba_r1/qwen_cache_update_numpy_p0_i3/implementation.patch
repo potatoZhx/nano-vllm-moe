@@ -1,0 +1,147 @@
+diff --git a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+index b93b65e..fdff4a5 100644
+--- a/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
++++ b/docs/cache_update/cyclic_prefetch_algorithm_20260911.md
+@@ -118,8 +118,8 @@ verify 到达该层后释放，新一轮也清空保护。cache access 统计仍
+ 真实 Qwen 插桩检查与 TPOT 对照分开。插桩在每次 grouped GEMM 前后校验 LUT 指向 expert
+ 的权重抽样；其耗时不作为性能指标。正式 TPOT 协议：cache ratio 0.3125，MMLU-Pro
+ validation offset16，8×128，seed20260719，temperature0.8，真实 verify buckets2..10
+-warmup，重置 sampling seed，GPU2 与 CPU64–96/KT16 线程。比较正确性基线与新算法必须
+-在相同空闲 GPU 上执行。当前存在外部 GPU 作业，尚无可用于提升结论的正式性能结果。
++warmup，重置 sampling seed。当前正式比较使用 GPU0 与 CPU0–32/KT16 线程，
++具体同期对照协议见第 10 节。此前 GPU2 与 CPU64–96 的插桩诊断不用于 TPOT 结论。
+ 
+ ## 7. Eviction、admission 与跨 token 重叠的消融方案
+ 
+@@ -152,15 +152,31 @@ slot、generation 和 ready 检查保护；旧 active 权重继续可用。segme
+ | qwen_cache_update_signal_overlap_numpy | 有 | 预测收益、严格保护 | 仅 ready | 16 |
+ | qwen_cache_update_numpy | 有 | 原 LRU/LFU | 有 | 16 |
+ 
+-`signal_overlap_numpy` 另将 metadata CPU backend 切换为已有的 NumPy 实现，单独检查
+-大量小张量 CPU 操作对 worker 延迟的影响；它不改变 metadata 内容。
++`qwen_cache_update_numpy` 只切换 metadata CPU backend 为已有的 NumPy 实现，隔离
++大量小张量 CPU 操作的影响；`signal_overlap_numpy` 是组合配置。两者不改变 metadata 内容。
+ 
+ 这些配置均保留 reroute 置信度。可选方案暂不晋升为默认最优配置；需要空闲 GPU 上的
+ 独立消融和组合复测，防止把减少传输字节直接解释为端到端延迟改善。
+ 
++无需修改实现即可组合以下配置项；同名 CLI 使用连字符，如
++`--predictive-reroute-confidence false`。关闭置信度只用于消融，最终算法保留开启。
++
++| 配置项 | 可选值 | 作用 |
++|---|---|---|
++| `predictive_next_segment` | false / true | 原策略 / draft、verify 共用下一段环 |
++| `predictive_reroute_confidence` | false / true | route score / 严格前序层 reroute 折扣 |
++| `predictive_admission_policy` | lru / signal | 原 eviction / 同来源预测收益与严格保护 |
++| `predictive_draft_drain` | true / false | token 入口等待 / 只发布 ready |
++| `prefetch_metadata_cpu_backend` | torch / numpy | 相同 metadata 的 CPU 聚合实现 |
++| `draft_prefetch_max_per_boundary` | 非负整数 | draft 边界的提交数量上限 |
++
++`signal` 和关闭 draft drain 都要求开启循环模式；循环和置信度要求 predictive runtime。
++配置解析会拒绝不受支持的组合。History 回退是循环策略的一部分，目前没有单独的禁用
++开关；做无 history 消融需要新增策略项，不能把“没有 miss 候选”伪装成信号未就绪。
++
+ ## 8. 真实模型诊断结果
+ 
+-两组诊断都是 Qwen、ratio0.3125、MMLU-Pro offset16、2×32 输出、verify buckets2..10
++此前两组诊断都是 Qwen、ratio0.3125、MMLU-Pro offset16、2×32 输出、verify buckets2..10
+ warmup。它们有权重插桩和外部 GPU 负载，KV blocks=3，不属于正式 TPOT 比较：
+ 
+ | 诊断 | 检查 BF16 words（含 warmup） | 权重/LUT 不一致 | 2 条请求发布 bytes | draft 提交数 | 入口 drain 的 synchronize ticket 数 |
+@@ -180,7 +196,7 @@ warmup。它们有权重插桩和外部 GPU 负载，KV blocks=3，不属于正
+ 
+ 原始结果和每次运行的源码 diff、新增源码快照、完整参数、resolved config 位于：
+ `experiments/cache_update_optimization_20260911/{cyclic_probe_r1,signal_overlap_probe_r1}`。
+-正式 TPOT 结果尚待可用 GPU，不引用诊断耗时作为性能结论。
++后续 GPU0 正式 TPOT 结果单独记录，不引用诊断耗时作为性能结论。
+ 
+ 最终按来源过滤排序并使用 NumPy collect 的 `partition_numpy_probe_r1` 在初始化 KV cache
+ 时失败：available_bytes=31,000,412，raw_blocks=1，小于 runtime_reserve_blocks=2；当时
+@@ -191,31 +207,25 @@ NumPy 的置信度字段通过 partial offload/host reuse 测试，仍需空闲
+ 
+ ## 9. 正式对照命令
+ 
+-先查看将执行的完整参数；脚本按 A→B、B→A 交替重复，保存每次实际配置、warmup prior、
+-逐请求 token/profile、源码 commit 和 GPU 状态。运行前要求源代码已提交且选定 GPU 无
+-其他计算进程；运行中发现外部作业只停止自己的 benchmark，将该次结果标为无效。
++脚本保存实际配置、warmup prior、逐请求 token/profile、源码 commit 和 GPU 状态。
++源代码必须已提交。每个变体单独安排 A→B→B→A；除已验证的占位进程外，选定 GPU
++不能有其他计算进程。运行中发现外部作业只停止自己的 benchmark，将该次结果标为无效。
+ 
+ ```bash
+ cd /home/linke/nano-vllm-moe-cache-update
+ PY=/home/linke/miniconda3/envs/nano_moe_refactor/bin/python
+-$PY experiments/cache_update_optimization_20260911/run_comparison.py --dry-run
++LEASE=/tmp/nano-moe-gpu0-lease-$(id -u).sock
+ $PY experiments/cache_update_optimization_20260911/run_comparison.py \
+-  --gpu 2 --cpu-list 64-96 --repeats 2 \
+-  --profiles baseline qwen_cache_update
+-```
+-
+-正确性基线 checkout：`/home/linke/nano-vllm-moe-cache-correctness-baseline`，detached
+-`e2526df`。先建立基础算法对照，再比较可选方案：
+-
+-```bash
++  --gpu 0 --cpu-list 0-32 --control baseline --profiles qwen_cache_update \
++  --lease-socket "$LEASE" --repeats 2 --dry-run
++# 删除 --dry-run 执行；下一组隔离 NumPy backend：
+ $PY experiments/cache_update_optimization_20260911/run_comparison.py \
+-  --gpu 2 --cpu-list 64-96 --repeats 2 \
+-  --profiles qwen_cache_update qwen_cache_update_signal qwen_cache_update_overlap \
+-  qwen_cache_update_signal_overlap qwen_cache_update_budget1 \
+-  qwen_cache_update_signal_overlap_numpy
++  --gpu 0 --cpu-list 0-32 --control qwen_cache_update --profiles qwen_cache_update_numpy \
++  --lease-socket "$LEASE" --repeats 2
+ ```
+ 
+-无插桩基线的 8×128 参数模板保存在
++正确性基线 checkout：`/home/linke/nano-vllm-moe-cache-correctness-baseline`，detached
++`e2526df`。无插桩基线的 8×128 参数模板保存在
+ `experiments/cache_update_optimization_20260911/correctness_baseline_r1/invocation.json`。
+ 模板源于修复后的首次基线尝试；那次因外部 GPU 占用导致 KV 分配失败，不是成功性能结果。
+ 
+@@ -234,9 +244,11 @@ GPU0 已获准使用，CPU 绑定对应 NUMA0 的 0–32，KT 仍为16线程。
+ 
+ ```bash
+ $PY experiments/cache_update_optimization_20260911/run_comparison.py \
+-  --gpu 0 --cpu-list 0-32 --control baseline --profiles qwen_cache_update --repeats 2
++  --gpu 0 --cpu-list 0-32 --lease-socket "$LEASE" \
++  --control baseline --profiles qwen_cache_update --repeats 2
+ $PY experiments/cache_update_optimization_20260911/run_comparison.py \
+-  --gpu 0 --cpu-list 0-32 --control qwen_cache_update --repeats 2 \
++  --gpu 0 --cpu-list 0-32 --lease-socket "$LEASE" \
++  --control qwen_cache_update --repeats 2 \
+   --profiles qwen_cache_update_signal qwen_cache_update_overlap \
+   qwen_cache_update_signal_overlap qwen_cache_update_budget1 \
+   qwen_cache_update_signal_overlap_numpy
+diff --git a/experiments/cache_update_optimization_20260911/analyze_comparison.py b/experiments/cache_update_optimization_20260911/analyze_comparison.py
+index 1ec5004..42f2c8b 100644
+--- a/experiments/cache_update_optimization_20260911/analyze_comparison.py
++++ b/experiments/cache_update_optimization_20260911/analyze_comparison.py
+@@ -40,6 +40,8 @@ def load_run(item):
+                 comparison_variant=item.get('comparison_variant'),
+                 tpot_by_prompt=tpot, tpot_ms=statistics.mean(tpot.values()), config=config,
+                 warmup=priors, gpu=invocation['gpu_before']['uuid'],
++                controlled_reservation=invocation.get('controlled_reservation'),
++                kv_blocks=config['num_kvcache_blocks'],
+                 cpu_list=invocation['argv'][invocation['argv'].index('--cpu-list')+1],
+                 source_commit=invocation['commit'])
+ 
+@@ -78,6 +80,7 @@ def analyze(batch, control, drift_limit):
+     differences = []
+     for row in runs[1:]:
+         assert (row['gpu'], row['cpu_list']) == (reference['gpu'], reference['cpu_list'])
++        assert row['controlled_reservation'] == reference['controlled_reservation'], 'GPU reservation state differs'
+         diff = {k: [reference['config'].get(k), row['config'].get(k)]
+                 for k in reference['config'].keys() | row['config'].keys()
+                 if reference['config'].get(k) != row['config'].get(k)}
+@@ -94,7 +97,9 @@ def analyze(batch, control, drift_limit):
+         if len(controls) < 2 or len(variants) < 2 or group_pending:
+             continue
+         stats = paired_statistics(controls, variants)
++        kv_blocks = sorted({r['kv_blocks'] for r in controls + variants})
+         stats.update(profile=profile, control=control, control_runs=len(controls), variant_runs=len(variants),
++                     kv_blocks=kv_blocks, same_kv_capacity=len(kv_blocks) == 1,
+                      fresh_control_stable=stats['control_drift'] <= drift_limit)
+         comparisons.append(stats)
+     return dict(protocol='MMLU-Pro offset16 8x128, fresh same-GPU controls',

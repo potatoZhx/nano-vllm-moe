@@ -371,7 +371,11 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
             # Without CPU execution, all misses may need grouped GPU slots.
             # With CPU execution, only unsupported large batches fall back, so
             # a reusable single-expert staging pair is sufficient.
-            if not cpu_expert_execution_enabled:
+            if not config.heterogeneous_gpu_cache_enabled:
+                if not cpu_expert_execution_enabled:
+                    raise ValueError("disabled GPU expert cache requires CPU expert execution")
+                gpu_fallback_workspace = None
+            elif not cpu_expert_execution_enabled:
                 gpu_fallback_workspace = _create_gpu_fallback_workspace(
                     cpu_expert_pool, hf_config
                 )
@@ -380,7 +384,7 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                     cpu_expert_pool, hf_config
                 )
             self.gpu_fallback_runtime_reserve_bytes = (
-                _gpu_fallback_runtime_reserve_bytes(
+                0 if not config.heterogeneous_gpu_cache_enabled else _gpu_fallback_runtime_reserve_bytes(
                     cpu_expert_pool,
                     cpu_expert_execution_enabled=cpu_expert_execution_enabled,
                     # The single-expert staging pair prevents dynamic weight
@@ -646,7 +650,10 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
                 self.graph_pool = None
             self.capture_draft_cudagraph()
             self.capture_verify_cudagraph()
-        torch.set_default_device("cpu")
+        # Return to the implicit CPU default. Setting an explicit "cpu"
+        # leaves DeviceContext installed and intercepts every torch API call,
+        # including tensor methods on CUDA, throughout eager inference.
+        torch.set_default_device(None)
         torch.set_default_dtype(default_dtype)
 
         if self.world_size > 1:

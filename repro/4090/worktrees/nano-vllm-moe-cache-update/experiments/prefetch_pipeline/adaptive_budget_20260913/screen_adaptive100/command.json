@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "taskset",
+    "--cpu-list",
+    "64-96",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+    "/home/linke/nano-vllm-moe-prefetch-adaptive/experiments/prefetch_pipeline/adaptive_budget_20260913/latency.py",
+    "--mode",
+    "on",
+    "--output",
+    "/home/linke/nano-vllm-moe-prefetch-adaptive/experiments/prefetch_pipeline/adaptive_budget_20260913/screen_adaptive100"
+  ],
+  "cwd": "/home/linke/nano-vllm-moe-prefetch-adaptive",
+  "overrides": {
+    "predictive_adaptive_verify_budget": true,
+    "prefetch_step_budget": 32,
+    "verify_prefetch_max_per_boundary": 32,
+    "predictive_verify_budget_ratio": 1.0
+  },
+  "gpu": 2,
+  "cpu_affinity": "64-96"
+}

@@ -1,0 +1,35 @@
+{
+  "dataset": [
+    "humaneval"
+  ],
+  "list_datasets": false,
+  "dataset_root": "/data1/datasets",
+  "mmlu_split": "validation",
+  "limit": 1,
+  "offset": 0,
+  "output_dir": "bench-results/deepseek-e2e-one-20260902-002918",
+  "dry_run": false,
+  "repo_root": "/home/linke/MoE-SpAc",
+  "binary": "build-deepseek/bin/llama-speculative",
+  "model": "/data1/models/DeepSeek-V2-Lite-f16.gguf",
+  "draft_model": "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf",
+  "override_tensor": [
+    "\\.ffn_(up|down|gate)_exps=CPU"
+  ],
+  "n_predict": 64,
+  "ctx_size": 4096,
+  "seed": 8,
+  "vary_seed": false,
+  "draft": 8,
+  "taskset": "32-63",
+  "threads_env": 16,
+  "timeout": 1800.0,
+  "escape": true,
+  "extra_arg": [
+    "-ngl",
+    "26",
+    "-fa",
+    "off"
+  ],
+  "prompt_preview_chars": 160
+}

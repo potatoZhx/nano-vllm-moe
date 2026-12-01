@@ -1,0 +1,121 @@
+{
+  "groups": {
+    "auto": {
+      "processes": 2,
+      "requests": 16,
+      "mean_tpot_ms": 24.107442255915394,
+      "median_tpot_ms": 24.409432363297256,
+      "min_tpot_ms": 19.363657172237122,
+      "max_tpot_ms": 29.652529351768038,
+      "process_means_ms": [
+        25.172547208115695,
+        23.042337303715094
+      ],
+      "request_tpot_ms": [
+        26.719969357289965,
+        22.23438536009145,
+        29.652529351768038,
+        25.986772533210498,
+        24.870384100174146,
+        24.97634066948815,
+        25.431648665477358,
+        21.50834762742595,
+        27.25334149149675,
+        20.146370052345215,
+        22.24315507780938,
+        22.285284001439337,
+        19.363657172237122,
+        23.94848062642037,
+        25.442943302175355,
+        23.65546670579721
+      ],
+      "accepted_draft_tokens": 750,
+      "drafted_tokens": 937,
+      "acceptance_rate": 0.80042689434365,
+      "chosen_k_counts": {
+        "0": 6,
+        "1": 44,
+        "2": 47,
+        "3": 50,
+        "4": 29,
+        "5": 22,
+        "6": 22,
+        "7": 18,
+        "8": 15,
+        "9": 5
+      },
+      "mean_chosen_k": 3.631782945736434,
+      "verify_cache_hit_rate": 0.8179218967921897,
+      "prefetch_submitted_experts": 8102.0,
+      "prefetch_submitted_gib": 130.5498046875,
+      "prefetch_completed_gib": 130.5498046875,
+      "prefetch_late_gib": 0.0,
+      "prefetch_visible_overhead_ms": 650.7809776812792,
+      "prefetch_sync_wait_ms": 149.82630498707294,
+      "all_completed": true,
+      "all_weight_checks_passed": true
+    },
+    "adaptive": {
+      "processes": 2,
+      "requests": 16,
+      "mean_tpot_ms": 20.372936470685378,
+      "median_tpot_ms": 20.417199928372625,
+      "min_tpot_ms": 16.42510158911584,
+      "max_tpot_ms": 24.292974540638546,
+      "process_means_ms": [
+        19.576408098348313,
+        21.169464843022446
+      ],
+      "request_tpot_ms": [
+        22.650715259332504,
+        19.4753511320977,
+        18.869113443153246,
+        20.659515663744912,
+        16.42510158911584,
+        20.68842841046197,
+        20.24507906938356,
+        17.597960219496773,
+        21.241593898998367,
+        19.236970456346633,
+        24.292974540638546,
+        20.346931374025722,
+        18.414822894902457,
+        20.487468482719528,
+        23.22936069870752,
+        22.105596397840788
+      ],
+      "accepted_draft_tokens": 774,
+      "drafted_tokens": 907,
+      "acceptance_rate": 0.8533627342888643,
+      "chosen_k_counts": {
+        "0": 5,
+        "1": 3,
+        "2": 5,
+        "3": 96,
+        "4": 45,
+        "5": 54,
+        "6": 26
+      },
+      "mean_chosen_k": 3.876068376068376,
+      "verify_cache_hit_rate": 0.7945403267489157,
+      "prefetch_submitted_experts": 2726.0,
+      "prefetch_submitted_gib": 43.9248046875,
+      "prefetch_completed_gib": 43.9248046875,
+      "prefetch_late_gib": 0.0,
+      "prefetch_visible_overhead_ms": 845.5552980303764,
+      "prefetch_sync_wait_ms": 47.70141839981079,
+      "all_completed": true,
+      "all_weight_checks_passed": true
+    }
+  },
+  "comparison": {
+    "target_ms": 21.0,
+    "historical_16_thread_mean_ms": 21.897195260010896,
+    "adaptive_below_21ms": true,
+    "adaptive_below_historical": true,
+    "adaptive_below_current_auto": true,
+    "reduction_vs_historical_percent": 6.960977290590042,
+    "reduction_vs_current_auto_percent": 15.491090865575574,
+    "scope": "DeepSeek-V2-Lite BF16; MMLU-Pro validation offset 0; 8 prompts x 64 output tokens per process; batch 1; temperature 0; ignore EOS; KV slots 42/64; KT 16; GPU 0; CPU affinity 0-63; ABBA independent processes."
+  }
+}

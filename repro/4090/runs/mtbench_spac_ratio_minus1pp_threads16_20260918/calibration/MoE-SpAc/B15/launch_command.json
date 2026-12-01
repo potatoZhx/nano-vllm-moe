@@ -1,0 +1,16 @@
+[
+  "/home/linke/MoE-SpAc/.venv/bin/python",
+  "/home/linke/mtbench_spac_ratio_minus1pp_threads16_20260918/scripts/worker.py",
+  "--system",
+  "MoE-SpAc",
+  "--hbm",
+  "15",
+  "--slots",
+  "351",
+  "--out",
+  "/home/linke/mtbench_spac_ratio_minus1pp_threads16_20260918/calibration/MoE-SpAc/B15",
+  "--requests",
+  "81,133",
+  "--gguf",
+  "/home/linke/mtbench_spac_ratio_minus1pp_threads16_20260918/models/slots_351.gguf"
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "configuration": "native_auto_128_baseline",
+    "n": 80,
+    "request_mean_tpot_ms": 51.66252494388685,
+    "request_median_tpot_ms": 51.136893203883496,
+    "expert_cache_slots": 1106,
+    "expert_cache_ratio": 0.18001302083333334,
+    "actual_peak_gib": 19.11553955078125,
+    "output_tokens_mean": 513.6,
+    "native_accept_percent_mean": 53.4671625
+  },
+  {
+    "configuration": "explicit_native_16",
+    "n": 80,
+    "request_mean_tpot_ms": 33.1575379247616,
+    "request_median_tpot_ms": 33.46176497151329,
+    "expert_cache_slots": 1106,
+    "expert_cache_ratio": 0.18001302083333334,
+    "actual_peak_gib": 19.11553955078125,
+    "output_tokens_mean": 513.8375,
+    "native_accept_percent_mean": 53.0197
+  }
+]

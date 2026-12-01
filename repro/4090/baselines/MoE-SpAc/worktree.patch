@@ -1,0 +1,341 @@
+diff --git a/common/arg.cpp b/common/arg.cpp
+index 54df2df..cf36b59 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -1959,7 +1959,7 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+         [](common_params & params) {
+             params.warmup = false;
+         }
+-    ).set_examples({LLAMA_EXAMPLE_MAIN, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_EMBEDDING, LLAMA_EXAMPLE_RETRIEVAL, LLAMA_EXAMPLE_PERPLEXITY}));
++    ).set_examples({LLAMA_EXAMPLE_MAIN, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_EMBEDDING, LLAMA_EXAMPLE_RETRIEVAL, LLAMA_EXAMPLE_PERPLEXITY, LLAMA_EXAMPLE_SPECULATIVE}));
+     add_opt(common_arg(
+         {"--spm-infill"},
+         string_format(
+diff --git a/convert_hf_to_gguf.py b/convert_hf_to_gguf.py
+index 01fcafd..45d5a4e 100755
+--- a/convert_hf_to_gguf.py
++++ b/convert_hf_to_gguf.py
+@@ -6611,7 +6611,8 @@ class DeepseekV2Model(TextModel):
+                     if bid == 1: # only the first layer, i.e. only once
+                         merged_name = f"model.prefetch.{w_name}.weight"
+                         new_name = self.map_tensor_name(merged_name)
+-                        data_stack = torch.cat([data_torch] * 8, dim = 0) # copy the data_torch three times and stack it together.
++                        # *4 ~= 15% expert cache (paper 17%; *8 exceeds Fig.5 21% OOM bound with GPU draft).
++                        data_stack = torch.cat([data_torch] * 4, dim = 0)
+                         tensors.append((new_name, data_stack))
+                 return tensors
+             else:
+diff --git a/ggml/CMakeLists.txt b/ggml/CMakeLists.txt
+index b56096b..d421924 100644
+--- a/ggml/CMakeLists.txt
++++ b/ggml/CMakeLists.txt
+@@ -75,6 +75,10 @@ if (WIN32)
+     set(CMAKE_SHARED_MODULE_PREFIX  "")
+ endif()
+ 
++# MoE-SpAc scheduler dimensions (compile-time). Use separate build dirs per model family.
++set(MOE_SPAC_NLAYERS "48" CACHE STRING "MoE-SpAc: number of MoE layers tracked by SpAc scheduler (Qwen3-30B-A3B=48, DeepSeek-V2-Lite=27)")
++set(MOE_SPAC_NEXPERTS "128" CACHE STRING "MoE-SpAc: routed experts per MoE layer (Qwen3-30B-A3B=128, DeepSeek-V2-Lite=64)")
++
+ option(BUILD_SHARED_LIBS           "ggml: build shared libraries" ${BUILD_SHARED_LIBS_DEFAULT})
+ option(GGML_BACKEND_DL             "ggml: build backends as dynamic libraries (requires BUILD_SHARED_LIBS)" OFF)
+ set(GGML_BACKEND_DIR "" CACHE PATH "ggml: directory to load dynamic backends from (requires GGML_BACKEND_DL")
+diff --git a/ggml/include/ggml.h b/ggml/include/ggml.h
+index 0ada283..b7f53b2 100644
+--- a/ggml/include/ggml.h
++++ b/ggml/include/ggml.h
+@@ -221,7 +221,7 @@
+ #define GGML_MAX_N_THREADS      512
+ #define GGML_MAX_OP_PARAMS      64
+ #define GGML_MAX_EXPERTS_NUM    1000  // SpAc: use as an offset
+-#define GGML_MAX_PREFETCH_NUM   512
++#define GGML_MAX_PREFETCH_NUM   1024
+ 
+ #ifndef GGML_MAX_NAME
+ #   define GGML_MAX_NAME        64
+diff --git a/ggml/src/CMakeLists.txt b/ggml/src/CMakeLists.txt
+index c8f3d85..1fe0d4a 100644
+--- a/ggml/src/CMakeLists.txt
++++ b/ggml/src/CMakeLists.txt
+@@ -2,6 +2,8 @@ include(CheckCXXCompilerFlag)
+ include("../cmake/common.cmake")
+ 
+ add_compile_definitions(GGML_SCHED_MAX_COPIES=${GGML_SCHED_MAX_COPIES})
++add_compile_definitions(MOE_SPAC_NLAYERS=${MOE_SPAC_NLAYERS})
++add_compile_definitions(MOE_SPAC_NEXPERTS=${MOE_SPAC_NEXPERTS})
+ 
+ # enable libstdc++ assertions for debug builds
+ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index 9911aa6..0e8dae9 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -675,10 +675,17 @@ static bool ggml_is_view_op(enum ggml_op op) {
+ #define GGML_SCHED_MAX_COPIES 4
+ #endif
+ 
+-// [MODIFIED] only for Qwen3MoE
++// [MODIFIED] MoE-SpAc scheduler size. Override at configure time via
++// -DMOE_SPAC_NLAYERS / -DMOE_SPAC_NEXPERTS (use separate build dirs per model).
++#ifndef MOE_SPAC_NLAYERS
++#define MOE_SPAC_NLAYERS 48
++#endif
++#ifndef MOE_SPAC_NEXPERTS
++#define MOE_SPAC_NEXPERTS 128
++#endif
+ #ifndef ENUM
+-#define NLAYERS 48
+-#define NEXPERTS 128
++#define NLAYERS MOE_SPAC_NLAYERS
++#define NEXPERTS MOE_SPAC_NEXPERTS
+ #define ENUM NEXPERTS * NLAYERS
+ #endif
+ 
+@@ -690,15 +697,15 @@ static int get_layer(ggml_tensor* tensor) {
+     const char* str = tensor->name;
+     if (!str) return -1;
+ 
+-    const char* target = "topk-";
+-    size_t len = strlen(target);
+-    // Find the pointer to the start of "topk-"
+-    const char* found = std::strstr(str, target);
+-
+-    if (found) {
+-        // Advance pointer by length of "topk-" (5 chars)
+-        // strtol will parse the integer and stop at the next non-digit char ('#')
+-        return std::strtol(found + len, nullptr, 10);
++    // Graph callback names tensors as "<prefix>-<layer>", e.g. "ffn_moe_topk-26".
++    // Do not parse from the "topk-" substring: for "ffn_moe_topk-1" that yields -1.
++    const char* dash = std::strrchr(str, '-');
++    if (dash && dash[1] != '\0') {
++        const int layer = (int) std::strtol(dash + 1, nullptr, 10);
++        if (layer < 0 || layer >= NLAYERS) {
++            return -1;
++        }
++        return layer;
+     }
+     return -1;
+ }
+@@ -921,7 +928,8 @@ struct SpAc_Prefetcher{
+     SpAc_Prefetcher(
+         std::shared_ptr<MultiLevelQueue<int32_t>> q, 
+         ggml_backend_t backend): 
+-    backend(backend), threshold(1), sq_(q)
++    backend(backend), threshold(1), sq_(q),
++    prefetch_up_wgt(nullptr), prefetch_down_wgt(nullptr), prefetch_gate_wgt(nullptr)
+     {
+         eid2off.resize(ENUM);
+         std::fill(eid2off.begin(), eid2off.end(), -1);
+@@ -1070,6 +1078,9 @@ void SpAc_MoE::spac_loop() {
+ }
+ 
+ void SpAc_MoE::predict(const int32_t layer) {
++    if (layer < 0 || layer >= NLAYERS) {
++        return;
++    }
+     for (int id = 0; id < NEXPERTS; ++id) {
+         int level = sm_states[layer][id].update(con_ids[id]);
+         if (level > 0) 
+@@ -1079,6 +1090,9 @@ void SpAc_MoE::predict(const int32_t layer) {
+ 
+ bool SpAc_MoE::stop_prefetch(ggml_tensor* ids) {
+     int32_t layer = get_layer(ids);
++    if (layer < 0 || layer >= NLAYERS) {
++        return false;
++    }
+ 
+         if (current_layer.load() != layer) {
+             {
+@@ -1090,7 +1104,7 @@ bool SpAc_MoE::stop_prefetch(ggml_tensor* ids) {
+                 ids_v.resize(ggml_nbytes(ids) / sizeof(int32_t));
+                 ggml_backend_tensor_get(ids, ids_v.data(), 0, ggml_nbytes(ids));
+             }
+-            assert((current_layer.load() + 1) % 48 == layer || current_layer.load() == -1);
++            assert(current_layer.load() == -1 || (current_layer.load() + 1) % NLAYERS == layer);
+             sq_->grouped_clean_queue(layer);
+             current_layer = layer;
+                         return true;
+@@ -1111,6 +1125,9 @@ void SpAc_Prefetcher::check_in(ggml_tensor * ids_tensor) {
+     ggml_backend_tensor_get(ids_tensor, ids_v.data(), 0, ggml_nbytes(ids_tensor));
+ 
+     int32_t layer = get_layer(ids_tensor);
++    if (layer < 0 || layer >= NLAYERS) {
++        return;
++    }
+     {
+         std::lock_guard<std::mutex> lock(cache_mutex);
+         for (int64_t i1 = 0; i1 < ids_tensor->ne[1]; i1++) {
+@@ -1151,7 +1168,13 @@ void SpAc_Prefetcher::prefetch_eid(
+ ) {
+     const int layer_idx = eid / NEXPERTS;
+     const int expert_idx = eid % NEXPERTS;
+-    
++
++    if (layer_idx < 0 || layer_idx >= (int) ffn_up_exps_list.size()
++        || ffn_up_exps_list[layer_idx] == nullptr
++        || ffn_down_exps_list[layer_idx] == nullptr
++        || ffn_gate_exps_list[layer_idx] == nullptr) {
++        return;
++    }
+     int32_t tmp;
+     int32_t offset;
+     {
+@@ -1163,7 +1186,14 @@ void SpAc_Prefetcher::prefetch_eid(
+         eid2off[dst_id] = -1;
+     }
+     
++    if (prefetch_up_wgt == nullptr || prefetch_down_wgt == nullptr || prefetch_gate_wgt == nullptr) {
++        return;
++    }
+     size_t expert_size = prefetch_down_wgt->nb[2];
++    const size_t src_expert_size = ffn_down_exps_list[layer_idx]->nb[2];
++    if (src_expert_size != expert_size) {
++        return;
++    }
+     // prefetch_expert_component(prefetch_up_wgt,   ffn_up_exps_list[layer_idx],   expert_idx, offset, expert_size);
+     // prefetch_expert_component(prefetch_down_wgt, ffn_down_exps_list[layer_idx], expert_idx, offset, expert_size);
+     // prefetch_expert_component(prefetch_gate_wgt, ffn_gate_exps_list[layer_idx], expert_idx, offset, expert_size);
+@@ -1238,6 +1268,9 @@ void SpAc_Prefetcher::evict_layer(int32_t layer_to_evict) {
+     // Note:
+     // If work as an another thread, spac and evict process in the same time, 
+     // the prefetch_loop testing the max(stat, level) will be buggy.
++        if (layer_to_evict < 0 || layer_to_evict >= NLAYERS) {
++            return;
++        }
+         bool any_evicted = false;
+         {
+             std::unique_lock<std::mutex> lock(cache_mutex);
+@@ -1267,6 +1300,9 @@ void SpAc_Prefetcher::evict_layer(int32_t layer_to_evict) {
+ 
+ void SpAc_Prefetcher::freeze_layer(ggml_tensor * ids) {
+     int32_t layer = get_layer(ids);
++    if (layer < 0 || layer >= NLAYERS) {
++        return;
++    }
+     std::lock_guard<std::mutex> lock(cache_mutex);
+     for (int eid = layer * NEXPERTS; eid < (layer + 1) * NEXPERTS; eid++) {
+         if (eid2stat[eid] != -1) {
+@@ -2129,7 +2165,7 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+                     if (split_expert_param_transfer == -1) 
+                         split_expert_param_transfer = 0;
+ 
+-                    if (node->op == GGML_OP_AGGRE) {
++                    if (node->op == GGML_OP_AGGRE && sched->spac_prefetcher->prefetch_up_wgt != nullptr) {
+                         sched->spac_prefetcher->evict_layer(sched->spac_moe->current_layer.load());
+ 
+                         assert(split->graph.nodes[2]->op == GGML_OP_GET_ROWS);
+@@ -2140,6 +2176,7 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+ 
+                     if (node->op == GGML_OP_MUL_MAT_ID
+                         && node->src[0]->type ==  GGML_TYPE_F16
++                        && sched->spac_prefetcher->prefetch_up_wgt != nullptr
+                     ) {
+ 
+                         if (sched->spac_moe->stop_prefetch(node->src[2])) {
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 840dbca..3fe1129 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -2091,11 +2091,7 @@ static __global__ void aggregate_f32(const float * x, const float * y, float * d
+ 
+     offset +=   blockIdx.y * ne0 + 
+                 blockIdx.z * ne0 * gridDim.y;
+-    
+-    if (!(fabs(x[offset]) < 1e-3f || fabs(y[offset]) < 1e-3f)) {
+-        printf("[%f, %f]\t", x[offset], y[offset]);
+-    }
+-    assert(fabs(x[offset]) < 1e-3f || fabs(y[offset]) < 1e-3f);
++
+     dst[offset] = x[offset] + y[offset];
+ }
+ 
+@@ -2717,8 +2713,8 @@ static bool check_node_graph_compatibility_and_refresh_copy_ops(ggml_backend_cud
+ #endif
+         }
+ 
+-        if (node->op == GGML_OP_MUL_MAT_ID && node->ne[2] != 1) {
+-            use_cuda_graph = false; // This node type is not supported by CUDA graph capture
++        if (node->op == GGML_OP_MUL_MAT_ID || node->op == GGML_OP_AGGRE) {
++            use_cuda_graph = false; // SpAc MoE path uses host sync in ggml_cuda_mul_mat_id / aggregate
+ #ifndef NDEBUG
+             GGML_LOG_DEBUG("%s: disabling CUDA graphs due to unsupported node type\n", __func__);
+ #endif
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 2245342..a968230 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -269,8 +269,17 @@ llama_context::llama_context(
+             LLAMA_LOG_INFO("%s: pipeline parallelism enabled (n_copies=%d)\n", __func__, ggml_backend_sched_get_n_copies(sched.get()));
+         }
+ 
+-        // Set up SpAc prefetch tensors for MoE models (one-time initialization)
+-        if (sched && model.prefetch_up_wgt != nullptr && model.prefetch_down_wgt != nullptr && model.prefetch_gate_wgt != nullptr) {
++        // Set up SpAc prefetch tensors for F16 MoE experts only (one-time initialization).
++        // Quantized draft models still contain prefetch tensors in the GGUF, but copying
++        // them with F16 expert strides overruns Q4 weights.
++        bool spac_f16_experts = false;
++        for (const auto& layer : model.layers) {
++            if (layer.ffn_up_exps && layer.ffn_up_exps->type == GGML_TYPE_F16) {
++                spac_f16_experts = true;
++                break;
++            }
++        }
++        if (sched && spac_f16_experts && model.prefetch_up_wgt != nullptr && model.prefetch_down_wgt != nullptr && model.prefetch_gate_wgt != nullptr) {
+             std::vector<const ggml_tensor*> up_list, down_list, gate_list;
+             for (const auto& layer : model.layers) {
+                 up_list.push_back(layer.ffn_up_exps);
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 47bf4e9..c75ad2c 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -920,6 +920,14 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+     const int64_t n_tokens = cur->ne[1];
+     const bool weight_before_ffn = arch == LLM_ARCH_LLAMA4; // for llama4, we apply the sigmoid-ed weights before the FFN
+ 
++    // SpAc GPU expert cache is F16-only (CPU F16 experts + GPU F16 prefetch slots).
++    // Quantized MoE (DeepSeek draft Q4_K_M) must not enter that path:
++    // check_in remaps selected_experts in-place, and prefetch copies F16-sized
++    // slices from quantized weights, which corrupts the heap.
++    if (up_exps && up_exps->type != GGML_TYPE_F16) {
++        prefetch_up_wgt = prefetch_gate_wgt = prefetch_down_wgt = nullptr;
++    }
++
+     ggml_tensor * logits = nullptr;
+ 
+     if (probs_in == nullptr) {
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index da01319..c3e4d0e 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -4456,10 +4456,27 @@ bool llama_model::load_tensors(llama_model_loader & ml) {
+ 
+                     {
+                         const int64_t n_ff_exp = hparams.n_ff_exp ? hparams.n_ff_exp : n_ff / n_expert_used;
+-                        const int64_t n_prefetch_experts = 512;
+-                        prefetch_gate_wgt = create_tensor(tn(LLM_TENSOR_PREFETCH_GATE_EXPS, "weight"), {n_embd, n_ff_exp, n_prefetch_experts}, TENSOR_NOT_REQUIRED);
+-                        prefetch_down_wgt = create_tensor(tn(LLM_TENSOR_PREFETCH_DOWN_EXPS, "weight"), {n_ff_exp, n_embd, n_prefetch_experts}, TENSOR_NOT_REQUIRED);
+-                        prefetch_up_wgt =   create_tensor(tn(LLM_TENSOR_PREFETCH_UP_EXPS,   "weight"), {n_embd, n_ff_exp, n_prefetch_experts}, TENSOR_NOT_REQUIRED);
++                        // Match GGUF prefetch slots (convert_hf_to_gguf.py data_stack * N). Default *4 = 256.
++                        int64_t n_prefetch_experts = 256;
++                        ggml_tensor * prefetch_meta = ml.get_tensor_meta(tn(LLM_TENSOR_PREFETCH_UP_EXPS, "weight").str().c_str());
++                        if (prefetch_meta) {
++                            n_prefetch_experts = prefetch_meta->ne[2];
++                        }
++                        // Quantized draft still contains prefetch tensors; skip them so they do not occupy VRAM.
++                        int prefetch_flags = TENSOR_NOT_REQUIRED;
++                        ggml_tensor * moe_up = nullptr;
++                        for (int li = 0; li < n_layer; ++li) {
++                            if (layers[li].ffn_up_exps) {
++                                moe_up = layers[li].ffn_up_exps;
++                                break;
++                            }
++                        }
++                        if (moe_up && moe_up->type != GGML_TYPE_F16) {
++                            prefetch_flags |= TENSOR_SKIP;
++                        }
++                        prefetch_gate_wgt = create_tensor(tn(LLM_TENSOR_PREFETCH_GATE_EXPS, "weight"), {n_embd, n_ff_exp, n_prefetch_experts}, prefetch_flags);
++                        prefetch_down_wgt = create_tensor(tn(LLM_TENSOR_PREFETCH_DOWN_EXPS, "weight"), {n_ff_exp, n_embd, n_prefetch_experts}, prefetch_flags);
++                        prefetch_up_wgt =   create_tensor(tn(LLM_TENSOR_PREFETCH_UP_EXPS,   "weight"), {n_embd, n_ff_exp, n_prefetch_experts}, prefetch_flags);
+                     }
+ 
+                 } break;

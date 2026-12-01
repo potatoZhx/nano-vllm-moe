@@ -1,0 +1,11 @@
+{
+  "dataset_sha256": "38a30b1c12f5ed7455af983a1277f8692961cfc4b07855c759aa813747627465",
+  "seed": 20260719,
+  "context": 8704,
+  "gpu": "GPU-8bc20170-8d8b-acf1-8538-5f5aad171841",
+  "cpu_affinity": "32-63",
+  "threads": 16,
+  "engine_source_changes": false,
+  "formal_requests": 48,
+  "independent_pilot": false
+}

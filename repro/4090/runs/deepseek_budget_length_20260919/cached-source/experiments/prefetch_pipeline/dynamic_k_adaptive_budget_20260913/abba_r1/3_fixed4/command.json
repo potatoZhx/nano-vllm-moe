@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "taskset",
+    "--cpu-list",
+    "64-96",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+    "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/dynamic_k_adaptive_budget_20260913/run.py",
+    "--case",
+    "fixed4",
+    "--output",
+    "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/dynamic_k_adaptive_budget_20260913/abba_r1/3_fixed4",
+    "--requests",
+    "6"
+  ],
+  "cwd": "/home/linke/nano-vllm-moe-dynamic-k-adaptive",
+  "gpu": 2,
+  "gpu_before": "1, 0\n"
+}

@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+    "/home/linke/cpu_threads_tpot_20260922/scripts/worker.py",
+    "--job",
+    "/home/linke/cpu_threads_tpot_20260922/smoke/qwen/nano/T16/job.json"
+  ],
+  "environment": {
+    "OMP_NUM_THREADS": "16",
+    "MKL_NUM_THREADS": "16",
+    "OPENBLAS_NUM_THREADS": "16",
+    "NUMEXPR_NUM_THREADS": "16",
+    "OMP_DYNAMIC": "FALSE",
+    "CUDA_VISIBLE_DEVICES": "1",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "TOKENIZERS_PARALLELISM": "false"
+  },
+  "started_at": 1790066393.5936599
+}

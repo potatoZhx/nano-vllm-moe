@@ -1,0 +1,34 @@
+{
+  "dataset": [
+    "sharegpt",
+    "mmlu_pro",
+    "mt_bench",
+    "humaneval"
+  ],
+  "list_datasets": false,
+  "dataset_root": "/data1/datasets",
+  "mmlu_split": "validation",
+  "limit": 1,
+  "offset": 0,
+  "output_dir": "bench-results/deepseek-smoke-20260901-140413",
+  "dry_run": false,
+  "repo_root": "/home/linke/MoE-SpAc",
+  "binary": "/home/linke/MoE-SpAc/build-deepseek/bin/llama-speculative",
+  "model": "/data1/models/DeepSeek-V2-Lite-f16.gguf",
+  "draft_model": "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf",
+  "override_tensor": [
+    "\\.ffn_(up|down|gate)_exps=CPU",
+    "\\.ffn_(up|down|gate)_exps=CPU"
+  ],
+  "n_predict": 512,
+  "ctx_size": 4096,
+  "seed": 8,
+  "vary_seed": false,
+  "draft": 8,
+  "taskset": "32-63",
+  "threads_env": 16,
+  "timeout": 900.0,
+  "escape": true,
+  "extra_arg": [],
+  "prompt_preview_chars": 160
+}

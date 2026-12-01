@@ -1,0 +1,15 @@
+{
+  "command": [
+    "taskset",
+    "--cpu-list",
+    "0-3",
+    "/home/linke/MoE-SpAc/.venv/bin/python",
+    "/home/linke/cpu_threads_tpot_supplement_20260923/scripts/worker.py",
+    "--job",
+    "/home/linke/cpu_threads_tpot_supplement_20260923/smoke/taskset/qwen/spac/T04/job.json"
+  ],
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "1"
+  },
+  "started_at": 1790142191.1962903
+}

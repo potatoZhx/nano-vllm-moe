@@ -1,0 +1,272 @@
+[
+  {
+    "budget_gib": 12,
+    "k": 1,
+    "slots": 338,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 33.205737701981,
+    "peak_gib": 11.427978515625
+  },
+  {
+    "budget_gib": 12,
+    "k": 2,
+    "slots": 338,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 33.48008706636143,
+    "peak_gib": 11.429931640625
+  },
+  {
+    "budget_gib": 12,
+    "k": 3,
+    "slots": 338,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 35.74324904520877,
+    "peak_gib": 11.427978515625
+  },
+  {
+    "budget_gib": 12,
+    "k": 4,
+    "slots": 338,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 37.584843246694554,
+    "peak_gib": 11.429931640625
+  },
+  {
+    "budget_gib": 12,
+    "k": 6,
+    "slots": 338,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 45.15895469999283,
+    "peak_gib": 11.429931640625
+  },
+  {
+    "budget_gib": 12,
+    "k": 8,
+    "slots": 338,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 50.951435746043,
+    "peak_gib": 11.429931640625
+  },
+  {
+    "budget_gib": 15,
+    "k": 1,
+    "slots": 520,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 27.424470929531473,
+    "peak_gib": 14.324462890625
+  },
+  {
+    "budget_gib": 15,
+    "k": 2,
+    "slots": 520,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 27.608131075104893,
+    "peak_gib": 14.324462890625
+  },
+  {
+    "budget_gib": 15,
+    "k": 3,
+    "slots": 520,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 28.718052544411744,
+    "peak_gib": 14.324462890625
+  },
+  {
+    "budget_gib": 15,
+    "k": 4,
+    "slots": 520,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 30.93506733686024,
+    "peak_gib": 14.324462890625
+  },
+  {
+    "budget_gib": 15,
+    "k": 6,
+    "slots": 520,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 33.215715114913415,
+    "peak_gib": 14.324462890625
+  },
+  {
+    "budget_gib": 15,
+    "k": 8,
+    "slots": 520,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 35.615071782148355,
+    "peak_gib": 14.322509765625
+  },
+  {
+    "budget_gib": 18,
+    "k": 1,
+    "slots": 728,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 22.627834833647107,
+    "peak_gib": 17.695556640625
+  },
+  {
+    "budget_gib": 18,
+    "k": 2,
+    "slots": 728,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 22.223885417276737,
+    "peak_gib": 17.674072265625
+  },
+  {
+    "budget_gib": 18,
+    "k": 3,
+    "slots": 728,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 22.690683355755812,
+    "peak_gib": 17.676025390625
+  },
+  {
+    "budget_gib": 18,
+    "k": 4,
+    "slots": 728,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 24.107338380725945,
+    "peak_gib": 17.677978515625
+  },
+  {
+    "budget_gib": 18,
+    "k": 6,
+    "slots": 728,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 25.859219559523112,
+    "peak_gib": 17.674072265625
+  },
+  {
+    "budget_gib": 18,
+    "k": 8,
+    "slots": 728,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 27.903175628313498,
+    "peak_gib": 17.674072265625
+  },
+  {
+    "budget_gib": 21,
+    "k": 1,
+    "slots": 910,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 19.633754957911464,
+    "peak_gib": 20.703369140625
+  },
+  {
+    "budget_gib": 21,
+    "k": 2,
+    "slots": 910,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 18.965765981770613,
+    "peak_gib": 20.685791015625
+  },
+  {
+    "budget_gib": 21,
+    "k": 3,
+    "slots": 910,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 19.100805274367826,
+    "peak_gib": 20.691650390625
+  },
+  {
+    "budget_gib": 21,
+    "k": 4,
+    "slots": 910,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 19.280509792491255,
+    "peak_gib": 20.695556640625
+  },
+  {
+    "budget_gib": 21,
+    "k": 6,
+    "slots": 910,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 20.638790318218636,
+    "peak_gib": 20.677978515625
+  },
+  {
+    "budget_gib": 21,
+    "k": 8,
+    "slots": 910,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 21.77110649590545,
+    "peak_gib": 20.693603515625
+  },
+  {
+    "budget_gib": 24,
+    "k": 1,
+    "slots": 1092,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 17.05084715762562,
+    "peak_gib": 23.615478515625
+  },
+  {
+    "budget_gib": 24,
+    "k": 2,
+    "slots": 1092,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 16.741731939560157,
+    "peak_gib": 23.615478515625
+  },
+  {
+    "budget_gib": 24,
+    "k": 3,
+    "slots": 1092,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 16.4810550757212,
+    "peak_gib": 23.611572265625
+  },
+  {
+    "budget_gib": 24,
+    "k": 4,
+    "slots": 1092,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 16.781003187940108,
+    "peak_gib": 23.617431640625
+  },
+  {
+    "budget_gib": 24,
+    "k": 6,
+    "slots": 1092,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 17.280804935075782,
+    "peak_gib": 23.613525390625
+  },
+  {
+    "budget_gib": 24,
+    "k": 8,
+    "slots": 1092,
+    "requests": 40,
+    "valid_samples": 40,
+    "mean_tpot_ms": 18.132236680599945,
+    "peak_gib": 23.609619140625
+  }
+]

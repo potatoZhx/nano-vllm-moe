@@ -1,0 +1,355 @@
+{
+  "rounds": 16,
+  "draft_calls": 61,
+  "draft_metadata_hooks": 244,
+  "draft_submit_calls": 244,
+  "draft_outcomes": {
+    "no_eligible_candidates": 20,
+    "submitted": 224
+  },
+  "zero_submit_details": {
+    "first_draft_S0_queries_empty_S3": 16,
+    "all_target_candidates_already_inflight": 3,
+    "empty_target_index": 1
+  },
+  "first_draft_outcomes": {
+    "no_eligible_candidates": 17,
+    "submitted": 47
+  },
+  "first_draft_empty_boundaries": [
+    {
+      "round": 0,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "frontier": 11,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "frontier": 47,
+      "target": 3,
+      "indexes": [
+        {
+          "index": "long_term_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        },
+        {
+          "index": "draft_segment_index",
+          "entries": 0,
+          "filter_counts": {},
+          "returned": 0
+        }
+      ]
+    }
+  ],
+  "submitted_experts_by_source": {
+    "phase1": 32,
+    "verify_boundary": 256,
+    "draft_boundary": 668
+  },
+  "transfer_calls": 956,
+  "weight_dma_events": 1912,
+  "metadata_four_segments_per_draft": true,
+  "all_recorded_weight_dma_uniquely_attributed": true,
+  "engine_step_traces_exported": 16,
+  "note": "Diagnostic rerun with added Python probes. It cannot establish the exact skip reason in an older trace or replace an unprofiled benchmark."
+}

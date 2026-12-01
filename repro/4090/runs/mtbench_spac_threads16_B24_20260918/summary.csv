@@ -1,0 +1,3 @@
+configuration,n,request_mean_tpot_ms,request_median_tpot_ms,expert_cache_slots,expert_cache_ratio,actual_peak_gib,output_tokens_mean,native_accept_percent_mean
+native_auto_128_baseline,80,51.66252494388685,51.136893203883496,1106,0.18001302083333334,19.11553955078125,513.6,53.4671625
+explicit_native_16,80,33.1575379247616,33.46176497151329,1106,0.18001302083333334,19.11553955078125,513.8375,53.0197

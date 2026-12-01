@@ -1,0 +1,72 @@
+{
+  "runs": {
+    "aligned_qwen40": {
+      "samples": 40,
+      "tpot_ms": 21.50119733613954,
+      "p50_ms": 21.40509911836535,
+      "p90_ms": 23.555296333233322,
+      "acceptance_rate": 0.9228985143860089,
+      "mean_k": 2.7904495364701765,
+      "mal": 2.5753017316774534,
+      "source_hashes_match_at_end": true
+    },
+    "aligned_baseline16_a0": {
+      "samples": 16,
+      "tpot_ms": 15.367623508330107,
+      "p50_ms": 15.125484049043195,
+      "p90_ms": 17.337470665326208,
+      "acceptance_rate": 0.9205865272938444,
+      "mean_k": 3.7536784741144413,
+      "mal": 3.4555858310626704,
+      "source_hashes_match_at_end": true
+    },
+    "aligned_optimized40_b0": {
+      "samples": 40,
+      "tpot_ms": 14.092059337138517,
+      "p50_ms": 13.943679422985785,
+      "p90_ms": 16.05857738718361,
+      "acceptance_rate": 0.9410842814023682,
+      "mean_k": 4.075703808847883,
+      "mal": 3.835580790158505,
+      "source_hashes_match_at_end": true
+    }
+  },
+  "comparisons": [
+    {
+      "reference": "aligned_qwen40",
+      "candidate": "aligned_optimized40_b0",
+      "paired_samples": 40,
+      "reference_tpot_ms": 21.50119733613954,
+      "candidate_tpot_ms": 14.092059337138517,
+      "reduction_percent": 34.45918793809511,
+      "speedup": 1.5257668749289766,
+      "delta_ms": -7.4091379990010235,
+      "paired_request_delta_ci95_ms": [
+        -7.953482582334087,
+        -6.859656169813731
+      ],
+      "ci_scope": "Resamples requests; does not quantify independent-process variance.",
+      "same_output_digest_count": 0,
+      "same_gpu": true,
+      "same_cpu_affinity": true
+    },
+    {
+      "reference": "aligned_baseline16_a0",
+      "candidate": "aligned_optimized40_b0",
+      "paired_samples": 16,
+      "reference_tpot_ms": 15.367623508330107,
+      "candidate_tpot_ms": 14.723537079014847,
+      "reduction_percent": 4.191190843308535,
+      "speedup": 1.043745359953843,
+      "delta_ms": -0.6440864293152604,
+      "paired_request_delta_ci95_ms": [
+        -1.1847539469526822,
+        -0.13894628238574458
+      ],
+      "ci_scope": "Resamples requests; does not quantify independent-process variance.",
+      "same_output_digest_count": 1,
+      "same_gpu": true,
+      "same_cpu_affinity": true
+    }
+  ]
+}

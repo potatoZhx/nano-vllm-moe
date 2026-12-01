@@ -1,0 +1,29 @@
+# Documentation Index
+
+## Living engineering docs
+
+| Doc | Content |
+|---|---|
+| `architecture.md` | Layered architecture, request flow, MoE forward path, prefetch runtimes, config map |
+| `config_inventory_and_deprecation.md` | Full inventory of every config field / env var / preset with keep/deprecate grading (P0/P1/P2) |
+| `formal_problem_definition.md` | Formal problem statement of the offloading + speculative TPOT optimization |
+| `system_design_report.md` | Overall system design |
+| `migration_design.md` (+ `_review.md`) | Migration design from the early prototype |
+| `phase2_design.md`, `phase2_post.md`, `phase2_post_spec_cpu_parallel_gpu_schedule_design.md` | CPU-expert phase 2 design (CPU∥GPU scheduling) |
+| `phase3_design.md`, `phase3_implementation_report.md` | Speculative phase 3 design |
+| `cpu_expert_imlementation_design.md` | CPU expert execution design |
+| `kt_direct_cpu_moe_plan.md`, `kt_kernel_adaptation_report.md` | KTransformers backend adaptation |
+| `draft_reroute_plan.md` | Draft expert-reroute design |
+| `prefetch_redesign_plan.md` | Predictive prefetch redesign |
+| `logging_implementation_spec.md` | Logging spec |
+| `demo_analysis.md`, `final_review_summary.md`, `post_experiment_optimization.md` | Analyses and reviews |
+
+## Decision records
+
+`optimize_ops/` — TPOT stop-policy analysis and verify cost model decision records (referenced by the config deprecation inventory).
+
+## Archive
+
+`archive/` — dated experiment reports, validation trails, PDF transcripts, and historical sub-project summaries, frozen as-is. Nothing under `archive/` is referenced by runtime or benchmark code.
+
+Research narrative summaries also live at the repo level in `archive/motivation/`.

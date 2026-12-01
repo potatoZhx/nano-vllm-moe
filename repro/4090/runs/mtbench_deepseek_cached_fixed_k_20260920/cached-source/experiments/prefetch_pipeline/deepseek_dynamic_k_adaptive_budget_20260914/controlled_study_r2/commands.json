@@ -1,0 +1,50 @@
+[
+  {
+    "index": 0,
+    "case": "fixed_k4_round_static",
+    "overrides": {
+      "spec_enable_prefetch": false,
+      "predictive_segment_fence": false,
+      "predictive_dynamic_budget": false,
+      "predictive_verify_submit_after_replay": false,
+      "predictive_adaptive_verify_budget": false,
+      "draft_stop_policy": "none",
+      "max_draft_tokens": 4,
+      "verify_cuda_graph_bucket_steps": [
+        5
+      ],
+      "acceptance_predictor_enabled": false,
+      "draft_tpot_model_free_route_cost_mode": "shadow",
+      "draft_tpot_stop_rule": "first_increase",
+      "draft_reroute_policy": "round_robin"
+    },
+    "command": [
+      "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/run.py",
+      "--config",
+      "deepseek_dynamic_k_cache_update_adaptive_budget",
+      "--overrides-json",
+      "{\"spec_enable_prefetch\":false,\"predictive_segment_fence\":false,\"predictive_dynamic_budget\":false,\"predictive_verify_submit_after_replay\":false,\"predictive_adaptive_verify_budget\":false,\"draft_stop_policy\":\"none\",\"max_draft_tokens\":4,\"verify_cuda_graph_bucket_steps\":[5],\"acceptance_predictor_enabled\":false,\"draft_tpot_model_free_route_cost_mode\":\"shadow\",\"draft_tpot_stop_rule\":\"first_increase\",\"draft_reroute_policy\":\"round_robin\"}",
+      "--samples",
+      "8",
+      "--cpu-affinity",
+      "historical-0-63",
+      "--weight-check",
+      "--output",
+      "/home/linke/nano-vllm-moe-dynamic-k-adaptive/experiments/prefetch_pipeline/deepseek_dynamic_k_adaptive_budget_20260914/controlled_study_r2/0_fixed_k4_round_static"
+    ],
+    "gpu_before": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 33
+    },
+    "started_unix": 1789357510.142256,
+    "returncode": 0,
+    "wall_seconds": 80.00239777565002,
+    "gpu_after": {
+      "memory_mib": 1,
+      "utilization_percent": 0,
+      "temperature_c": 34
+    }
+  }
+]

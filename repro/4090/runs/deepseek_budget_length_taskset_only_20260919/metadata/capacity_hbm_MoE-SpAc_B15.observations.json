@@ -1,0 +1,10 @@
+[
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789859183.786965,
+    "peak_bytes": 16825712640,
+    "path": "/home/linke/deepseek_budget_length_taskset_only_20260919/calibration/hbm/MoE-SpAc/B15/slots_64",
+    "slots": 64
+  }
+]

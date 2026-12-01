@@ -1,0 +1,4 @@
+dataset,rounds,drafted_mean,mal,token_acceptance
+mt_bench,6716,6.600,5.086,0.7705
+humaneval,13547,6.619,5.184,0.7832
+mmlu_pro,5837,6.682,5.127,0.7672

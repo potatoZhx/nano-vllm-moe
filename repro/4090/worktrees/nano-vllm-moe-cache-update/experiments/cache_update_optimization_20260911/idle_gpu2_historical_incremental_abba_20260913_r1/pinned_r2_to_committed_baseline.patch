@@ -1,0 +1,76 @@
+--- pinned_r2_snapshot/nanovllm/engine/model_runner.py
++++ 31e8c0c/nanovllm/engine/model_runner.py
+@@ -958,8 +958,13 @@
+         else:
+             sampled = sample_result
+         self._finish_latency_cuda_timing("draft_sample", sample_timing)
+-        token_ids = (readback_list(sampled, pinned=getattr(self.config, "cuda_readback_mode", "pageable") == "pinned")
+-                     if sampled is not None else None)
++        token_ids = (
++            readback_list(
++                sampled,
++                pinned=getattr(self.config, "cuda_readback_mode", "pageable") == "pinned",
++            )
++            if sampled is not None else None
++        )
+         self._poll_latency_cuda_timings(block=False)
+         if self.profile_enabled and self.profile_cuda_sync:
+             torch.cuda.synchronize()
+--- pinned_r2_snapshot/nanovllm/expert/runtime_meta.py
++++ 31e8c0c/nanovllm/expert/runtime_meta.py
+@@ -3,8 +3,8 @@
+ import os
+ from dataclasses import dataclass
+ 
++import numpy as np
+ import torch
+-import numpy as np
+ 
+ from nanovllm.config import Config
+ 
+@@ -555,7 +555,6 @@
+         layer_end = self.num_layers if layer_end_idx is None else min(self.num_layers, int(layer_end_idx))
+         layer_start = min(layer_start, self.num_layers)
+         layer_end = max(layer_start, layer_end)
+-
+         buffer_bytes = self._buffer_bytes(key, layer_start, layer_end)
+         has_status = "expert_status" in dev
+         metadata_format = (
+--- pinned_r2_snapshot/nanovllm/engine/prefetch_wiring.py
++++ 31e8c0c/nanovllm/engine/prefetch_wiring.py
+@@ -1136,6 +1136,7 @@
+         collect_t0 = perf_counter()
+         runtime_meta = runtime_meta_recorder.collect(handle, wait=False)
+         collect_ms = (perf_counter() - collect_t0) * 1000.0
++        history_publish_ms = 0.0
+         # Make the small history index available before optional per-layer
+         # profiling/ground-truth accounting. CUDA copies still belong to the
+         # existing submit path, and pooled host storage stays leased here.
+@@ -1144,8 +1145,10 @@
+                 and bool(getattr(self.config, "predictive_verify_history_early_publish", False))):
+             publish = getattr(prefetch_runtime, "publish_verify_history", None)
+             if publish is not None:
++                publish_t0 = perf_counter()
+                 with self._prefetch_runtime_lock:
+                     publish(runtime_meta, step_id=int(item["step_id"]))
++                history_publish_ms = (perf_counter() - publish_t0) * 1000.0
+         self._observe_perfect_match_metadata(
+             mode=str(item["mode"]),
+             step_id=int(item["step_id"]),
+@@ -1246,7 +1249,7 @@
+             elif self.profile_enabled and self.rank == 0:
+                 with self._prefetch_profile_lock:
+                     self._profile["metadata_observe_skipped_count"] += 1
+-            observe_ms = (perf_counter() - observe_t0) * 1000.0
++            observe_ms = (perf_counter() - observe_t0) * 1000.0 + history_publish_ms
+ 
+             submit_after_phase = item["submit_after_phase"]
+             if submit_after_phase is not None:
+@@ -1297,6 +1300,7 @@
+                 self._profile[f"{prefix}_enqueue_ms"] += float(item["enqueue_ms"])
+                 self._profile[f"{prefix}_wait_ms"] += transfer_wait_ms
+                 self._profile[f"{prefix}_collect_ms"] += collect_ms
++                self._profile[f"{prefix}_history_publish_ms"] += history_publish_ms
+                 self._profile[f"{prefix}_observe_ms"] += observe_ms
+                 self._profile[f"{prefix}_observe_call_ms"] += observe_call_ms
+                 self._profile[f"{prefix}_record_consumed_ms"] += record_consumed_ms

@@ -1,0 +1,110 @@
+[
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789883554.212538,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_364/K1",
+    "slots": 364,
+    "k": 1,
+    "peak_bytes": 12704808960
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789883638.7494948,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_364/K2",
+    "slots": 364,
+    "k": 2,
+    "peak_bytes": 12704808960
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789883721.392119,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_364/K3",
+    "slots": 364,
+    "k": 3,
+    "peak_bytes": 12704808960
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789883807.2906728,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_364/K4",
+    "slots": 364,
+    "k": 4,
+    "peak_bytes": 12706906112
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789883897.4606433,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_364/K6",
+    "slots": 364,
+    "k": 6,
+    "peak_bytes": 12704808960
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789883998.8069265,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_364/K8",
+    "slots": 364,
+    "k": 8,
+    "peak_bytes": 12704808960
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789884080.3880274,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_338/K1",
+    "slots": 338,
+    "k": 1,
+    "peak_bytes": 12268601344
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789884163.7440028,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_338/K2",
+    "slots": 338,
+    "k": 2,
+    "peak_bytes": 12266504192
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789884248.0684283,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_338/K3",
+    "slots": 338,
+    "k": 3,
+    "peak_bytes": 12268601344
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789884338.5022528,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_338/K4",
+    "slots": 338,
+    "k": 4,
+    "peak_bytes": 12268601344
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789884435.7612984,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_338/K6",
+    "slots": 338,
+    "k": 6,
+    "peak_bytes": 12268601344
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789884539.473167,
+    "path": "/home/linke/mtbench_deepseek_cached_fixed_k_20260920/calibration/B12/r0/slots_338/K8",
+    "slots": 338,
+    "k": 8,
+    "peak_bytes": 12268601344
+  }
+]

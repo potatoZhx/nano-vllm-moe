@@ -1,0 +1,16 @@
+[
+  {
+    "affinity": "bound",
+    "mean_tpot_ms": 16.85997857753344,
+    "valid_samples": 40,
+    "slots": 1092,
+    "peak_gib": 23.615478515625
+  },
+  {
+    "affinity": "native",
+    "mean_tpot_ms": 17.014089937360403,
+    "valid_samples": 40,
+    "slots": 1092,
+    "peak_gib": 23.615478515625
+  }
+]

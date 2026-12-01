@@ -1,0 +1,16 @@
+--- run_auto_before_cpu_fix.py
++++ run_auto.py
+@@ -33,8 +33,12 @@
+     from nanovllm import LLM, SamplingParams
+     from collect import Collector
+     # Match the existing single-request benchmark's default batch_size=1.
++    # The schema labels CPU execution as derived, but auto currently leaves it
++    # false. Match benchmarks/eval_tpot/runtime.py:224 explicitly; otherwise
++    # initialization reserves a GPU fallback buffer for all 128 experts.
+     # All model policy, memory, cache and graph options come from the profile.
+-    overrides = dict(max_num_seqs=1, spec_enable_prefetch=args.mode == 'on')
++    overrides = dict(max_num_seqs=1, cpu_expert_execution_enabled=True,
++                     spec_enable_prefetch=args.mode == 'on')
+     from nanovllm.config import build_config
+     requested, _ = build_config(args.model, config=args.config, **overrides)
+     (args.output / f'{args.mode}_requested_config.json').write_text(

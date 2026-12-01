@@ -1,0 +1,679 @@
+{
+  "requests": 96,
+  "equal_outputs": 96,
+  "equal_lengths": 96,
+  "records": [
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/100/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 239.0492578240181,
+      "new_tpot_ms": 33.440571362500336
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/101/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 273.118490309656,
+      "new_tpot_ms": 33.39246128909072
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/102/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 225.94906002912515,
+      "new_tpot_ms": 33.48624090753745
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/103/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 233.60842497093503,
+      "new_tpot_ms": 33.48049510833908
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/104/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 236.79341460493478,
+      "new_tpot_ms": 33.375253562222824
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/105/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 227.80836971882871,
+      "new_tpot_ms": 33.56572913558521
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/106/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 245.84088273243958,
+      "new_tpot_ms": 33.518647471322055
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/107/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 226.65505676963943,
+      "new_tpot_ms": 33.44357956735113
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/108/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 225.50134096580078,
+      "new_tpot_ms": 33.478928093152575
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/109/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 224.51420095776643,
+      "new_tpot_ms": 33.49350871470682
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/110/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 235.07821723482112,
+      "new_tpot_ms": 33.5519251675292
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/111/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 237.38583494852853,
+      "new_tpot_ms": 33.382262697055836
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/112/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 233.77382817367712,
+      "new_tpot_ms": 33.46311425169309
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/113/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 240.00868126533408,
+      "new_tpot_ms": 33.4665737775436
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/114/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 248.08390605060316,
+      "new_tpot_ms": 33.47850561668925
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/115/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 287.762033260905,
+      "new_tpot_ms": 33.49793142472597
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/116/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 245.89787489570728,
+      "new_tpot_ms": 33.46364259437755
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/117/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 228.785932938222,
+      "new_tpot_ms": 33.410100057882524
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/118/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 246.41914478263016,
+      "new_tpot_ms": 33.375577602840075
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/119/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 233.1568414861362,
+      "new_tpot_ms": 33.51214738500493
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/120/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 231.10077888036992,
+      "new_tpot_ms": 33.44669742674397
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/121/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 238.49719499689772,
+      "new_tpot_ms": 33.48831140046504
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/122/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 229.38368037501547,
+      "new_tpot_ms": 33.37730413157466
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/123/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 297.7947128647554,
+      "new_tpot_ms": 33.494182113989865
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/124/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 284.34153466187195,
+      "new_tpot_ms": 33.60395617636693
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/125/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 296.3794164431805,
+      "new_tpot_ms": 33.44265580012197
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/126/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 326.90997804516894,
+      "new_tpot_ms": 33.495342831012074
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/127/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 321.42466764113993,
+      "new_tpot_ms": 33.48468791159174
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/128/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 347.83796618761716,
+      "new_tpot_ms": 33.4102006051608
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/129/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 328.7722891184819,
+      "new_tpot_ms": 33.426728140845704
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/130/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 310.99921642344884,
+      "new_tpot_ms": 33.35259277689255
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/131/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 313.3083304284188,
+      "new_tpot_ms": 33.522193307287566
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/132/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 293.91788271546716,
+      "new_tpot_ms": 33.53034391311274
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/133/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 336.2092858436294,
+      "new_tpot_ms": 33.63722356292196
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/134/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 352.5696479091476,
+      "new_tpot_ms": 33.6239900703456
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/135/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 348.7587568692292,
+      "new_tpot_ms": 33.58123743127161
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/136/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 352.85621259749405,
+      "new_tpot_ms": 33.61279664520899
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/137/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 354.72067709360823,
+      "new_tpot_ms": 33.559905335834074
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/138/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 368.7255884610365,
+      "new_tpot_ms": 33.6861103546233
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/139/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 350.1010596179045,
+      "new_tpot_ms": 33.52819376935561
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/140/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 360.69678304413213,
+      "new_tpot_ms": 33.68862423760367
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/141/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 356.2184532698105,
+      "new_tpot_ms": 33.48654462481997
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/142/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 353.3634054264116,
+      "new_tpot_ms": 33.48943160404039
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/143/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 357.5639393258626,
+      "new_tpot_ms": 33.395961395108884
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/144/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 353.6448052239626,
+      "new_tpot_ms": 33.36409251963676
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/145/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 350.9540923876589,
+      "new_tpot_ms": 33.502892219628
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/146/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 380.0924448185556,
+      "new_tpot_ms": 33.40064893875803
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/147/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 368.70779817986113,
+      "new_tpot_ms": 33.50697024149019
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/148/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 371.8016491562479,
+      "new_tpot_ms": 33.49423298359737
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/149/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 342.91436344253407,
+      "new_tpot_ms": 33.45760532191905
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/150/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 349.3711235627097,
+      "new_tpot_ms": 33.401135973849875
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/151/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 371.56429386941056,
+      "new_tpot_ms": 33.48490459321172
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/152/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 345.04678036307655,
+      "new_tpot_ms": 33.45184435442178
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/153/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 350.23235159693746,
+      "new_tpot_ms": 33.519032288686695
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/154/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 368.84725203990115,
+      "new_tpot_ms": 33.501309271323656
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/155/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 365.9052843546352,
+      "new_tpot_ms": 33.48257513039824
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/156/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 364.5295010007045,
+      "new_tpot_ms": 33.35802799912992
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/157/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 384.5181521610357,
+      "new_tpot_ms": 33.32745534135029
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/158/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 369.8016629062139,
+      "new_tpot_ms": 33.47552247887042
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/159/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 347.2523310505178,
+      "new_tpot_ms": 33.38957436220801
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/160/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 342.370817248804,
+      "new_tpot_ms": 33.44573552949705
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/81/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 352.38956783091345,
+      "new_tpot_ms": 33.485649268509185
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/82/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 374.19436196796596,
+      "new_tpot_ms": 33.408742009972535
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/83/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 329.93869039364256,
+      "new_tpot_ms": 33.48175446832284
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/84/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 389.2337693505593,
+      "new_tpot_ms": 33.51078398425032
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/85/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 304.98696348038897,
+      "new_tpot_ms": 33.47662561490751
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/86/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 222.80677009103107,
+      "new_tpot_ms": 33.44547029855443
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/87/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 226.0991609261933,
+      "new_tpot_ms": 33.523043921338086
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/88/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 208.16253753258226,
+      "new_tpot_ms": 33.45249000431746
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/89/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 181.94879587231713,
+      "new_tpot_ms": 33.34257288158617
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/90/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 221.2928967890723,
+      "new_tpot_ms": 33.48065587401039
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/91/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 241.57914127751982,
+      "new_tpot_ms": 33.49862574125788
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/92/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 209.93632754431727,
+      "new_tpot_ms": 33.50329692228487
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/93/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 224.2868660870493,
+      "new_tpot_ms": 33.52561439725997
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/94/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 227.0446683633304,
+      "new_tpot_ms": 33.52924844356206
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/95/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 217.63512529871903,
+      "new_tpot_ms": 33.47960170468202
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/96/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 237.2147647631016,
+      "new_tpot_ms": 33.515159721341725
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/97/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 239.4773680899724,
+      "new_tpot_ms": 33.52194554254793
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/98/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 237.03494353662657,
+      "new_tpot_ms": 33.50707128907468
+    },
+    {
+      "path": "main/hbm/KTransformers/B24/attempt_0_slots_0/99/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 238.0628809076688,
+      "new_tpot_ms": 33.4973290365021
+    },
+    {
+      "path": "main/length/KTransformers/N1024/attempt_0_slots_0/lbw_en_0057/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 249.57983268117442,
+      "new_tpot_ms": 33.42704515162747
+    },
+    {
+      "path": "main/length/KTransformers/N1024/attempt_0_slots_0/lbw_en_0058/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 325.2691596251196,
+      "new_tpot_ms": 33.61934297267468
+    },
+    {
+      "path": "main/length/KTransformers/N1024/attempt_0_slots_0/lbw_en_0059/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 324.65535972380275,
+      "new_tpot_ms": 33.79958046314362
+    },
+    {
+      "path": "main/length/KTransformers/N1024/attempt_0_slots_0/lbw_en_0060/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 385.49499950924286,
+      "new_tpot_ms": 33.640654981573306
+    },
+    {
+      "path": "main/length/KTransformers/N2048/attempt_0_slots_0/lbw_en_0057/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 341.2274555755255,
+      "new_tpot_ms": 33.45032448618157
+    },
+    {
+      "path": "main/length/KTransformers/N2048/attempt_0_slots_0/lbw_en_0058/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 328.0218085387843,
+      "new_tpot_ms": 33.843321341731865
+    },
+    {
+      "path": "main/length/KTransformers/N2048/attempt_0_slots_0/lbw_en_0059/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 371.6752317183095,
+      "new_tpot_ms": 34.01045586493432
+    },
+    {
+      "path": "main/length/KTransformers/N2048/attempt_0_slots_0/lbw_en_0060/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 380.4374971824212,
+      "new_tpot_ms": 33.85583921342462
+    },
+    {
+      "path": "main/length/KTransformers/N4096/attempt_0_slots_0/lbw_en_0057/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 249.45798175391351,
+      "new_tpot_ms": 33.66940785018564
+    },
+    {
+      "path": "main/length/KTransformers/N4096/attempt_0_slots_0/lbw_en_0058/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 253.70033704908852,
+      "new_tpot_ms": 34.58273242544997
+    },
+    {
+      "path": "main/length/KTransformers/N4096/attempt_0_slots_0/lbw_en_0059/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 257.10719137364987,
+      "new_tpot_ms": 34.737807245281445
+    },
+    {
+      "path": "main/length/KTransformers/N4096/attempt_0_slots_0/lbw_en_0060/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 275.50908753395953,
+      "new_tpot_ms": 34.56241875677682
+    },
+    {
+      "path": "main/length/KTransformers/N8192/attempt_0_slots_0/lbw_en_0057/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 372.4536924369778,
+      "new_tpot_ms": 33.6128759957416
+    },
+    {
+      "path": "main/length/KTransformers/N8192/attempt_0_slots_0/lbw_en_0058/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 357.95064054533225,
+      "new_tpot_ms": 35.78505655649439
+    },
+    {
+      "path": "main/length/KTransformers/N8192/attempt_0_slots_0/lbw_en_0059/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 328.95243982474614,
+      "new_tpot_ms": 36.01514094351936
+    },
+    {
+      "path": "main/length/KTransformers/N8192/attempt_0_slots_0/lbw_en_0060/result.json",
+      "tokens_equal": true,
+      "output_text_equal": true,
+      "old_tpot_ms": 247.96233675758157,
+      "new_tpot_ms": 35.798365086728204
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "mean_tpot_reduction_percent": 35.81897524215939,
+  "speedup": 1.5580929157380525,
+  "faster_requests": 80,
+  "identical_output_requests": 23
+}

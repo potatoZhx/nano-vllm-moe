@@ -1,0 +1,152 @@
+[
+  {
+    "budget": 12,
+    "k": 2,
+    "valid": true,
+    "config_sha256": "b10df358af2ca91fc99d7cb85b2c256b061f7361e2082706d1c6a9cb9df93919"
+  },
+  {
+    "budget": 12,
+    "k": 3,
+    "valid": true,
+    "config_sha256": "a7149cc9cfa62075e41b1d8c4805d183490f2c3f02a341e7185dcb83b86956d9"
+  },
+  {
+    "budget": 12,
+    "k": 4,
+    "valid": true,
+    "config_sha256": "93c0a17cda3ee7380c36894aa7161669e67d49cb0e64c01d926a0604b092a8aa"
+  },
+  {
+    "budget": 12,
+    "k": 6,
+    "valid": true,
+    "config_sha256": "81d41098648c0bf598cb4130aa27b66d11fc73283d52c03dbb3e1b1fc90518ed"
+  },
+  {
+    "budget": 12,
+    "k": 8,
+    "valid": true,
+    "config_sha256": "07a9de386c02938099735be55fe645b46d285e3ff44784ea6d57853abb14f6f9"
+  },
+  {
+    "budget": 15,
+    "k": 2,
+    "valid": true,
+    "config_sha256": "b97924fefb906884950d7dd0e237325ae686e13747c3f30c68983a60519546dd"
+  },
+  {
+    "budget": 15,
+    "k": 3,
+    "valid": true,
+    "config_sha256": "f281b103be34d241cd2a9162ce72396c0b1a0a45b8bfe80a4017435a357fba7f"
+  },
+  {
+    "budget": 15,
+    "k": 4,
+    "valid": true,
+    "config_sha256": "99457b41a3114ddc12e29a1b44e533a6f1ccaf5771eb60b7213a485deeaf41b9"
+  },
+  {
+    "budget": 15,
+    "k": 6,
+    "valid": true,
+    "config_sha256": "b49c87192f342ac285813a49f2b11f5232d3fd8475c9b5e7086e776cfa99eaa9"
+  },
+  {
+    "budget": 15,
+    "k": 8,
+    "valid": true,
+    "config_sha256": "149e127f53725ca42567a620c7268d7024378237399a6837092c44a761e66d23"
+  },
+  {
+    "budget": 18,
+    "k": 2,
+    "valid": true,
+    "config_sha256": "895dce6976dbfb9dd0e3b2a5ebc6e0962cbd3425e956a0402b6088d6185bb1d3"
+  },
+  {
+    "budget": 18,
+    "k": 3,
+    "valid": true,
+    "config_sha256": "7911bbb862bd6a12255fa9b50a5df8e5dfeb6c8fb908db0dd212b1fa477cbb75"
+  },
+  {
+    "budget": 18,
+    "k": 4,
+    "valid": true,
+    "config_sha256": "7d6f14fa95e816c1a9abccb29887bfbed92efcac645b15cf5edf432346d10170"
+  },
+  {
+    "budget": 18,
+    "k": 6,
+    "valid": true,
+    "config_sha256": "87e19ec8e416874d629a7a5910903da471d1ea7f5db622b04911705b46114dce"
+  },
+  {
+    "budget": 18,
+    "k": 8,
+    "valid": true,
+    "config_sha256": "cc9f184a849b63ea71817e61c52cc4ab61aacce96152b1789696d4a656627e7a"
+  },
+  {
+    "budget": 21,
+    "k": 2,
+    "valid": true,
+    "config_sha256": "16df2314d63d0509798bd718f7530eb57a650629b7477a92b4822fb819adeea1"
+  },
+  {
+    "budget": 21,
+    "k": 3,
+    "valid": true,
+    "config_sha256": "d00976fdfd65d4b794129ee736e77c817dd4773cc582ecb5cc294d995d5967f8"
+  },
+  {
+    "budget": 21,
+    "k": 4,
+    "valid": true,
+    "config_sha256": "119eda90181014f3e87dd3fc65485eb8434d2cebf12ed5f1ad5569c983dc1918"
+  },
+  {
+    "budget": 21,
+    "k": 6,
+    "valid": true,
+    "config_sha256": "992cd8700e38e9c246b0a337cb59415cf88183281a69d23046e22bf143ea89fb"
+  },
+  {
+    "budget": 21,
+    "k": 8,
+    "valid": true,
+    "config_sha256": "434bc47f49968426ced75c50efb9d66c0eeb821bd4428686b3a446998903bd52"
+  },
+  {
+    "budget": 24,
+    "k": 2,
+    "valid": true,
+    "config_sha256": "28e92e27c748a58eeb5bdc6498a8e6add2b840691d0b511245404a461db14642"
+  },
+  {
+    "budget": 24,
+    "k": 3,
+    "valid": true,
+    "config_sha256": "19d62d1b2e1c73835f37ddcba19b49483fe9171778efcea5b7068de2161b6b82"
+  },
+  {
+    "budget": 24,
+    "k": 4,
+    "valid": true,
+    "config_sha256": "4ef2b4c830045a5ba16a68ea36455a39ae0653b00518a8dc763be70b0b095d13"
+  },
+  {
+    "budget": 24,
+    "k": 6,
+    "valid": true,
+    "config_sha256": "0ce8815eab83cf08bbf5976b3b9c2fbeb693784aa9103d4d470999ca1109ca4a"
+  },
+  {
+    "budget": 24,
+    "k": 8,
+    "valid": true,
+    "config_sha256": "3d4b700d113ab15c0af1ddd18f404432404cc606d6b69c9661fd9270dba1b0c5"
+  }
+]

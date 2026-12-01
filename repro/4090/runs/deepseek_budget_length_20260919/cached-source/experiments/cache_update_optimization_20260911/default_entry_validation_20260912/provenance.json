@@ -1,0 +1,39 @@
+{
+  "checked_utc": "2026-09-12 14:22:34 UTC",
+  "bash_syntax_returncode": 0,
+  "default_three_dataset_returncode": 0,
+  "explicit_control_override_returncode": 0,
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "-1",
+    "QWEN_BENCH_CPU_LIST": "0",
+    "QWEN_BENCH_NUM_SAMPLES": "1"
+  },
+  "script_sha256": "6fd2e5666ba2ba78e50a7e1dc968764c8548e4830082a4549339f7d279304186",
+  "checks": [
+    {
+      "path": "control_override/qwen_cache_update/mmlu_pro/dry_run_summary.json",
+      "profile": "qwen_cache_update",
+      "dataset": "mmlu_pro",
+      "sha256": "8097d114d829d01c13dee32a21c3536c5279e6ec82f370258052159bf41c8e15"
+    },
+    {
+      "path": "default/qwen_cache_update_packed_slab_snapshots_incremental/humaneval/dry_run_summary.json",
+      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "dataset": "humaneval",
+      "sha256": "15a4a60c33d4356d47287ca1dba924c1ee4121bd553ec2b523bf55f225a84bac"
+    },
+    {
+      "path": "default/qwen_cache_update_packed_slab_snapshots_incremental/mmlu_pro/dry_run_summary.json",
+      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "dataset": "mmlu_pro",
+      "sha256": "63dc4abb82c07d264fdd64af9d906df66c2148274fd6b8c9548429229aaff8b2"
+    },
+    {
+      "path": "default/qwen_cache_update_packed_slab_snapshots_incremental/mt_bench/dry_run_summary.json",
+      "profile": "qwen_cache_update_packed_slab_snapshots_incremental",
+      "dataset": "mt_bench",
+      "sha256": "d04c69f93d73c3af746705a63ad6930f654c27f62de812b9970d264d2e03b9fa"
+    }
+  ],
+  "scope": "Dry run validates default profile, all three cases, explicit override, and 512-token defaults. No model created; actual KV availability is covered by formal GPU comparisons, not this dry run."
+}

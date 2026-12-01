@@ -1,0 +1,72 @@
+[
+  {
+    "system": "MoE-SpAc",
+    "hbm_budget_gib": 12,
+    "n": 80,
+    "request_mean_tpot_ms": 46.62093246297675,
+    "expert_cache_slots": 128,
+    "expert_cache_ratio": 0.020833333333333332,
+    "actual_peak_gib": 10.51983642578125,
+    "native_threads": 16,
+    "output_tokens_mean": 516.0875,
+    "native_accept_percent_mean": 53.9049375,
+    "max_output_tokens": 521,
+    "over_output_budget_requests": 80
+  },
+  {
+    "system": "MoE-SpAc",
+    "hbm_budget_gib": 15,
+    "n": 80,
+    "request_mean_tpot_ms": 37.0583086377623,
+    "expert_cache_slots": 351,
+    "expert_cache_ratio": 0.05712890625,
+    "actual_peak_gib": 12.47882080078125,
+    "native_threads": 16,
+    "output_tokens_mean": 509.3375,
+    "native_accept_percent_mean": 53.10515,
+    "max_output_tokens": 520,
+    "over_output_budget_requests": 76
+  },
+  {
+    "system": "MoE-SpAc",
+    "hbm_budget_gib": 18,
+    "n": 80,
+    "request_mean_tpot_ms": 35.64934635328046,
+    "expert_cache_slots": 582,
+    "expert_cache_ratio": 0.0947265625,
+    "actual_peak_gib": 14.51007080078125,
+    "native_threads": 16,
+    "output_tokens_mean": 514.925,
+    "native_accept_percent_mean": 52.6229875,
+    "max_output_tokens": 521,
+    "over_output_budget_requests": 79
+  },
+  {
+    "system": "MoE-SpAc",
+    "hbm_budget_gib": 21,
+    "n": 80,
+    "request_mean_tpot_ms": 41.857748710368334,
+    "expert_cache_slots": 813,
+    "expert_cache_ratio": 0.13232421875,
+    "actual_peak_gib": 16.53936767578125,
+    "native_threads": 16,
+    "output_tokens_mean": 512.1,
+    "native_accept_percent_mean": 53.0725125,
+    "max_output_tokens": 521,
+    "over_output_budget_requests": 75
+  },
+  {
+    "system": "MoE-SpAc",
+    "hbm_budget_gib": 24,
+    "n": 80,
+    "request_mean_tpot_ms": 41.53786646155264,
+    "expert_cache_slots": 1045,
+    "expert_cache_ratio": 0.17008463541666666,
+    "actual_peak_gib": 18.57843017578125,
+    "native_threads": 16,
+    "output_tokens_mean": 508.45,
+    "native_accept_percent_mean": 52.8591375,
+    "max_output_tokens": 521,
+    "over_output_budget_requests": 76
+  }
+]

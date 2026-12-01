@@ -1,0 +1,18 @@
+[
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789829812.2077277,
+    "peak_bytes": 13443072000,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/hbm/CACHED/B21/slots_416",
+    "slots": 416
+  },
+  {
+    "ok": true,
+    "requests": 2,
+    "finished_at": 1789829890.7350655,
+    "peak_bytes": 22062366720,
+    "path": "/home/linke/deepseek_budget_length_20260919/calibration/hbm/CACHED/B21/slots_910",
+    "slots": 910
+  }
+]

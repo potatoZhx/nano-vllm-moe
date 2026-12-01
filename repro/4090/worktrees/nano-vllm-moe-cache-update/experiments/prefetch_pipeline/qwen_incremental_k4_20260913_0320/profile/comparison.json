@@ -1,0 +1,48 @@
+{
+  "scope": "Independent first-request Nsight diagnostics; full K=4 rounds only, including R0; tails excluded. Resource times overlap and are not additive.",
+  "modes": {
+    "off": {
+      "full_k4_rounds": 19,
+      "full_verify_call_mean_ms": 82.18479626315789,
+      "full_verify_cpu_expert_mean_ms": 65.92328684210526,
+      "full_verify_cpu_result_sync_mean_ms": 55.91817547368421,
+      "full_verify_gpu_kernel_mean_ms": 18.92047789473684,
+      "full_verify_h2d_dma_mean_ms": 0.0019672105263157896,
+      "full_verify_d2h_dma_mean_ms": 0.22218731578947368,
+      "sum_segment_envelopes_mean_ms": 80.27999642105263,
+      "sum_segment_no_gpu_kernel_mean_ms": 62.030060052631576,
+      "cpu_routes_per_full_verify": 1270.0526315789473,
+      "all_rounds": 21,
+      "all_drafted_tokens": 79,
+      "all_accepted_draft_tokens": 42,
+      "all_draft_cpu_expert_ms": 0.0
+    },
+    "on": {
+      "full_k4_rounds": 15,
+      "full_verify_call_mean_ms": 55.6577672,
+      "full_verify_cpu_expert_mean_ms": 35.95771633333333,
+      "full_verify_cpu_result_sync_mean_ms": 24.948859,
+      "full_verify_gpu_kernel_mean_ms": 20.692305,
+      "full_verify_h2d_dma_mean_ms": 5.577558866666667,
+      "full_verify_d2h_dma_mean_ms": 0.2795644,
+      "sum_segment_envelopes_mean_ms": 51.52657186666667,
+      "sum_segment_no_gpu_kernel_mean_ms": 31.522470333333334,
+      "cpu_routes_per_full_verify": 592.6666666666666,
+      "all_rounds": 16,
+      "all_drafted_tokens": 61,
+      "all_accepted_draft_tokens": 47,
+      "all_draft_cpu_expert_ms": 0.0
+    }
+  },
+  "on_reduction_percent": {
+    "full_verify_call_mean_ms": 32.2772949125744,
+    "full_verify_cpu_expert_mean_ms": 45.455213088120615,
+    "full_verify_cpu_result_sync_mean_ms": 55.38327424194796,
+    "sum_segment_no_gpu_kernel_mean_ms": 49.18194451756618,
+    "cpu_routes_per_full_verify": 53.33526722196898
+  },
+  "submitted_experts_by_source": {
+    "draft_boundary": 730,
+    "verify_boundary": 252
+  }
+}

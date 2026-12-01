@@ -1,0 +1,157 @@
+{
+  "recorded": 48,
+  "expected": 48,
+  "ok": 48,
+  "missing": [],
+  "integrity_issues": [],
+  "native_behavior_observations": [
+    {
+      "key": [
+        "CACHED",
+        8192,
+        "lbw_en_0058"
+      ],
+      "post_eos_tokens": 5,
+      "exceeded_by": 0
+    },
+    {
+      "key": [
+        "CACHED",
+        8192,
+        "lbw_en_0059"
+      ],
+      "post_eos_tokens": 3008,
+      "exceeded_by": 0
+    },
+    {
+      "key": [
+        "CACHED",
+        8192,
+        "lbw_en_0060"
+      ],
+      "post_eos_tokens": 451,
+      "exceeded_by": 0
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        1024,
+        "lbw_en_0058"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 8
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        1024,
+        "lbw_en_0059"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 1
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        1024,
+        "lbw_en_0057"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 3
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        1024,
+        "lbw_en_0060"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 3
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        2048,
+        "lbw_en_0058"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 1
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        2048,
+        "lbw_en_0059"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 1
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        2048,
+        "lbw_en_0057"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 7
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        2048,
+        "lbw_en_0060"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 3
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        4096,
+        "lbw_en_0058"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 3
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        4096,
+        "lbw_en_0059"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 2
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        4096,
+        "lbw_en_0057"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 6
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        4096,
+        "lbw_en_0060"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 7
+    },
+    {
+      "key": [
+        "MoE-SpAc",
+        8192,
+        "lbw_en_0057"
+      ],
+      "post_eos_tokens": null,
+      "exceeded_by": 2
+    }
+  ],
+  "source_changed": [],
+  "complete": true,
+  "strict_document_contract": false,
+  "reason": "User chose native EOS, native tail budget and native timing without engine source changes"
+}

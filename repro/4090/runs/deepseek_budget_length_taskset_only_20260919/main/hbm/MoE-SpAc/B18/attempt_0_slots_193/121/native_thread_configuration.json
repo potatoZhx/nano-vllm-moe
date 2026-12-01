@@ -1,0 +1,12 @@
+{
+  "native_thread_flags_omitted": true,
+  "taskset_cpus": "32-63",
+  "resolved_parser_defaults": {
+    "target": 128,
+    "target_batch": 128,
+    "drafter": 128,
+    "drafter_batch": 128
+  },
+  "configured_counts_source": "native defaults; unavailable if native log has no n_threads field; observed process threads saved separately",
+  "native_log_lines": []
+}

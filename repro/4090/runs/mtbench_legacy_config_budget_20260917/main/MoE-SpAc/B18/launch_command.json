@@ -1,0 +1,18 @@
+[
+  "/home/linke/MoE-SpAc/.venv/bin/python",
+  "/home/linke/mtbench_legacy_config_budget_20260917/scripts/worker.py",
+  "--system",
+  "MoE-SpAc",
+  "--hbm",
+  "18",
+  "--slots",
+  "643",
+  "--util",
+  ".99",
+  "--out",
+  "/home/linke/mtbench_legacy_config_budget_20260917/main/MoE-SpAc/B18",
+  "--requests",
+  "all",
+  "--gguf",
+  "/home/linke/mtbench_legacy_config_budget_20260917/models/slots_643.gguf"
+]

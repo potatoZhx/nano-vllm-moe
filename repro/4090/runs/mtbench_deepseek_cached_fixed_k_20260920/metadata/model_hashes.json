@@ -1,0 +1,17 @@
+{
+  "/data1/models/DeepSeek-V2-Lite/README.md": "702a8e859e90d1c9f2fe2bb472308000f54bfe7fd79b528394576e0b792e7bd7",
+  "/data1/models/DeepSeek-V2-Lite/tokenizer.json": "41f3bf64213da8c012d8bd0871a58a1fdf70463e8f08f110ddbb1082f529f669",
+  "/data1/models/DeepSeek-V2-Lite/model-00002-of-000004.safetensors": "e0656832b0d594b4a64cad40ff8465231de6ed44c854f74f6b217797660aa4bb",
+  "/data1/models/DeepSeek-V2-Lite/configuration_deepseek.py": "6de5e7445ab490a16482027b131d5bd6a003da9b58a182a11432115fac84ce59",
+  "/data1/models/DeepSeek-V2-Lite/model-00004-of-000004.safetensors": "cfb51658f67cedfbbc4d62ad14187830ceec8ee82c788c5f718feea98905ef31",
+  "/data1/models/DeepSeek-V2-Lite/tokenizer_config.json": "31181eaf79394ea26728d95ecb54fe7c8413e6f56085dbabc8b0818134380ec8",
+  "/data1/models/DeepSeek-V2-Lite/tokenization_deepseek_fast.py": "702fc7dbadc450f2fecfbc59e248ecca5845b49101e8f58f805261c920a3effa",
+  "/data1/models/DeepSeek-V2-Lite/LICENSE": "ccfee4895df06bcab524151c278e8dde88bbe76165a24ecbcbcf9fafd71fd2b3",
+  "/data1/models/DeepSeek-V2-Lite/model.safetensors.index.json": "d2cdb2f325f6682cf3ad1ad2526a9f979d857390b579380c0331d975136e0acf",
+  "/data1/models/DeepSeek-V2-Lite/model-00001-of-000004.safetensors": "0d7e9f39bde40111a4c0f390b87497dce4565cf578d916395e6b2c7851f1e8da",
+  "/data1/models/DeepSeek-V2-Lite/.gitattributes": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+  "/data1/models/DeepSeek-V2-Lite/modeling_deepseek.py": "7d8e5221095286eea991137760893fd7ba52727c0b4ebf48ec09e8bc56b45b9c",
+  "/data1/models/DeepSeek-V2-Lite/generation_config.json": "63ec07f6cb36bd8359b44f671123518dd6fbf55007e0c74aa96c296a75def8b5",
+  "/data1/models/DeepSeek-V2-Lite/config.json": "f346286b0f1c8b044252fd54cb4fa78b9fab6472a6e8bebb9edfe03d414ea03d",
+  "/data1/models/DeepSeek-V2-Lite/model-00003-of-000004.safetensors": "843ec689624f3a520526e040f0326c4dc9865e8172942ca98a084fe136fdb21a"
+}

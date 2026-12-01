@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "configured": {
+    "target": 128,
+    "batch": 128,
+    "draft": 128,
+    "draft_batch": 128,
+    "actual_team": 128
+  },
+  "allowed_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "observed_openmp_teams": [
+    [
+      128,
+      128
+    ]
+  ],
+  "process_thread_count_max": 136,
+  "evidence": "taskset inherited by all sampled threads; no native count override",
+  "note": "N counts distinct available physical cores, not created threads"
+}

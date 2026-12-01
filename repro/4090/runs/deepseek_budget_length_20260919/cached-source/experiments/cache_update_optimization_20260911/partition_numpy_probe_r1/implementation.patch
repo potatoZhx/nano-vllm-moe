@@ -1,0 +1,779 @@
+diff --git a/configs/options.toml b/configs/options.toml
+index fb4b450..30fd8ae 100644
+--- a/configs/options.toml
++++ b/configs/options.toml
+@@ -78,6 +78,10 @@ prefetch_metadata_host_buffer_pool_size = { type = "int", default = 3, min = 1,
+ prefetch_runtime_mode = { type = "str", default = "baseline_staging", choices = ["baseline_staging", "draft_direct_active", "draft_segment_indexed"], models = ["*"], cli = "--prefetch-runtime-mode" }
+ prefetch_runtime_kind = { type = "str", default = "legacy", choices = ["legacy", "predictive", "dual_queue"], models = ["*"], cli = "--prefetch-runtime-kind" }
+ prefetch_verify_attention_ratio = { type = "float", default = 0.3, min = 0.0, max = 1.0, models = ["*"], cli = "--prefetch-verify-attention-ratio" }
++predictive_admission_policy = { type = "str", default = "lru", choices = ["lru", "signal"], models = ["*"], cli = "--predictive-admission-policy" }
++predictive_draft_drain = { type = "bool", default = true, models = ["*"], cli = "--predictive-draft-drain" }
++predictive_next_segment = { type = "bool", default = false, models = ["*"], cli = "--predictive-next-segment" }
++predictive_reroute_confidence = { type = "bool", default = false, models = ["*"], cli = "--predictive-reroute-confidence" }
+ predictive_phase1_budget = { type = "int", default = 4, min = 0, models = ["*"], cli = "--predictive-phase1-budget" }
+ predictive_phase1_recent_verify = { type = "bool", default = false, models = ["*"], cli = "--predictive-phase1-recent-verify" }
+ fused_cache_lut_updates = { type = "bool", default = false, models = ["*"], cli = "--fused-cache-lut-updates" }
+diff --git a/nanovllm/config/__init__.py b/nanovllm/config/__init__.py
+index d0ca41f..d16d768 100644
+--- a/nanovllm/config/__init__.py
++++ b/nanovllm/config/__init__.py
+@@ -150,6 +150,10 @@ class Config:
+     # MoE-stage demand-load keeps PCIe bandwidth (E.13, approach A).
+     prefetch_verify_attention_ratio: float = 0.3
+     # Phase-1 cold-start prefetch budget (number of experts) for segment n-1.
++    predictive_admission_policy: str = "lru"  # lru | signal
++    predictive_draft_drain: bool = True
++    predictive_next_segment: bool = False
++    predictive_reroute_confidence: bool = False
+     predictive_phase1_budget: int = 4
+     # Prefer recent verify-route candidates over lifetime access frequency for
+     # predictive phase-1. Opt-in so existing deployments keep their policy.
+diff --git a/nanovllm/config/validation.py b/nanovllm/config/validation.py
+index 36df37a..9b0227f 100644
+--- a/nanovllm/config/validation.py
++++ b/nanovllm/config/validation.py
+@@ -155,6 +155,13 @@ def validate_prefetch(cfg) -> None:
+     assert cfg.prefetch_metadata_host_buffer_pool_size >= 1
+     assert cfg.prefetch_runtime_kind in {"legacy", "predictive", "dual_queue"}
+     assert 0.0 < cfg.prefetch_verify_attention_ratio <= 1.0
++    assert cfg.predictive_admission_policy in {"lru", "signal"}
++    if cfg.predictive_admission_policy != "lru" or not cfg.predictive_draft_drain:
++        assert cfg.predictive_next_segment, "signal admission / opportunistic publication requires cyclic mode"
++    if cfg.predictive_next_segment or cfg.predictive_reroute_confidence:
++        assert cfg.prefetch_runtime_kind == "predictive", "cyclic/confidence prefetch requires predictive runtime"
++    if cfg.predictive_next_segment:
++        assert not cfg.enforce_eager, "cyclic segment prefetch requires CUDA segment graphs"
+     assert cfg.predictive_phase1_budget >= 0
+     assert cfg.dual_queue_segment_size >= 1
+     assert 0.0 <= cfg.dual_queue_ground_truth_decay <= 1.0
+diff --git a/nanovllm/engine/execution/cudagraph/draft.py b/nanovllm/engine/execution/cudagraph/draft.py
+index 9ccbfe1..32778a7 100644
+--- a/nanovllm/engine/execution/cudagraph/draft.py
++++ b/nanovllm/engine/execution/cudagraph/draft.py
+@@ -170,6 +170,12 @@ class DraftGraphMixin:
+                 # boundary. Copy + LUT publication precede the next graph.
+                 with self._prefetch_runtime_lock:
+                     prefetch_runtime.publish_direct_active_ready(step_id=step_id)
++                    if getattr(self.config, "predictive_next_segment", False):
++                        prefetch_runtime.submit_draft_segment_indexed_prefetch(
++                            step_id=step_id, phase="draft_segment_start",
++                            frontier_layer_idx=int(layer_end) - 1,
++                            visible_budget_ms=float(self.config.draft_prefetch_visible_budget_ms),
++                        )
+             timing_start = self._start_dual_queue_segment_timing()
+             segment_t0 = perf_counter()
+             self._nvtx_push(
+diff --git a/nanovllm/engine/execution/cudagraph/verify.py b/nanovllm/engine/execution/cudagraph/verify.py
+index d8f86fd..d6156e0 100644
+--- a/nanovllm/engine/execution/cudagraph/verify.py
++++ b/nanovllm/engine/execution/cudagraph/verify.py
+@@ -992,6 +992,7 @@ class VerifyGraphMixin:
+         async_boundary_prefetch = (
+             prefetch_runtime is not None
+             and not self._dual_queue_prefetch_enabled()
++            and not getattr(self.config, "predictive_next_segment", False)
+             and self._verify_boundary_prefetch_async_enabled()
+             and getattr(self, "_verify_boundary_worker_queue", None) is not None
+         )
+@@ -1031,6 +1032,13 @@ class VerifyGraphMixin:
+                                 for layer_idx in range(int(layer_start), int(layer_end)):
+                                     on_verify_layer_start(layer_idx)
+                             prefetch_runtime.publish_direct_active_ready(step_id=step_id)
++                            if getattr(self.config, "predictive_next_segment", False):
++                                next_start, next_end = boundaries[(seg_idx + 1) % num_segments]
++                                prefetch_runtime.submit_verify_segment_prefetch(
++                                    step_id=step_id, target_layer_start=int(next_start),
++                                    target_layer_end=int(next_end),
++                                    visible_budget_ms=float(self.config.verify_prefetch_visible_budget_ms),
++                                )
+                             if async_boundary_prefetch:
+                                 next_seg = (seg_idx + 1) % num_segments
+                                 next_start, next_end = boundaries[next_seg]
+@@ -1134,6 +1142,7 @@ class VerifyGraphMixin:
+                 prefetch_runtime is not None
+                 and not self._dual_queue_prefetch_enabled()
+                 and not async_boundary_prefetch
++                and not getattr(self.config, "predictive_next_segment", False)
+             ):
+                 next_seg = (seg_idx + 1) % num_segments
+                 next_start = boundaries[next_seg][0]
+diff --git a/nanovllm/engine/model_runner.py b/nanovllm/engine/model_runner.py
+index 8773343..38fa437 100644
+--- a/nanovllm/engine/model_runner.py
++++ b/nanovllm/engine/model_runner.py
+@@ -1064,7 +1064,13 @@ class ModelRunner(PrefetchWiringMixin, ProfilingMixin, VerifyCostProxyMixin, Dec
+                     draft_capacity = next(x for x in self.draft_graph_bs if x >= len(seqs))
+ 
+                 with self._prefetch_runtime_lock:
+-                    prefetch_runtime.drain_direct_active_ready(step_id=step_id)
++                    if getattr(self.config, "predictive_draft_drain", True):
++                        prefetch_runtime.drain_direct_active_ready(step_id=step_id)
++                    else:
++                        # Cyclic updates own independent staging. An unfinished
++                        # transfer can cross token boundaries without changing
++                        # the old active weights read by the next graph.
++                        prefetch_runtime.publish_direct_active_ready(step_id=step_id)
+                 # Predictive prefetcher: submit phase-1 cold-start here, AFTER the
+                 # drain (so it is not synchronized by it) and BEFORE self.run, so
+                 # its async H2D overlaps with segment-0 compute (guarded; legacy
+diff --git a/nanovllm/engine/prefetch_wiring.py b/nanovllm/engine/prefetch_wiring.py
+index 2d258df..5f61fd8 100644
+--- a/nanovllm/engine/prefetch_wiring.py
++++ b/nanovllm/engine/prefetch_wiring.py
+@@ -480,6 +480,10 @@ class PrefetchWiringMixin:
+                     boundaries=self._verify_segment_boundaries(),
+                 )
+             return 0
++        if getattr(self.config, "predictive_next_segment", False):
++            # The worker publishes signal snapshots; compute boundaries own
++            # submissions, independently of metadata readiness.
++            return 0
+         if mode == "draft" and self._prefetch_runtime_mode() == "draft_direct_active":
+             return prefetch_runtime.submit_draft_direct_active_prefetch(
+                 step_id=step_id,
+diff --git a/nanovllm/expert/prefetcher/base.py b/nanovllm/expert/prefetcher/base.py
+index dfb7178..ebada3d 100644
+--- a/nanovllm/expert/prefetcher/base.py
++++ b/nanovllm/expert/prefetcher/base.py
+@@ -788,22 +788,29 @@ class PrefetchRuntime:
+         )
+         inflight_keys = set(self.inflight.keys())
+         rank_t0 = time.perf_counter()
+-        ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
+-        for index in (self.long_term_segment_index, self.draft_segment_index):
+-            candidates = index.candidates(
+-                segment_id=segment_id,
+-                step_id=step_id,
+-                layer_caches=self.layer_caches,
+-                inflight_keys=inflight_keys,
++        if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
++            size = self.draft_segment_index.segment_size
++            ranked = self._cyclic_segment_candidates(
++                layer_start=segment_id * size, layer_end=(segment_id + 1) * size,
++                step_id=step_id, inflight_keys=inflight_keys,
+             )
+-            self._profile["draft_segment_indexed_candidate_scan_count"] += 1
+-            self._profile["draft_segment_indexed_candidate_ranked_count"] += len(candidates)
+-            for candidate in candidates:
+-                key = (int(candidate.layer_idx), int(candidate.expert_idx))
+-                prev = ranked_by_key.get(key)
+-                if prev is None or candidate.priority > prev.priority:
+-                    ranked_by_key[key] = candidate
+-        ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
++        else:
++            ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
++            for index in (self.long_term_segment_index, self.draft_segment_index):
++                candidates = index.candidates(
++                    segment_id=segment_id,
++                    step_id=step_id,
++                    layer_caches=self.layer_caches,
++                    inflight_keys=inflight_keys,
++                )
++                self._profile["draft_segment_indexed_candidate_scan_count"] += 1
++                self._profile["draft_segment_indexed_candidate_ranked_count"] += len(candidates)
++                for candidate in candidates:
++                    key = (int(candidate.layer_idx), int(candidate.expert_idx))
++                    prev = ranked_by_key.get(key)
++                    if prev is None or candidate.priority > prev.priority:
++                        ranked_by_key[key] = candidate
++            ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
+         self._profile["draft_segment_indexed_candidate_merge_count"] += len(ranked)
+         self._profile["draft_segment_indexed_rank_ms"] += (time.perf_counter() - rank_t0) * 1000.0
+ 
+@@ -988,28 +995,34 @@ class PrefetchRuntime:
+             self._profile["verify_segment_prefetch_rank_limit_sum"] += float(rank_limit)
+ 
+         rank_t0 = time.perf_counter()
+-        ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
+-        scan_t0 = time.perf_counter()
+-        for index in (self.draft_segment_index, self.verify_segment_index, self.long_term_segment_index):
+-            candidates = index.candidates_for_layer_range(
+-                layer_start=target_start,
+-                layer_end=target_end,
+-                step_id=step_id,
+-                layer_caches=self.layer_caches,
+-                inflight_keys=inflight_keys,
+-                max_candidates=rank_limit,
++        if getattr(self.config, "predictive_next_segment", False) and hasattr(self, "_cyclic_segment_candidates"):
++            ranked = self._cyclic_segment_candidates(
++                layer_start=target_start, layer_end=target_end,
++                step_id=step_id, inflight_keys=inflight_keys, max_candidates=rank_limit,
+             )
+-            self._profile["verify_segment_prefetch_candidate_scan_count"] += 1
+-            self._profile["verify_segment_prefetch_candidate_ranked_count"] += len(candidates)
+-            for candidate in candidates:
+-                key = (int(candidate.layer_idx), int(candidate.expert_idx))
+-                prev = ranked_by_key.get(key)
+-                if prev is None or candidate.priority > prev.priority:
+-                    ranked_by_key[key] = candidate
+-        self._profile["verify_segment_prefetch_rank_scan_ms"] += (time.perf_counter() - scan_t0) * 1000.0
+-        sort_t0 = time.perf_counter()
+-        ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
+-        self._profile["verify_segment_prefetch_rank_sort_ms"] += (time.perf_counter() - sort_t0) * 1000.0
++        else:
++            ranked_by_key: dict[tuple[int, int], PrefetchCandidate] = {}
++            scan_t0 = time.perf_counter()
++            for index in (self.draft_segment_index, self.verify_segment_index, self.long_term_segment_index):
++                candidates = index.candidates_for_layer_range(
++                    layer_start=target_start,
++                    layer_end=target_end,
++                    step_id=step_id,
++                    layer_caches=self.layer_caches,
++                    inflight_keys=inflight_keys,
++                    max_candidates=rank_limit,
++                )
++                self._profile["verify_segment_prefetch_candidate_scan_count"] += 1
++                self._profile["verify_segment_prefetch_candidate_ranked_count"] += len(candidates)
++                for candidate in candidates:
++                    key = (int(candidate.layer_idx), int(candidate.expert_idx))
++                    prev = ranked_by_key.get(key)
++                    if prev is None or candidate.priority > prev.priority:
++                        ranked_by_key[key] = candidate
++            self._profile["verify_segment_prefetch_rank_scan_ms"] += (time.perf_counter() - scan_t0) * 1000.0
++            sort_t0 = time.perf_counter()
++            ranked = sorted(ranked_by_key.values(), key=lambda x: (-x.priority, x.layer_idx, x.expert_idx))
++            self._profile["verify_segment_prefetch_rank_sort_ms"] += (time.perf_counter() - sort_t0) * 1000.0
+         self._profile["verify_segment_prefetch_candidate_merge_count"] += len(ranked)
+         self._profile["verify_segment_prefetch_rank_ms"] += (time.perf_counter() - rank_t0) * 1000.0
+         if not ranked:
+diff --git a/nanovllm/expert/prefetcher/indexes.py b/nanovllm/expert/prefetcher/indexes.py
+index c8d9465..42d5186 100644
+--- a/nanovllm/expert/prefetcher/indexes.py
++++ b/nanovllm/expert/prefetcher/indexes.py
+@@ -35,6 +35,7 @@ class PrefetchCandidate:
+     first_seen_step: int
+     last_seen_step: int
+     priority: float
++    confidence: float = 1.0
+ 
+ 
+ @dataclass
+@@ -64,6 +65,7 @@ def compute_priority(
+     activation_count: int,
+     age: int,
+     config: Config,
++    confidence: float = 1.0,
+ ) -> float:
+     source_weight = {
+         "prefill_history": config.prefetch_source_weight_prefill,
+@@ -71,8 +73,10 @@ def compute_priority(
+         "draft_live": config.prefetch_source_weight_draft,
+     }.get(source, 1.0)
+     return (
+-        source_weight * float(score_sum)
+-        + float(config.prefetch_activation_count_weight) * float(activation_count)
++        min(1.0, max(0.0, float(confidence))) * (
++            source_weight * float(score_sum)
++            + float(config.prefetch_activation_count_weight) * float(activation_count)
++        )
+         - float(config.prefetch_age_penalty) * float(age)
+     )
+ 
+@@ -269,6 +273,32 @@ class GlobalWarmStartQueue:
+         return ranked
+ 
+ 
++def select_signal_victim_slot(*, slots, pending, access_values, protected_experts,
++                            signal_values, incoming_value) -> int | None:
++    """Admit only positive marginal prediction value; protection is strict.
++
++    Missing resident prediction has value zero. Among unprotected, nonpending
++    slots prefer empty, then minimum (predicted value, LRU/LFU value, slot ID).
++    """
++    if incoming_value <= 0:
++        return None
++    eligible = []
++    for slot, expert in enumerate(slots):
++        if int(pending[slot]) >= 0:
++            continue
++        expert = int(expert)
++        if expert < 0:
++            return slot
++        if expert in protected_experts:
++            continue
++        value = max(0.0, float(signal_values.get(expert, 0.0)))
++        eligible.append((value, float(access_values[expert]), slot))
++    if not eligible:
++        return None
++    value, _, slot = min(eligible)
++    return slot if float(incoming_value) > value else None
++
++
+ class SegmentCandidateIndex:
+     def __init__(self, config: Config):
+         self.config = config
+@@ -307,6 +337,7 @@ class SegmentCandidateIndex:
+                 activation_count=entry.activation_count,
+                 age=0,
+                 config=self.config,
++                confidence=entry.confidence,
+             )
+             age_adjusted = float(base_priority) + age_penalty * float(entry.last_seen_step)
+             return (-age_adjusted, int(entry.layer_idx), int(entry.expert_idx))
+@@ -365,9 +396,10 @@ class SegmentCandidateIndex:
+ 
+             filter_t0 = time.perf_counter()
+             uncached_entries: list[tuple[int, float, int]] = []
++            retain_residents = getattr(self.config, "predictive_admission_policy", "lru") == "signal"
+             for expert_idx, new_score, new_count in zip(unique_ids.tolist(), score_sum.tolist(), counts.tolist()):
+                 expert_idx = int(expert_idx)
+-                if cache.is_cached_cpu(expert_idx) or cache.is_pending_cpu(expert_idx):
++                if not retain_residents and (cache.is_cached_cpu(expert_idx) or cache.is_pending_cpu(expert_idx)):
+                     continue
+                 uncached_entries.append((expert_idx, float(new_score), int(new_count)))
+             stats["segment_index_filter_ms"] += (time.perf_counter() - filter_t0) * 1000.0
+@@ -398,6 +430,11 @@ class SegmentCandidateIndex:
+                         priority=0.0,
+                     )
+                     segment_entries[key] = entry
++                entry.confidence = (
++                    float(getattr(meta, "draft_route_confidence", 1.0))
++                    if source == "draft_live" and getattr(self.config, "predictive_reroute_confidence", False)
++                    else 1.0
++                )
+                 age = max(0, int(step_id) - int(entry.last_seen_step))
+                 entry.priority = compute_priority(
+                     source=entry.source,
+@@ -405,6 +442,7 @@ class SegmentCandidateIndex:
+                     activation_count=entry.activation_count,
+                     age=age,
+                     config=self.config,
++                    confidence=entry.confidence,
+                 )
+                 stats["segment_index_candidate_count"] += 1.0
+             self._mark_dirty(segment_id)
+@@ -451,6 +489,7 @@ class SegmentCandidateIndex:
+                 activation_count=entry.activation_count,
+                 age=age,
+                 config=self.config,
++                confidence=entry.confidence,
+             )
+             ranked.append(entry)
+         for key in stale_keys:
+@@ -467,6 +506,7 @@ class SegmentCandidateIndex:
+         step_id: int,
+         layer_caches: dict[int, LayerExpertCache],
+         inflight_keys: set[tuple[int, int]],
++        selected_layers: set[int] | None = None,
+     ) -> list[PrefetchCandidate]:
+         segment_entries = self.entries_by_segment.get(int(segment_id))
+         if not segment_entries:
+@@ -477,6 +517,8 @@ class SegmentCandidateIndex:
+         out: list[PrefetchCandidate] = []
+         for key, entry in segment_entries.items():
+             layer_idx, expert_idx = key
++            if selected_layers is not None and layer_idx not in selected_layers:
++                continue
+             cache = layer_caches.get(layer_idx)
+             if cache is None:
+                 stale_keys.append(key)
+@@ -493,6 +535,7 @@ class SegmentCandidateIndex:
+                 activation_count=entry.activation_count,
+                 age=age,
+                 config=self.config,
++                confidence=entry.confidence,
+             )
+             out.append(entry)
+         for key in stale_keys:
+@@ -510,6 +553,7 @@ class SegmentCandidateIndex:
+         layer_caches: dict[int, LayerExpertCache],
+         inflight_keys: set[tuple[int, int]],
+         max_candidates: int | None = None,
++        selected_layers: set[int] | None = None,
+     ) -> list[PrefetchCandidate]:
+         start = max(0, int(layer_start))
+         end = max(start, int(layer_end))
+@@ -537,6 +581,8 @@ class SegmentCandidateIndex:
+                         continue
+                     if not (start <= int(layer_idx) < end):
+                         continue
++                    if selected_layers is not None and layer_idx not in selected_layers:
++                        continue
+                     cache = layer_caches.get(layer_idx)
+                     if cache is None:
+                         stale_keys.append(key)
+@@ -557,6 +603,7 @@ class SegmentCandidateIndex:
+                         activation_count=entry.activation_count,
+                         age=age,
+                         config=self.config,
++                        confidence=entry.confidence,
+                     )
+                     selected.append(
+                         PrefetchCandidate(
+@@ -568,6 +615,7 @@ class SegmentCandidateIndex:
+                             first_seen_step=entry.first_seen_step,
+                             last_seen_step=entry.last_seen_step,
+                             priority=priority,
++                            confidence=entry.confidence,
+                         )
+                     )
+                     segment_selected += 1
+@@ -587,6 +635,7 @@ class SegmentCandidateIndex:
+                 step_id=step_id,
+                 layer_caches=layer_caches,
+                 inflight_keys=inflight_keys,
++                selected_layers=selected_layers,
+             )
+             out.extend(
+                 candidate
+diff --git a/nanovllm/expert/prefetcher/predictive.py b/nanovllm/expert/prefetcher/predictive.py
+index 2064bb3..556db2a 100644
+--- a/nanovllm/expert/prefetcher/predictive.py
++++ b/nanovllm/expert/prefetcher/predictive.py
+@@ -28,6 +28,8 @@ from nanovllm.expert.prefetcher.indexes import (
+     PrefetchTicket,
+     SegmentCandidateIndex,
+     select_predictive_victim_slot,
++    select_signal_victim_slot,
++    compute_priority,
+ )
+ 
+ 
+@@ -62,6 +64,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         self._phase1_pending: bool = False
+         self._verify_history_step_by_layer: dict[int, int] = {}
+         self._latest_verify_step: int = -1
++        self._draft_signal_step_by_layer: dict[int, int] = {}
+ 
+     # Always use the segment-indexed plumbing regardless of the config string.
+     def _segment_indexed_enabled(self) -> bool:
+@@ -69,7 +72,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+ 
+     # ----- data-source separation (B.2) -----------------------------------
+     def observe_prefill(self, runtime_meta, step_id: int) -> dict[str, float]:
+-        # Ground-truth frequency only (mark_access); never feed the queue.
++        # In cyclic mode prefill is the fallback until first verify history.
++        if getattr(self.config, "predictive_next_segment", False):
++            self.long_term_segment_index.update_from_runtime_meta(
++                runtime_meta, "prefill_history", step_id, self.layer_caches)
+         return self.observe_runtime_meta(
+             runtime_meta,
+             source="prefill_history",
+@@ -119,6 +125,26 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         if int(step_id) not in self._valid_draft_iteration_steps:
+             self._profile["predictive_draft_stale_observe_count"] += 1.0
+             return {}
++        if getattr(self.config, "predictive_next_segment", False):
++            # A layer can be ready with no misses. Track readiness separately,
++            # and replace its snapshot so delayed older token metadata cannot
++            # overwrite a newer confidence or accumulate stale candidates.
++            runtime_meta = {
++                int(layer): meta for layer, meta in runtime_meta.items()
++                if int(step_id) > self._draft_signal_step_by_layer.get(int(layer), -1)
++            }
++            for layer in runtime_meta:
++                segment = self.draft_segment_index._segment_id(layer)
++                entries = self.draft_segment_index.entries_by_segment.get(segment, {})
++                for key in [key for key in entries if key[0] == layer]:
++                    del entries[key]
++                self.draft_segment_index._mark_dirty(segment)
++                self._draft_signal_step_by_layer[layer] = int(step_id)
++        if getattr(self.config, "predictive_reroute_confidence", False):
++            for meta in runtime_meta.values():
++                self._profile["predictive_cyclic_observed_layer_count"] += 1
++                self._profile["predictive_cyclic_observed_confidence_sum"] += meta.draft_route_confidence
++                self._profile["predictive_cyclic_observed_deviation_sum"] += meta.draft_reroute_deviation
+         self._record_draft_m3_cache_hits(runtime_meta, step_id)
+         self.draft_segment_index.update_from_runtime_meta(
+             runtime_meta=runtime_meta,
+@@ -133,6 +159,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         if not self._draft_iteration_open:
+             # New round: clear draft queue + round protection.
+             self.draft_segment_index.clear()
++            self._draft_signal_step_by_layer.clear()
+             self._active_draft_iteration_steps.clear()
+             self._valid_draft_iteration_steps.clear()
+             self._round_loaded.clear()
+@@ -152,6 +179,9 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         if not self._phase1_pending:
+             return 0
+         self._phase1_pending = False
++        if getattr(self.config, "predictive_next_segment", False):
++            # S0's cyclic boundary submits S1 using history if draft is unready.
++            return 0
+         return self.submit_phase1_prefetch(step_id=int(step_id))
+ 
+     def end_draft_iteration(self) -> None:
+@@ -174,10 +204,45 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         segment_id = super()._draft_segment_indexed_target_segment_id(frontier_layer_idx)
+         if segment_id is None:
+             return None
++        if getattr(self.config, "predictive_next_segment", False) and self.layer_caches:
++            num_segments = 1 + max(self._segment_id_for_layer(int(layer)) for layer in self.layer_caches)
++            return (segment_id + 1) % num_segments
+         if segment_id == 0 and self.layer_caches:
+             return max(self._segment_id_for_layer(int(layer_idx)) for layer_idx in self.layer_caches)
+         return segment_id
+ 
++    def _cyclic_segment_candidates(
++        self, *, layer_start, layer_end, step_id, inflight_keys, max_candidates=None,
++    ) -> list[PrefetchCandidate]:
++        """Newest draft layer snapshot, or ground-truth history until it arrives."""
++        # Select sources before ranking, including partially ready segments.
++        # Each source index is scanned at most once, and nonselected layers are
++        # filtered before computing priorities or consuming a rank-limit slot.
++        source_layers = {}
++        for layer in range(layer_start, layer_end):
++            if layer in self._draft_signal_step_by_layer:
++                index = self.draft_segment_index
++            elif layer in self._verify_history_step_by_layer:
++                index = self.verify_segment_index
++            else:
++                index = self.long_term_segment_index
++            source_layers.setdefault(index, set()).add(layer)
++        selected = []
++        for index, layers in source_layers.items():
++            candidates = index.candidates_for_layer_range(
++                layer_start=layer_start, layer_end=layer_end, step_id=step_id,
++                layer_caches=self.layer_caches, inflight_keys=inflight_keys,
++                max_candidates=max_candidates, selected_layers=layers,
++            )
++            selected.extend(candidate for candidate in candidates if candidate.priority > 0)
++        selected.sort(key=lambda candidate: (-candidate.priority, candidate.layer_idx, candidate.expert_idx))
++        if max_candidates is not None:
++            selected = selected[:max_candidates]
++        for candidate in selected:
++            self._profile[f"predictive_cyclic_{candidate.source}_candidate_count"] += 1
++            self._profile["predictive_cyclic_confidence_sum"] += candidate.confidence
++        return selected
++
+     def _rollback_round_loaded_prefetch(self, layer_idx: int, expert_idx: int) -> None:
+         loaded = self._round_loaded.get(int(layer_idx))
+         if loaded is None:
+@@ -191,6 +256,7 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         cache,
+         layer_idx,
+         incoming_expert_idx,
++        step_id=None,
+     ) -> int | None:
+         if layer_idx is not None:
+             self._round_loaded[int(layer_idx)].add(int(incoming_expert_idx))
+@@ -210,6 +276,31 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         access_values = (
+             cache.access_count if use_lfu else cache.last_access_step
+         )
++        if getattr(self.config, "predictive_admission_policy", "lru") == "signal" and li is not None:
++            if li in self._draft_signal_step_by_layer:
++                index = self.draft_segment_index
++            elif li in self._verify_history_step_by_layer:
++                index = self.verify_segment_index
++            else:
++                index = self.long_term_segment_index
++            entries = index.entries_by_segment.get(index._segment_id(li), {})
++            values = {}
++            for (layer, expert), entry in entries.items():
++                age = max(0, int(step_id) - entry.last_seen_step)
++                if layer != li or age > int(self.config.prefetch_history_ttl_steps):
++                    continue
++                values[expert] = compute_priority(
++                    entry.source, entry.score_sum, entry.activation_count, age,
++                    self.config, confidence=entry.confidence)
++            selected = select_signal_victim_slot(
++                slots=cache.slot_to_expert, pending=cache.active_slot_pending_expert,
++                access_values=access_values, protected_experts=protected,
++                signal_values=values, incoming_value=values.get(int(incoming_expert_idx), 0.0),
++            )
++            self._profile["predictive_cyclic_signal_admission_checks"] += 1
++            if selected is None:
++                self._profile["predictive_cyclic_signal_admission_rejects"] += 1
++            return selected
+         return select_predictive_victim_slot(
+             slots=cache.slot_to_expert,
+             pending=cache.active_slot_pending_expert,
+@@ -218,10 +309,10 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+         )
+ 
+     def _select_publish_slot_cpu(self, cache, *, expert_idx, step_id, layer_idx=None) -> int | None:
+-        return self._select_protected_victim(cache, layer_idx, expert_idx)
++        return self._select_protected_victim(cache, layer_idx, expert_idx, step_id)
+ 
+     def _select_publish_slot(self, cache, *, layer_idx, expert_idx, step_id) -> int | None:
+-        return self._select_protected_victim(cache, layer_idx, expert_idx)
++        return self._select_protected_victim(cache, layer_idx, expert_idx, step_id)
+ 
+     # ----- phase-1 cold start (E.9) ---------------------------------------
+     def submit_phase1_prefetch(self, *, step_id: int) -> int:
+@@ -503,6 +594,8 @@ class PredictivePrefetchRuntime(PrefetchRuntime):
+                        "submit_count", "fresh_submit_count"):
+             key = f"predictive_phase1_history_{suffix}"
+             extra[key] = int(self._profile.get(key, 0))
++        extra.update({key: value for key, value in self._profile.items()
++                      if key.startswith("predictive_cyclic_")})
+         out = super().get_profile(reset=reset)
+         out.update(extra)
+         return out
+diff --git a/nanovllm/expert/runtime_meta.py b/nanovllm/expert/runtime_meta.py
+index 64656cb..3e9a5ec 100644
+--- a/nanovllm/expert/runtime_meta.py
++++ b/nanovllm/expert/runtime_meta.py
+@@ -43,6 +43,8 @@ class LayerRuntimeMetaCPU:
+     execution_selected_experts: torch.Tensor | None = None
+     execution_routing_weights: torch.Tensor | None = None
+     execution_route_status: torch.Tensor | None = None
++    draft_reroute_deviation: float = 0.0
++    draft_route_confidence: float = 1.0
+ 
+ 
+ @dataclass
+@@ -92,6 +94,7 @@ def _aggregate_layer_runtime_meta_cpu(
+ class ModelRuntimeMetaRecorder:
+     def __init__(self, config: Config, hf_config):
+         self.config = config
++        self.reroute_confidence_enabled = bool(getattr(config, "predictive_reroute_confidence", False))
+         self.num_layers = int(hf_config.num_hidden_layers)
+         self.top_k = int(hf_config.num_experts_per_tok)
+         self.num_experts = int(getattr(hf_config, "num_experts", 0))
+@@ -202,6 +205,15 @@ class ModelRuntimeMetaRecorder:
+         return str(mode) == "verify_kt_hybrid" and not self.verify_metadata_omit_status
+ 
+     def _make_host_buffer(self, mode: str, token_capacity: int, device: torch.device) -> dict[str, torch.Tensor]:
++        host = self._make_route_host_buffer(mode, token_capacity, device)
++        if mode == "draft" and self.reroute_confidence_enabled:
++            host["draft_reroute_stats"] = torch.empty(
++                (self.num_layers, token_capacity, 2), dtype=torch.float32,
++                device="cpu", pin_memory=device.type == "cuda",
++            )
++        return host
++
++    def _make_route_host_buffer(self, mode: str, token_capacity: int, device: torch.device) -> dict[str, torch.Tensor]:
+         if self._use_score_sum_metadata(mode):
+             pin = device.type == "cuda"
+             return {
+@@ -338,6 +350,13 @@ class ModelRuntimeMetaRecorder:
+                 self.device_buffers[key]["route_status_miss_val"] = torch.full(
+                     (1,), 2, dtype=torch.int8, device=device
+                 )
++        if mode == "draft" and self.reroute_confidence_enabled:
++            self.device_buffers[key].update({
++                "draft_reroute_stats": torch.zeros(
++                    (self.num_layers, token_capacity, 2), dtype=torch.float32, device=device),
++                "draft_reroute_prefix_sum": torch.zeros(token_capacity, dtype=torch.float32, device=device),
++                "draft_reroute_prefix_count": torch.zeros(token_capacity, dtype=torch.int32, device=device),
++            })
+         host_buffer = self._make_host_buffer(mode, token_capacity, device)
+         self.host_buffers[key] = host_buffer
+         self.host_buffer_pools[key] = [host_buffer]
+@@ -396,9 +415,28 @@ class ModelRuntimeMetaRecorder:
+             dev["execution_activation_count"].zero_()
+         if "route_status" in dev:
+             dev["route_status"].zero_()
++        if "draft_reroute_prefix_sum" in dev:
++            # arm is called for each draft token, before all its segment graphs.
++            dev["draft_reroute_prefix_sum"].zero_()
++            dev["draft_reroute_prefix_count"].zero_()
+         capture_count = min(int(token_capacity), self.active_logical_token_count)
+         dev["token_count_capture_value"].fill_(capture_count)
+ 
++    def record_draft_reroute(
++        self, layer_idx: int, original_ids: torch.Tensor, original_weights: torch.Tensor,
++        executed_ids: torch.Tensor, executed_weights: torch.Tensor,
++    ) -> None:
++        if not self.reroute_confidence_enabled or self.active_mode != "draft" or self.active_key is None:
++            return
++        from nanovllm.expert.reroute_confidence import record_reroute_confidence
++
++        dev = self.device_buffers[self.active_key]
++        record_reroute_confidence(
++            original_ids, original_weights, executed_ids, executed_weights,
++            dev["draft_reroute_prefix_sum"], dev["draft_reroute_prefix_count"],
++            dev["draft_reroute_stats"], layer_idx,
++        )
++
+     def record_layer(
+         self,
+         layer_idx: int,
+@@ -618,6 +656,9 @@ class ModelRuntimeMetaRecorder:
+                             dev["route_status"][layer_start:layer_end],
+                             non_blocking=True,
+                         )
++                if "draft_reroute_stats" in dev:
++                    host["draft_reroute_stats"][layer_start:layer_end].copy_(
++                        dev["draft_reroute_stats"][layer_start:layer_end], non_blocking=True)
+                 event.record(active_stream)
+         else:
+             host["token_count"][layer_start:layer_end].copy_(dev["token_count"][layer_start:layer_end])
+@@ -638,6 +679,9 @@ class ModelRuntimeMetaRecorder:
+                 host["routing_weights"][layer_start:layer_end].copy_(dev["routing_weights"][layer_start:layer_end])
+                 if "route_status" in dev:
+                     host["route_status"][layer_start:layer_end].copy_(dev["route_status"][layer_start:layer_end])
++            if "draft_reroute_stats" in dev:
++                host["draft_reroute_stats"][layer_start:layer_end].copy_(
++                    dev["draft_reroute_stats"][layer_start:layer_end])
+             event = _ImmediateEvent()
+ 
+         return RuntimeMetaOffloadHandle(
+@@ -679,7 +723,8 @@ class ModelRuntimeMetaRecorder:
+ 
+         if (getattr(self.config, "prefetch_metadata_cpu_backend", "torch") == "numpy"
+                 and handle.metadata_format in {"histogram", "histogram_kt_hybrid"}):
+-            return self._collect_histogram_numpy(handle, host, layer_start, layer_end)
++            out = self._collect_histogram_numpy(handle, host, layer_start, layer_end)
++            return self._attach_reroute_confidence(out, host)
+ 
+         for layer_idx in range(layer_start, layer_end):
+             token_count = int(token_counts[layer_idx].item())
+@@ -809,6 +854,17 @@ class ModelRuntimeMetaRecorder:
+                 meta.active_count = float(active_routes.sum().item())
+                 meta.miss_count = float((route_status == 2).sum().item())
+             out[layer_idx] = meta
++        return self._attach_reroute_confidence(out, host)
++
++    @staticmethod
++    def _attach_reroute_confidence(out, host):
++        if "draft_reroute_stats" in host:
++            statistics = host["draft_reroute_stats"].numpy()
++            for layer_idx, meta in out.items():
++                # Scalars own their storage; host slots can be reused immediately.
++                rows = statistics[layer_idx, :meta.token_count]
++                meta.draft_reroute_deviation = float(rows[:, 0].mean())
++                meta.draft_route_confidence = float(rows[:, 1].mean())
+         return out
+ 
+     def _collect_histogram_numpy(self, handle, host, layer_start, layer_end):
+@@ -860,6 +916,8 @@ class ModelRuntimeMetaRecorder:
+         end = self.num_layers if layer_end is None else int(layer_end)
+         layer_count = max(0, min(self.num_layers, end) - max(0, int(layer_start)))
+         total = 0
++        if "draft_reroute_stats" in host:
++            total += layer_count * host["draft_reroute_stats"].size(1) * 2 * 4
+         total += int(layer_count * host["token_count"].element_size())
+         if "activation_count" in host:
+             total += int(layer_count * host["activation_count"].size(1) * host["activation_count"].element_size())
+diff --git a/nanovllm/models/qwen3_moe.py b/nanovllm/models/qwen3_moe.py
+index 59149a5..9b32cb4 100644
+--- a/nanovllm/models/qwen3_moe.py
++++ b/nanovllm/models/qwen3_moe.py
+@@ -636,6 +636,12 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+                         graph_async_cpu=(self.draft_cuda_graph_cpu_backend == "fused" and async_sidecar_enabled),
+                         active_token_mask=active_token_mask if use_graph_cpu_plan else None,
+                     )
++            if (self.runtime_meta_recorder is not None
++                    and getattr(self.runtime_meta_recorder, "reroute_confidence_enabled", False)):
++                self.runtime_meta_recorder.record_draft_reroute(
++                    self.layer_idx, selected_experts, routing_weights,
++                    plan.flat_selected_effective.reshape_as(selected_experts), execution_weights,
++                )
+             if self.draft_feature_recorder is not None:
+                 # Record the route that really executes, not merely the output
+                 # of an optional explicit reroute policy.  In the common
+diff --git a/tests/test_file_config.py b/tests/test_file_config.py
+index 06dc0c4..ae1de6c 100644
+--- a/tests/test_file_config.py
++++ b/tests/test_file_config.py
+@@ -524,3 +524,16 @@ def test_legacy_mode_flags_remain_accepted_by_python_api():
+     )
+     assert config.inference_mode == "heter"
+     assert config.enable_heterogeneous is True
++
++
++def test_cache_update_experiment_retains_best_baseline_and_enables_causal_confidence(monkeypatch):
++    monkeypatch.setattr("nanovllm.config.file_config.detect_hardware", lambda: RTX_4090)
++    baseline, _ = build_config(QWEN, config="qwen_best_20260911")
++    cyclic, _ = build_config(QWEN, config="qwen_cache_update")
++    assert cyclic.predictive_next_segment and cyclic.predictive_reroute_confidence
++    assert not baseline.predictive_next_segment and not baseline.predictive_reroute_confidence
++    for name in SHARED_DYNAMIC_K_ALGORITHM_FIELDS + CAPACITY_CALIBRATED_FIELDS:
++        assert getattr(cyclic, name) == getattr(baseline, name), name
++    for name in ("heterogeneous_slots_per_layer", "kt_graph_output_copy", "cuda_readback_mode",
++                 "prefetch_metadata_cpu_backend", "verify_defer_segment_metadata"):
++        assert getattr(cyclic, name) == getattr(baseline, name), name

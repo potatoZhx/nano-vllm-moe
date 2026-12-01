@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "expert_workers": 16,
+  "distinct_physical_cores": 16,
+  "expert_cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    0,
+    64
+  ],
+  "auxiliary_threads": 51
+}

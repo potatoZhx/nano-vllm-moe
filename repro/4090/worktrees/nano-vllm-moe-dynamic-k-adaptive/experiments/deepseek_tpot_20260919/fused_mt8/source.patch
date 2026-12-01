@@ -1,0 +1,958 @@
+diff --git a/benchmarks/eval_tpot/config.py b/benchmarks/eval_tpot/config.py
+index ef09e11..0e1a4b1 100644
+--- a/benchmarks/eval_tpot/config.py
++++ b/benchmarks/eval_tpot/config.py
+@@ -48,6 +48,7 @@ OPTIMIZED_CONFIG_CHOICES = (
+     "k12_bucket_stop",
+     "k12_transfer_step",
+     "deepseek_v2_lite_fixed_k4",
++    "deepseek_v2_lite_dynamic_k_direct",
+     "deepseek_v2_lite_model_free_k6",
+     "deepseek_v2_lite_model_free_k9",
+ )
+@@ -322,6 +323,58 @@ OPTIMIZED_CONFIG_PRESETS: dict[str, dict[str, Any]] = {
+         "decode_driver": "generate",
+         "reset_seed_after_warmup": True,
+     },
++    # DeepSeek production default selected after the segment-safe direct-active
++    # cache-update and Dynamic-K range screen. Keep the model-specific
++    # online-guarded controller and byte-scaled transfer admission limits.
++    "deepseek_v2_lite_dynamic_k_direct": {
++        "allocation_modes": "uniform",
++        "cache_ratios": "0.65625",
++        "max_draft_tokens_values": "6",
++        "segment_sizes": "12",
++        "draft_prefetch_segment_size": 9,
++        "profile_artifact": "",
++        "slot_profile_csv": "",
++        "spec_enable_prefetch": True,
++        "prefetch_staging_slots_per_layer": 0,
++        "prefetch_max_inflight": 32,
++        "prefetch_step_budget": 24,
++        "draft_prefetch_max_per_boundary": 2,
++        "verify_prefetch_max_per_boundary": 24,
++        "draft_reroute_policy": "round_robin",
++        "draft_stop_policy": "tpot",
++        "draft_tpot_cost_model": "history",
++        "draft_tpot_stop_rule": "model_free_boundary",
++        "draft_tpot_min_steps": 3,
++        "draft_tpot_stop_margin": 0.0,
++        "draft_tpot_continue_min_improve_ms": 0.0,
++        "draft_tpot_model_free_forecast_window": 3,
++        "draft_tpot_model_free_route_cost_mode": "active",
++        "draft_tpot_model_free_route_cost_feature": "joint_work",
++        "draft_tpot_verify_model_mode": "off",
++        "acceptance_predictor_enabled": True,
++        "acceptance_predictor_kind": "model_free",
++        "acceptance_predictor_path": "",
++        "acceptance_model_free_source": "online_guarded",
++        "acceptance_model_free_entropy_gamma": 0.2,
++        "acceptance_model_free_route_discount": True,
++        "acceptance_model_free_route_floor": 0.5,
++        "acceptance_model_free_route_source": "runtime_cache",
++        "acceptance_model_free_signal_interval": 3,
++        "acceptance_model_free_online_prior_alpha": 0.9286649214659686,
++        "acceptance_model_free_online_prior_weight": 32.0,
++        "acceptance_model_free_expert_policy": "depth_safe_hedge",
++        "kt_num_threads": 16,
++        "kt_direct_backend": "avx2_bf16",
++        "kt_single_weight": False,
++        "verify_cuda_graph_bucket_steps": "4,5,6,7",
++        "fused_cache_lut_updates": True,
++        "gpu_memory_utilization": 0.99,
++        "warmup_model_tokens": 128,
++        "temperature": 0.8,
++        "acceptance_strategy": "standard_sampling",
++        "decode_driver": "generate",
++        "reset_seed_after_warmup": True,
++    },
+     # Retained opt-in Kmax=6 snapshot for reproducing the original DeepSeek
+     # experiments. New cross-model/capacity validation uses the Kmax=9 preset
+     # below so the candidate space is identical to Qwen.
+@@ -470,7 +523,11 @@ def apply_optimized_config(args: argparse.Namespace, argv: list[str]) -> dict[st
+         "cache_ratios": "--cache-ratios",
+         "max_draft_tokens_values": "--max-draft-tokens-values",
+         "segment_sizes": "--segment-sizes",
++        "draft_prefetch_segment_size": "--draft-prefetch-segment-size",
+         "verify_prefetch_max_per_boundary": "--verify-prefetch-max-per-boundary",
++        "draft_prefetch_max_per_boundary": "--draft-prefetch-max-per-boundary",
++        "prefetch_max_inflight": "--prefetch-max-inflight",
++        "prefetch_step_budget": "--prefetch-step-budget",
+         "spec_enable_prefetch": "--spec-enable-prefetch",
+         "prefetch_staging_slots_per_layer": "--prefetch-staging-slots-per-layer",
+         "draft_reroute_policy": "--draft-reroute-policy",
+@@ -883,6 +940,7 @@ def configure_optimized_env(args: argparse.Namespace) -> dict[str, str]:
+             "k9_model_free_boundary",
+             "k12_transfer_step",
+             "deepseek_v2_lite_fixed_k4",
++            "deepseek_v2_lite_dynamic_k_direct",
+             "deepseek_v2_lite_model_free_k6",
+             "deepseek_v2_lite_model_free_k9",
+         }:
+@@ -1056,6 +1114,12 @@ def build_parser() -> argparse.ArgumentParser:
+     parser.add_argument("--cache-ratios", default="0.3125")
+     parser.add_argument("--max-draft-tokens-values", default="12")
+     parser.add_argument("--segment-sizes", default="12")
++    parser.add_argument(
++        "--draft-prefetch-segment-size",
++        type=int,
++        default=0,
++        help="Draft prefetch segment override; 0 reuses --segment-sizes.",
++    )
+     parser.add_argument(
+         "--inference-mode",
+         choices=["heter", "spec"],
+diff --git a/benchmarks/eval_tpot/runtime.py b/benchmarks/eval_tpot/runtime.py
+index 63034ae..58f7ad1 100644
+--- a/benchmarks/eval_tpot/runtime.py
++++ b/benchmarks/eval_tpot/runtime.py
+@@ -128,6 +128,9 @@ def build_llm_kwargs(
+         slots = int(round(int(num_experts) * float(case["cache_ratio"])))
+ 
+     segment_size = int(case["segment_size"])
++    draft_segment_size = int(getattr(args, "draft_prefetch_segment_size", 0))
++    if draft_segment_size <= 0:
++        draft_segment_size = segment_size
+     mode = str(args.inference_mode)
+     kwargs: dict[str, Any] = {
+         "dist_port": int(args.dist_port_base) + int(case_index),
+@@ -297,7 +300,7 @@ def build_llm_kwargs(
+         "prefetch_use_draft_live": bool(args.prefetch_use_draft_live),
+         "draft_cuda_graph_enabled": bool(args.draft_cuda_graph_enabled),
+         "draft_cuda_graph_cpu_backend": "none",
+-        "draft_prefetch_segment_size": segment_size,
++        "draft_prefetch_segment_size": draft_segment_size,
+         "draft_prefetch_segment_host_buffer_pool_size": int(args.draft_segment_host_buffer_pool_size),
+         "draft_prefetch_visible_budget_ms": float(args.draft_prefetch_visible_budget_ms),
+         "draft_prefetch_min_per_boundary": 0,
+diff --git a/configs/experiments/deepseek_dynamic_k_cache_update_adaptive_budget.toml b/configs/experiments/deepseek_dynamic_k_cache_update_adaptive_budget.toml
+index 527c633..264ff5d 100644
+--- a/configs/experiments/deepseek_dynamic_k_cache_update_adaptive_budget.toml
++++ b/configs/experiments/deepseek_dynamic_k_cache_update_adaptive_budget.toml
+@@ -74,3 +74,7 @@ prefetch_max_inflight = 32
+ predictive_verify_submit_after_replay = true
+ predictive_adaptive_verify_budget = true
+ prefetch_step_budget = 24
++
++# Preserve the pre-direct-active baseline after the optimized path became the
++# DeepSeek model default.
++predictive_segment_direct_active_mode = "off"
+diff --git a/configs/models/deepseek-v2-lite.toml b/configs/models/deepseek-v2-lite.toml
+index 3446025..bf1b80a 100644
+--- a/configs/models/deepseek-v2-lite.toml
++++ b/configs/models/deepseek-v2-lite.toml
+@@ -13,12 +13,14 @@ warmup_model_tokens = 128
+ gpu_memory_utilization = 0.99
+ heterogeneous_slots_per_layer = 42
+ heterogeneous_slot_allocation = "uniform"
+-max_draft_tokens = 9
++# Validated 2026-09-15: K=3..6 outperformed larger K ranges after the
++# segment-safe direct-active cache update was enabled.
++max_draft_tokens = 6
+ draft_reroute_policy = "round_robin"
+ draft_stop_policy = "tpot"
+ draft_tpot_cost_model = "history"
+ draft_tpot_stop_rule = "model_free_boundary"
+-draft_tpot_min_steps = 1
++draft_tpot_min_steps = 3
+ draft_tpot_stop_margin = 0.0
+ draft_tpot_continue_min_improve_ms = 0.0
+ draft_tpot_model_free_forecast_window = 3
+@@ -45,18 +47,45 @@ spec_enable_prefetch = true
+ prefetch_runtime_kind = "predictive"
+ prefetch_runtime_mode = "draft_segment_indexed"
+ prefetch_staging_slots_per_layer = 0
+-prefetch_max_inflight = 16
+-prefetch_step_budget = 16
++prefetch_max_inflight = 32
++prefetch_step_budget = 24
+ prefetch_verify_attention_ratio = 1.0
++kt_graph_output_copy = "mapped"
++cuda_readback_mode = "pinned"
++prefetch_metadata_cpu_backend = "torch"
++predictive_verify_history_early_publish = false
++verify_defer_segment_metadata = true
++predictive_next_segment = true
++predictive_reroute_confidence = true
++prefetch_packed_transfer = true
++prefetch_packed_host_slab_experts = 3
++draft_prefetch_segment_size = 9
++verify_prefetch_segment_size = 12
++predictive_candidate_streaming = true
++predictive_rank_cache_lazy = true
++predictive_metadata_early_publish = true
++predictive_candidate_snapshots = true
++predictive_snapshot_reuse_unchanged = true
++predictive_snapshot_incremental_order = true
+ fused_cache_lut_updates = true
++cost_auto_calibrate = true
++cost_calibration_repeats = 3
++predictive_segment_fence = true
++predictive_segment_direct_active_mode = "all"
++predictive_dynamic_budget = true
++predictive_budget_ema_alpha = 0.2
++draft_prefetch_max_per_boundary = 2
++predictive_draft_budget_ratio = 0.35
++verify_prefetch_max_per_boundary = 24
++predictive_verify_budget_ratio = 0.8
++predictive_verify_submit_after_replay = true
++predictive_adaptive_verify_budget = true
+ verify_cuda_graph = true
+-verify_cuda_graph_bucket_steps = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+-verify_prefetch_max_per_boundary = 4
+-draft_prefetch_max_per_boundary = 16
++verify_cuda_graph_bucket_steps = [4, 5, 6, 7]
+ cpu_expert_pin_memory = true
+ cpu_expert_backend = "kt_direct"
+ cpu_expert_workspace_max_routes = 327680
+ cpu_expert_packed_min_routes = 1
+ kt_num_threads = 16
+ kt_direct_backend = "avx2_bf16"
+-kt_single_weight = true
++kt_single_weight = false
+diff --git a/docs/deepseek_v2_lite_adaptation.md b/docs/deepseek_v2_lite_adaptation.md
+index 283b7e8..4ba028d 100644
+--- a/docs/deepseek_v2_lite_adaptation.md
++++ b/docs/deepseek_v2_lite_adaptation.md
+@@ -1,5 +1,10 @@
+ # DeepSeek-V2-Lite 完整适配记录
+ 
++> 2026-09-15 更新：DeepSeek 默认配置已升级为训练无关的 Dynamic K=3..6 和
++> segment-safe direct-active cache update。本文后续关于 fixed K=4 和“动态草稿
++> 长度尚未适配”的内容是初始适配历史；当前配置与 benchmark 结果见
++> `docs/optimize_ops/deepseek_direct_active_adaptation_20260915.md`。
++
+ 更新日期：2026-08-30
+ 
+ 来源：`feat/deepseek-v2-lite` 分支的 `5b13ac3` 与 `d16cece`。统一主线把模型主体和 predictive-prefetch 修正合并为一个完整功能提交，不保留独立 fix 提交。
+diff --git a/nanovllm/layers/fuse_moe/grouped_gemm.py b/nanovllm/layers/fuse_moe/grouped_gemm.py
+index b5442d1..92adfa5 100644
+--- a/nanovllm/layers/fuse_moe/grouped_gemm.py
++++ b/nanovllm/layers/fuse_moe/grouped_gemm.py
+@@ -111,6 +111,53 @@ def is_int_tensor(x: torch.Tensor) -> bool:
+     }
+ 
+ 
++@triton.jit
++def _route_gemm_forward_kernel(
++    x_ptr, w_ptr, m_sizes_ptr, y_ptr,
++    N: tl.constexpr, K: tl.constexpr, NUM_EXPERTS: tl.constexpr,
++    BLOCK_EXPERTS: tl.constexpr,
++    BLOCK_SIZE_N: tl.constexpr, BLOCK_SIZE_K: tl.constexpr,
++):
++    """Address each small route directly instead of scanning every slot."""
++    route = tl.program_id(0)
++    tile_n = tl.program_id(1)
++    experts = tl.arange(0, BLOCK_EXPERTS)
++    counts = tl.load(m_sizes_ptr + experts, experts < NUM_EXPERTS, other=0)
++    ends = tl.cumsum(counts, 0)
++    expert = tl.sum(((route >= ends) & (experts < NUM_EXPERTS)).to(tl.int32), 0)
++    rows = tl.arange(0, 16)
++    cols = tile_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)
++    ks = tl.arange(0, BLOCK_SIZE_K)
++    accumulator = tl.zeros((16, BLOCK_SIZE_N), dtype=tl.float32)
++    for block in range(tl.cdiv(K, BLOCK_SIZE_K)):
++        offs_k = block * BLOCK_SIZE_K + ks
++        x = tl.load(x_ptr + route * K + offs_k[None, :],
++                    (rows[:, None] == 0) & (offs_k[None, :] < K), other=0)
++        w = tl.load(w_ptr + expert * N * K + cols[:, None] * K + offs_k[None, :],
++                    (cols[:, None] < N) & (offs_k[None, :] < K), other=0)
++        accumulator += tl.dot(x, w.T)
++    tl.store(y_ptr + route * N + cols[None, :] + rows[:, None] * 0, accumulator,
++             (rows[:, None] == 0) & (cols[None, :] < N))
++
++
++def route_gemm_forward(
++    x: torch.Tensor, w: torch.Tensor, m_sizes: torch.Tensor,
++    config: dict[str, int] | None = None,
++) -> torch.Tensor:
++    """Small-route equivalent of grouped GEMM, retaining BF16 dot arithmetic."""
++    M, K = x.shape
++    E, N, _ = w.shape
++    if config is None:
++        config = fixed_deepseek_v2_moe_config(M, N, K)
++    config = dict(config)
++    config.pop("BLOCK_SIZE_M", None)
++    y = torch.empty((M, N), device=x.device, dtype=x.dtype)
++    _route_gemm_forward_kernel[(M, triton.cdiv(N, config["BLOCK_SIZE_N"]))](
++        x, w, m_sizes, y, N, K, E, triton.next_power_of_2(E), **config,
++    )
++    return y
++
++
+ def fixed_qwen3_moe_config(M: int, N: int, K: int) -> dict[str, int]:
+     """Return measured RTX-3080 configs for Qwen3-30B-A3B expert GEMMs.
+ 
+diff --git a/nanovllm/models/deepseek_v2.py b/nanovllm/models/deepseek_v2.py
+index 0788ffb..f3f6a3b 100644
+--- a/nanovllm/models/deepseek_v2.py
++++ b/nanovllm/models/deepseek_v2.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import math
++import os
+ 
+ import torch
+ import torch.distributed as dist
+@@ -9,6 +10,7 @@ from torch import nn
+ from transformers import DeepseekV2Config
+ 
+ from nanovllm.layers.attention import Attention
++from nanovllm.layers.deepseek_mla import prepare_deepseek_qkv
+ from nanovllm.layers.embed_head import ParallelLMHead, VocabParallelEmbedding
+ from nanovllm.layers.layernorm import RMSNorm
+ from nanovllm.layers.linear import ColumnParallelLinear, ReplicatedLinear, RowParallelLinear
+@@ -181,6 +183,7 @@ class DeepseekV2Attention(nn.Module):
+         self.qk_rope_head_dim = int(config.qk_rope_head_dim)
+         self.qk_head_dim = self.qk_nope_head_dim + self.qk_rope_head_dim
+         self.v_head_dim = int(config.v_head_dim)
++        self.fused_qkv = os.environ.get("NANOVLLM_DEEPSEEK_FUSED_QKV", "1") != "0"
+ 
+         if self.q_lora_rank is None:
+             self.q_proj = ColumnParallelLinear(
+@@ -250,10 +253,6 @@ class DeepseekV2Attention(nn.Module):
+         else:
+             q = self.q_b_proj(self.q_a_layernorm(self.q_a_proj(hidden_states)))
+         q = q.view(-1, self.num_heads, self.qk_head_dim)
+-        q_nope, q_pe = q.split(
+-            [self.qk_nope_head_dim, self.qk_rope_head_dim], dim=-1
+-        )
+-
+         compressed_kv = self.kv_a_proj_with_mqa(hidden_states)
+         compressed_kv, k_pe = compressed_kv.split(
+             [self.kv_lora_rank, self.qk_rope_head_dim], dim=-1
+@@ -263,20 +262,31 @@ class DeepseekV2Attention(nn.Module):
+             self.num_heads,
+             self.qk_nope_head_dim + self.v_head_dim,
+         )
+-        k_nope, value = kv.split(
+-            [self.qk_nope_head_dim, self.v_head_dim], dim=-1
+-        )
+-        q_pe, k_pe = self.rotary_emb(
+-            positions,
+-            q_pe,
+-            k_pe.view(-1, 1, self.qk_rope_head_dim),
+-        )
+-        k_pe = k_pe.expand(-1, self.num_heads, -1)
+-        query = torch.cat((q_nope, q_pe), dim=-1)
+-        key = torch.cat((k_nope, k_pe), dim=-1)
+-
+-        if self.v_head_dim < self.qk_head_dim:
+-            value = F.pad(value, (0, self.qk_head_dim - self.v_head_dim))
++        if (
++            self.fused_qkv
++            and q.is_cuda
++            and q.dtype == self.rotary_emb.cos_sin_cache.dtype
++            and self.v_head_dim <= self.qk_head_dim
++        ):
++            query, key, value = prepare_deepseek_qkv(
++                positions, q, kv, k_pe, self.rotary_emb.cos_sin_cache,
++                self.qk_nope_head_dim, self.qk_rope_head_dim, self.v_head_dim,
++            )
++        else:
++            q_nope, q_pe = q.split(
++                [self.qk_nope_head_dim, self.qk_rope_head_dim], dim=-1
++            )
++            k_nope, value = kv.split(
++                [self.qk_nope_head_dim, self.v_head_dim], dim=-1
++            )
++            q_pe, k_pe = self.rotary_emb(
++                positions, q_pe, k_pe.view(-1, 1, self.qk_rope_head_dim),
++            )
++            k_pe = k_pe.expand(-1, self.num_heads, -1)
++            query = torch.cat((q_nope, q_pe), dim=-1)
++            key = torch.cat((k_nope, k_pe), dim=-1)
++            if self.v_head_dim < self.qk_head_dim:
++                value = F.pad(value, (0, self.qk_head_dim - self.v_head_dim))
+         output = self.attn(query, key, value)
+         output = output[..., : self.v_head_dim]
+         return self.o_proj(output.flatten(1, -1))
+diff --git a/nanovllm/models/qwen3_moe.py b/nanovllm/models/qwen3_moe.py
+index eeaaab6..ed87c20 100644
+--- a/nanovllm/models/qwen3_moe.py
++++ b/nanovllm/models/qwen3_moe.py
+@@ -495,6 +495,7 @@ class Qwen3MoeHeterogeneousSparseMoeBlock(nn.Module):
+                 policy=draft_reroute_policy,
+                 num_experts=self.num_experts,
+                 top_k=self.num_selected,
++                norm_topk_prob=self.norm_topk_prob,
+                 cached_expert_mask=expert_cache.get_cached_expert_mask(),
+                 slot_to_expert_lut=expert_cache.get_slot_to_expert_lut(),
+                 gamma0=draft_reroute_gamma0,
+diff --git a/nanovllm/scheduling/draft_reroute.py b/nanovllm/scheduling/draft_reroute.py
+index 550c4d4..8224fd1 100644
+--- a/nanovllm/scheduling/draft_reroute.py
++++ b/nanovllm/scheduling/draft_reroute.py
+@@ -58,6 +58,7 @@ class DraftReroutePolicy(nn.Module):
+         top_k: int,
+         cached_expert_mask: torch.Tensor,
+         slot_to_expert_lut: torch.Tensor,
++        norm_topk_prob: bool = True,
+         cond_sim: torch.Tensor | None = None,
+         skip_err: torch.Tensor | None = None,
+         gamma0: float = GAMMA0,
+@@ -76,6 +77,7 @@ class DraftReroutePolicy(nn.Module):
+         self.policy = policy
+         self.num_experts = int(num_experts)
+         self.top_k = int(top_k)
++        self.norm_topk_prob = bool(norm_topk_prob)
+         self.gamma0 = float(gamma0)
+         self.miss_gate = float(miss_gate)
+         self.protect_top1 = bool(protect_top1)
+@@ -113,6 +115,7 @@ class DraftReroutePolicy(nn.Module):
+         selected_experts: torch.Tensor,
+         routing_weights: torch.Tensor,
+         output_dtype: torch.dtype,
++        target_mass: torch.Tensor | None = None,
+     ) -> tuple[torch.Tensor, torch.Tensor]:
+         fallback = self._fallback_expert()
+         positive = routing_weights.gt(0)
+@@ -123,6 +126,11 @@ class DraftReroutePolicy(nn.Module):
+         final_weights = torch.where(inject, torch.ones_like(routing_weights), routing_weights)
+         normalizer = torch.where(empty, torch.ones_like(row_sum), row_sum).clamp_min(1e-9)
+         final_weights = final_weights / normalizer
++        if target_mass is not None:
++            # DeepSeek retains the original top-k probability mass. Preserve
++            # its routed/shared balance, including the empty-route fallback,
++            # and apply the scale before the final dtype conversion.
++            final_weights = final_weights * target_mass
+         return final_ids.to(torch.int64), final_weights.to(output_dtype)
+ 
+     def _miss_gate(self, hit_mask: torch.Tensor, upper: float = 0.50) -> torch.Tensor:
+@@ -252,4 +260,7 @@ class DraftReroutePolicy(nn.Module):
+             )
+         else:
+             rerouted, weights = self._similarity_replace(selected_experts, selected_weights)
+-        return self._finalize(rerouted, weights, output_dtype)
++        target_mass = None
++        if not self.norm_topk_prob:
++            target_mass = selected_weights.float().sum(dim=-1, keepdim=True)
++        return self._finalize(rerouted, weights, output_dtype, target_mass)
+diff --git a/scripts/run_eval_workload_tpot_suite.py b/scripts/run_eval_workload_tpot_suite.py
+index 6be0a22..445ba82 100755
+--- a/scripts/run_eval_workload_tpot_suite.py
++++ b/scripts/run_eval_workload_tpot_suite.py
+@@ -9,12 +9,12 @@ refreshed after every dataset:
+ * ``tpot_rows.csv``: all available per-request TPOT rows
+ * ``suite_status.json``: commands, return codes, timings, and output locations
+ 
+-The default fixed K6/vpb4 configuration forces CUDA device 2, logical CPUs
+-64-96, and the 70-row MMLU-Pro validation split.  The existing K12
+-transfer-aware configuration remains available.  If the benchmark environment
+-cannot read MMLU-Pro parquet, the suite converts it once to JSONL with an
+-available local pyarrow installation.  A subprocess, preparation, or
+-result-validation failure is recorded but does not stop the remaining datasets.
++The suite includes the Qwen fixed K6/vpb4 and K12 transfer-aware configurations,
++the historical DeepSeek fixed K4 configuration, and the current DeepSeek
++dynamic-K direct-active default.  If the benchmark environment cannot read
++MMLU-Pro parquet, the suite converts it once to JSONL with an available local
++pyarrow installation.  A subprocess, preparation, or result-validation failure
++is recorded but does not stop the remaining datasets.
+ """
+ from __future__ import annotations
+ 
+@@ -39,17 +39,26 @@ K6_VPB4_OUTPUT_DIR = (
+ DEEPSEEK_V2_LITE_OUTPUT_DIR = (
+     REPO_ROOT / "results" / "deepseek_v2_lite_fixed_k4_eval_workloads"
+ )
++DEEPSEEK_DYNAMIC_K_DIRECT_OUTPUT_DIR = (
++    REPO_ROOT / "results" / "deepseek_v2_lite_dynamic_k_direct_eval_workloads"
++)
+ DEFAULT_SUITE_CONFIG = "k6_vpb4"
+ DEEPSEEK_SUITE_CONFIG = "deepseek_v2_lite_fixed_k4"
++DEEPSEEK_DYNAMIC_SUITE_CONFIG = "deepseek_v2_lite_dynamic_k_direct"
++DEEPSEEK_SUITE_CONFIGS = frozenset(
++    (DEEPSEEK_SUITE_CONFIG, DEEPSEEK_DYNAMIC_SUITE_CONFIG)
++)
+ SUITE_CONFIG_CHOICES = (
+     "k6_vpb4",
+     "k12_transfer_step",
+     DEEPSEEK_SUITE_CONFIG,
++    DEEPSEEK_DYNAMIC_SUITE_CONFIG,
+ )
+ OUTPUT_DIR_BY_CONFIG = {
+     "k6_vpb4": K6_VPB4_OUTPUT_DIR,
+     "k12_transfer_step": K12_OUTPUT_DIR,
+     DEEPSEEK_SUITE_CONFIG: DEEPSEEK_V2_LITE_OUTPUT_DIR,
++    DEEPSEEK_DYNAMIC_SUITE_CONFIG: DEEPSEEK_DYNAMIC_K_DIRECT_OUTPUT_DIR,
+ }
+ DEFAULT_QWEN_MODEL_PATH = "/data1/models/Qwen3-30B-A3B"
+ DEFAULT_DEEPSEEK_MODEL_PATH = "/data1/models/DeepSeek-V2-Lite"
+@@ -156,7 +165,7 @@ def cuda_visible_devices_for_args(args: argparse.Namespace) -> str:
+     if suite_config(args) == "k6_vpb4":
+         return K6_VPB4_CUDA_VISIBLE_DEVICES
+     devices = str(args.cuda_visible_devices)
+-    if suite_config(args) == DEEPSEEK_SUITE_CONFIG:
++    if suite_config(args) in DEEPSEEK_SUITE_CONFIGS:
+         visible = [item.strip() for item in devices.split(",") if item.strip()]
+         if len(visible) != 1:
+             raise ValueError(
+@@ -176,7 +185,7 @@ def model_path_for_args(args: argparse.Namespace) -> str:
+     configured = str(getattr(args, "model_path", "") or "").strip()
+     if configured:
+         return configured
+-    if suite_config(args) == DEEPSEEK_SUITE_CONFIG:
++    if suite_config(args) in DEEPSEEK_SUITE_CONFIGS:
+         return DEFAULT_DEEPSEEK_MODEL_PATH
+     return DEFAULT_QWEN_MODEL_PATH
+ 
+@@ -208,7 +217,126 @@ def benchmark_command(
+         "--output-dir",
+         str(result_dir),
+     ]
+-    if config == DEEPSEEK_SUITE_CONFIG:
++    if config == DEEPSEEK_DYNAMIC_SUITE_CONFIG:
++        command.extend(
++            [
++                "--optimized-config",
++                "deepseek_v2_lite_dynamic_k_direct",
++                "--cache-ratios",
++                "0.65625",
++                "--output-lens",
++                "512",
++                "--max-draft-tokens-values",
++                "6",
++                "--segment-sizes",
++                "12",
++                "--draft-prefetch-segment-size",
++                "9",
++                "--allocation-modes",
++                "uniform",
++                "--profile-artifact",
++                "",
++                "--slot-profile-csv",
++                "",
++                "--spec-enable-prefetch",
++                "true",
++                "--prefetch-staging-slots-per-layer",
++                "0",
++                "--prefetch-max-inflight",
++                "32",
++                "--prefetch-step-budget",
++                "24",
++                "--draft-prefetch-max-per-boundary",
++                "2",
++                "--verify-prefetch-max-per-boundary",
++                "24",
++                "--draft-reroute-policy",
++                "round_robin",
++                "--draft-stop-policy",
++                "tpot",
++                "--draft-tpot-cost-model",
++                "history",
++                "--draft-tpot-stop-rule",
++                "model_free_boundary",
++                "--draft-tpot-min-steps",
++                "3",
++                "--draft-tpot-model-free-route-cost-mode",
++                "active",
++                "--draft-tpot-model-free-route-cost-feature",
++                "joint_work",
++                "--draft-tpot-verify-model-mode",
++                "off",
++                "--acceptance-predictor-enabled",
++                "true",
++                "--acceptance-predictor-kind",
++                "model_free",
++                "--acceptance-predictor-path",
++                "",
++                "--acceptance-model-free-source",
++                "online_guarded",
++                "--acceptance-model-free-route-source",
++                "runtime_cache",
++                "--acceptance-model-free-signal-interval",
++                "3",
++                "--acceptance-model-free-online-prior-alpha",
++                "0.9286649214659686",
++                "--acceptance-model-free-online-prior-weight",
++                "32.0",
++                "--acceptance-model-free-expert-policy",
++                "depth_safe_hedge",
++                "--kt-num-threads",
++                "16",
++                "--kt-numa-nodes",
++                "0",
++                "--kt-direct-backend",
++                "avx2_bf16",
++                "--kt-single-weight",
++                "false",
++                "--verify-cuda-graph-bucket-steps",
++                "4,5,6,7",
++                "--kt-capture-bs",
++                "1,2,4,5,6,7",
++                "--gpu-memory-utilization",
++                "0.99",
++                "--warmup-model-tokens",
++                "128",
++                "--max-model-len",
++                "7680",
++                "--temperature",
++                "0.8",
++                "--acceptance-strategy",
++                "standard_sampling",
++                "--decode-driver",
++                "generate",
++                "--reuse-engine-across-draft-lengths",
++                "true",
++                "--collect-profile",
++                "false",
++                "--engine-profile",
++                "false",
++                "--save-profile-json",
++                "false",
++                "--save-token-ids",
++                "true",
++                "--save-text",
++                "true",
++                "--reset-seed-after-warmup",
++                "true",
++                "--reset-profile-before-request",
++                "false",
++                "--skip-existing",
++                "false",
++                "--fail-fast",
++                "true",
++                "--fail-on-output-validation-error",
++                "true",
++                "--seed",
++                str(FIXED_SEED),
++                "--dist-port-base",
++                str(FIXED_DIST_PORT_BASE),
++            ]
++        )
++    elif config == DEEPSEEK_SUITE_CONFIG:
+         command.extend(
+             [
+                 "--optimized-config",
+@@ -969,8 +1097,9 @@ def build_parser() -> argparse.ArgumentParser:
+         help=(
+             "Benchmark command preset. k6_vpb4 is the fastest validated local "
+             "default; k12_transfer_step preserves the dynamic active-stop suite; "
+-            "deepseek_v2_lite_fixed_k4 selects the single-GPU DeepSeek fixed-K "
+-            "suite with predictive expert prefetch enabled."
++            "deepseek_v2_lite_fixed_k4 selects the retained single-GPU "
++            "DeepSeek fixed-K suite; deepseek_v2_lite_dynamic_k_direct selects "
++            "the current DeepSeek default."
+         ),
+     )
+     parser.add_argument(
+diff --git a/tests/test_draft_reroute.py b/tests/test_draft_reroute.py
+index 5cfe155..3c9ad6e 100644
+--- a/tests/test_draft_reroute.py
++++ b/tests/test_draft_reroute.py
+@@ -184,6 +184,71 @@ class TestDraftReroutePolicy(unittest.TestCase):
+         self.assertEqual(out_ids.tolist(), [[0, 0, 2, 0]])
+         self.assertTrue(torch.allclose(out_weights, torch.tensor([[2 / 3, 0.0, 1 / 3, 0.0]])))
+ 
++    def _unnormalized_policy(self, name: str, **kwargs) -> DraftReroutePolicy:
++        return DraftReroutePolicy(
++            policy=name,
++            num_experts=8,
++            top_k=4,
++            cached_expert_mask=torch.tensor([True] * 4 + [False] * 4),
++            slot_to_expert_lut=torch.arange(4),
++            norm_topk_prob=False,
++            cond_sim=torch.zeros(8, 8),
++            skip_err=torch.ones(8),
++            **kwargs,
++        )
++
++    def test_unnormalized_rerouting_preserves_each_tokens_topk_mass(self):
++        logits = torch.tensor(
++            [[0.4, -1.5, 0.2, -4.0, 0.3, 0.1, -3.0, -2.0],
++             [0.1, 0.2, -0.3, 0.4, 0.5, -0.6, -0.7, 0.8]]
++        )
++        probs = logits.softmax(-1)
++        weights, selected = probs.topk(4, dim=-1)
++        for name in PUBLIC_DRAFT_REROUTE_POLICIES[1:]:
++            with self.subTest(policy=name):
++                policy = self._unnormalized_policy(name)
++                ids, actual = policy(logits, probs, selected, weights, torch.float32)
++                torch.testing.assert_close(actual.sum(-1), weights.sum(-1))
++                self.assertTrue(policy.cached_expert_mask[ids].all().item())
++                self.assertTrue(torch.isfinite(actual).all().item())
++                _, actual_bf16 = policy(logits, probs, selected, weights, torch.bfloat16)
++                # Rerouting and mass restoration happen in FP32 with a single
++                # final cast, matching the router's weight conversion boundary.
++                self.assertTrue(torch.equal(actual_bf16, actual.to(torch.bfloat16)))
++
++    def test_unnormalized_all_hits_preserve_original_topk_weights(self):
++        logits = torch.tensor(
++            [[0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1],
++             [0.6, 0.4, 0.9, 0.8, 0.3, 0.1, 0.2, 0.0]]
++        )
++        probs = logits.softmax(-1)
++        weights, selected = probs.topk(4, dim=-1)
++        for name in PUBLIC_DRAFT_REROUTE_POLICIES[1:]:
++            for dtype in (torch.float32, torch.bfloat16):
++                with self.subTest(policy=name, dtype=dtype):
++                    ids, actual = self._unnormalized_policy(name)(
++                        logits, probs, selected, weights, dtype
++                    )
++                    self.assertTrue(torch.equal(ids, selected))
++                    torch.testing.assert_close(actual, weights.to(dtype))
++
++    def test_unnormalized_all_misses_fallback_keeps_original_mass(self):
++        logits = torch.tensor([[-0.4, -0.3, -0.2, -0.1, 0.3, 0.2, 0.1, 0.0]])
++        probs = logits.softmax(-1)
++        weights, selected = probs.topk(4, dim=-1)
++        for name in PUBLIC_DRAFT_REROUTE_POLICIES[1:]:
++            for dtype in (torch.float32, torch.bfloat16):
++                with self.subTest(policy=name, dtype=dtype):
++                    # Disable replacements to exercise the empty-route path
++                    # for the entropy policies as well as drop/similarity.
++                    ids, actual = self._unnormalized_policy(name, gamma0=0.0)(
++                        logits, probs, selected, weights, dtype
++                    )
++                    self.assertEqual(ids.tolist(), [[0, 0, 0, 0]])
++                    expected = torch.zeros_like(weights)
++                    expected[:, 0] = weights.sum(-1)
++                    torch.testing.assert_close(actual, expected.to(dtype))
++
+     def test_entropy_cache_bias_outputs_only_cached_nonzero_routes(self):
+         logits = torch.tensor([[0.0, -0.1, -0.2, 1.2, 1.1, 1.0, 0.9, 0.8]])
+         probs = torch.softmax(logits, dim=-1)
+diff --git a/tests/test_eval_tpot_config.py b/tests/test_eval_tpot_config.py
+index 7fac340..dbca770 100644
+--- a/tests/test_eval_tpot_config.py
++++ b/tests/test_eval_tpot_config.py
+@@ -249,6 +249,52 @@ def test_deepseek_fixed_k4_preset_enables_prefetch_without_predictor(tmp_path):
+     )
+ 
+ 
++def test_deepseek_dynamic_k_direct_preset_matches_default_runtime(tmp_path):
++    args = parse_args(
++        [
++            "--output-dir",
++            str(tmp_path),
++            "--optimized-config",
++            "deepseek_v2_lite_dynamic_k_direct",
++        ]
++    )
++
++    assert args.cache_ratios == "0.65625"
++    assert args.max_draft_tokens_values == "6"
++    assert args.segment_sizes == "12"
++    assert args.draft_prefetch_segment_size == 9
++    assert args.prefetch_staging_slots_per_layer == 0
++    assert args.prefetch_max_inflight == 32
++    assert args.prefetch_step_budget == 24
++    assert args.draft_prefetch_max_per_boundary == 2
++    assert args.verify_prefetch_max_per_boundary == 24
++    assert args.draft_tpot_min_steps == 3
++    assert args.draft_tpot_stop_rule == "model_free_boundary"
++    assert args.draft_tpot_cost_model == "history"
++    assert args.acceptance_predictor_enabled is True
++    assert args.acceptance_predictor_kind == "model_free"
++    assert args.acceptance_model_free_source == "online_guarded"
++    assert args.acceptance_model_free_route_source == "runtime_cache"
++    assert args.acceptance_model_free_signal_interval == 3
++    assert args.draft_tpot_model_free_route_cost_mode == "active"
++    assert args.draft_tpot_model_free_route_cost_feature == "joint_work"
++    assert args.acceptance_model_free_online_prior_alpha == pytest.approx(
++        0.9286649214659686
++    )
++    assert args.acceptance_model_free_online_prior_weight == 32.0
++    assert args.acceptance_model_free_expert_policy == "depth_safe_hedge"
++    assert args.kt_single_weight is False
++    assert args.verify_cuda_graph_bucket_steps == "4,5,6,7"
++    kwargs = build_llm_kwargs(args, build_cases(args)[0], 0, num_experts=64)
++    assert kwargs["draft_prefetch_segment_size"] == 9
++    assert kwargs["verify_prefetch_segment_size"] == 12
++    assert kwargs["prefetch_max_inflight"] == 32
++    assert kwargs["prefetch_step_budget"] == 24
++    assert kwargs["draft_prefetch_max_per_boundary"] == 2
++    assert kwargs["verify_prefetch_max_per_boundary"] == 24
++    assert kwargs["kt_single_weight"] is False
++
++
+ def test_deepseek_model_free_k6_preset_uses_all_exact_boundaries(tmp_path):
+     args = parse_args(
+         [
+diff --git a/tests/test_file_config.py b/tests/test_file_config.py
+index 7775b5f..b1cda65 100644
+--- a/tests/test_file_config.py
++++ b/tests/test_file_config.py
+@@ -120,8 +120,8 @@ def test_qwen_mapped_output_can_be_rolled_back_without_changing_other_defaults(m
+     assert config.max_draft_tokens == 9
+     assert config.spec_enable_prefetch is True
+     assert resolution.values["kt_graph_output_copy"] == "dma"
+-    generic, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
+-    assert generic["kt_graph_output_copy"] == "dma"
++    deepseek, _, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
++    assert deepseek["kt_graph_output_copy"] == "mapped"
+ 
+ 
+ def test_qwen_readback_and_metadata_profiles_are_explicit(monkeypatch):
+@@ -141,7 +141,8 @@ def test_qwen_readback_and_metadata_profiles_are_explicit(monkeypatch):
+     assert pipeline.max_draft_tokens == default.max_draft_tokens == 9
+     assert pipeline.heterogeneous_slots_per_layer == default.heterogeneous_slots_per_layer == 42
+     deepseek, _ = build_config(DEEPSEEK, config="auto")
+-    assert deepseek.cuda_readback_mode == "pageable"
++    assert deepseek.cuda_readback_mode == "pinned"
++    assert deepseek.prefetch_metadata_cpu_backend == "torch"
+ 
+ 
+ def test_qwen_auto_profile_selects_validated_model_free_dynamic_k_defaults():
+@@ -269,11 +270,11 @@ def test_model_free_dynamic_k_experiment_profile_is_explicit_alias():
+ def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults():
+     values, resolution, _ = resolve_config(DEEPSEEK, "auto", hardware=RTX_4090)
+     assert resolution.profiles == ("deepseek-v2-lite",)
+-    assert values["max_draft_tokens"] == 9
++    assert values["max_draft_tokens"] == 6
+     assert values["draft_stop_policy"] == "tpot"
+     assert values["draft_tpot_stop_rule"] == "model_free_boundary"
+     assert values["draft_tpot_cost_model"] == "history"
+-    assert values["draft_tpot_min_steps"] == 1
++    assert values["draft_tpot_min_steps"] == 3
+     assert values["draft_tpot_model_free_route_cost_mode"] == "active"
+     assert values["draft_tpot_model_free_route_cost_feature"] == "joint_work"
+     assert values["draft_tpot_verify_model_mode"] == "off"
+@@ -289,11 +290,27 @@ def test_deepseek_auto_profile_selects_validated_model_free_dynamic_k_defaults()
+     )
+     assert values["acceptance_model_free_online_prior_weight"] == 32.0
+     assert values["fused_cache_lut_updates"] is True
++    assert values["heterogeneous_slots_per_layer"] == 42
++    assert values["prefetch_staging_slots_per_layer"] == 0
++    assert values["prefetch_max_inflight"] == 32
++    assert values["prefetch_step_budget"] == 24
++    assert values["draft_prefetch_segment_size"] == 9
++    assert values["verify_prefetch_segment_size"] == 12
++    assert values["draft_prefetch_max_per_boundary"] == 2
++    assert values["verify_prefetch_max_per_boundary"] == 24
++    assert values["prefetch_packed_transfer"] is True
++    assert values["prefetch_packed_host_slab_experts"] == 3
++    assert values["predictive_segment_fence"] is True
++    assert values["predictive_segment_direct_active_mode"] == "all"
++    assert values["predictive_dynamic_budget"] is True
++    assert values["predictive_adaptive_verify_budget"] is True
++    assert values["predictive_verify_submit_after_replay"] is True
+     assert values["predictive_phase1_recent_verify"] is False
+     assert values["predictive_phase1_budget"] == 4
+-    assert values["verify_cuda_graph_bucket_steps"] == list(range(2, 11))
++    assert values["verify_cuda_graph_bucket_steps"] == [4, 5, 6, 7]
+     assert values["cpu_expert_backend"] == "kt_direct"
+-    assert values["kt_single_weight"] is True
++    assert values["kt_graph_output_copy"] == "mapped"
++    assert values["kt_single_weight"] is False
+     assert all(values[name] is False for name in EXPERIMENT_ONLY_FIELDS)
+ 
+ 
+@@ -388,6 +405,30 @@ def test_deepseek_dynamic_k_adaptive_budget_profile_resolves_tuned_runtime():
+     assert values["predictive_verify_history_early_publish"] is False
+ 
+ 
++def test_deepseek_direct_active_is_a_controlled_adaptive_variant():
++    baseline, _, _ = resolve_config(
++        DEEPSEEK,
++        "deepseek_dynamic_k_cache_update_adaptive_budget",
++        hardware=RTX_4090,
++    )
++    candidate, resolution, _ = resolve_config(
++        DEEPSEEK,
++        "deepseek_dynamic_k_cache_update_direct_all",
++        hardware=RTX_4090,
++    )
++
++    assert resolution.profiles == (
++        "deepseek-v2-lite",
++        "deepseek_dynamic_k_cache_update_direct_all",
++    )
++    assert {
++        name for name, value in candidate.items() if value != baseline[name]
++    } == {"predictive_segment_direct_active_mode"}
++    assert candidate["predictive_segment_direct_active_mode"] == "all"
++    assert candidate["prefetch_staging_slots_per_layer"] == 0
++    assert candidate["heterogeneous_slots_per_layer"] == 42
++
++
+ def test_qwen_dynamic_k_adaptive_budget_uses_svip_entropy_with_reroute():
+     values, resolution, _ = resolve_config(
+         QWEN, "qwen_dynamic_k_cache_update_adaptive_budget", hardware=RTX_4090
+@@ -536,11 +577,14 @@ def test_model_free_experiment_profiles_build_valid_runtime_config(
+ 
+ 
+ @pytest.mark.parametrize(
+-    ("model", "max_draft_tokens", "required_verify_bucket"),
+-    ((QWEN, 9, 10), (DEEPSEEK, 9, 10)),
++    ("model", "max_draft_tokens", "verify_buckets"),
++    (
++        (QWEN, 9, list(range(2, 11))),
++        (DEEPSEEK, 6, [4, 5, 6, 7]),
++    ),
+ )
+ def test_validated_auto_profiles_build_flat_runtime_config(
+-    model, max_draft_tokens, required_verify_bucket, monkeypatch
++    model, max_draft_tokens, verify_buckets, monkeypatch
+ ):
+     monkeypatch.setattr(
+         "nanovllm.config.file_config.detect_hardware", lambda: RTX_4090
+@@ -558,7 +602,8 @@ def test_validated_auto_profiles_build_flat_runtime_config(
+     assert config.acceptance_predictor_path == ""
+     assert config.draft_tpot_model_free_route_cost_feature == "joint_work"
+     assert config.acceptance_model_free_expert_policy == "depth_safe_hedge"
+-    assert config.verify_cuda_graph_bucket_steps == list(range(2, 11))
++    required_verify_bucket = max_draft_tokens + 1
++    assert config.verify_cuda_graph_bucket_steps == verify_buckets
+     assert required_verify_bucket in config.verify_cuda_graph_bucket_steps
+     assert required_verify_bucket in config.kt_capture_bs
+     assert resolution.sources["verify_cuda_graph_bucket_steps"].startswith(
+diff --git a/tests/test_run_eval_workload_tpot_suite.py b/tests/test_run_eval_workload_tpot_suite.py
+index e723fa8..4c12d82 100644
+--- a/tests/test_run_eval_workload_tpot_suite.py
++++ b/tests/test_run_eval_workload_tpot_suite.py
+@@ -169,6 +169,53 @@ def test_deepseek_fixed_k4_command_is_single_gpu_with_prefetch(tmp_path):
+     assert "--draft-tpot-verify-model-path" not in command
+ 
+ 
++def test_deepseek_dynamic_k_direct_command_uses_current_default(tmp_path):
++    args = suite.build_parser().parse_args(
++        [
++            "--suite-config",
++            "deepseek_v2_lite_dynamic_k_direct",
++            "--datasets",
++            "mt_bench",
++            "--num-samples",
++            "1",
++        ]
++    )
++    command = suite.benchmark_command(
++        args,
++        "mt_bench",
++        tmp_path / "mt_bench",
++    )
++
++    expected_options = {
++        "--model-path": "/data1/models/DeepSeek-V2-Lite",
++        "--engine-config": "auto",
++        "--optimized-config": "deepseek_v2_lite_dynamic_k_direct",
++        "--num-samples": "1",
++        "--cache-ratios": "0.65625",
++        "--max-draft-tokens-values": "6",
++        "--segment-sizes": "12",
++        "--draft-prefetch-segment-size": "9",
++        "--prefetch-staging-slots-per-layer": "0",
++        "--prefetch-max-inflight": "32",
++        "--prefetch-step-budget": "24",
++        "--draft-prefetch-max-per-boundary": "2",
++        "--verify-prefetch-max-per-boundary": "24",
++        "--draft-stop-policy": "tpot",
++        "--draft-tpot-stop-rule": "model_free_boundary",
++        "--draft-tpot-min-steps": "3",
++        "--acceptance-predictor-enabled": "true",
++        "--acceptance-predictor-kind": "model_free",
++        "--acceptance-model-free-source": "online_guarded",
++        "--acceptance-model-free-route-source": "runtime_cache",
++        "--acceptance-model-free-signal-interval": "3",
++        "--acceptance-model-free-expert-policy": "depth_safe_hedge",
++        "--kt-single-weight": "false",
++        "--verify-cuda-graph-bucket-steps": "4,5,6,7",
++    }
++    for option, value in expected_options.items():
++        assert option_value(command, option) == value
++
++
+ def test_deepseek_suite_rejects_multiple_visible_gpus():
+     args = suite.build_parser().parse_args(
+         [

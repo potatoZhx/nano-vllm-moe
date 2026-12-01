@@ -1,0 +1,18 @@
+[
+  "/home/linke/MoE-SpAc/.venv/bin/python",
+  "/home/linke/MoE-SpAc/scripts/bench_speculative_tpot.py",
+  "--dataset",
+  "humaneval",
+  "--limit",
+  "-1",
+  "--output-dir",
+  "/home/linke/MoE-SpAc/bench-results/tpot-suite-20260719-gpu1-cpu32-63/humaneval",
+  "--taskset",
+  "32-63",
+  "--draft",
+  "8",
+  "--limit",
+  "-1",
+  "--timeout",
+  "900"
+]

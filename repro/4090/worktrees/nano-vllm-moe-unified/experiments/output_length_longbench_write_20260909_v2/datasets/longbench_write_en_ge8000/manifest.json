@@ -1,0 +1,38 @@
+{
+  "dataset": "LongBench-Write English subset",
+  "upstream_commit": "447539b356a8b09760b51eca876e19b6fc1f2dd7",
+  "source_url": "https://raw.githubusercontent.com/THUDM/LongWriter/447539b356a8b09760b51eca876e19b6fc1f2dd7/evaluation/longbench_write_en.jsonl",
+  "downloaded_at_utc": "2026-09-09T13:26:45.386633+00:00",
+  "selection": "source length >= 8000 (English words; not generated tokens)",
+  "source_rows": 60,
+  "selected_rows": 4,
+  "source_lines_1based": [
+    57,
+    58,
+    59,
+    60
+  ],
+  "files": {
+    "longbench_write_en.jsonl": {
+      "sha256": "87800927761f340e48899e4df5d47fb7211ad4936a63420dbfa979660414259f",
+      "bytes": 24235
+    },
+    "selected.original.jsonl": {
+      "sha256": "c7cc7dbfe542603fd943bb3ae2b90fdd1bed1c3f5f36012a515cd3dfb51a43a2",
+      "bytes": 2319
+    },
+    "requests.jsonl": {
+      "sha256": "38a30b1c12f5ed7455af983a1277f8692961cfc4b07855c759aa813747627465",
+      "bytes": 3059
+    },
+    "run_matrix.csv": {
+      "sha256": "a5e795152e9289e1ba2820cfb5394ffc8b6e7f5de77af58a29ef431e1e5ed5c9",
+      "bytes": 7741
+    },
+    "pilot_matrix.csv": {
+      "sha256": "4cc5343b1896f788e27257c133a6a8557a12ee9e8f77e8c2a0a52a9920ff2d63",
+      "bytes": 712
+    }
+  },
+  "updated_at_utc": "2026-09-09T14:00:46.307467+00:00"
+}

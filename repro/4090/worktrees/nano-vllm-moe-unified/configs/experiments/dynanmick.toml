@@ -1,0 +1,24 @@
+[profile]
+name = "dynanmick"
+kind = "experiment"
+base = "auto"
+model_types = ["qwen3_moe", "deepseek_v2"]
+
+# Profiling switches are intentionally disabled by default.  Later profiling
+# commits extend this profile without changing production auto selection.
+[values]
+spec_profile = false
+engine_profile = false
+perf_profile_level = "detailed"
+profile_nvtx_ranges = false
+draft_torch_profile_dir = ""
+verify_torch_profile_dir = ""
+heterogeneous_slots_per_layer_list = []
+device_lut_scalar_copy = false
+batch_deferred_publish = false
+verify_compact_gpu_routes = false
+verify_all_cpu_experts = false
+verify_graph_segment_size_override = 0
+verify_metadata_segment_size = 0
+dual_queue_verify_submit_after_replay = false
+dual_queue_timing_block = false

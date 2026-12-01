@@ -1,0 +1,29 @@
+{
+  "draft_gpu_layers": 11,
+  "returncode": 0,
+  "peak_used_mib": 9647,
+  "total_mib": 10240,
+  "headroom_mib": 593,
+  "command": [
+    "/home/edge/zx/MoE-SpAc/.venv/bin/python",
+    "/home/edge/zx/MoE-SpAc/scripts/bench_deepseek_tpot.py",
+    "--dataset",
+    "mmlu_pro",
+    "--mmlu-split",
+    "test",
+    "--offset",
+    "11790",
+    "--limit",
+    "1",
+    "--batch-size",
+    "2048",
+    "--ubatch-size",
+    "512",
+    "--draft-gpu-layers",
+    "11",
+    "--n-predict",
+    "64",
+    "--output-dir",
+    "/home/edge/zx/MoE-SpAc/bench-results/deepseek-memory-20260911/draft11"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "slots": 1,
+  "ratio": 0.0006009615384615385,
+  "cache_bytes": 17301504,
+  "source": "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf",
+  "changes": [
+    {
+      "tensor": "model.prefetch.down_proj.weight",
+      "slots": 1,
+      "bytes": 5767168,
+      "data_offset": 1373989888
+    },
+    {
+      "tensor": "model.prefetch.gate_proj.weight",
+      "slots": 1,
+      "bytes": 5767168,
+      "data_offset": 1748855808
+    },
+    {
+      "tensor": "model.prefetch.up_proj.weight",
+      "slots": 1,
+      "bytes": 5767168,
+      "data_offset": 2123721728
+    }
+  ],
+  "packed_layout": true,
+  "source_sha256": "4327121f051f3ff601c3edf6bf69643330365ea7871178ae0b41998d4ba27a94",
+  "output_sha256": "038377635bced22906de14aec62472e9403d19f13a17373f90d9363ffee48af4",
+  "non_cache_tensors": "copied without conversion; all non-cache tensor bytes compared exactly after writing"
+}

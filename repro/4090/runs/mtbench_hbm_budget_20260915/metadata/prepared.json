@@ -1,0 +1,27 @@
+{
+  "dataset_sha256": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7",
+  "requests": 80,
+  "budgets_gib": [
+    12,
+    15,
+    18,
+    21
+  ],
+  "context": 1024,
+  "output_budget": 512,
+  "temperature": 0,
+  "ignore_eos": false,
+  "seed": 20260719,
+  "threads": 16,
+  "cpu_affinity": "32-63",
+  "gpu": 1,
+  "expert_bytes": 9437184,
+  "total_experts": 6144,
+  "target_kv_bytes": 100663296,
+  "draft_kv_bytes": 150994944,
+  "primary_metric": "arithmetic mean of per-request native TPOT",
+  "formal_runs": 720,
+  "kt_repeated_across_budgets": false,
+  "prompt_format": "unchanged legacy MT-Bench User:/Assistant: first-turn format",
+  "cached_kv_policy": "fixed 1024-token context; auto KV allocation calibrated to 4\u20138 blocks; actual counts recorded; all bytes charged to HBM budget"
+}

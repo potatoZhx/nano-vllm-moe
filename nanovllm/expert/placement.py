@@ -130,9 +130,12 @@ def _build_grouped_layout_for_contiguous_routes(
         gpu_slots.is_cuda
         and gpu_slots.is_contiguous()
         and gpu_slots.dtype in {torch.int32, torch.int64}
-        and gpu_slots.numel() == 6
+        and gpu_slots.numel() in {6, 8}
         and 0 < num_slots <= 64
-        and os.getenv("NANOVLLM_DEEPSEEK_ROUTE_PLAN", "1") == "1"
+        and os.getenv(
+            "NANOVLLM_DEEPSEEK_ROUTE_PLAN" if gpu_slots.numel() == 6 else "NANOVLLM_QWEN_ROUTE_PLAN",
+            "1",
+        ) == "1"
     ):
         from nanovllm.expert.route_layout import small_route_layout
 
@@ -698,6 +701,48 @@ def build_verify_plan(
 
 
 def build_verify_graph_safe_plan_gpu(
+    layer_idx: int,
+    selected_experts: torch.Tensor,
+    routing_weights: torch.Tensor,
+    expert_cache: LayerExpertCache,
+    num_experts: int,
+    compact_gpu_routes: bool = False,
+) -> MoEExecutionPlan:
+    # Small Qwen decode/verify batches otherwise launch dozens of tensor
+    # operations per layer. Fuse only the integer routing/zero-weight plan;
+    # GEMM arithmetic and the CPU submission interface stay unchanged.
+    if (
+        selected_experts.is_cuda
+        and selected_experts.ndim == 2
+        and selected_experts.shape[1] == 8
+        and 0 < selected_experts.numel() <= 80
+        and num_experts == 128
+        and 0 < expert_cache.num_slots <= 64
+        and os.getenv("NANOVLLM_QWEN_ROUTE_PLAN", "1") == "1"
+    ):
+        from nanovllm.expert.verify_route_plan import verify_route_tensors
+
+        flat_selected = _flatten_experts(selected_experts).contiguous()
+        flat_weights = _flatten_weights(routing_weights).contiguous()
+        effective, miss, counts, indices, weights, lut, gpu_mask = verify_route_tensors(
+            flat_selected, flat_weights, expert_cache.get_cached_expert_mask(),
+            expert_cache.get_slot_to_expert_lut(), expert_cache.expert_to_slot_lut,
+            compact_gpu_routes,
+        )
+        return MoEExecutionPlan(
+            layer_idx=layer_idx, gpu_route_indices=indices, gpu_m_sizes=counts,
+            cpu_route_indices=None, cpu_task_expert_ids=None, cpu_task_offsets=None,
+            flat_selected_original=flat_selected, flat_selected_effective=effective,
+            gpu_route_weights=weights, cpu_graph_enabled=True, substitution_lut=lut,
+            gpu_route_mask=gpu_mask, cpu_route_mask=miss,
+        )
+    return _build_verify_graph_safe_plan_reference(
+        layer_idx, selected_experts, routing_weights, expert_cache,
+        num_experts, compact_gpu_routes,
+    )
+
+
+def _build_verify_graph_safe_plan_reference(
     layer_idx: int,
     selected_experts: torch.Tensor,
     routing_weights: torch.Tensor,

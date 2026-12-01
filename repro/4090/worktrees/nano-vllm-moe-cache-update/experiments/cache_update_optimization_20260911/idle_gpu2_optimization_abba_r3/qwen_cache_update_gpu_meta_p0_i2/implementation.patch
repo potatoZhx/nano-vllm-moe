@@ -1,0 +1,54 @@
+diff --git a/experiments/cache_update_optimization_20260911/analyze_trace.py b/experiments/cache_update_optimization_20260911/analyze_trace.py
+index 46e78e5..eacb224 100644
+--- a/experiments/cache_update_optimization_20260911/analyze_trace.py
++++ b/experiments/cache_update_optimization_20260911/analyze_trace.py
+@@ -113,7 +113,49 @@ def analyze(path):
+     kernel_stats = defaultdict(list)
+     for row in kernels:
+         kernel_stats[names.get(row['shortName'], str(row['shortName']))].append(row['end']-row['start'])
++    # Use the actual runtime API name, not the SYNCHRONIZATION enum label.
++    # In this Nsight/CUDA export the numeric syncType=2 includes both stream
++    # synchronize and stream wait APIs. These are host call durations, not
++    # measured GPU idle intervals caused by a particular dependency.
++    sync_names = ('cudaEventSynchronize', 'cudaStreamSynchronize', 'cudaDeviceSynchronize', 'cudaStreamWaitEvent')
++    sync_host = {}
++    for api_name in sync_names:
++        rows = [r for r in runtimes if r['end'] > lo and r['start'] < hi
++                and names[r['nameId']].startswith(api_name)]
++        sync_host[api_name] = dict(
++            total=distribution([min(hi,r['end'])-max(lo,r['start']) for r in rows]),
++            by_enclosing_range={label: distribution([min(hi,r['end'])-max(lo,r['start'])
++                                                    for r in rows if inside(label,r)])
++                                for label in ('run_draft', 'run_verify', '_process_prefetch_metadata_item',
++                                              'collect', 'drain_direct_active_ready', '_commit_deferred_weights')})
++    event_keys = lambda r: (r['globalPid'], r['contextId'], r['eventId'], r['eventSyncId'])
++    event_groups = defaultdict(list)
++    for event in db.execute('select * from CUPTI_ACTIVITY_KIND_CUDA_EVENT'):
++        event_groups[event_keys(event)].append(event)
++    event_sync_origins = defaultdict(list)
++    event_sync_unmatched = 0
++    for sync in db.execute('select * from CUPTI_ACTIVITY_KIND_SYNCHRONIZATION'):
++        api = runtime_by_id.get(sync['correlationId'])
++        if (api is None or not names[api['nameId']].startswith('cudaEventSynchronize')
++                or api['end'] <= lo or api['start'] >= hi):
++            continue
++        matches = event_groups.get(event_keys(sync), [])
++        record_api = runtime_by_id.get(matches[0]['correlationId']) if len(matches) == 1 else None
++        origin = 'unattributed'
++        if record_api is not None:
++            for label in ('offload_async', '_begin_prefetch_transfer', '_commit_deferred_weights'):
++                if inside(label, record_api):
++                    origin = label
++                    break
++        else:
++            event_sync_unmatched += 1
++        caller = next((label for label in ('_process_prefetch_metadata_item', 'drain_direct_active_ready',
++                                          'run_draft', 'run_verify') if inside(label, api)), 'outside_annotated_calls')
++        event_sync_origins[f'{caller} <- {origin}'].append(min(hi,api['end'])-max(lo,api['start']))
+     return dict(sqlite=str(path), decode_host_envelope_ms=(hi-lo)/1e6,
++        host_synchronization_api_decode=sync_host,
++        host_event_sync_by_record_origin={k: distribution(v) for k,v in sorted(event_sync_origins.items())},
++        host_event_sync_unmatched_record_count=event_sync_unmatched,
+         host_ranges_capture={k: distribution([b-a for a,b in ranges]) for k, ranges in labels.items()},
+         host_ranges_decode={k: distribution([min(hi,b)-max(lo,a) for a,b in ranges if b > lo and a < hi])
+                             for k, ranges in labels.items()},

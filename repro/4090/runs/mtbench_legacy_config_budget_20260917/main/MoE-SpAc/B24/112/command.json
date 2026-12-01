@@ -1,0 +1,20 @@
+[
+  "/home/linke/mtbench_hbm_budget_20260915/MoE-SpAc/build/bin/llama-speculative",
+  "-m",
+  "/home/linke/mtbench_legacy_config_budget_20260917/models/slots_1106.gguf",
+  "-md",
+  "/data1/models/Qwen3-4B-Q8_0.gguf",
+  "-p",
+  "A tech startup invests $8000 in software development in the first year, and then invests half of that amount in software development in the second year.\nWhat's the total amount the startup invested in software development over the two years?",
+  "-e",
+  "-ot",
+  "\\.ffn_(up|down|gate)_exps=CPU",
+  "-n",
+  "512",
+  "-c",
+  "4096",
+  "-s",
+  "8",
+  "--draft",
+  "8"
+]

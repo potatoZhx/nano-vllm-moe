@@ -1,0 +1,11 @@
+{
+  "phase": "formal",
+  "job": {
+    "model": "deepseek",
+    "system": "spac",
+    "threads": 32
+  },
+  "pid": 1868348,
+  "completed_requests": 79,
+  "updated_at": 1790110868.1504464
+}

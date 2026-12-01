@@ -1,0 +1,51 @@
+{
+  "protocol": "Fresh OFF / ON / ON / OFF processes; 3 sequential identical requests per process; cache persists inside process.",
+  "config_differences": {
+    "spec_enable_prefetch": [
+      "False",
+      "True"
+    ]
+  },
+  "all_final_token_sequences_identical": false,
+  "modes": {
+    "off": {
+      "requests": 6,
+      "processes": 2,
+      "all_requests_mean_ms": 45.271778553132975,
+      "first_request_mean_ms": 46.66984002918951,
+      "warmed_requests_mean_ms": 44.572747815104705,
+      "process_means_ms": [
+        45.084245197435536,
+        45.45931190883041
+      ],
+      "per_request_position_mean_ms": [
+        46.66984002918951,
+        44.55705409839986,
+        44.58844153180955
+      ]
+    },
+    "on": {
+      "requests": 6,
+      "processes": 2,
+      "all_requests_mean_ms": 25.627641529633255,
+      "first_request_mean_ms": 32.62211465173297,
+      "warmed_requests_mean_ms": 22.130404968583395,
+      "process_means_ms": [
+        24.49644143106761,
+        26.7588416281989
+      ],
+      "per_request_position_mean_ms": [
+        32.62211465173297,
+        21.959949299574845,
+        22.300860637591946
+      ]
+    }
+  },
+  "on_reduction_percent": {
+    "all_requests_mean_ms": 43.39157340691726,
+    "first_request_mean_ms": 30.100221832066342,
+    "warmed_requests_mean_ms": 50.34991995471301
+  },
+  "off_control_drift_percent": 0.831924122833505,
+  "limitations": "One prompt, two fresh processes per mode; warmed requests correlated. No confidence/significance or cross-dataset claim. Historical timings are not a concurrent baseline."
+}

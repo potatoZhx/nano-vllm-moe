@@ -1,0 +1,37 @@
+{
+  "dataset_sha256": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7",
+  "requests": 80,
+  "budgets_gib": [
+    12,
+    15,
+    18,
+    21,
+    24
+  ],
+  "formal_runs": 800,
+  "cached_context": 8192,
+  "cached_kv_blocks": 25,
+  "spac_context": 4096,
+  "max_new_tokens": 512,
+  "ignore_eos": false,
+  "sampling_common": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95
+  },
+  "spac_min_p": 0.05,
+  "sampling_order": "native, different",
+  "cached_seed": "20260719 + original source index",
+  "spac_seed": 8,
+  "cpu_affinity": "32-63",
+  "threads_env": 16,
+  "gpu": 1,
+  "anchors": {
+    "CACHED": 2016,
+    "MoE_SpAc": 1106
+  },
+  "guard_bytes": 268435456,
+  "primary_metric": "arithmetic mean of per-request native TPOT",
+  "ratio_policy": "anchor * (budget - measured non-cache overhead - guard) / (24 GiB - measured non-cache overhead - guard), round down to slot granularity",
+  "ktransformers": "reuse 20260916 three-dataset MT-Bench baseline, no new run"
+}

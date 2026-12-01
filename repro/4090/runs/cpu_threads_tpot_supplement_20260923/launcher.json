@@ -1,0 +1,11 @@
+{
+  "pid": 2251919,
+  "command": [
+    "/home/linke/miniconda3/bin/python",
+    "/home/linke/cpu_threads_tpot_supplement_20260923/scripts/run.py",
+    "--stage",
+    "all"
+  ],
+  "started_at": 1790142089.3077538,
+  "log": "/home/linke/cpu_threads_tpot_supplement_20260923/main.log"
+}

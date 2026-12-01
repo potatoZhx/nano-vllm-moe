@@ -1,0 +1,17 @@
+{
+  "base": "386e113",
+  "cuda_visible_devices": "",
+  "cpus": "0",
+  "python": "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+  "tests": [
+    "test_history_backfill.py",
+    "test_predictive_cyclic_prefetch.py",
+    "test_predictive_prefetch.py",
+    "test_admission_pruning.py",
+    "test_prefetch_index_fast_path.py",
+    "test_config_predictive_prefetch.py"
+  ],
+  "additional": [
+    "test_file_config.py"
+  ]
+}

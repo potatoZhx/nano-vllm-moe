@@ -1,0 +1,1920 @@
+{
+  "version": 1,
+  "primary_checkout": "nano-vllm-moe-dynamic-k-adaptive",
+  "worktrees": {
+    "nano-vllm-moe": {
+      "origin": "https://github.com/potatoZhx/nano-vllm-moe.git",
+      "commit": "c4790f5fbd2811ba3069537d03eab40a347e2679",
+      "branch": "exp/cached-eval-v2",
+      "files": 420
+    },
+    "nano-vllm-moe-cache-update": {
+      "origin": "https://github.com/potatoZhx/nano-vllm-moe.git",
+      "commit": "5da92a924369ac60d5a803856136abcda6c82bad",
+      "branch": "research/cache-update-20260911",
+      "files": 2016
+    },
+    "nano-vllm-moe-dynamic-k-adaptive": {
+      "origin": "https://github.com/potatoZhx/nano-vllm-moe.git",
+      "commit": "45bf1da161bc823a55a1e87cb60320c4d88b03c8",
+      "branch": "integration/dynamic-k-adaptive-budget-20260913",
+      "files": 134,
+      "patched_tracked_files": 14
+    },
+    "nano-vllm-moe-refactor": {
+      "origin": "https://github.com/potatoZhx/nano-vllm-moe.git",
+      "commit": "3979ea5bf1246b766cde7685289a427c635c79de",
+      "branch": "opt/single-weight-port-4090",
+      "files": 440
+    },
+    "nano-vllm-moe-unified": {
+      "origin": "https://github.com/potatoZhx/nano-vllm-moe.git",
+      "commit": "81c4590f4241a623013e26903774f3414915ffdf",
+      "branch": "research/model-free-dynamic-k",
+      "files": 641
+    }
+  },
+  "baselines": {
+    "HybriMoE": {
+      "origin": "https://github.com/PKU-SEC-Lab/HybriMoE.git",
+      "commit": "508a85b9a43dff37124370d8816e411e74827803",
+      "branch": "main",
+      "files": 5
+    },
+    "HybriMoE-paper": {
+      "origin": "https://github.com/PKU-SEC-Lab/HybriMoE.git",
+      "commit": "508a85b9a43dff37124370d8816e411e74827803",
+      "branch": "test/paper-path-20260910",
+      "files": 11
+    },
+    "MoE-Infinity": {
+      "origin": "https://github.com/EfficientMoE/MoE-Infinity.git",
+      "commit": "6285c09191b0bc2fa31c5df73bb82a3ec12aaa72",
+      "branch": "main",
+      "files": 0
+    },
+    "MoE-SpAc": {
+      "origin": "https://github.com/lshAlgorithm/MoE-SpAc.git",
+      "commit": "77bb9cf1e3593b1e1ea0ec543b3e338e7edd1129",
+      "branch": "preview-release",
+      "files": 49
+    },
+    "ktransformers": {
+      "origin": "https://github.com/kvcache-ai/ktransformers.git",
+      "commit": "e021c4ee66da79f7d06648a5c0b7055896a4bafe",
+      "branch": "sosp25-ae",
+      "files": 47
+    },
+    "mixtral-offloading": {
+      "origin": "https://github.com/dvmazur/mixtral-offloading.git",
+      "commit": "ce545188b804238f0b23a59fc45e6a8f8b390c40",
+      "branch": "master",
+      "files": 3
+    },
+    "cutlass": {
+      "origin": "https://github.com/NVIDIA/cutlass.git",
+      "commit": "d4b4b494c3c51bf6507e7ab09fbafd1e9fa94f39",
+      "branch": "main",
+      "files": 0
+    }
+  },
+  "runs": {
+    "baseline_docs": {
+      "files": 39
+    },
+    "benchmark_outputs": {
+      "files": 647
+    },
+    "cached-eval-v2-pack": {
+      "files": 61
+    },
+    "cached_latest_three_datasets_20260918": {
+      "files": 36
+    },
+    "cpu_threads_tpot_20260922": {
+      "files": 2451
+    },
+    "cpu_threads_tpot_supplement_20260923": {
+      "files": 2554
+    },
+    "deepseek_3080_config_check_20260920": {
+      "files": 5
+    },
+    "deepseek_budget_length_20260919": {
+      "files": 2787
+    },
+    "deepseek_budget_length_taskset_only_20260919": {
+      "files": 627
+    },
+    "kt_tpot_diagnosis_20260920": {
+      "files": 7
+    },
+    "longbench_write_single_20260915": {
+      "files": 133
+    },
+    "mtbench_cached_fixed_k_20260918": {
+      "files": 201
+    },
+    "mtbench_deepseek_cached_fixed_k_20260920": {
+      "files": 1267
+    },
+    "mtbench_hbm_budget_20260915": {
+      "files": 1640
+    },
+    "mtbench_legacy_config_budget_20260917": {
+      "files": 565
+    },
+    "mtbench_qwen_fixed_k1_20260920": {
+      "files": 251
+    },
+    "mtbench_spac_ratio_minus1pp_threads16_20260918": {
+      "files": 483
+    },
+    "mtbench_spac_threads16_B24_20260918": {
+      "files": 101
+    },
+    "mtbench_unrestricted_20260917": {
+      "files": 134
+    }
+  },
+  "omitted": [
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/correctness_probe_r3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "565ffd8cbeb4726d68841931891675d5e740f865cb986392e4a90d4bc83e8d19"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/cyclic_probe_r1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e142b218415d603f33556d553953be6cf6abd4ac94686a2f41c413f97e8afefb"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "f3c1c2290b2ccf2e0725811e830579e0e89a59e1af2b50d14c467bbcd996e9bf"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r0_baseline/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "24a5db3dbf51bdc5881c4e6a6a11eb701492177e888278ee02fed7c020789ffd"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r0_qwen_cache_update/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "815a79e2e2d60c418eda940daad6c53d4d70b2186511056a2401258cbe724a60"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r1_baseline/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b55a4f5debd2e9064945bf1260063358411315d88b0fd5b51c575fbc19dfb268"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/r1_qwen_cache_update/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "cae5feefbff4c191be0a6690d4afc8add8bf9a5d61731a8b35853503555de6d5"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_final_baseline_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "28f6aa5c4915a3603b00319f241596188c6dfe9005c3b79a4169e758a441c814"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_final_baseline_abba_r1/qwen_cache_update_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c88d82074998ff682db8fdc543f4ab6b6c3e6f0162a504fe78971c5992dcfb29"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_final_baseline_abba_r1/qwen_cache_update_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7e8ddeb4e65f284ec792f4f0e8c811a360cf1ac2570e323d544165a9d2aa40f6"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_final_baseline_abba_r1/qwen_cache_update_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f928a5b1d61c39f6139612165a19dbdb3d45c9126a50be254b3d0822fb93fc8c"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_final_baseline_abba_r1/qwen_cache_update_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f20dc091f1a88751c5663684b01caa800ebea3a4ea2743a164e0fb9e53236fe1"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_full_lut_probes_r1/r0_qwen_cache_update_signal_overlap_numpy/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ff4f3a04219c36f65258c7d436074d592a2f92a0ae31fa87041b283c3991753d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_full_lut_probes_r1/r0_qwen_cache_update_target_wait/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "aa0050ff2edc20a5dc74fcb2330f6e65f253a04096f50b1e7d994dfecb47210d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_full_lut_target_r2/r0_qwen_cache_update_target_wait/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d78cfb32425197fb526c4047416bab8c4abf175f14bbb3b89e63c3e7418757ab"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_numpy_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "34be220df3fd6c86427eaf253cc2ba38a00c30798b8c7b549fcac92c089c8c70"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_numpy_abba_r1/qwen_cache_update_numpy_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ecfee337d14ef1b4f67fd437bc0feeaa7cf40e67fe9d2a379abea850f6587a88"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_numpy_abba_r1/qwen_cache_update_numpy_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5f0300a279494b5fc6353392348d49fcdf200b66865c32e68ef6b43600a16fad"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_numpy_abba_r1/qwen_cache_update_numpy_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "72a7b169d2ad068968f32ed170f9df9730ad1d4f9aec04aeb36c54b6c8f9bfca"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_numpy_abba_r1/qwen_cache_update_numpy_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2303fd66b7bfe01738ebf22b74bd6d9b0ec613ccc41cf036bb4b5c96ede6c7e0"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "7faa09dd5730dc7c6fea1fa4d932838ce73c2676385f8f2be2b3fe6fbe57e17d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_budget1_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e384887417b0e4b5009dcf27d33cecf41d363661c4472c5b7063be8ea644e5ec"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_budget1_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "3d8dbe4489308a33f7e075e5b871e4d2a2f6b9dd2fc5104297a4d9329c1a8f54"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_budget1_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "aa09f815e999cc9efea2f095eb3f2ce4c3df89648703a00242cd09f2ab238360"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_budget1_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8c4144755663d40b2f7a93cb0d1c39236b43a6fcfaff8ffe08e79de8770dc569"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_numpy_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "15578d3bf9619daac0462fa2232549a7223378e0d5d759368fa4599ef43f093f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_numpy_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b5003b692c836266017de0de93ffdbd6a97905211766a001cd9351cf93b9ea5f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_numpy_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "40e958958dd0963bd82236bf3b76bf9ece38d49f44866399b31542d3804e7834"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_numpy_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c1f165c43f29bca48388a7ebf9dea8534f025f64eb64784b5c0a6b95f72dc330"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_overlap_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "82581fb5cb76be83b7e8f78c5f5aba5b9394b807b909d97262d6aed3f522cf3a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_overlap_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6949af1eda653950fb476f16be63ec1c2fa9a9cc2793dcb7cf52f03f09ac5ccd"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_overlap_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "cf0978a5ec36dd72175c3df81d6f318d80034cf42dd7a36734f460fbe1a262fb"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_overlap_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "fade193e40a2c07b1d781042929b520c5c806816da8bf71231a62d79f5b45127"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_overlap_numpy_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5299ae992c7578685706e277c67861a2f625cba1c6eaeea369fba3ced85fbea4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_overlap_numpy_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7b628f2d25383ab46fc75c08f54cc6e09279be45334dd79b259fd0c17775326e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_overlap_numpy_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "39686a0112aa0dd5c63214c4f52a1127b7dc106dda9c4d965d3be7442fc362fc"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_overlap_numpy_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "cdc8169eb24e48daa8c98fe0c3e1cafb084fd4ef59d6ee4a613355fdc914d281"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "426df8ba5bc019c312543838d79612b2d57d304971b02127fb8ef58f79c50afa"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "30aaf96ddac343a5fc34b5648dec4491d15d6973523d9133402eab38693bc382"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ebebbffa63f11a43a0e02f65ecd3a7531344ce3a81b8b6b1eb87916926a080fd"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/qwen_cache_update_signal_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "68b3c3432210d6b1b17c7a5698fda193efff5c21485572602e8d63dca79446e7"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "3f90076bfb7a77f8841dbfaffb71e0ff847b2e31c1205e3f652711ce28047735"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_budget1_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "4fc7814b95dd065624b8d51279d0f70b09fdf471d1e27e8943c00539ce5ff023"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_budget1_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1e36f28abe912fce1480fbcb469ad23bec5f5502e6b79b004c8529fd43af6906"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_budget1_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "05208556c8bae9315c8025b211adb43721e98d8399333d1ea3a02ba283ddd318"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_budget1_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "fc6e52b5eae576c25cb0d05f4b0671668820358d1e8bb9b7f3c229d00e4fcfe0"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_overlap_numpy_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8b62d49de3245054afb1cac0e0184575fb4a5168f6b9ccd9b5c8d16e57f89ade"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_overlap_numpy_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2adc18d323fa3da9ffa73caece3518c42c1d6d562109301e6747bedc9a50aab9"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_overlap_numpy_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "fe8b1143f2b2ed27a9ae75857e21f029c6ffc5d8d158f088edf9b10ec7339328"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_overlap_numpy_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "81ece5afdd566fe70366c67e19e26a49abb0fbda7fdd4c1b9aa4b14b7ca2c878"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e8c0d1ed35d9a55b4e14521b429cad5e17a150bcd2cbf9653429dfb780574b01"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a2b0a93b9ba50449525d84ed94f1db18ec37ff3a2a37502ecb6252714bb23ad5"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "3cab6b190804d7d818399e90d055f17a50a31a1ac2a1daa74e72b4e8c22104fb"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/qwen_cache_update_signal_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2c137c20fb82b77f645bb8d31eb3bab826fd4d56b0c06d96a118116ebf09db78"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_target_wait_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "51f53f96822b2b989b57384358dff204cac53db1a1ff35759f743f8d6e71e6c0"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_target_wait_abba_r1/qwen_cache_update_target_wait_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1e515037bf3acb817902461eaa6058377d674936fd9c632bb8253a78adbc98e6"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_target_wait_abba_r1/qwen_cache_update_target_wait_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "82f3524391c979799410a84a43af2cbe6e5a8e38d6ad68aaefe1eb389e8fb946"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_target_wait_abba_r1/qwen_cache_update_target_wait_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d8c01423542ad9b0947bcb776042faaa4077d4fdeab4cdedc1f70cb9e3e3ae59"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/gpu0_target_wait_abba_r1/qwen_cache_update_target_wait_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e1634cff04118046bbf16cc986e3ce998de54a85b9f0f87b8fd3350e2aa7bea8"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/historical_incremental_cuda_attribution_20260913_r2/r0_historical_best/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "398c171169693958ac1fc6684ca5878338c51fa7ffe67908fd0a48b3c5ca6a2d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/historical_incremental_cuda_attribution_20260913_r2/r0_qwen_cache_update_packed_slab_snapshots_incremental/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "18bcd6c1dd8e027940ebd0caa41d8296a34a7b89e279a5a1c980109a2b230263"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "ffe0a6d1630c763f06aec087fe59494b677c6508ae7db850961f8ac9964f9379"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_correctness_copy_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "71d4fdfc4a00fa0131dd338c0a97c62e14f0020ad89b4aba4b5d0611b83d11fc"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_correctness_copy_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "fd418ddb4b9c05b46a9e387cbc3f72056857230b06fb6d4c3f1e1a369c6a0a25"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_correctness_copy_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "4dba835eedb4ae65d79fb9557368c8e579bcf75e8b73ae2a669f3d1a9524b2df"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_correctness_copy_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a094cbff6be79f6cd5c6bed8c7982947121258bf38373f7fd734cde00a411af9"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_update_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "aa069cf95dad3050124244ee020e2a42015af5e797123d132b70c140e43fb45b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_update_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7c1403835760b1b2154115e8372a908acf21299e603068322ca61fafd108371e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_update_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7856302ca2100faece70e127bd62f2b6aa3546d2bb0483d435a5c605f59ef64a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_baseline_paths_abba_r1/qwen_cache_update_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c6cc7c99aed3cce94c0f5e15ce356b3cd2456548a2bd1790640f4f3295cc81d9"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "e072554291152718da47c1522e4d260a02bd58f463775c989bf560e4264b6f2b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_backfill_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5db535c1628a501133d6b335a507c2a05739fb7d4de02ae5155f2bfec9f884d4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_backfill_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1be715255a3a0a25c35ef7f624a56d34143ad69c00e196fb3cc3faa7e79adb87"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_backfill_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6bf4923a91be89d4568b3acfc25e611a0777bad7e2b588de335fd1533b5e23b6"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_backfill_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6bd53e887917f755f927de2e625fc3f01a1f76e63b48b6588a6b5aa1699aa8b3"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_lazy_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9facef5de17212925b0ea3c6cc05b0c229989f82f38b24747d00efc4651f8233"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_lazy_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ff632f05b9ee8e9957c46f3b414e5167730538052f58075fdb7b977aeca1c6cb"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_lazy_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ad92cf1318a4c47bde00606b3e844c46dfff059f940e2b433b9780f4b9b34547"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_lazy_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1902fea68a5b5a0fb56783708d3859c0c7327eb9f0740ce8c522aca4de1efa03"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_streaming_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f46eec5be4802e6a51fb1bf5d355784742e4b80f31ea909bfbcae95a8cbecf42"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_streaming_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7065068683e612ae13a6854e859279a053eb6276bc56ce121e436bba8f376572"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_streaming_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "bd527b06d3e88278e7808690b66f69848cbf542fdf226c97963c26f360e31497"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_streaming_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c3b85a09b40f571160e22606901a755bd710129f02139917963a3c28a39d6675"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_target_wait_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "430584b5afb3d7adf6d2fb9f46b5c281d0d3af6c8953eaeb1fb6db460771bb7f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_target_wait_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e245dd5e069efd4aa5e028e507704adca5ea6d84a8e8d951dc478c13e997c254"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_target_wait_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "994876e3e4fc6b6078cba75771d02714535e40923420a444489f516fa7dde817"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_abba_r4/qwen_cache_update_packed_slab_target_wait_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "02a366b170c41539042f10896794f04ab4a18823d007f737786453b4794ae7fe"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_probes_r1/r0_qwen_cache_update_packed_slab/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "643c42d75498154c03fe346dbc49116c13f86347f3fe053faf189f3c0700ddec"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_probes_r1/r0_qwen_cache_update_packed_slab_backfill/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "986d5dede5b442cbf95bcb3557a9b5298bbdd9449305c25ade5e44e6fa028a98"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_candidate_probes_r1/r0_qwen_cache_update_packed_slab_snapshots/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "88f20e677d12173d8b819d59dfe236803bed92e8f2042f6c0169219ecdd32365"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/completed_comparisons.json",
+      "reason": "contains request or response text",
+      "sha256": "d14f16ddee1864bdd6dbd74abdbbfecffa48f3c16a3a3238bdfbbd8fabcdd777"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "22cc35c95970434886f2246322583f74f8efcbd5f8766e2d180c41d64cc20838"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ba876536242c43ff4552d06380d504340d0303d4b836efb7e05743ef441116b1"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7e127c580a843329e1aec94f095b8bfaeec8b79b8e3fd67cd483e80fa9c00237"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "97e561e4018e8cee066530bb7b41fecf0ec4736c53ba3a81052ff8792a5a5985"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "80c5496a7c0ccd14be3d70fda3e01b6369b5861e9479c7b7419c375dded15a63"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "da30b2e620e348a0eaf876d8a1106dd2ebef92af2518b0f615249b0a59a0239d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1c768361999e607100941422805b2c47e5e592b122eb5801339e4882476ca9ea"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_abba_r1/qwen_cache_update_packed_slab_lazy_target_wait_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "512409ea6918d94debe67445039ff0dd38a7e1be5325611399330bbf6857c7a6"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_cuda_traces_r1/r0_qwen_cache_update/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d70b8cd722d00df7dfb12e662dbfc8cdd5778a1cafb0518289a41f17af0b2edc"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_confirmation_cuda_traces_r1/r0_qwen_cache_update_packed_slab_snapshots_incremental/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "238c15d48fc84600acb7d0d6b5b348191a71a4cafead9e20bb54ce6e28ac0cee"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_cuda_traces_r1/r0_qwen_cache_update/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "98b19a014cb04b034047b3da2a7f2f75e3997a49d97722c0a998260e54710042"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_cuda_traces_r1/r0_qwen_cache_update_copy/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f3c35641d164e4abb0dcec19c9fe07e682df943e01692acdc0bf185e191911f1"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_cuda_traces_r1/r0_qwen_cache_update_system_target_wait/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2b32f53f917427aff8ad71c47ff5828804d692d348c51de3f738c5a6a0bf2785"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_early_candidate_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "8295bffd97c8c0ab28f7e48d715a5beb3f2a63fe11f1d3be4aba00dd4d2925ea"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_early_candidate_abba_r1/qwen_cache_update_packed_slab_published_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d7218a301f26ee97c09266fb583f1173e323849b02ae5434edf2e56c3b82fd7c"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_early_candidate_abba_r1/qwen_cache_update_packed_slab_published_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "54ff4ece434f93817fcd3f68c8beec37177bb06e8d49d687c65aa3d746550929"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_early_candidate_abba_r1/qwen_cache_update_packed_slab_published_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e6b7e73707c70d9bad15625ec1412e9a48c8f12c83ebe43a732e75df1937c6bc"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_early_candidate_abba_r1/qwen_cache_update_packed_slab_published_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "34cd91f8dcc150796bc320a66afeb61a786a6293b00fdaed6ee4911e57f20be0"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_expiry_target_probes_r1/r0_qwen_cache_update_packed_slab_lazy_target_wait/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8905fa2eb10ba2c1ffaa13d4c0a9b882a957bcb0a161e75781d0accc0accf4e1"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_expiry_target_probes_r1/r0_qwen_cache_update_packed_slab_snapshots_expiry/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "95342ae5373ecd477f49428cdd5f49da47bf9ab8e4ec8d57e4238692eb6f8bdc"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_correctness_abba_r1/baseline_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "101416d0e73e626c88f8d0acb97ac9350d1835c2387c2438ce068f49bf8ff1f1"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_correctness_abba_r1/baseline_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6f076ec2cf025d1feca7e255eab577e2694a652bc0b8637bb908152af28f7ff8"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_correctness_abba_r1/baseline_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "237b35edb16ef77b153c7e428fe79e4758e444edb2f324184ba1c7300304ba00"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_correctness_abba_r1/baseline_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ec11ad3cbdeee69de46c32854515538d2e7b7d12f2a2d931d81af361e9ceb7bc"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_correctness_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "5d89498ad4436474067519413650df95eaf5068125c01b37b0d31fde876e31b7"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_incremental_abba_20260913_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "be2143bba6cae2f16befa090b297cfdf5dda62835591ead3453cdc10266057c3"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_incremental_abba_20260913_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "54d0040e1b7c6d12c0c2a8d6eca08775fa20960e4d28920f321e476675066170"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_incremental_abba_20260913_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "81dd67735edf84a2746337947df404a6237510e56b7602180efc786909d07ac7"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_incremental_abba_20260913_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "571c1c8cd323ae0006d5ed20f231f2ead1f8a6f9b585aa993263052260960189"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_historical_incremental_abba_20260913_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d50b118565061e1054fd45705557540cee64ae27d1cb735460fc89d62a241c0d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "4fe7975c5f2bb4f0389c185745e4437f452a47eaa3ca132b43a30ee6d737343e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c8f06d7a8595303f5e54cbed4ac3ef13866dc554ddce06a8af35c624345eb2a5"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d1eb451e4e386ce20bcc8ceb2e52a24fa425bd92b0cdb5c138027eaa117bca71"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5011d2b2deef7feebe579a263dfb0373302d893a8c4c15e6590142902171a4a5"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r2/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f8622d40f94087a355f210707e953eb31ec2974640cd22f195c71f9d86a18a6b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r3/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0efe3ba952d9753f9788a52409751a75f174e52b168e549ec28344ecccaa3fe3"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r4/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "5a3a6448d328fcb1fb5d1c0d200f7ae7bdb288b0fc7ba7265c90573d58ff28e4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r4/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "fc9f555d94dacc4cdbdb9ac62c7b0d6a22a054cdc4a142faebb3f736c0dc8a42"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r4/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9c1a9457602f83145f262a82648ca96a90b3a5324913713737bdb896046c506f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r4/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "cc55068176ea822a1b2bb4922b5d1faa85a618536cd429238bf5b1d6763a49f1"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_backfill_abba_r4/qwen_cache_update_packed_slab_lazy_history_backfill_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e7d14fc5a4b3141c2989cedd55982e2bcf972a01ef0318f55051f3c9552905dc"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_expiry_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "35cd5a10610b4027dd59f257eb662c853c5979d814c8457b598c12b532eb6cf9"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_expiry_abba_r1/qwen_cache_update_packed_slab_snapshots_expiry_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1ac27888564799382e26ef6298129138aa1747869711931825dbc3753fee424f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_expiry_abba_r1/qwen_cache_update_packed_slab_snapshots_expiry_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "cc50025bcaf7837126281e3960142f6f915b3191d6020bed4d8526eff72f7dee"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_expiry_abba_r1/qwen_cache_update_packed_slab_snapshots_expiry_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "565283a6de022b1e5caa470059162927bca5b414cf5b82d5097f3d35b78b576f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_expiry_abba_r1/qwen_cache_update_packed_slab_snapshots_expiry_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "bdcda2ccb3d30fd27b4b92b08d959f69b62f8d5deef4ac2f4d6ee70e437262f8"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "3c80f45ebd820ab970fa924122a02c3de3227cd957421f2dfaeecacd6320701f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1/qwen_cache_update_packed_slab_lazy_history_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "dc438ebe69f4f3d866b71ad24da197341988f487097dd80e9ca69bf22668bfc2"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1/qwen_cache_update_packed_slab_lazy_history_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9a4cfcc3d7a9a4a543191249d83c70c2ce25e4036edd648d2f0b71fcf6dd2834"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1/qwen_cache_update_packed_slab_lazy_history_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "34c787715879a66d78a4f09ea00b23b6ae6c7275bd834c9ad7e9ef146ad524b2"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r1/qwen_cache_update_packed_slab_lazy_history_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f8aa2b17c184909e79739c5feeb1782b032fc4e9222fd7ddb8cd324fbf9fc5e6"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r2/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "d03ae83ecee899da16fca15f19efdd07b27f633f5903bfd0b6f772a93f93ec3e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r2/qwen_cache_update_packed_slab_lazy_history_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "756de2acdc8f9f8f6bbbf4e32bb75334ff4d1ee0568fe3ae37bdb23965bc766e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r2/qwen_cache_update_packed_slab_lazy_history_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2fb538855da9460a0c6ed30da45f64359dc04840adb98e412a21e8ea7864761d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r2/qwen_cache_update_packed_slab_lazy_history_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ee63139aa62f2b9e0bc3d0b871a89536af8209ce5c0b8263cc4b432031b18a5f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_retention_abba_r2/qwen_cache_update_packed_slab_lazy_history_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b872b278de6cc5283480519bfe00b957800ac32c3028011087e687b473350705"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_reuse_probes_r1/r0_qwen_cache_update_packed_slab_lazy_history_backfill/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "76bff6395383c5ef8b54588bd98877255fc189109e1b6a36946bc6b7e6585b2c"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_reuse_probes_r1/r0_qwen_cache_update_packed_slab_snapshots_incremental/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "031b244301da9c78a2d8c0bceacd84506887076e5e369f0d6707715465c36734"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_history_reuse_probes_r1/r0_qwen_cache_update_packed_slab_snapshots_reuse/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0cbfff09fcb5c2b8cee68fb79c329191a21f7d3027a67a22e301566b5745dc90"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_incremental_confirmation_short_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "ad0e9c4d87c426b4b258e3c1c4d1fd278e857c42c92723f137e554d6aa98b3c4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_incremental_confirmation_short_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "732fa49aa5d05a8e10963d6dda1f591a92d0d23c48b3edffd80e617b25ab3f18"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_incremental_confirmation_short_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "76f595c1b95c7fc0d2ed642ed4be25975e1fea5fccb4184e7bd2a9c71930189b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_incremental_confirmation_short_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e7e179561f9a25b490c31b7fcced572c4ce963a2af29f2b2cd86b35a95549024"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_incremental_confirmation_short_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e3e20f39d2a79ca7b9a5baeb5b82bcad6277e3f3857248bd091725c8a58d0c54"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_margin_prune_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "28e6d2d6ccdf1ac8021e607b4c406581cb06b2eae64c4c324fb5bf8b7f7d47ce"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_margin_prune_abba_r1/qwen_cache_update_margin_prune_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0d0046b1989852d2157f31dfdf661433acf4640fb7380007116f97c8dca496e5"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_margin_prune_abba_r1/qwen_cache_update_margin_prune_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b44011e1c83bd0f99fe60ab9346445f497f03a755a6ed98dd1a38ee69392f60a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_margin_prune_abba_r1/qwen_cache_update_margin_prune_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2dd174d9f88d62da8df081f76582407bd11218330f4a292f80e46af45a255a75"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_margin_prune_abba_r1/qwen_cache_update_margin_prune_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7e6be43f60d4c2fe0464f5b2e19a871e7b0413b05657a867be8dd94b6e58d1a4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_new_kernels_probes_r1/r0_qwen_cache_update_gpu_meta/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "23b304791e504d9b0bda4213e67c821649f0029aefa0da54eccbbb31da3365d0"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_new_kernels_probes_r1/r0_qwen_cache_update_packed/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8c94f4c09ace6e4df78a9c972d3e8a35b9a6dca6e39f4717f81f60487e348dfe"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/completed_comparisons.json",
+      "reason": "contains request or response text",
+      "sha256": "0e679bddecd5cd921dced7b6e7145d2d6f9c229d8437fc1671890556bbbe0b7a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_lfu_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f9c99a67ba4e156c808ed89b7dd402d34ede643b2db112bf9e2594f5b9e2e533"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_stats_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0299b7e7aae5ce798f60a323929937fb985fcede37a1ce1bd6ffee8e9d355d4e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_stats_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6e39e031d05d2930ec7c9f5c401baacb2a3268f76a96991991a8e3d8f1f583bf"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_stats_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "49b8e88e3f1c57a33ac49b42d8a5f9bbc411e403e6cae38ecb2950619c760d84"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_stats_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d3f2512d9486fe352902bde56df4a96cece4b14a5e7d43faf26af33b5511cd92"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_system_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c9ced4300153a235122fd7ae5e973774ab10f3c74e9e7f12ee09847826688fba"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_system_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "de98aa53a96bee20ce41bf8d9419281e6ba42922a9407cfc00e4a6cf3a34e8e8"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_system_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6f7d8b244d214b53d2159643a2087181cf548e7e65e4ff47752d038663cc86f5"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r1/qwen_cache_update_system_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f114b324eecf4c7f314125e7dc1dbab75774cfc719d42b6277ea2856d658df98"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/completed_comparisons.json",
+      "reason": "contains request or response text",
+      "sha256": "5ed86554fe554d19cc3242a25195777ce9a6885e3999540b6239cec8fdfa715b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget2_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6da0df293a2fd0a3ebdba5254d13d3f49caa86a474dde7826e2c3e118bd18478"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget2_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f3f94b712cd03d7e18c22642eab9cc4d2668da8979b4c141c4ca87f2a0d3272b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget2_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0d52a5eb3efc5af566dad4a9bf68d31d9bedb7f743bdeef7af864512d4f84bc9"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget2_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "07d434d6b4afab4fcafa15172d036bb98a6349a300f7c156854ab6c3b3142443"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget4_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e80e41b088511d0e7a8b50eecea3bf1798b96ba97e82fc7c78484217ffea3958"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget4_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "21740ab016b30ad5186d50af2e4fcef2a2938edb23f7cea5d4f647afc68c411a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget4_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "19dbcbcaca13055bbc13ac743020f42e9d6a48d1d49e1225f1d2f5aff9e8057d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_budget4_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9bfd23ea07256a02b99269144bd5eeefeb74ab0b3236e460e3ac92e7b14e84ea"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_lfu_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "4ded5d4e4209add05d31319c979c77a6130f01180f13641222b1979a6bf897ef"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_lfu_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "85a779b56b09ce5667a1e4935296ff2ae2105cb93c5e01935c85a1965f41fd4b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_lfu_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "67a05411ff17a3be507899684d96db03f009be46607613654aaa2b314da294b1"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_lfu_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a5fc1daf7404cfff79f54cfb7c659e4ea27ba4806aa9634257ab36b34a675f22"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_margin_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2ee32c483ed9a4596e10e52aaa8a8fdb167f9042aa5b2a74826f58f3c4444375"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_margin_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9a8f743bc05baf39f1c851e4faf4707c9cfccbd90a6cf4e59fadc419fdc99c76"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_margin_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "985a52f037f0d878c61c687c00fa11cf43d273bdc03856086543e0d16f728d7b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_margin_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "669dccea1c4fc0bad1b93afe7e7e1f0d809d7d046785afaecd8f8a6569f07e28"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_overlap_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1aaa1bdbacccbda68c68cf8f7ad1ef4447b3e1b9f4bde7760d9a1acd45deb74a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_signal_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "479d11885a6416c619bdf3a657f932509d4fcc2823e9251f62ca1fd60b36f6a6"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_signal_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9068f03432c50d8f56464dbd9b9c4ab9ae17aaee2cd8ef9029a92a861eb60187"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_signal_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ea8435982b81bf648c23da173234b47420c74ce099d9d99b4fb42bd9e061dc56"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r2/qwen_cache_update_signal_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9673484cafcb428e23a9790cafaa0fe480a4a38ac924c09d3bf32579e6806f7e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "15cf8269ac9c3e2551d11f01a52aace8b6bb98fee11425b2850a8b20ec944f96"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_budget4_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "93747e9131a813155080c7509860301924bdbc3ac416752767a44c5e4d53e569"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_budget4_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "dafae7541df23c4d354eeea16fedfb8b25410443b3c0b7a675e8a405f95cd5ba"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_budget4_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d774c2af5f48b0e6d9c9e1e300a64fc14fb81de7b373a09c3578f9cfc981733e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_budget4_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7d6b177b2b3797d794b9ecbcd787662e02149bd7f743d30d9adf18764adbd5cb"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_gpu_meta_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7a73975516288d05c06c72397bcc743122be89b92f8324e8d279e8e125775ea4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_gpu_meta_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d351cdebd3f6235fc6d6b46dedd9264c60b3811cd433c7165887ab85a31321b9"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_gpu_meta_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "48d56f6811320d506ebd36545111426e44f1226ac59a35eba02904c3ea65ae6e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_gpu_meta_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8196e7e0e6fbed987c992e21a96c1a934620710a543c85bb8ef539f5abc1841d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_latest_history_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1cfb91d0c5ddfb72283228db4c7fb35b31c0febfd434268e32517dfaa9b98a1e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_latest_history_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "df5abbf6e383c74aa68ff2858b52e24252751a7f33ca6e17c3f6b049f7b208c3"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_latest_history_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "bf1294414616b8c1c9369ae648748cd7db8185e1e0c3c29bc63cdce1462e7dd4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_latest_history_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c1f0a1cba7bcf6e041d7276353d70f886631300fa7aef947edf7a8c30b671e72"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_lru_tie_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9c0f5774de153e7c7a131c78a21c44e52a4266a8a04ab89993786c5f8574d960"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_lru_tie_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5c91a96200e6ef631ed654ea000cb20f94511517024dd9b6af0caeaaf94b7659"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_lru_tie_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "4e90b37f5e5600bf882ecae9028af5d8fc512ce6458bd101b0a75be2afea5aa2"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_lru_tie_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8d68c5cfb44958df18cdeb3fe502ef00287bba3140da5d491f02affca25266ff"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_packed_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "42cef7fcfd3f4fc030b6acd72155c15d48a97af917c1c6cf4bdba2617ee752a8"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_packed_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "317c6bdb1747680e15e9710ad3c59d930107f94ddf21fbf67edb962137d01b82"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_packed_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "afb53b08fca93e447fe2c8c78c8e4f54ce9770260b5b2e4f8b1bda614d98bb74"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_packed_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2c0d6ea450fb88f86a2ba8e9cd866b9b165ff218b40df6296153924168025597"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_early_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7b0460724ad15c13759b75a7a1e85db4279890e237b0a29a439dbdc890b700c4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_early_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a80a412427011e5265f413e8f45736c640f304ea52eabf1456b63fda0a4f9ccf"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_early_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "542566abc358ae2bac0316832efcb2b544b19f6aa2d3e623c7267f94c1d56358"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_early_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "3ac4dcb1737ea232f3ba5dfe399b13a4833c1a8f4d2bfdd3854161d77be5a8be"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d007a91de96dc0e49b513ba93e86eabeec47d4c08f7f124063ba298620244a20"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "bb4975e74fdb666262f97773952d6ead3c7e1eabc65cf3117dfa1607cd00b613"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "4b5e53d1c1274ffce6ffd68e2a99b3aad411b55e14c0028de6968c12b6ad165d"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_system_yield_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "78c1f2b0226330ddb833c0f9bac2df6a7f48e8f98bb65cffc810de934e0a2404"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_target_wait_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "76dfdaaa41e0fcf3885ede6f90d6e0aa7ad2a52aabb83842013c58ac51ff77eb"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_target_wait_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d762eff94c73a12f58373831b9ada9659ec2f1a40ac8421bf95f9afdf5ff4124"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_target_wait_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6105795a63f5095bed152405c44bd818147f81691123908dbd610d2561edcef6"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_optimization_abba_r3/qwen_cache_update_target_wait_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5249b6ec111098fb6350f35f1ae981d6e48f195fe241f78fa8ccde63c04c6866"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_slab_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "52c3eb7db04d26b92a3e2fea75f754104c3c5f87d57e5acd05d2d6eea9fb1468"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_slab_abba_r1/qwen_cache_update_packed_slab_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b92d2cd98a95278f86968d9b5f8e9d97d3a53172bd4696a28098303716820fa8"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_slab_abba_r1/qwen_cache_update_packed_slab_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ab1c3bdca9c8627f45b2a093103b84f54c9857d1cc2d3a594592177ea873ce46"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_slab_abba_r1/qwen_cache_update_packed_slab_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a260f8f84ff5e456ecf0c4b8fa01eb6eff62ac8699bc7f0e38b5a31c61e81ba8"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_slab_abba_r1/qwen_cache_update_packed_slab_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6f1d3d66611b0cffad064f801a5733d9f94bb2f9bc64925b767f23d6f61fb85c"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "d1420c6aacfd0b85f253bef6410ea2cdf7aac5f57d17512268605926086fb53b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_abba_r1/qwen_cache_update_packed_slab_snapshots_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8c7de571de50087b1e89c20fa02f87d73ee8122253e2cd4224aaecc8d08fef30"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_abba_r1/qwen_cache_update_packed_slab_snapshots_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e0db69b8f1b5d736acee36b3ca2522dcc4a1a6182970808abf742af1d620a8a5"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_abba_r1/qwen_cache_update_packed_slab_snapshots_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "bef62b4015880db30facaca4cd054f8afea4060edb89c0911ca51ee5c3adc898"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_abba_r1/qwen_cache_update_packed_slab_snapshots_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7ee6cd85fd1166beef004ae433690e2fe5383725d7cabbf2312085d2d9590827"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "e90a0ca08622e38eadbbb4fc68481cb9e7ead97a6e121c6490f66ffe380b7547"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "01161d2d5e5b5f912ff15d9b8f2e9d90ea3ab7bd5e8978fb1c6d5b6fe8ec0b9b"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a5fb6987f601abf76d73af112f8cde3da57b9ac9d63538c236205e49029ed2aa"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0f0188a67c81f70b75dd0cc8e75893f516dc7d8740f4141bf6aa35033f7b1192"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_incremental_abba_r1/qwen_cache_update_packed_slab_snapshots_incremental_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "fee277a7bb6a0d1703e287280848f9293b5c2306b383fc956e1217f86b86c218"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "5c80147d7b30cdc2e1f4c3a44fed397598a838bc945944fefc7ad65464707120"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1/qwen_cache_update_packed_slab_snapshots_reuse_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "786fcbf92981343532f1521faa08827e4432dda3b2d8fecaba218b5917de3a9f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1/qwen_cache_update_packed_slab_snapshots_reuse_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f9841051ba1f799f9b6fe128f602c6198b6d6da39e5d12920e6ed16e35e32bf3"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1/qwen_cache_update_packed_slab_snapshots_reuse_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "384d2c06738833d06447d7f97e8d5e6f26c7c930e786ffbefd997ede2f444b74"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_snapshot_reuse_abba_r1/qwen_cache_update_packed_slab_snapshots_reuse_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7abf7801909a774e6f17724092592463adf4a2ad89aacc3069f906ec3fae885a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "d98e490be3713f45fccf90444cb5b634084b8cfdb5b96a804baa12764fb31dec"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2/qwen_cache_update_packed_slab_streaming_p0_i0/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a82029b82064102abd1bc4995cf438cc5910c6c4a4a909c8078eb7de89d9f70e"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2/qwen_cache_update_packed_slab_streaming_p0_i1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "548e20775c593b04673f9fb65a581a672fb0151f37bfccc6e21b31361be2fc80"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2/qwen_cache_update_packed_slab_streaming_p0_i2/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b3c6dd4b216e54fc98a68084a2a997414fecb2fdc1b5b7b599c4abe91a88269f"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_streaming_abba_r2/qwen_cache_update_packed_slab_streaming_p0_i3/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "21d3a774f6b1cf19953422fd902e6150760797985ffca8e32ebdc5b3910a4de4"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_system_probe_r1/r0_qwen_cache_update_system_target_wait/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9329301167a64d74bc5f79ef890bee8a90615b7840445efcf479f9fd0c5cad8a"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/idle_gpu2_yield_probe_r1/r0_qwen_cache_update_system_target_wait_yield/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "6692d08a5de8a50fc17e09878e2f637ed86f5aaf0202312f391c5f0f79866d40"
+    },
+    {
+      "path": "nano-vllm-moe-cache-update/experiments/cache_update_optimization_20260911/signal_overlap_probe_r1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9b9176929ff68dde8d417e7973091083578cf568214d47365d65d93c672da614"
+    },
+    {
+      "path": "nano-vllm-moe-dynamic-k-adaptive/experiments/deepseek_tpot_20260919/baseline_mt8/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7c6dd8d6963612d9585128ac5e7811530cefde643d498f93c3555515e6be3e75"
+    },
+    {
+      "path": "nano-vllm-moe-dynamic-k-adaptive/experiments/deepseek_tpot_20260919/fused_mt8/results/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "81bf2a5381352b5749d02eddaaadd133b34ae5c679dabb18cf9f1cb6580757c5"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_direct_default_20260915_full/datasets/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a72cbcb0b2cdb8cfde8db80b060764a4d3dc608954e3d44e0cbf8bddd721077a"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_direct_default_20260915_full/datasets/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "90171bfe9b834dd6e29721a26de45df2bf51d8883376f1d055ff0f690557c92c"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_direct_default_20260915_full/datasets/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "010c3c20ec3f38ac71f2d1635d05a85cda1af0ddf65531c1e1517dc022b7832d"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_direct_default_20260915_smoke/datasets/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5b70fb5ab66032cba8e1cbf4262ee5b3324381ece264af6891b0c3f26c2e8060"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_direct_default_20260915_smoke/datasets/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8a05ee014f1acf02d080e0479cc1f3583f17c1a1b6fc66e1ae951e6d78e51ebd"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_direct_default_20260915_smoke/datasets/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "352020359fac13375f023987f754c4789195d9d7f38f0a438b5368c4e548da18"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_optimized_3datasets_20260919_full/datasets/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "1a55bf10176f9ea1e0c8b84109f174e1780af462336f3c86e73c12c255351d68"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_optimized_3datasets_20260919_full/datasets/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "3d08c7d043c3beec503f58a28f4505ba81f3cfea0bb9654a68bb8bba49032401"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_dynamic_k_optimized_3datasets_20260919_full/datasets/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a1213e8bb2dfc76e4692936c8e2714cd50673fde011fbedbceb5b0e961b02f52"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_operator_comparison_20260910/full_model_op_profile/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b528d3d299214f8ad40f18049b179043ea0d53358a94f0069656429a055a9fef"
+    },
+    {
+      "path": "benchmark_outputs/deepseek_operator_comparison_20260910/full_model_verify_profile/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "a7a1830d7621bdd2688e02f70d323f7b8a4c17e6aa6906bd4d6c1f0f5d727a04"
+    },
+    {
+      "path": "benchmark_outputs/qwen_dynamic_k_cache_update_adaptive_budget_3datasets_20260914/qwen_dynamic_k_cache_update_adaptive_budget/humaneval/summary.json",
+      "reason": "large file"
+    },
+    {
+      "path": "benchmark_outputs/qwen_dynamic_k_cache_update_adaptive_budget_3datasets_20260914/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "189712f8b47660d49d68648b4600e10f9da81f21c83d29db905609dc10ef25bc"
+    },
+    {
+      "path": "benchmark_outputs/qwen_dynamic_k_cache_update_adaptive_budget_3datasets_20260914/qwen_dynamic_k_cache_update_adaptive_budget/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d83f87911ded78c2d507bcb8f98e67d0fabf336d9ae6751fc70083f87a287707"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_entropy_smoke_20260914/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9284f8ce1641d21437af6b01c95ddc569f9cf1d896d1323ab430f64178a9f888"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_entropy_smoke_r2_20260914/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9bd2b2dcd416d45f6604e492d0f49afd21a92189874d2e3d4b0daa86d661a4e3"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_routekl_2req_20260914/baseline_entropy/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2694c88c876f6244f063cfa241a84f71b30a2f03091a0d15bbb464896d8ddbda"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_routekl_2req_20260914/reroute_entropy_l125/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9de1a202b9688c9637b75e181bd9503f0fe30e938aa7e6e91ea74120ccd424fe"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_routekl_2req_20260914/reroute_entropy_l2/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "17b5ae47dfe1616a9775cb232a19a99aae12283eab8f0b5ac8becd7f349822e5"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_routekl_2req_20260914/route_kl_l05/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ad03151736a50df160c58ede86d7a5b7699d1a1d248775fc72b4eeb2600bc966"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_routekl_2req_20260914/route_kl_l2/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "25cb8803a342d82ab596ac694bf84da3c15b3af1a4e3ca360521a84fac7af2c6"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/cross_dataset/online_guarded/humaneval/qwen_dynamic_k_cache_update_adaptive_budget/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c1ffa0b00a9663a9000f65e5dc18e407efe2ed0299129db2f41708aa38f97961"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/cross_dataset/online_guarded/mt_bench/qwen_dynamic_k_cache_update_adaptive_budget/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "511175e1a6426fc15c738dd097f3f186b1abc913d19581c9fa3f21fb1b1d2287"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/cross_dataset/svip_g10_k2_w1/humaneval/qwen_dynamic_k_cache_update_adaptive_budget/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "5d3e4562dfc3c0f6f7dc470108e4bbe535d93c30835a9b1f0f6b6dd9c7f46006"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/cross_dataset/svip_g10_k2_w1/mt_bench/qwen_dynamic_k_cache_update_adaptive_budget/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e02a9efca1ae365d805e7b2afe6ab65a76552424719b777ec54dd86eb4bb6426"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/humaneval_refine/svip_g10_k1_w1/qwen_dynamic_k_cache_update_adaptive_budget/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "175419f4f4674d9374ccd4ef45009e7c000243990c7b5570cfb9a0feb7d92a54"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/humaneval_refine/svip_g20_k2_w1/qwen_dynamic_k_cache_update_adaptive_budget/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "95d19a5bc13b73d3c3f20fa9bba563b06354cfb5f17c6018b9ed4c256203989c"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/long512/svip_g10_k2_w1/mmlu_pro/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "73558fb0973297112fb690893ddfa483dba46a4e4f84e92a807d22f23f9165ec"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/long512/svip_g10_k2_w1/mt_bench/qwen_dynamic_k_cache_update_adaptive_budget/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2a2cefaad268262588ddab073917b11300c5e059dc6c04921f2a1c9a7c45df72"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/long512_global_search/online_guarded/mmlu_pro/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "73a007d70be702a1987297703b98ae7bfa22f371ece449774cb085963807ab2e"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/long512_global_search/svip_g10_k2_w1/mmlu_pro/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9120013665d3024d4c80ba9363ae0987a83f1776ecdbf2216ec125f0a1a7d40d"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/long512_global_search/svip_g10_k2_w1/mt_bench/qwen_dynamic_k_cache_update_adaptive_budget/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "20cf0aab3153b4159e8a3d6491f089690edc7ce54b4bf9d1ef1333d09d4e9399"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/long512_global_search/svip_g15_k2_w1/mmlu_pro/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "24e578810cfa7ed3a2cf3733abdcfb29e6cb9732947b1b844f28f3433417557b"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/reverse_order/online_guarded/humaneval/qwen_dynamic_k_cache_update_adaptive_budget/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "c7d7a576978c2046ab7fa5aaca2d6aec28765540b66b744e0e3b44b3232fb5fd"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/reverse_order/online_guarded/mmlu_pro/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b87d3a4d0210b9de0563f16692d1b68878636a573f3d905ac0c4820d8740ad3b"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/reverse_order/online_guarded/mt_bench/qwen_dynamic_k_cache_update_adaptive_budget/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "480aba7f2233a7f42031497f2ef83651f78d89cb408482bf000e14abe000f6d7"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/reverse_order/svip_g10_k2_w1/humaneval/qwen_dynamic_k_cache_update_adaptive_budget/humaneval/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d7e3455b89eb2944b7671cbb309a84690cc5c32d5d1a7ce72bab2564918f627a"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/reverse_order/svip_g10_k2_w1/mmlu_pro/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "b59cca165d083662b6d99f5cab6edceabb6b2b45d0c779d6622621f756864a9d"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/reverse_order/svip_g10_k2_w1/mt_bench/qwen_dynamic_k_cache_update_adaptive_budget/mt_bench/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ebe9a277f573fdacaa21d0185a024394d6f3d13bf50d22ddcb7280366ff9b6a1"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/screen1/svip_g05_k2_w1/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8e12f5ccd58d0498719f6d94d6d64e7f85a088eeb6544cd0e7dba3852c476be2"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/screen1/svip_g10_k2_w1/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e93d897d27262c6885ca617169af0c5b2930f525c6788662b745abbb65fcf92f"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/serial_screen/online_guarded/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8979203b67651246ea8679dd499085e6b984433bedc74a6f2fa35badfe2e2490"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/serial_screen/svip_g05_k2_w1/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "2d1c73cb7cacd3254dddabce57ccaffaf45eb4aa8eeb26cc6359a91a1cfacbba"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/serial_screen/svip_g10_k2_w1/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ed4fa77d7aa656f8af64422a4f43e670ec1fc8b7564b33349f3403ec44f12225"
+    },
+    {
+      "path": "benchmark_outputs/qwen_svip_tuning_20260914/serial_screen/svip_g20_k1_w3/qwen_dynamic_k_cache_update_adaptive_budget/mmlu_pro/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7a3e1f5a10fd6757bc03db95e791ecbfd767b94594fce2655c4ea373355ad5e0"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A0_offload_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d5956c7460816f7c1b1962ca09a2493c1044b93a1605cf617c1a54480b901855"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A1_draft_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ebb9db4f1f0273fb718c033cf11bdf6be0e74e3f6b12aa4f2f4590e8ce14b86e"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A2_reroute_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "10eb8e55923638c242e30f182c5073320dc3017f28f34eaafa8583e6667a9ad6"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A3_updater_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "7dbc91e49dd89553c8453a863aea626d60324abb163e52ed9aef461e4b40c444"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A4_adaptk_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "63cefde09889bac56d35ca461ce6ce111b93d3be057af94f8e97dab8c643cd8c"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A5_cached_humaneval_r0/summary.json",
+      "reason": "large file"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A5_cached_mt_bench_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0d01c58bcae2c65bbd7bb9717ab2b2f9a1e38bb216c62a8c6164463bbad8a5de"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/ablation_ladder/A5_cached_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "8111089427e0b4147cbd6a887f229084442df95e0fd772c0124f5fd0a3aa6a00"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_cache/ratio0p125_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0f4b3c4759174a7d2e4703fe53552b6f1637973e32483b6af6bc05bf7d71323a"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_cache/ratio0p1875_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "edf7e04c76bc67537440156c83fc3c5dfb5a370222db8f20ae5a9335aacaeb31"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_cache/ratio0p25_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e2ef91edf00401fd18e8a4b7613083fd5adaf4125954164dbc14e305658c326d"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_cache/ratio0p3125_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "975305d45b498e768c0ba10a0a219ab2f7815515bb20328707c5de23c1396ef9"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k/k10_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "ec62b5103dd6a661813d21bd7b77e95b7c78209547778cdb27551cf6ef7a0ab4"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k/k12_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "38f2ce9114e7a0214afdd3c50aebdd6e1e579bc69393e10b9f7cb4de10b5a93e"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k/k2_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "4ffbc46cd9f2a27f51df197c9f2fd45bab9ae4e98e639ba28918bd5ab502e751"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k/k4_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "d49d643eb06c4b2caa159b04ee691989072be1da4ac1c5c723ea8e8c7a43fd21"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k/k6_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f1dac605fe010cdc75b8327c63df78d38593ecfdc6f234dcb22e52974ac821ac"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k/k8_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "f3b3fe5863369447499bfe7d5b4e21061a495c7f11c10c9bc76d957f9929b0d4"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k_mtbench_n16/k0_dynamic_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "3e2dd92d2cc66d13c3adbedc3b729e9608b20512285d3c318fb17de3da345129"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k_mtbench_n16/k12_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0c4e0df2b5c723c28b74dd0d72f9c1b1dcf4e603971314c9b06d031408e4dd1c"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k_mtbench_n16/k2_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "0899db7f59abf7b46b1695a96bd84c16b8e990f44e2aa425810e3630f2e07827"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k_mtbench_n16/k4_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "bd150cc2333ea8e4049e9e17c6476ecf67eaab2d8fa5adfa67165a769c95ed98"
+    },
+    {
+      "path": "cached-eval-v2-pack/results/sensitivity_k_mtbench_n16/k6_r0/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9981a186ef702f9f0a84d60a1bd41b0b770ad84ce2176c5a9eab2ac9bc5654e1"
+    },
+    {
+      "path": "cpu_threads_tpot_20260922/results.json",
+      "reason": "large file"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/cyclic_probe_r1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e142b218415d603f33556d553953be6cf6abd4ac94686a2f41c413f97e8afefb"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "f3c1c2290b2ccf2e0725811e830579e0e89a59e1af2b50d14c467bbcd996e9bf"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/gpu0_final_baseline_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "28f6aa5c4915a3603b00319f241596188c6dfe9005c3b79a4169e758a441c814"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/gpu0_numpy_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "34be220df3fd6c86427eaf253cc2ba38a00c30798b8c7b549fcac92c089c8c70"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "7faa09dd5730dc7c6fea1fa4d932838ce73c2676385f8f2be2b3fe6fbe57e17d"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "3f90076bfb7a77f8841dbfaffb71e0ff847b2e31c1205e3f652711ce28047735"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/gpu0_target_wait_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "51f53f96822b2b989b57384358dff204cac53db1a1ff35759f743f8d6e71e6c0"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/cached-source/experiments/cache_update_optimization_20260911/signal_overlap_probe_r1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9b9176929ff68dde8d417e7973091083578cf568214d47365d65d93c672da614"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/spac-zero-source/scripts/apple/validate-ios.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/spac-zero-source/scripts/apple/validate-macos.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/spac-zero-source/scripts/apple/validate-tvos.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/spac-zero-source/scripts/apple/validate-visionos.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/spac-zero-source/tools/server/README.md",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/spac-zero-source/tools/server/tests/unit/test_security.py",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "deepseek_budget_length_20260919/spac-zero-source/tools/server/webui/src/stories/fixtures/api-docs.ts",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/cyclic_probe_r1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "e142b218415d603f33556d553953be6cf6abd4ac94686a2f41c413f97e8afefb"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/gpu0_baseline_cyclic_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "f3c1c2290b2ccf2e0725811e830579e0e89a59e1af2b50d14c467bbcd996e9bf"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/gpu0_final_baseline_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "28f6aa5c4915a3603b00319f241596188c6dfe9005c3b79a4169e758a441c814"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/gpu0_numpy_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "34be220df3fd6c86427eaf253cc2ba38a00c30798b8c7b549fcac92c089c8c70"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/gpu0_optional_abba_r2/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "7faa09dd5730dc7c6fea1fa4d932838ce73c2676385f8f2be2b3fe6fbe57e17d"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/gpu0_refined_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "3f90076bfb7a77f8841dbfaffb71e0ff847b2e31c1205e3f652711ce28047735"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/gpu0_target_wait_abba_r1/comparison.json",
+      "reason": "contains request or response text",
+      "sha256": "51f53f96822b2b989b57384358dff204cac53db1a1ff35759f743f8d6e71e6c0"
+    },
+    {
+      "path": "mtbench_deepseek_cached_fixed_k_20260920/cached-source/experiments/cache_update_optimization_20260911/signal_overlap_probe_r1/result/summary.json",
+      "reason": "contains request or response text",
+      "sha256": "9b9176929ff68dde8d417e7973091083578cf568214d47365d65d93c672da614"
+    },
+    {
+      "path": "mtbench_hbm_budget_20260915/MoE-SpAc/scripts/apple/validate-ios.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "mtbench_hbm_budget_20260915/MoE-SpAc/scripts/apple/validate-macos.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "mtbench_hbm_budget_20260915/MoE-SpAc/scripts/apple/validate-tvos.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "mtbench_hbm_budget_20260915/MoE-SpAc/scripts/apple/validate-visionos.sh",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "mtbench_hbm_budget_20260915/MoE-SpAc/tools/server/README.md",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "mtbench_hbm_budget_20260915/MoE-SpAc/tools/server/tests/unit/test_security.py",
+      "reason": "credential-pattern review required"
+    },
+    {
+      "path": "mtbench_hbm_budget_20260915/MoE-SpAc/tools/server/webui/src/stories/fixtures/api-docs.ts",
+      "reason": "credential-pattern review required"
+    }
+  ],
+  "environment": {
+    "host": "linke-edge-4090",
+    "kernel": "6.8.0-147-generic",
+    "python": "3.12.3",
+    "gpus": [
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB",
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB",
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB",
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB",
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB",
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB",
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB",
+      "NVIDIA GeForce RTX 4090, 580.178.04, 24564 MiB"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+[
+  "/home/linke/mtbench_hbm_budget_20260915/MoE-SpAc/build/bin/llama-speculative",
+  "-m",
+  "/home/linke/mtbench_legacy_config_budget_20260917/models/slots_412.gguf",
+  "-md",
+  "/data1/models/Qwen3-4B-Q8_0.gguf",
+  "-p",
+  "Imagine yourself as a doctor tasked with devising innovative remedies for various ailments and maladies. Your expertise should encompass prescribing traditional medications, herbal treatments, and alternative natural solutions. Additionally, you must take into account the patient's age, lifestyle, and medical background while offering your recommendations. To begin, please assist me in diagnosing a scenario involving intense abdominal discomfort.",
+  "-e",
+  "-ot",
+  "\\.ffn_(up|down|gate)_exps=CPU",
+  "-n",
+  "512",
+  "-c",
+  "4096",
+  "-s",
+  "8",
+  "--draft",
+  "8"
+]

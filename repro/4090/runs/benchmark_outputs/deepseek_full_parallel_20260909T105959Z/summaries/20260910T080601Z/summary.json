@@ -1,0 +1,279 @@
+{
+  "snapshot_utc": "20260910T080601Z",
+  "source": "/home/linke/benchmark_outputs/deepseek_full_parallel_20260909T105959Z",
+  "summary": [
+    {
+      "baseline": "hybrimoe",
+      "dataset": "mt_bench",
+      "completed": 80,
+      "expected": 80,
+      "valid_timing": 80,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 24.480547656724916,
+      "tpot_median_ms": 24.461586519564484,
+      "tpot_p95_ms": 24.646078002839985,
+      "ttft_mean_ms": 293.978119129315,
+      "output_tokens_mean": 462.1875,
+      "output_tokens_total": 36975,
+      "at_512": 66,
+      "below_512": 14,
+      "measured_request_seconds": 930.8061987161636,
+      "tpot_basis": "cuda_graph_replay_only"
+    },
+    {
+      "baseline": "hybrimoe",
+      "dataset": "humaneval",
+      "completed": 164,
+      "expected": 164,
+      "valid_timing": 164,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 24.46815247874465,
+      "tpot_median_ms": 24.483960523617036,
+      "tpot_p95_ms": 24.58732080623388,
+      "ttft_mean_ms": 431.3727532309003,
+      "output_tokens_mean": 429.5670731707317,
+      "output_tokens_total": 70449,
+      "at_512": 127,
+      "below_512": 37,
+      "measured_request_seconds": 1798.6143451873213,
+      "tpot_basis": "cuda_graph_replay_only"
+    },
+    {
+      "baseline": "hybrimoe",
+      "dataset": "mmlu_pro",
+      "completed": 70,
+      "expected": 70,
+      "valid_timing": 70,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 24.454440213187397,
+      "tpot_median_ms": 24.476818418970296,
+      "tpot_p95_ms": 24.591389938312417,
+      "ttft_mean_ms": 424.1967093997768,
+      "output_tokens_mean": 463.9714285714286,
+      "output_tokens_total": 32478,
+      "at_512": 61,
+      "below_512": 9,
+      "measured_request_seconds": 825.9580197110772,
+      "tpot_basis": "cuda_graph_replay_only"
+    },
+    {
+      "baseline": "mixtral_offloading",
+      "dataset": "mt_bench",
+      "completed": 80,
+      "expected": 80,
+      "valid_timing": 80,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 186.90765161014204,
+      "tpot_median_ms": 189.8347835718069,
+      "tpot_p95_ms": 200.49414172542598,
+      "ttft_mean_ms": 1845.6871885806322,
+      "output_tokens_mean": 495.1375,
+      "output_tokens_total": 39611,
+      "at_512": 76,
+      "below_512": 4,
+      "measured_request_seconds": 7564.553855139762,
+      "tpot_basis": "decode_after_first"
+    },
+    {
+      "baseline": "mixtral_offloading",
+      "dataset": "humaneval",
+      "completed": 164,
+      "expected": 164,
+      "valid_timing": 164,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 191.33299557106628,
+      "tpot_median_ms": 197.61830152954667,
+      "tpot_p95_ms": 206.86089984923163,
+      "ttft_mean_ms": 2159.69621504816,
+      "output_tokens_mean": 459.6951219512195,
+      "output_tokens_total": 75390,
+      "at_512": 141,
+      "below_512": 23,
+      "measured_request_seconds": 14678.345150027424,
+      "tpot_basis": "decode_after_first"
+    },
+    {
+      "baseline": "mixtral_offloading",
+      "dataset": "mmlu_pro",
+      "completed": 70,
+      "expected": 70,
+      "valid_timing": 70,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 190.9676721840883,
+      "tpot_median_ms": 192.74097918888185,
+      "tpot_p95_ms": 207.11481186038216,
+      "ttft_mean_ms": 2099.017043331904,
+      "output_tokens_mean": 491.5857142857143,
+      "output_tokens_total": 34411,
+      "at_512": 66,
+      "below_512": 4,
+      "measured_request_seconds": 6710.308561099693,
+      "tpot_basis": "decode_after_first"
+    },
+    {
+      "baseline": "moe_infinity",
+      "dataset": "mt_bench",
+      "completed": 80,
+      "expected": 80,
+      "valid_timing": 80,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 72.38432902245621,
+      "tpot_median_ms": 74.25159123523886,
+      "tpot_p95_ms": 81.22916904400209,
+      "ttft_mean_ms": 820.6887835403904,
+      "output_tokens_mean": 479.5125,
+      "output_tokens_total": 38361,
+      "at_512": 73,
+      "below_512": 7,
+      "measured_request_seconds": 2801.2809119094163,
+      "tpot_basis": "decode_after_first_native_engine"
+    },
+    {
+      "baseline": "moe_infinity",
+      "dataset": "humaneval",
+      "completed": 164,
+      "expected": 164,
+      "valid_timing": 164,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 83.61787192809375,
+      "tpot_median_ms": 85.21649175835682,
+      "tpot_p95_ms": 95.40021030321007,
+      "ttft_mean_ms": 1015.9904438797839,
+      "output_tokens_mean": 366.7317073170732,
+      "output_tokens_total": 60144,
+      "at_512": 109,
+      "below_512": 55,
+      "measured_request_seconds": 5003.521191423759,
+      "tpot_basis": "decode_after_first_native_engine"
+    },
+    {
+      "baseline": "moe_infinity",
+      "dataset": "mmlu_pro",
+      "completed": 70,
+      "expected": 70,
+      "valid_timing": 70,
+      "failed_records": 0,
+      "coverage": "complete",
+      "tpot_mean_ms": 71.02820862566755,
+      "tpot_median_ms": 72.23018972702513,
+      "tpot_p95_ms": 81.54218811168174,
+      "ttft_mean_ms": 972.3503614110606,
+      "output_tokens_mean": 452.9,
+      "output_tokens_total": 31703,
+      "at_512": 59,
+      "below_512": 11,
+      "measured_request_seconds": 2285.262445008382,
+      "tpot_basis": "decode_after_first_native_engine"
+    }
+  ],
+  "common_samples": [
+    {
+      "dataset": "mt_bench",
+      "baseline": "hybrimoe",
+      "common_sample_count": 80,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 24.480547656724916,
+      "mean_output_tokens": 462.1875
+    },
+    {
+      "dataset": "mt_bench",
+      "baseline": "mixtral_offloading",
+      "common_sample_count": 80,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 186.90765161014204,
+      "mean_output_tokens": 495.1375
+    },
+    {
+      "dataset": "mt_bench",
+      "baseline": "moe_infinity",
+      "common_sample_count": 80,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 72.38432902245621,
+      "mean_output_tokens": 479.5125
+    },
+    {
+      "dataset": "humaneval",
+      "baseline": "hybrimoe",
+      "common_sample_count": 164,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 24.46815247874465,
+      "mean_output_tokens": 429.5670731707317
+    },
+    {
+      "dataset": "humaneval",
+      "baseline": "mixtral_offloading",
+      "common_sample_count": 164,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 191.33299557106628,
+      "mean_output_tokens": 459.6951219512195
+    },
+    {
+      "dataset": "humaneval",
+      "baseline": "moe_infinity",
+      "common_sample_count": 164,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 83.61787192809375,
+      "mean_output_tokens": 366.7317073170732
+    },
+    {
+      "dataset": "mmlu_pro",
+      "baseline": "hybrimoe",
+      "common_sample_count": 70,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 24.454440213187397,
+      "mean_output_tokens": 463.9714285714286
+    },
+    {
+      "dataset": "mmlu_pro",
+      "baseline": "mixtral_offloading",
+      "common_sample_count": 70,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 190.9676721840883,
+      "mean_output_tokens": 491.5857142857143
+    },
+    {
+      "dataset": "mmlu_pro",
+      "baseline": "moe_infinity",
+      "common_sample_count": 70,
+      "identical_prompt_token_count": 0,
+      "mean_tpot_ms": 71.02820862566755,
+      "mean_output_tokens": 452.9
+    }
+  ],
+  "excluded": [
+    {
+      "baseline": "hybrimoe",
+      "dataset": "mmlu_pro_test",
+      "records": 243,
+      "reason": "wrong split; excluded"
+    },
+    {
+      "baseline": "mixtral_offloading",
+      "dataset": "mmlu_pro_test",
+      "records": 0,
+      "reason": "wrong split; excluded"
+    },
+    {
+      "baseline": "moe_infinity",
+      "dataset": "mmlu_pro_test",
+      "records": 51,
+      "reason": "wrong split; excluded"
+    }
+  ],
+  "prior_failures": [
+    {
+      "baseline": "moe_infinity",
+      "dataset": "humaneval",
+      "return_code": -11,
+      "status": "recovered"
+    }
+  ]
+}

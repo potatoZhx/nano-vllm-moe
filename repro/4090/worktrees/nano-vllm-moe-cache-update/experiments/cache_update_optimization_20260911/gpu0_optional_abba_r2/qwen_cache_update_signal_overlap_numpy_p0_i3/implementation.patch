@@ -1,0 +1,231 @@
+diff --git a/docs/cache_update/gpu0_ablation_20260911.md b/docs/cache_update/gpu0_ablation_20260911.md
+index 40ff6b3..d362e1e 100644
+--- a/docs/cache_update/gpu0_ablation_20260911.md
++++ b/docs/cache_update/gpu0_ablation_20260911.md
+@@ -14,6 +14,10 @@ bootstrap，不能排除共享主机负载噪声。前后对照相对极差超
+ |---|---|---:|---:|---|---:|---|
+ | baseline_cyclic_r1 | e2526df → cyclic | 28.2610 / 27.4380 | 2.91% | [-1.48%, 6.98%] | 2.24% | 区间包含零 |
+ | numpy_r1 | cyclic → NumPy | 28.5321 / 28.2794 | 0.89% | [-3.79%, 4.47%] | 5.02% | 漂移超阈值，重跑 |
++| optional_r2 / numpy | cyclic → NumPy | 28.1501 / 28.3180 | -0.60% | [-4.71%, 3.10%] | 0.71% | 稳定对照，无 TPOT 收益 |
++| optional_r2 / overlap | cyclic → 无入口 drain | 27.4014 / 27.3575 | 0.16% | [-5.13%, 5.00%] | 2.27% | 无明确收益 |
++| optional_r2 / signal | cyclic → signal | 28.0398 / 29.9327 | -6.75% | [-12.28%, -2.54%] | 3.34% | 原实现回退 |
++| optional_r2 / budget1 | 实际为相同预算16 | 29.1241 / 27.7582 | — | — | 6.51% | preset 覆盖，配置未生效 |
+ 
+ 首组没有占位 context，KV blocks=25；此后均采用相同常驻 context，KV blocks=9。
+ 它们是各自组内的对照，不能跨组比较绝对 TPOT 后归因给算法或占位。
+@@ -24,6 +28,24 @@ NumPy r1 两次 verify metadata collect 为 0.720 / 0.716 ms/call，对照为
+ 端到端延迟改善。两次新算法置信度均实际生效，mean observed confidence 为
+ 0.805 / 0.824。该组不支持稳定 TPOT 提升的结论。
+ 
++NumPy 重跑使用 `gpu0_optional_abba_r2/qwen_cache_update_numpy_p0_i{0,1,2,3}`。
++对照漂移通过筛选，但 TPOT 均值没有改善，所以保留 Torch 作为基础配置。
++CPU backend 虽不改变 metadata 内容，其到达时刻会改变 history/draft source 选择、
++cache 状态和后续 draft/accept 路径；不能将局部 timer 缩短视为固定执行路径下的等量收益。
++
++文中的 published bytes/GiB 指所有已排入发布的预取权重，不能称为整卡 PCIe 流量或
++独立的有效预取字节；初始化权重、metadata 和 CPU 输出归并等传输不在此计数中。
++
++无入口 drain 的两次运行都没有该入口的 event.synchronize，发布量为
++125.130 / 125.877 GiB；首个 control 为 123.724 GiB，入口 drain timer 为 495.51 ms。
++它没有在当前组中明显减少传输量；主机等待减少也没有转化为稳定的 TPOT 改善。
++
++budget1 组在核对原始 resolved config 时发现，旧 benchmark preset 将 TOML 中的 1
++覆盖为 16；这组实际未改变预算，不能作为预算消融。已修正 runner，使 profile 的
++显式值同时作为 CLI 参数传入，并在模型初始化后检查全部预期值。分析器也按运行时
++commit 的 profile 核查旧结果，将该组标为 `configuration_valid=false`；原始数据保留。
++NumPy、overlap、signal 和当前已初始化的组合配置均通过同样的 profile 值核对。
++
+ ## 原始数据与复现
+ 
+ 原始批次目录在 `experiments/cache_update_optimization_20260911/`，前缀为 `gpu0_`。
+diff --git a/experiments/cache_update_optimization_20260911/analyze_comparison.py b/experiments/cache_update_optimization_20260911/analyze_comparison.py
+index 42f2c8b..db6a9db 100644
+--- a/experiments/cache_update_optimization_20260911/analyze_comparison.py
++++ b/experiments/cache_update_optimization_20260911/analyze_comparison.py
+@@ -4,6 +4,8 @@ import csv
+ import json
+ import random
+ import statistics
++import subprocess
++import tomllib
+ from pathlib import Path
+ 
+ 
+@@ -36,8 +38,16 @@ def load_run(item):
+     priors = json.loads((path/'result/warmup_cost_prior.json').read_text())
+     assert all(str(i) in priors['verify_ms_by_len'] for i in range(2, 11)), path
+     invocation = json.loads((path/'invocation.json').read_text())
++    intended = invocation.get('intended_config')
++    if intended is None:
++        name = 'qwen_best_20260911' if item['profile'] == 'baseline' else item['profile']
++        source = subprocess.check_output(['git', 'show', f"{invocation['commit']}:configs/experiments/{name}.toml"],
++                                         cwd=Path(__file__).resolve().parents[2], text=True)
++        intended = tomllib.loads(source)['values']
++    config_errors = {k: [v, config.get(k)] for k, v in intended.items() if v != config.get(k)}
+     return dict(profile=item['profile'], repeat=item['repeat'], output=str(path),
+                 comparison_variant=item.get('comparison_variant'),
++                configuration_errors=config_errors,
+                 tpot_by_prompt=tpot, tpot_ms=statistics.mean(tpot.values()), config=config,
+                 warmup=priors, gpu=invocation['gpu_before']['uuid'],
+                 controlled_reservation=invocation.get('controlled_reservation'),
+@@ -98,7 +108,11 @@ def analyze(batch, control, drift_limit):
+             continue
+         stats = paired_statistics(controls, variants)
+         kv_blocks = sorted({r['kv_blocks'] for r in controls + variants})
++        configuration_valid = not any(r['configuration_errors'] for r in controls + variants)
+         stats.update(profile=profile, control=control, control_runs=len(controls), variant_runs=len(variants),
++                     configuration_valid=configuration_valid,
++                     eligible_for_performance_claim=configuration_valid and len(kv_blocks) == 1
++                     and stats['control_drift'] <= drift_limit,
+                      kv_blocks=kv_blocks, same_kv_capacity=len(kv_blocks) == 1,
+                      fresh_control_stable=stats['control_drift'] <= drift_limit)
+         comparisons.append(stats)
+diff --git a/experiments/cache_update_optimization_20260911/benchmark_entry.py b/experiments/cache_update_optimization_20260911/benchmark_entry.py
+index 9428a2c..bf834f9 100644
+--- a/experiments/cache_update_optimization_20260911/benchmark_entry.py
++++ b/experiments/cache_update_optimization_20260911/benchmark_entry.py
+@@ -43,7 +43,9 @@ def probe_weights(weight, lut, sizes, expected, counts,
+ registry = {}
+ references = {}
+ counters = None
++lut_counters = None
+ if AUDIT:
++    from lut_probe import probe_lut_consistency
+     from nanovllm.expert.cache import LayerExpertCache
+     from nanovllm.models import qwen3_moe
+     from nanovllm.layers.fuse_moe import heterogeneous
+@@ -57,13 +59,14 @@ if AUDIT:
+             registry[weight.data_ptr()] = (self, part, len(registry))
+ 
+     def checked_linear(x, weight, sizes):
+-        global counters
++        global counters, lut_counters
+         entry = registry.get(weight.data_ptr())
+         if entry is None:
+             return original_linear(x, weight, sizes)
+         cache, part, index = entry
+         if counters is None:
+             counters = torch.zeros(192, dtype=torch.int64, device=weight.device)
++            lut_counters = torch.zeros_like(counters)
+         if index not in references:
+             assert not torch.cuda.is_current_stream_capturing(), "probe must warm up before capture"
+             words = weight[0].numel()
+@@ -75,9 +78,14 @@ if AUDIT:
+                 rows.append(source.reshape(-1)[offsets].clone())
+             references[index] = torch.stack(rows).to(weight.device)
+         params = (weight, cache.slot_to_expert_lut, sizes, references[index], counters)
++        lut_params = (cache.slot_to_expert_lut, cache.expert_to_slot_lut,
++                      cache.cached_expert_mask, lut_counters, cache.num_slots,
++                      cache.num_experts, index, triton.next_power_of_2(max(cache.num_slots, cache.num_experts)))
++        probe_lut_consistency[(1,)](*lut_params)
+         probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
+         result = original_linear(x, weight, sizes)
+         probe_weights[(cache.num_slots,)](*params, weight[0].numel(), 64, index, num_warps=2)
++        probe_lut_consistency[(1,)](*lut_params)
+         return result
+ 
+     LayerExpertCache.__init__ = cache_init
+@@ -95,6 +103,7 @@ def create_recorded(*args, **kwargs):
+         (OUT / "weight_probe_initialization.json").write_text(json.dumps(counters.cpu().tolist()) + "\n")
+         with torch.inference_mode():
+             counters.zero_()
++            lut_counters.zero_()
+     return llm
+ 
+ 
+@@ -115,10 +124,15 @@ finally:
+     if AUDIT and counters is not None:
+         torch.cuda.synchronize()
+         values = counters.cpu().tolist()
++        lut_values = lut_counters.cpu().tolist()
+         report = dict(sampled_words=sum(values[::2]), mismatched_words=sum(values[1::2]),
++                      checked_lut_entries=sum(lut_values[::2]), inconsistent_lut_entries=sum(lut_values[1::2]),
++                      lut_per_layer_part=lut_values,
+                       per_layer_part=values, includes_verify_bucket_warmup=True,
+                       environment={k: v for k, v in os.environ.items() if k.startswith("NANOVLLM_")})
+         (OUT / "weight_probe.json").write_text(json.dumps(report, indent=2) + "\n")
+         print("weight_probe:", report["sampled_words"], report["mismatched_words"], flush=True)
++        print("lut_probe:", report["checked_lut_entries"], report["inconsistent_lut_entries"], flush=True)
+         if completed:
+             assert report["sampled_words"] > 0 and report["mismatched_words"] == 0, "weight/LUT mismatch"
++            assert report["checked_lut_entries"] > 0 and report["inconsistent_lut_entries"] == 0, "bidirectional LUT mismatch"
+diff --git a/experiments/cache_update_optimization_20260911/run_comparison.py b/experiments/cache_update_optimization_20260911/run_comparison.py
+index 2817570..423bb89 100644
+--- a/experiments/cache_update_optimization_20260911/run_comparison.py
++++ b/experiments/cache_update_optimization_20260911/run_comparison.py
+@@ -15,6 +15,7 @@ from pathlib import Path
+ import subprocess
+ import sys
+ import time
++import tomllib
+ 
+ from gpu_lease import request as lease_request
+ 
+@@ -105,15 +106,28 @@ def main():
+             schedule.extend((f'r{repeat}_{profile}', repeat, profile, None) for profile in order)
+     for name, repeat, profile, variant in schedule:
+         cwd = BASELINE if profile == 'baseline' else ROOT
++        engine_profile = 'qwen_best_20260911' if profile == 'baseline' else profile
++        intended_config = tomllib.loads((cwd/'configs/experiments'/f'{engine_profile}.toml').read_text())['values']
++        schema = tomllib.loads((cwd/'configs/options.toml').read_text())['options']
+         out = batch / name
+         cmd = list(template)
+         cmd[cmd.index('--cpu-list')+1] = args.cpu_list
+         cmd[3] = args.python
+         cmd[4] = str(cwd / 'experiments/cache_update_optimization_20260911/benchmark_entry.py')
+-        cmd[cmd.index('--engine-config')+1] = 'qwen_best_20260911' if profile == 'baseline' else profile
++        cmd[cmd.index('--engine-config')+1] = engine_profile
++        # Benchmark presets can override engine-profile values (notably the
++        # draft budget). Carry every explicit profile value through the CLI too.
++        for key, value in intended_config.items():
++            option = schema[key]['cli']
++            rendered = str(value).lower() if isinstance(value, bool) else str(value)
++            if option in cmd:
++                cmd[cmd.index(option)+1] = rendered
++            else:
++                cmd.extend([option, rendered])
+         cmd[cmd.index('--output-dir')+1] = str(out/'result')
+         cmd[cmd.index('--dist-port-base')+1] = str(59500+len(commands)*10)
+         commands.append(dict(cwd=str(cwd), argv=cmd, profile=profile,
++                             intended_config=intended_config,
+                              repeat=repeat, comparison_variant=variant, output=str(out), CUDA_VISIBLE_DEVICES=str(args.gpu)))
+     if args.dry_run:
+         print(json.dumps(commands, indent=2))
+@@ -154,6 +168,8 @@ def run_batch(args, commands, batch, lease):
+         (out/'gpu_before.txt').write_bytes(subprocess.check_output(['nvidia-smi']))
+         start = time.time()
+         contamination = []
++        configuration_errors = {}
++        configuration_checked = False
+         resource_path = out / 'resources.jsonl'
+         last_resource_time = 0.0
+         with (out/'run.log').open('w') as log:
+@@ -161,6 +177,16 @@ def run_batch(args, commands, batch, lease):
+             try:
+                 while proc.poll() is None:
+                     time.sleep(1)
++                    resolved_path = out/'result/resolved_config.json'
++                    if not configuration_checked and resolved_path.exists():
++                        resolved = json.loads(resolved_path.read_text())
++                        configuration_errors = {k: [v, resolved.get(k)] for k, v in item['intended_config'].items()
++                                                if v != resolved.get(k)}
++                        configuration_checked = True
++                        if configuration_errors:
++                            proc.terminate()
++                            proc.wait(timeout=30)
++                            break
+                     if time.time() - last_resource_time >= 5:
+                         last_resource_time = time.time()
+                         sample = {
+@@ -194,7 +220,10 @@ def run_batch(args, commands, batch, lease):
+                         proc.kill()
+                         proc.wait()
+         result = dict(returncode=proc.returncode, elapsed_seconds=time.time()-start,
+-                      external_load=contamination, valid_performance_run=proc.returncode == 0 and not contamination)
++                      external_load=contamination, configuration_errors=configuration_errors,
++                      configuration_checked=configuration_checked,
++                      valid_performance_run=proc.returncode == 0 and not contamination
++                      and configuration_checked and not configuration_errors)
+         (out/'exit.json').write_text(json.dumps(result,indent=2)+'\n')
+         print(item['profile'], result, flush=True)
+         if not result['valid_performance_run']:

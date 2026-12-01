@@ -122,14 +122,19 @@ class DraftReroutePolicy(nn.Module):
         final_ids = torch.where(positive, selected_experts, fallback)
         row_sum = routing_weights.sum(dim=-1, keepdim=True)
         empty = row_sum.le(0)
-        inject = empty & self.first_route_mask
+        # Strict cache-only drafting must not introduce a substitute expert
+        # when every original top-k route misses. Placeholder IDs remain graph
+        # safe, but carry zero weight. Other rerouting policies keep their
+        # existing nonempty fallback semantics.
+        inject = empty & self.first_route_mask & (self.policy != DROP_MISS)
         final_weights = torch.where(inject, torch.ones_like(routing_weights), routing_weights)
         normalizer = torch.where(empty, torch.ones_like(row_sum), row_sum).clamp_min(1e-9)
         final_weights = final_weights / normalizer
         if target_mass is not None:
             # DeepSeek retains the original top-k probability mass. Preserve
-            # its routed/shared balance, including the empty-route fallback,
-            # and apply the scale before the final dtype conversion.
+            # its routed/shared balance for nonempty routes (and the fallback
+            # of substitution policies). Strict drop-miss empty rows stay zero.
+            # Apply the scale before the final dtype conversion.
             final_weights = final_weights * target_mass
         return final_ids.to(torch.int64), final_weights.to(output_dtype)
 

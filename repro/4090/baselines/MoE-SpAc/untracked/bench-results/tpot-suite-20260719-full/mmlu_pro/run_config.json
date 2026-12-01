@@ -1,0 +1,30 @@
+{
+  "dataset": [
+    "mmlu_pro"
+  ],
+  "list_datasets": false,
+  "dataset_root": "/data1/datasets",
+  "mmlu_split": "validation",
+  "limit": -1,
+  "offset": 0,
+  "output_dir": "/home/linke/MoE-SpAc/bench-results/tpot-suite-20260719-full/mmlu_pro",
+  "dry_run": false,
+  "repo_root": "/home/linke/MoE-SpAc",
+  "binary": "build/bin/llama-speculative",
+  "model": "/data1/models/Qwen3-30B-A3B-gguf.gguf",
+  "draft_model": "/data1/models/Qwen3-4B-Q8_0.gguf",
+  "override_tensor": [
+    "\\.ffn_(up|down|gate)_exps=CPU"
+  ],
+  "n_predict": 512,
+  "ctx_size": 4096,
+  "seed": 8,
+  "vary_seed": false,
+  "draft": 8,
+  "taskset": "0-31",
+  "threads_env": 16,
+  "timeout": 900.0,
+  "escape": true,
+  "extra_arg": [],
+  "prompt_preview_chars": 160
+}

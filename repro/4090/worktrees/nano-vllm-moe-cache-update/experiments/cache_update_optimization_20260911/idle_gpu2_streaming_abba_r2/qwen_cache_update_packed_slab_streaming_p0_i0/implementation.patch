@@ -1,0 +1,13 @@
+diff --git a/docs/cache_update/idle_recovery_20260912.md b/docs/cache_update/idle_recovery_20260912.md
+index 841134b..79b14aa 100644
+--- a/docs/cache_update/idle_recovery_20260912.md
++++ b/docs/cache_update/idle_recovery_20260912.md
+@@ -455,7 +455,7 @@ margin 的 admission 检查均值 125,410.5→21,621.5 次，draft victim 1655.5
+ 
+ 首批后续 suite 于 05:26:55 UTC 完成，随后合入 history retention、独立三数据集入口
+ 与 snapshot incremental order，模型源码 `388fa0d`。相关 GPU/CPU 回归 218 passed、
+-20 subtests（15.11 s）。后续 `history_ablation_plan_20260912.json` 按顺序完成三个
++20 subtests（15.11 s）。后续 `history_ablation_plan_20260912.json` 将依次运行三个
+ Qwen probes 与五组 ABBA，候选均保留 causal C，新选项默认关闭。
+ 
+ runtime profile 的 candidate cursor/snapshot 指标导出已在 slab ABBA 完整结束后修复，

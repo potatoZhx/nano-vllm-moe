@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "complete": true,
+  "completed_cells": 30,
+  "expected_cells": 30,
+  "recorded_requests": 2400,
+  "expected_requests": 2400,
+  "issues": [],
+  "unfinished": []
+}

@@ -1,0 +1,20 @@
+[
+  "/home/linke/cpu_threads_tpot_20260922/sources/spac_deepseek/llama-speculative",
+  "-m",
+  "/data1/models/DeepSeek-V2-Lite-f16-cache4.gguf",
+  "-md",
+  "/data1/models/DeepSeek-V2-Lite-Q4_K_M.gguf",
+  "-e",
+  "-ot",
+  "\\.ffn_(up|down|gate)_exps=CPU",
+  "-n",
+  "512",
+  "-c",
+  "4096",
+  "-s",
+  "8",
+  "--draft",
+  "8",
+  "-p",
+  "Act as a math teacher. I will provide some mathematical equations or concepts, and it will be your job to explain them in easy-to-understand terms. This could include providing step-by-step instructions for solving a problem, demonstrating various techniques with examples in everyday life or suggesting online resources for further study. My first request is \"I need help understanding how probability works.\""
+]

@@ -1,0 +1,12 @@
+{
+  "peaks": {
+    "load": 3217293312,
+    "warmup": 3416522752,
+    "inference:lbw_en_0057": 3414425600,
+    "inference:lbw_en_0058": 3414425600,
+    "inference:lbw_en_0059": 3479437312,
+    "inference:lbw_en_0060": 3437494272
+  },
+  "peak_bytes": 3479437312,
+  "sample_interval_s": 0.5
+}

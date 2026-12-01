@@ -1,0 +1,65 @@
+{
+  "/home/linke/miniconda3/bin/python": {
+    "python": "3.13.13",
+    "packages": {
+      "packaging": "26.0"
+    }
+  },
+  "/home/linke/miniconda3/envs/ktransformers/bin/python": {
+    "python": "3.12.13",
+    "packages": {
+      "torch": "2.12.0+cu130",
+      "triton": "3.7.0",
+      "transformers": "4.51.3",
+      "datasets": "5.0.0",
+      "accelerate": "1.14.0",
+      "numpy": "2.4.4",
+      "pandas": "3.0.3",
+      "matplotlib": "3.11.0",
+      "safetensors": "0.8.0",
+      "huggingface-hub": "0.36.2",
+      "flash-attn": "2.8.3.post1",
+      "ktransformers": "0.3.2+cu130torch212fancy",
+      "ninja": "1.13.0",
+      "packaging": "26.0",
+      "tokenizers": "0.21.4"
+    }
+  },
+  "/home/linke/miniconda3/envs/nano_moe/bin/python": {
+    "python": "3.12.13",
+    "packages": {
+      "torch": "2.9.1",
+      "triton": "3.5.1",
+      "transformers": "5.10.2",
+      "numpy": "2.4.6",
+      "safetensors": "0.7.0",
+      "huggingface-hub": "1.18.0",
+      "flash-attn": "2.8.3",
+      "gguf": "0.19.0",
+      "ninja": "1.13.2",
+      "packaging": "26.0",
+      "tokenizers": "0.22.2"
+    }
+  },
+  "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python": {
+    "python": "3.12.13",
+    "packages": {
+      "torch": "2.9.1",
+      "triton": "3.5.1",
+      "transformers": "5.10.2",
+      "numpy": "2.4.6",
+      "safetensors": "0.7.0",
+      "huggingface-hub": "1.18.0",
+      "flash-attn": "2.8.3",
+      "gguf": "0.19.0",
+      "packaging": "26.0",
+      "tokenizers": "0.22.2"
+    }
+  },
+  "/usr/bin/python3": {
+    "python": "3.12.3",
+    "packages": {
+      "packaging": "24.0"
+    }
+  }
+}

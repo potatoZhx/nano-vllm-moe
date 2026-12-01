@@ -1,0 +1,39 @@
+{
+  "reference_command": "results/model_free_dynamic_k_optimization_20260910/e189_qwen_default_ratio_safe_disjoint/model_free_joint/command.txt",
+  "reference_environment": {
+    "NANOVLLM_VERIFY_PREFETCH_RANK_MULTIPLIER": "1",
+    "NANOVLLM_VERIFY_DEFER_SEGMENT_METADATA": "1",
+    "NANOVLLM_VERIFY_BOUNDARY_PREFETCH_ASYNC": "0",
+    "NANOVLLM_GROUPED_GEMM_FIXED_QWEN3": "1"
+  },
+  "resolved_config_differences": {
+    "max_model_len": {
+      "benchmark": 8192,
+      "experiment": 4096
+    },
+    "dist_port": {
+      "benchmark": 59210,
+      "experiment": 2333
+    },
+    "engine_profile": {
+      "benchmark": true,
+      "experiment": false
+    },
+    "engine_profile_cuda_sync": {
+      "benchmark": false,
+      "experiment": true
+    },
+    "draft_alpha_stop_threshold": {
+      "benchmark": 0.89,
+      "experiment": 0.85
+    },
+    "prefetch_verify_layer_max_budget": {
+      "benchmark": 8,
+      "experiment": 2
+    },
+    "cpu_expert_execution_enabled": {
+      "benchmark": true,
+      "experiment": false
+    }
+  }
+}

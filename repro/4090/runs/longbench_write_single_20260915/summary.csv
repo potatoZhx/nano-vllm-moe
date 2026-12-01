@@ -1,0 +1,13 @@
+system,max_new_tokens,n_expected,n_recorded,n_ok,n_failed,native_weighted_tpot_ms,total_generated_tokens,actual_min,actual_median,actual_max,reached_cap,exceeded_cap,native_eos,stopped_below_budget,post_eos_continuation_requests,metric_definition,native_metric_ratio_vs_cached
+CACHED,1024,4,4,4,0,21.06529424505951,4096,1024,1024.0,1024,4,0,0,0,0,native step wall decode / (N-1),1.0
+CACHED,2048,4,4,4,0,20.751265365799636,8192,2048,2048.0,2048,4,0,0,0,0,native step wall decode / (N-1),1.0
+CACHED,4096,4,4,4,0,21.149338665109823,15400,3112,4096.0,4096,3,0,1,1,0,native step wall decode / (N-1),1.0
+CACHED,8192,4,4,4,0,21.768036520587643,31587,7011,8192.0,8192,3,0,1,1,3,native step wall decode / (N-1),1.0
+KTransformers,1024,4,4,4,0,50.13171212833298,3159,87,1024.0,1024,3,0,1,1,,native sum step times including graph capture / (N-1); excludes sampling and loop overhead,2.3798249170001737
+KTransformers,2048,4,4,4,0,50.70440646137713,6532,388,2048.0,2048,3,0,1,1,,native sum step times including graph capture / (N-1); excludes sampling and loop overhead,2.4434368491544407
+KTransformers,4096,4,4,4,0,54.34199822408081,12676,388,4096.0,4096,3,0,1,1,,native sum step times including graph capture / (N-1); excludes sampling and loop overhead,2.5694419614987343
+KTransformers,8192,4,4,4,0,64.90337531383825,14022,538,4189.5,5105,0,0,4,4,,native sum step times including graph capture / (N-1); excludes sampling and loop overhead,2.981590703068434
+MoE-SpAc,1024,4,4,4,0,44.874239844320115,4111,1025,1027.0,1032,4,4,,0,,native decode interval / N; includes initial sampling and native tail work,2.1302450999394216
+MoE-SpAc,2048,4,4,4,0,43.967576791808874,8204,2049,2050.0,2055,4,4,,0,,native decode interval / N; includes initial sampling and native tail work,2.1187901564919636
+MoE-SpAc,4096,4,4,4,0,39.13467869771979,16402,4098,4100.5,4103,4,4,,0,,native decode interval / N; includes initial sampling and native tail work,1.8503972780142048
+MoE-SpAc,8192,4,4,4,0,41.49605361131795,26860,3100,7783.0,8194,1,1,,3,,native decode interval / N; includes initial sampling and native tail work,1.9062837188862698

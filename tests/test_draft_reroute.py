@@ -69,12 +69,13 @@ class TestDraftReroutePolicy(unittest.TestCase):
         dense.scatter_add_(1, ids, weights)
         return dense
 
-    def _finalize_reference(self, ids: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
+    def _finalize_reference(self, ids: torch.Tensor, weights: torch.Tensor, *, allow_fallback=True) -> torch.Tensor:
         ids = ids.clone()
         weights = weights.clone()
         empty = weights.sum(-1) == 0
         ids[empty, 0] = 0
-        weights[empty, 0] = 1.0
+        if allow_fallback:
+            weights[empty, 0] = 1.0
         weights /= weights.sum(-1, keepdim=True).clamp_min(1e-9)
         return self._aggregate(ids, weights)
 
@@ -94,7 +95,9 @@ class TestDraftReroutePolicy(unittest.TestCase):
         ids = selected.clone()
 
         if policy == DROP_MISS:
-            return self._finalize_reference(ids, weights * hit.float())
+            # Strict cache-only drafting differs from the historical SkipAll
+            # empty-row fallback: it never inserts a nonzero substitute.
+            return self._finalize_reference(ids, weights * hit.float(), allow_fallback=False)
 
         if policy in (ENTROPY_CACHE_BIAS, BOUNDED_CACHE_BIAS):
             gate = ((miss_rate - 0.25) / (0.50 - 0.25)).clamp(0.0, 1.0)
@@ -192,6 +195,20 @@ class TestDraftReroutePolicy(unittest.TestCase):
         self.assertEqual(out_ids.tolist(), [[0, 0, 2, 0]])
         self.assertTrue(torch.allclose(out_weights, torch.tensor([[2 / 3, 0.0, 1 / 3, 0.0]])))
 
+    def test_drop_miss_all_misses_have_zero_contribution(self):
+        logits = torch.tensor([[-4., -3., -2., -1., 4., 3., 2., 1.]])
+        probs = logits.softmax(-1)
+        weights, selected = probs.topk(4, dim=-1)
+        policy = self._policy(DROP_MISS)
+        # Invoke the same implementation without adding a Dynamo specialization
+        # to the shared test process; CUDA smoke separately checks graph replay.
+        ids, actual = policy.forward.__wrapped__(
+            policy, logits, probs, selected, weights, torch.float32
+        )
+        self.assertTrue(torch.isfinite(actual).all().item())
+        self.assertEqual(torch.count_nonzero(actual).item(), 0)
+        self.assertTrue(policy.cached_expert_mask[ids].all().item())
+
     def _unnormalized_policy(self, name: str, **kwargs) -> DraftReroutePolicy:
         return DraftReroutePolicy(
             policy=name,
@@ -254,7 +271,8 @@ class TestDraftReroutePolicy(unittest.TestCase):
                     )
                     self.assertEqual(ids.tolist(), [[0, 0, 0, 0]])
                     expected = torch.zeros_like(weights)
-                    expected[:, 0] = weights.sum(-1)
+                    if name != DROP_MISS:
+                        expected[:, 0] = weights.sum(-1)
                     torch.testing.assert_close(actual, expected.to(dtype))
 
     def test_entropy_cache_bias_outputs_only_cached_nonzero_routes(self):

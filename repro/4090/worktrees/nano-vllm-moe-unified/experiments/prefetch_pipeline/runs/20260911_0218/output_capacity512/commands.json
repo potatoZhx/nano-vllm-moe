@@ -1,0 +1,24 @@
+[
+  [
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/.venv/bin/python",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/files/scripts/prefetch_pipeline/run.py",
+    "--model",
+    "/data1/models/Qwen3-30B-A3B",
+    "--config",
+    "auto",
+    "--prompt-file",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/files/scripts/prefetch_pipeline/prompt.txt",
+    "--k",
+    "4",
+    "--round-index",
+    "2",
+    "--output-tokens",
+    "64",
+    "--output",
+    "experiments/prefetch_pipeline/runs/20260911_0218/output_capacity512",
+    "--overrides",
+    "/home/linke/nano-vllm-moe-unified/experiments/prefetch_pipeline/runs/20260911_0218/capacity_overrides.json",
+    "--mode",
+    "off"
+  ]
+]

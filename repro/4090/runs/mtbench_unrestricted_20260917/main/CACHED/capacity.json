@@ -1,0 +1,11 @@
+{
+  "available_blocks": 4,
+  "required_blocks": 4,
+  "block_bytes": 25165824,
+  "free_bytes": 364642304,
+  "total_bytes": 25250627584,
+  "allocated_bytes": 23689604096,
+  "reserved_bytes": 23823646720,
+  "peak_allocated_bytes": 23764369920,
+  "peak_reserved_bytes": 23840423936
+}

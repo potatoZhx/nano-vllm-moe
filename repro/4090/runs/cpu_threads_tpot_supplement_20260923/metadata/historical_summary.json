@@ -1,0 +1,39 @@
+{
+  "samples": 80,
+  "tpot_ms": 14.140018807458025,
+  "request_mean_tpot_ms": 14.140018807458025,
+  "decode_seconds": 578.0439688488841,
+  "decode_token_intervals": 40880,
+  "output_tokens": 40960,
+  "p50_ms": 14.072256414274413,
+  "p90_ms": 15.97276190241139,
+  "drafted": 34522,
+  "accepted": 31693,
+  "rounds": 9187,
+  "mean_k": 3.757701099379558,
+  "mal": 3.4497659736584305,
+  "acceptance_rate": 0.9180522565320665,
+  "chosen_k": {
+    "5": 1184,
+    "4": 1638,
+    "3": 5294,
+    "6": 1018,
+    "2": 23,
+    "0": 16,
+    "1": 14
+  },
+  "complete": true,
+  "job": {
+    "label": "three/mt_bench",
+    "dataset": "mt_bench",
+    "count": 80,
+    "output_tokens": 512,
+    "slots": 1092,
+    "k": 0,
+    "budget": 24,
+    "phase": "formal",
+    "request_indices": null,
+    "kv_blocks": 25,
+    "limit_bytes": 25488785408
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "groups": 5,
+  "only_changed_config": "max_draft_tokens: 2 -> 1",
+  "valid": true
+}

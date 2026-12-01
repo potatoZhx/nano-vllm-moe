@@ -1,0 +1,55 @@
+{
+  "pairs": [
+    {
+      "budget_gib": 12,
+      "cached_mean_tpot_ms": 37.0873490901857,
+      "spac_mean_tpot_ms": 49.47250623588088,
+      "cached_cache_ratio": 0.1328125,
+      "spac_cache_ratio": 0.056966145833333336,
+      "cached_cache_slots": 816,
+      "spac_cache_slots": 350,
+      "cached_peak_gib": 11.853759765625,
+      "spac_peak_gib": 11.767822265625,
+      "peak_gap_mib": 88.0
+    },
+    {
+      "budget_gib": 15,
+      "cached_mean_tpot_ms": 30.196494618048,
+      "spac_mean_tpot_ms": 46.79792255290108,
+      "cached_cache_ratio": 0.1875,
+      "spac_cache_ratio": 0.11181640625,
+      "cached_cache_slots": 1152,
+      "spac_cache_slots": 687,
+      "cached_peak_gib": 14.820556640625,
+      "spac_peak_gib": 14.728759765625,
+      "peak_gap_mib": 94.0
+    },
+    {
+      "budget_gib": 18,
+      "cached_mean_tpot_ms": 25.877617976815966,
+      "spac_mean_tpot_ms": 44.77327310645813,
+      "cached_cache_ratio": 0.2421875,
+      "spac_cache_ratio": 0.16617838541666666,
+      "cached_cache_slots": 1488,
+      "spac_cache_slots": 1021,
+      "cached_peak_gib": 17.761962890625,
+      "spac_peak_gib": 17.664306640625,
+      "peak_gap_mib": 100.0
+    },
+    {
+      "budget_gib": 21,
+      "cached_mean_tpot_ms": 22.81482318349723,
+      "spac_mean_tpot_ms": 36.25051484857843,
+      "cached_cache_ratio": 0.296875,
+      "spac_cache_ratio": 0.22119140625,
+      "cached_cache_slots": 1824,
+      "spac_cache_slots": 1359,
+      "cached_peak_gib": 20.752197265625,
+      "spac_peak_gib": 20.635009765625,
+      "peak_gap_mib": 120.0
+    }
+  ],
+  "within_budget": true,
+  "within_512_mib_pair_tolerance": true,
+  "max_pair_gap_mib": 120.0
+}

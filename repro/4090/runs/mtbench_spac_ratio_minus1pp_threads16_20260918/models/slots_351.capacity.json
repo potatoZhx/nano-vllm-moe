@@ -1,0 +1,28 @@
+{
+  "slots": 351,
+  "ratio": 0.05712890625,
+  "cache_bytes": 3312451584,
+  "source": "/data1/models/Qwen3-30B-A3B-gguf.gguf",
+  "changes": [
+    {
+      "tensor": "model.prefetch.down_proj.weight",
+      "slots": 351,
+      "bytes": 1104150528,
+      "data_offset": 1030961344
+    },
+    {
+      "tensor": "model.prefetch.gate_proj.weight",
+      "slots": 351,
+      "bytes": 1104150528,
+      "data_offset": 2537765056
+    },
+    {
+      "tensor": "model.prefetch.up_proj.weight",
+      "slots": 351,
+      "bytes": 1104150528,
+      "data_offset": 4044568768
+    }
+  ],
+  "packed_layout": true,
+  "non_cache_tensors": "copied without conversion; all non-cache tensor bytes compared exactly after writing"
+}

@@ -1,0 +1,49 @@
+{
+  "common_conditions": {
+    "gpu": "NVIDIA GeForce RTX 4090 GPU0",
+    "cpu_affinity": "64-96",
+    "prompt_tokens": 38,
+    "output_tokens": 64,
+    "requests_per_main_case": 10,
+    "kv_block_cap": 25
+  },
+  "staging_baseline": {
+    "mean_tpot_ms": 24.083341995165462,
+    "repeated_mean_tpot_ms": 24.01640870307804,
+    "active_slots": 1920,
+    "weight_samples_checked": 126720
+  },
+  "direct_active": {
+    "mean_tpot_ms": 22.4921250538457,
+    "repeated_mean_tpot_ms": 22.324972600401814,
+    "active_slots": 2016,
+    "weight_samples_checked": 133056,
+    "tpot_change_vs_baseline_percent": -6.607126791784901,
+    "repeated_tpot_change_vs_baseline_percent": -7.042835269785542
+  },
+  "global_relay_1": {
+    "mean_tpot_ms": 23.284844622489004,
+    "repeated_mean_tpot_ms": 23.31285915506685,
+    "active_slots": 2016,
+    "weight_samples_checked": 133056,
+    "tpot_change_vs_direct_percent": 3.524431625493585,
+    "decision": "rolled_back"
+  },
+  "global_relay_2_screen": {
+    "requests": 3,
+    "mean_tpot_ms": 23.243680783601665,
+    "repeated_mean_tpot_ms": 23.140793740158045,
+    "weight_samples_checked": 133056,
+    "decision": "rolled_back"
+  },
+  "post_rollback_direct_smoke": {
+    "requests": 3,
+    "mean_tpot_ms": 22.705146116475582,
+    "repeated_mean_tpot_ms": 21.89791997865079,
+    "raw_kv_blocks": 61,
+    "segment_safe_submits": 3856,
+    "deferred_submits": 0,
+    "staging_submits": 0,
+    "weight_samples_checked": 133056
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "batch": "gpu0_full_lut_target_r2",
+  "files": [
+    {
+      "path": "commands.json",
+      "bytes": 2816,
+      "sha256": "8f21954adba6e57dac59600568168405f91f36a68c8bcd288511154c097d3f14"
+    },
+    {
+      "path": "probe_summary.json",
+      "bytes": 987,
+      "sha256": "0a9c504e905a375803a8b28fb14312403da6b5c0e957fef20fb2995a9b66fd41"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/exit.json",
+      "bytes": 205,
+      "sha256": "c197a146f704d9a48f7055ebe276649db26322edd97acec0116eaa383b0a305f"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/gpu_before.txt",
+      "bytes": 2885,
+      "sha256": "277614049c99629ad90da8ca9446ed6ebd4bf0f9f15469d7ef89cb2d9d2cdd2e"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/implementation.patch",
+      "bytes": 5361,
+      "sha256": "6956b252555294b2748ae8714e82183881d9a8a54e4e555d1f4cbd12770e27d8"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/invocation.json",
+      "bytes": 3655,
+      "sha256": "44796a675b5d1bdab62d3ef27c8d8d7f2a98d5f6c74c858b0ab35736497f1390"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/resources.jsonl",
+      "bytes": 290660,
+      "sha256": "138ed077fd61a127cb18dcaa826d95621401bb1800f3433e8792fb9086960cae"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0.json",
+      "bytes": 16588,
+      "sha256": "b0c1ee35d25725ed4f63de56d4df4299febc449df408e6afde78e0bef48daac0"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0000.json",
+      "bytes": 377207,
+      "sha256": "f1bd430f29a5244c057a684566aca53684d19b955784b2aeb0d7e7669615b239"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/mmlu_pro_profile_weighted_k9_model_free_boundary_seg12_ratio3125_maxout32_ieos1_k9_stoptpot_vpb4_rank1_routecostactive_joint_work_r0_profiles/sample0001.json",
+      "bytes": 430476,
+      "sha256": "eededc2e98569e42b1f5c8fc9b260055522e903693d0e16028aff9bcf5ce51b1"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/resolved_config.json",
+      "bytes": 8409,
+      "sha256": "ffeab2ef38c9fa44f7701d1e044ad12752bfe7522e8ca9b3df0fc56a27572565"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/rows.csv",
+      "bytes": 6296,
+      "sha256": "0dafd8e5bb38167fa9dcd8fba1c47942d7e88212210f13e76e6d983c5e886e11"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/summary.csv",
+      "bytes": 653,
+      "sha256": "a8a08d539b9508f26d0df4770b285c577d9dbe775e2a78d3e72880107b5112e2"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/summary.json",
+      "bytes": 25478,
+      "sha256": "d78cfb32425197fb526c4047416bab8c4abf175f14bbb3b89e63c3e7418757ab"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/summary.md",
+      "bytes": 1410,
+      "sha256": "168c9ceda12feb70b9cae8a2e1dd89e05ba8e5b0507b752ca65d368d92a8999c"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/warmup_cost_prior.json",
+      "bytes": 599,
+      "sha256": "f243a609e6c47845e7d66caf3b92d7b376ae381aba173500e8ecaf666e516849"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/weight_probe.json",
+      "bytes": 4095,
+      "sha256": "d10c1ea820b956dfa5fb0261367cc2ae7807476f9e49ebbac55c287360c254db"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/result/weight_probe_initialization.json",
+      "bytes": 953,
+      "sha256": "3b04215999a89c15f124abbcac0712665ae566fa140088a6d5044dbd1632b9af"
+    },
+    {
+      "path": "r0_qwen_cache_update_target_wait/run.log",
+      "bytes": 8194,
+      "sha256": "d679da07f84fe4e900e9da717f495b7b5e7c5e78e80046eff31ec913406e976f"
+    },
+    {
+      "path": "source_snapshot.json",
+      "bytes": 581,
+      "sha256": "e9dcfe9d64c57e7119843b295f418459531e75650fdbc0f49d80cb7ee2d48887"
+    }
+  ],
+  "archive": "gpu0_full_lut_target_r2.tar.gz",
+  "archive_bytes": 191594,
+  "archive_sha256": "da9d88f67878a310df7bdf49269074a6917a32d53133bb2b138186f5a55b8210"
+}

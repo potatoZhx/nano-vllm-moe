@@ -1,0 +1,12 @@
+{
+  "started_utc": "2026-09-12 06:25:47 UTC",
+  "completed": [
+    "idle_gpu2_expiry_target_probes_r1",
+    "idle_gpu2_history_expiry_abba_r1",
+    "idle_gpu2_history_retention_abba_r2"
+  ],
+  "running": null,
+  "interrupted_batch": "idle_gpu2_history_backfill_abba_r3",
+  "recovered_utc": "2026-09-12 13:16:37 UTC",
+  "recovery_note": "No suite or model processes remain after the conversation interruption. Only the first control finished; preserve incomplete batch and rerun a complete ABBA with fresh controls."
+}

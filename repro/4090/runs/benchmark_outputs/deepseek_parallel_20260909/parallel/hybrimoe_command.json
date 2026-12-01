@@ -1,0 +1,21 @@
+{
+  "command": [
+    "taskset",
+    "-c",
+    "64-95",
+    "/home/linke/miniconda3/envs/baseline_hybrimoe/bin/python",
+    "-u",
+    "/home/linke/baseline_docs/compare_deepseek_parallel.py",
+    "--worker",
+    "hybrimoe",
+    "--phase",
+    "parallel",
+    "--output-dir",
+    "/home/linke/benchmark_outputs/deepseek_parallel_20260909"
+  ],
+  "resource": {
+    "gpu": 2,
+    "cpus": "64-95",
+    "node": 1
+  }
+}

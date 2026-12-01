@@ -1,0 +1,74 @@
+{
+  "warm_control": {
+    "processes": 2,
+    "requests": 6,
+    "mean_tpot_ms": 22.835753725043364,
+    "first_request_ms": 24.671509788031617,
+    "repeated_request_ms": 21.917875693549238,
+    "max_request_ms": 24.902031328233463,
+    "process_means_ms": [
+      22.9237720606819,
+      22.747735389404827
+    ],
+    "calibration_seconds": [
+      3.966592175886035,
+      4.156972341239452
+    ]
+  },
+  "candidate": {
+    "processes": 2,
+    "requests": 6,
+    "mean_tpot_ms": 22.250508411575563,
+    "first_request_ms": 22.934103680271953,
+    "repeated_request_ms": 21.908710777227366,
+    "max_request_ms": 23.681692719932588,
+    "process_means_ms": [
+      21.918313666468574,
+      22.58270315668255
+    ],
+    "calibration_seconds": [
+      3.7738957200199366,
+      4.032043695449829
+    ],
+    "reduction_vs_same_warmup_percent": 2.5628464928923234
+  },
+  "acceptance": {
+    "target_ms": 25.0,
+    "historical_reference_ms": 25.628,
+    "below_target": true,
+    "no_regression_vs_same_warmup_control": true,
+    "no_regression_on_repeated_requests": true,
+    "identical_source_snapshots": true,
+    "scope": "One 38-token prompt, fixed K=4, 64 output tokens; two independent processes per group."
+  },
+  "config_changes_vs_control": {
+    "prefetch_max_inflight": {
+      "control": 16,
+      "candidate": 48
+    },
+    "predictive_target_wait": {
+      "control": false,
+      "candidate": true
+    },
+    "predictive_segment_fence": {
+      "control": false,
+      "candidate": true
+    },
+    "predictive_verify_submit_after_replay": {
+      "control": false,
+      "candidate": true
+    },
+    "predictive_dynamic_budget": {
+      "control": false,
+      "candidate": true
+    },
+    "predictive_draft_budget_ratio": {
+      "control": 0.35,
+      "candidate": 0.45
+    },
+    "verify_prefetch_max_per_boundary": {
+      "control": 4,
+      "candidate": 16
+    }
+  }
+}

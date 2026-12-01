@@ -1,0 +1,31 @@
+diff --git a/docs/cache_update/cache_update_results_20260912.md b/docs/cache_update/cache_update_results_20260912.md
+index e84bd93..03a1604 100644
+--- a/docs/cache_update/cache_update_results_20260912.md
++++ b/docs/cache_update/cache_update_results_20260912.md
+@@ -1,7 +1,11 @@
+ # Qwen cache update：验证结果与配置选择
+ 
+-默认 benchmark 采用 **增量快照发布**：小窗口新鲜 ABBA 为 **27.113→25.086 ms/token**，
+-降低 **7.48%**；按照用户要求优先结构清晰的设计，未把它宣称为普遍最快。
++历史最优记录为 **24.257 ms/token**（MMLU-Pro offset16、8×128）。
++默认 benchmark 采用 **增量快照发布**；其 **27.113→25.086 ms/token、降低7.48%**
++来自 offset24、8×128，相对的是安全 cyclic 控制 `qwen_cache_update`。
++**这个局部收益没有证明超过历史最优，也不能替代原协议的基线恢复验收。**
++此前交付摘要省略了样本窗口和控制版本的区别，不能据此称当前方案为新的性能最优。
++设计选择遵循用户优先结构清晰方案的偏好，性能结论仍须对应各自的直接对照。
+ 模型源码冻结为 `c0b1da3`，工作分支为 `research/cache-update-20260911`。
+ 基础 Config 默认值保留，benchmark 选择完整增量 profile，其他选项继续支持消融。此报告汇总结论；完整逐批记录见
+ [实验历史](idle_recovery_20260912.md)，metadata 实现与语义见
+@@ -9,9 +13,10 @@
+ 
+ ## 基线及比较方式
+ 
+-历史生产版本 `31e8c0c` 的新鲜 ABBA 重放为 **25.156 ms/token**，正确性修复基线
++9月12日历史生产版本 `31e8c0c` 的新鲜 ABBA 重放为 **25.156 ms/token**，正确性修复基线
+ `e2526df` 为 **25.206 ms/token**，差异 -0.20%，95% prompt CI [-4.26%, +3.77%]。
+-历史记录 24.257 来自另一时段，本次历史代码自身也高约 3.7%；不能把全部差值归为新代码，
++历史记录 24.257 来自另一时段，该次历史代码自身也高约 3.7%；绝对差值的原因尚未分离，
++既不能直接归为环境噪声，也不能把全部差值归为新代码，
+ 也不能通过回退权重/LUT 修复来追求旧数值。此前 GPU0 的 28–29 ms 与本次 GPU2
+ 存在时钟、KV 和负载差别，不能直接作优化对照。
+ 

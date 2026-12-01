@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "configured": {
+    "target": 16,
+    "batch": 16,
+    "draft": 16,
+    "draft_batch": 16,
+    "actual_team": 16
+  },
+  "observed_openmp_teams": [
+    [
+      16,
+      16
+    ]
+  ],
+  "evidence": "actual inference GOMP observer",
+  "process_thread_count_max": 20
+}

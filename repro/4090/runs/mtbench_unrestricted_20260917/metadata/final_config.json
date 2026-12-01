@@ -1,0 +1,25 @@
+{
+  "CACHED": {
+    "slots": 45,
+    "total_cache_slots": 2160,
+    "ratio": 0.3515625,
+    "util": 0.9716606020337715,
+    "kv_blocks": 4,
+    "calibration_peak_bytes": 25400967168,
+    "calibration_path": "/home/linke/mtbench_unrestricted_20260917/calibration/CACHED/attempt_001",
+    "physical_memory_bytes": 25757220864,
+    "runtime_guard_bytes": 268435456
+  },
+  "MoE_SpAc": {
+    "slots": 1711,
+    "total_cache_slots": 1711,
+    "ratio": 0.2784830729166667,
+    "model": "/home/linke/mtbench_unrestricted_20260917/models/unrestricted.gguf",
+    "calibration_peak_bytes": 25478561792,
+    "calibration_path": "/home/linke/mtbench_unrestricted_20260917/calibration/MoE-SpAc/attempt_002",
+    "physical_memory_bytes": 25757220864,
+    "runtime_guard_bytes": 268435456
+  },
+  "KTransformers": "reuse 20260915 native baseline; no new run",
+  "frozen_at": 1789639260.0086365
+}

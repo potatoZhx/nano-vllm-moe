@@ -1,0 +1,3 @@
+system,memory_policy,n,request_mean_tpot_ms,valid_tpot_requests,expert_cache_slots,expert_cache_ratio,expert_cache_gib,actual_peak_gib,actual_kv_blocks,min_output_tokens,max_output_tokens,over_output_budget_requests,post_eos_continuation_requests
+CACHED,unrestricted_single_gpu,80,20.84858938845162,80,2160,0.3515625,18.984375,23.724853515625,4,414,512,0,2
+MoE-SpAc,unrestricted_single_gpu,80,36.61763096776523,80,1711,0.2784830729166667,15.0380859375,23.728759765625,,243,521,77,

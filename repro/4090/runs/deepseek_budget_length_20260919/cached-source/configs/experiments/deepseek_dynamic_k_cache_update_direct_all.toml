@@ -1,0 +1,68 @@
+[profile]
+name = "deepseek_dynamic_k_cache_update_direct_all"
+kind = "experiment"
+base = "auto"
+model_types = ["deepseek_v2"]
+
+[values]
+# Keep DeepSeek's validated K=3..6 controller and round-robin reroute policy.
+heterogeneous_slots_per_layer = 42
+prefetch_staging_slots_per_layer = 0
+max_draft_tokens = 6
+verify_cuda_graph_bucket_steps = [4, 5, 6, 7]
+acceptance_predictor_enabled = true
+acceptance_predictor_kind = "model_free"
+acceptance_predictor_path = ""
+draft_reroute_policy = "round_robin"
+acceptance_model_free_source = "online_guarded"
+acceptance_model_free_expert_policy = "depth_safe_hedge"
+acceptance_model_free_route_discount = true
+acceptance_model_free_route_source = "runtime_cache"
+draft_stop_policy = "tpot"
+draft_tpot_cost_model = "history"
+draft_tpot_stop_rule = "model_free_boundary"
+draft_tpot_min_steps = 3
+draft_tpot_stop_margin = 0.0
+draft_tpot_continue_min_improve_ms = 0.0
+draft_tpot_model_free_route_cost_mode = "active"
+draft_tpot_model_free_route_cost_feature = "joint_work"
+draft_tpot_verify_model_mode = "off"
+draft_tpot_verify_model_path = ""
+draft_tpot_alpha_calibration_path = ""
+
+# DeepSeek experts are 16.5 MiB, so retain its byte-scaled admission limits.
+kt_graph_output_copy = "mapped"
+cuda_readback_mode = "pinned"
+prefetch_metadata_cpu_backend = "torch"
+predictive_verify_history_early_publish = false
+verify_defer_segment_metadata = true
+predictive_next_segment = true
+predictive_reroute_confidence = true
+prefetch_packed_transfer = true
+prefetch_packed_host_slab_experts = 3
+draft_prefetch_segment_size = 9
+verify_prefetch_segment_size = 12
+predictive_candidate_streaming = true
+predictive_rank_cache_lazy = true
+predictive_metadata_early_publish = true
+predictive_candidate_snapshots = true
+predictive_snapshot_reuse_unchanged = true
+predictive_snapshot_incremental_order = true
+
+kt_single_weight = false
+cost_auto_calibrate = true
+cost_calibration_repeats = 3
+predictive_segment_fence = true
+# Source-segment fences make the target active slot safe to overwrite. This
+# removes per-ticket private buffers and the publication D2D copy.
+predictive_segment_direct_active_mode = "all"
+predictive_dynamic_budget = true
+predictive_budget_ema_alpha = 0.2
+draft_prefetch_max_per_boundary = 2
+predictive_draft_budget_ratio = 0.35
+verify_prefetch_max_per_boundary = 24
+predictive_verify_budget_ratio = 0.8
+prefetch_max_inflight = 32
+predictive_verify_submit_after_replay = true
+predictive_adaptive_verify_budget = true
+prefetch_step_budget = 24

@@ -1,0 +1,27 @@
+{
+  "model": "/data1/models/DeepSeek-V2-Lite",
+  "commit": "45bf1da",
+  "gpu": 1,
+  "cpu_affinity": "32-63",
+  "threads": 16,
+  "expert_bytes": 17301504,
+  "total_experts": 1664,
+  "hbm_budgets": [
+    12,
+    15,
+    18,
+    21
+  ],
+  "output_budgets": [
+    1024,
+    2048,
+    4096,
+    8192
+  ],
+  "guard_bytes": 268435456,
+  "dataset_hashes": {
+    "/data1/datasets/mt_bench/question.jsonl": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7",
+    "/data1/datasets/longbench_write_en_ge8000/requests.jsonl": "38a30b1c12f5ed7455af983a1277f8692961cfc4b07855c759aa813747627465"
+  },
+  "tokenizer_verified_requests": 84
+}

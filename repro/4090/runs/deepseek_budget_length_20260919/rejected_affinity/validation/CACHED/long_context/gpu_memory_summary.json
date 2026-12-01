@@ -1,0 +1,11 @@
+{
+  "peaks": {
+    "load": 24998313984,
+    "warmup": 24998313984,
+    "inference:lbw_en_0057": 24998313984
+  },
+  "peak_bytes": 24998313984,
+  "sample_interval_s": 0.5,
+  "source_reference": "/home/linke/deepseek_budget_length_20260919/calibration/length/CACHED/B24/slots_1040",
+  "reused_calibration_evidence": true
+}

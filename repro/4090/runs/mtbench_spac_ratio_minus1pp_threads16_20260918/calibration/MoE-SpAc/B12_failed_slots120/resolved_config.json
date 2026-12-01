@@ -1,0 +1,17 @@
+{
+  "slots": 120,
+  "ratio": 0.01953125,
+  "model": "/home/linke/mtbench_spac_ratio_minus1pp_threads16_20260918/models/slots_120.gguf",
+  "context": 4096,
+  "temperature": 0.8,
+  "top_k": 40,
+  "top_p": 0.95,
+  "min_p": 0.05,
+  "seed": 8,
+  "binary": "/home/linke/mtbench_hbm_budget_20260915/MoE-SpAc/build/bin/llama-speculative",
+  "binary_sha256": "c10ecdab6c07ac9143b8cfd351410f4c35d8ad2363d88f55f0236984f18ed628",
+  "native_threads": 16,
+  "native_threads_batch": 16,
+  "native_threads_draft": 16,
+  "native_threads_batch_draft": 16
+}

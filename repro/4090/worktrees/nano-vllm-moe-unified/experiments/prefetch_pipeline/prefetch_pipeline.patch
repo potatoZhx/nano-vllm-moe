@@ -1,0 +1,603 @@
+diff --git a/docs/experiments/prefetch_pipeline.md b/docs/experiments/prefetch_pipeline.md
+new file mode 100644
+--- /dev/null
++++ b/docs/experiments/prefetch_pipeline.md
+@@ -0,0 +1,156 @@
++# 5.3.3：单轮 Prefetch ON/OFF pipeline
++
++目标是展示实际执行顺序和大致重叠，不做 kernel 级精确归因，也不修改预取机制。
++此补丁只新增实验脚本、绘图脚本及文档；不修改 `nanovllm/`。实验进程在模型初始化和
++CUDA Graph capture 完成后临时包装几个方法，退出后不影响正常运行。
++
++## 应用补丁
++
++补丁基于 4090 仓库 `8cc20c28711fb9bdbc0d3f5ef0d1cd939c5d6c27` 核对。
++将 `prefetch_pipeline.patch` 复制到服务器后：
++
++```bash
++cd /home/linke/nano-vllm-moe-unified
++git apply --check /path/to/prefetch_pipeline.patch
++git apply /path/to/prefetch_pipeline.patch
++```
++
++仅添加 `scripts/prefetch_pipeline/` 和本说明。无需安装 Nsight。
++脚本运行依赖仓库现有模型环境；绘图另需 matplotlib。
++
++## 运行与收集
++
++在仓库根目录执行，下例使用一张空闲 GPU（按实际情况选择编号）：
++
++```bash
++CUDA_VISIBLE_DEVICES=0 \
++/home/linke/miniconda3/envs/nano_moe_refactor/bin/python \
++  scripts/prefetch_pipeline/run.py \
++  --model /data1/models/Qwen3-30B-A3B \
++  --config auto \
++  --prompt-file scripts/prefetch_pipeline/prompt.txt \
++  --k 4 --round-index 2 --output-tokens 64 \
++  --output results/prefetch_pipeline_run01
++```
++
++父脚本顺序启动 OFF、ON 两个独立子进程，每个进程从同样的模型配置和 seed 开始。
++默认选第 3 个 speculative round（编号从 0 开始），不会把模型初始化或 prefill 画进图。
++前面的 decode rounds 自然运行，允许缓存正常演进；没有额外重置缓存或重放路由。
++输出 token 数不足时脚本明确报错，不偷偷改选其他 round。
++
++为了让图容易比较，两边均使用已有的固定 K 配置：`draft_stop_policy=none`，关闭
++acceptance predictor，并将动态停止相关的 route cost mode / stop rule 设为
++`shadow` / `first_increase`，以满足当前 auto profile 的配置校验。推理温度为 0，
++ignore_eos 为 true。不会保证两侧的路由、接受 token 数完全一致，这是代表性 pipeline
++对照而非严格的同路由因果性能实验。图里的 K 是配置上限，实际 draft 条数以采集为准。
++
++除上述统一控制项和 `spec_enable_prefetch` 外，保留所选配置的缓存、预取策略、CPU
++backend、CUDA Graph 等设置。当前 Qwen auto profile 是 predictive，而不是历史
++论文的 dual_queue；脚本不擅自切换。若要复现论文设置，请通过 `--config` 和
++`--overrides` 提供实际实验配置。例如为既有 dual_queue 设置准备 JSON：
++
++```json
++{
++  "prefetch_runtime_kind": "dual_queue",
++  "dual_queue_segment_size": 12,
++  "spec_verify_miss_policy": "cpu"
++}
++```
++
++保存为 `pipeline_overrides.json` 后添加 `--overrides pipeline_overrides.json`。
++JSON 是 LLM keyword overrides。固定 K、单卡、prefetch 开关、无同步 profiling 等
++控制项由脚本最终覆盖；实际值完整保存到每个结果的 `resolved_config`。
++模型路径、专家缓存容量和 reroute artifact 应与自己的实验一致。
++
++输出目录必须不存在，避免覆盖之前的结果。失败时检查 `off.log` / `on.log`；
++新一轮尝试请使用新的目录。产物：
++
++- `off.json` / `on.json`：所选 round、整次请求的原始事件、resolved config、生成结果。
++- `pipeline.json`：画图唯一输入，包含两个 case。
++- `commands.json`、`off.log`、`on.log`：复现命令及日志。
++
++## 画图与填充数据
++
++```bash
++python scripts/prefetch_pipeline/plot.py \
++  --input results/prefetch_pipeline_run01/pipeline.json \
++  --output results/prefetch_pipeline_run01/figure
++
++# 不需要 GPU、模型、torch 或 nanovllm，只需要 matplotlib
++python scripts/prefetch_pipeline/plot.py \
++  --demo --output results/prefetch_pipeline_demo/figure
++
++# demo JSON 可以原封不动交给正式画图入口
++python scripts/prefetch_pipeline/plot.py \
++  --input results/prefetch_pipeline_demo/figure.json \
++  --output results/prefetch_pipeline_demo/replot
++```
++
++每次独立输出 `figure_off.png/.pdf/.svg` 和 `figure_on.png/.pdf/.svg`，
++尺寸均为 3.5 × 1.42 inch、共用时间尺度。GPU / PCIe / CPU 三轨保留完整方框；
++Time (ms) 在横轴右端，不含标题、(a)/(b)、round/K、时长或脚注。
++demo 额外输出相同 schema 的 JSON，在 JSON 中标注 synthetic，图内不印提示字。示例中 194 ms / 166 ms 只是填充值，不构成测量结果或预取加速结论。
++蓝色 draft、青色 verify、橙色专家传输，沿用论文已有 muted palette。
++两张图统一毫秒坐标；多个传输 stream 或 CPU 线程在对应行内分子轨。
++
++## 时间口径与输出格式
++
++使用 `torch.cuda.Event(enable_timing=True)`，在相应 stream 上记录开始/结束事件。
++请求开始前建立共同 GPU 时钟原点；请求结束后统一同步并读取事件。
++不在每层、每次拷贝、每轮之间新增同步。采集覆盖整个短请求，按所选 round 的
++GPU 时间区间裁剪，因此来自前一轮、跨入当前轮的 H2D 也会保留。
++
++- GPU：`run_draft`、`run_verify` 的主计算 stream 执行包络，包含内部依赖、
++  CPU fallback 等造成的空隙，不等于纯 kernel busy time。
++- Expert H2D：`begin_async_put_to_active/staging` 在实际传输 stream 上的区间；
++  包括 gate_up/down 拷贝及中间的发射空隙，不声称是精确 DMA 占用率。
++- CPU：主机 metadata worker、verify 前预取发布调用，以及 eager kt_direct forward
++  的实际主机调用区间。host perf_counter 在请求前一次 GPU 同步后近似对齐；包括
++  方法内部等待，不是纯 CPU busy time。CUDA Graph 内部的 C++ CPU expert callback
++  不经过 Python forward，因此本版 CPU 行不包含那部分任务，不能据此统计所有 CPU
++  expert 开销。图内不增加解释文字，此口径应在论文图注中说明。填充 CPU 条只用于排版。
++- 未填充区域不做等待原因归因；GPU 包络本身仍可能包含 CPU fallback 等内部间隙。
++- 不画 D2H，也不细分 attention/gate 或 accept。CPU 新增事件沿用 schema v1。
++- 小事件有测量开销；这张图用于 pipeline 展示，不能据此直接报告无 profiler 的 TPOT。
++
++输入结构（demo 和实测相同）：
++
++```json
++{
++  "schema_version": 1,
++  "synthetic": false,
++  "cases": [{
++    "mode": "off",
++    "round_index": 2,
++    "k": 4,
++    "duration_ms": 190.0,
++    "events": [{
++      "lane": "compute",
++      "kind": "draft",
++      "round_id": 2,
++      "stream_id": 123,
++      "start_ms": 0.1,
++      "end_ms": 20.0,
++      "clipped": false
++    }]
++  }]
++}
++```
++
++上面仅展示一个字段片段；完整输入必须同时有 off/on 两个 case 且各有 verify。
++`lane` 为 compute / h2d / cpu，`kind` 为 draft / verify / expert_transfer / cpu_work；
++CPU 额外包含 operation 和 timing_kind，stream_id 在 CPU 行表示线程 ID；H2D 额外含
++layer_idx / expert_idx。`events` 时间相对于所选 round，单位 ms；`raw_events`
++则相对于整次请求 GPU 原点，另包含 kind=round 的边界。跨边界事件 clipped=true。
++staging reservation 可能没有有效 layer_idx（-1），不影响时间线。
++
++采集范围是 rank 0、单卡，包装器只在此实验入口中安装。
++发生异常时不会输出伪造的 pipeline；默认原始错误写入子进程日志。
++
++## 论文建议
++
++图注：Execution spans of one selected speculative round with prefetch disabled
++and enabled. Both panels use the same time scale. GPU and PCIe bars represent
++CUDA-event spans; CPU bars show instrumented host-call intervals.
++
++示例图不能直接当实验图；实际运行后用 pipeline.json 替换即可。无需改画图脚本。
+diff --git a/scripts/prefetch_pipeline/collect.py b/scripts/prefetch_pipeline/collect.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/prefetch_pipeline/collect.py
+@@ -0,0 +1,149 @@
++"""Opt-in, experiment-local CUDA event spans; no engine policy changes."""
++import functools
++import inspect
++import threading
++from time import perf_counter
++
++
++class Collector:
++    def __init__(self):
++        import torch
++        self.torch = torch
++        self.events = []
++        self.originals = []
++        self.lock = threading.Condition()
++        self.inflight = 0
++        self.round_id = -1
++        self.active = False
++
++    def install(self):
++        from nanovllm.engine.speculative.spec_engine import SpeculativeEngine
++        from nanovllm.engine.model_runner import ModelRunner
++        from nanovllm.expert.cache import LayerExpertCache
++        self.wrap(SpeculativeEngine, 'speculative_step', 'round', 'round')
++        self.wrap(ModelRunner, 'run_draft', 'compute', 'draft')
++        self.wrap(ModelRunner, 'run_verify', 'compute', 'verify')
++        from nanovllm.engine.prefetch_wiring import PrefetchWiringMixin
++        from nanovllm.layers.fuse_moe.kt_direct_backend import KtDirectCpuMoeBackend
++        self.wrap_host(PrefetchWiringMixin, '_process_prefetch_metadata_item')
++        self.wrap_host(ModelRunner, 'wait_prefetch_for_verify')
++        self.wrap_host(KtDirectCpuMoeBackend, 'forward')
++        for name in ('begin_async_put_to_active', 'begin_async_put_to_staging'):
++            self.wrap(LayerExpertCache, name, 'h2d', 'expert_transfer')
++
++    def wrap_host(self, cls, name):
++        original = getattr(cls, name)
++        collector = self
++
++        @functools.wraps(original)
++        def wrapped(obj, *args, **kwargs):
++            with collector.lock:
++                recording = collector.active
++                if recording:
++                    collector.inflight += 1
++            if not recording:
++                return original(obj, *args, **kwargs)
++            start = perf_counter()
++            round_id = collector.round_id
++            try:
++                return original(obj, *args, **kwargs)
++            finally:
++                end = perf_counter()
++                with collector.lock:
++                    collector.events.append(dict(lane='cpu', kind='cpu_work',
++                        round_id=round_id, stream_id=threading.get_ident(),
++                        host_start=start, host_end=end, operation=name,
++                        timing_kind='host call interval'))
++                    collector.inflight -= 1
++                    collector.lock.notify_all()
++        self.originals.append((cls, name, original))
++        setattr(cls, name, wrapped)
++
++    def wrap(self, cls, name, lane, kind):
++        original = getattr(cls, name)
++        signature = inspect.signature(original)
++        collector = self
++
++        @functools.wraps(original)
++        def wrapped(obj, *args, **kwargs):
++            with collector.lock:
++                recording = collector.active
++                if recording:
++                    collector.inflight += 1
++            if not recording:
++                return original(obj, *args, **kwargs)
++            torch = collector.torch
++            fields = {}
++            if kind == 'round':
++                collector.round_id += 1
++            if lane == 'h2d':
++                bound = signature.bind(obj, *args, **kwargs)
++                stream = bound.arguments.get('stream')
++                stream = stream if stream is not None else torch.cuda.current_stream()
++                reservation = bound.arguments['reservation']
++                fields = {k: int(getattr(reservation, k)) for k in ('layer_idx', 'expert_idx')}
++            else:
++                stream = torch.cuda.current_stream()
++            start = torch.cuda.Event(enable_timing=True)
++            end = torch.cuda.Event(enable_timing=True)
++            event = dict(lane=lane, kind=kind, round_id=collector.round_id,
++                         start=start, end=end, stream_id=int(stream.cuda_stream), **fields)
++            start.record(stream)
++            try:
++                return original(obj, *args, **kwargs)
++            finally:
++                end.record(stream)
++                with collector.lock:
++                    collector.events.append(event)
++                    collector.inflight -= 1
++                    collector.lock.notify_all()
++        self.originals.append((cls, name, original))
++        setattr(cls, name, wrapped)
++
++    def start(self):
++        self.torch.cuda.synchronize()
++        self.origin = self.torch.cuda.Event(enable_timing=True)
++        self.origin.record()
++        self.origin.synchronize()
++        self.host_origin = perf_counter()  # Approximate host/GPU alignment after one boundary sync.
++        self.active = True
++
++    def finish(self, round_index):
++        with self.lock:
++            self.active = False
++            self.lock.wait_for(lambda: self.inflight == 0)
++        # Called after the request has completed. No per-layer/round synchronization.
++        self.torch.cuda.synchronize()
++        rows = []
++        for event in self.events:
++            row = {k: v for k, v in event.items() if k not in ('start', 'end', 'host_start', 'host_end')}
++            if 'host_start' in event:
++                row['start_ms'] = (event['host_start']-self.host_origin)*1000
++                row['end_ms'] = (event['host_end']-self.host_origin)*1000
++            else:
++                row['start_ms'] = self.origin.elapsed_time(event['start'])
++                row['end_ms'] = self.origin.elapsed_time(event['end'])
++            rows.append(row)
++        rounds = sorted((r for r in rows if r['kind'] == 'round'), key=lambda r: r['round_id'])
++        if not 0 <= round_index < len(rounds):
++            raise ValueError(f'round-index {round_index} unavailable: collected {len(rounds)} rounds; increase --output-tokens')
++        chosen = rounds[round_index]
++        lo, hi = chosen['start_ms'], chosen['end_ms']
++        selected = []
++        for row in rows:
++            if row['lane'] == 'round' or row['end_ms'] <= lo or row['start_ms'] >= hi:
++                continue
++            # Transfer attribution uses temporal overlap, including previous-round work.
++            if row['lane'] == 'compute' and row['round_id'] != chosen['round_id']:
++                continue
++            selected.append(dict(row, start_ms=max(lo, row['start_ms'])-lo,
++                                 end_ms=min(hi, row['end_ms'])-lo,
++                                 clipped=row['start_ms'] < lo or row['end_ms'] > hi))
++        return dict(round_index=round_index, duration_ms=hi-lo,
++                    events=sorted(selected, key=lambda r: (r['lane'], r['start_ms'])),
++                    collected_rounds=len(rounds), raw_events=rows)
++
++    def restore(self):
++        self.active = False
++        for cls, name, original in reversed(self.originals):
++            setattr(cls, name, original)
+diff --git a/scripts/prefetch_pipeline/plot.py b/scripts/prefetch_pipeline/plot.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/prefetch_pipeline/plot.py
+@@ -0,0 +1,121 @@
++#!/usr/bin/env python3
++"""Render schema-v1 pipeline JSON, or generate a synthetic example (provenance stays in JSON)."""
++import argparse
++import json
++from pathlib import Path
++
++PALETTE = {'draft': '#4E79A7', 'verify': '#76B7B2', 'expert_transfer': '#F28E2B', 'cpu_work': '#59A14F'}
++
++
++def demo():
++    cases = []
++    for mode, duration, verify_end in [('off', 194., 191.), ('on', 166., 163.)]:
++        events = []
++        for i, (start, end) in enumerate([(0.5, 19.5), (21., 41.), (42.5, 62.5), (64., 84.)]):
++            events.append(dict(lane='compute', kind='draft', round_id=2,
++                               start_ms=start, end_ms=end, stream_id=1, clipped=False))
++        events.append(dict(lane='compute', kind='verify', round_id=2,
++                           start_ms=87., end_ms=verify_end, stream_id=1, clipped=False))
++        for start, end in ([(90., 111.), (117., 139.), (145., 166.), (172., 187.)] if mode == 'off' else
++                           [(8., 9.5), (24., 25.5), (47., 49.), (76., 78.), (91., 104.), (112., 125.), (137., 148.), (153., 160.)]):
++            events.append(dict(lane='cpu', kind='cpu_work', round_id=2, start_ms=start,
++                               end_ms=end, stream_id=0, clipped=False, timing_kind='host interval'))
++        if mode == 'on':
++            for i, (start, end) in enumerate([(10., 16.), (25., 32.), (37., 43.), (49., 57.),
++                                             (65., 72.), (78., 85.), (97., 102.), (116., 121.)]):
++                events.append(dict(lane='h2d', kind='expert_transfer', round_id=2,
++                                   start_ms=start, end_ms=end, stream_id=2,
++                                   layer_idx=i*4, expert_idx=7+i, clipped=False))
++        cases.append(dict(mode=mode, schema_version=1, synthetic=True, round_index=2,
++                          duration_ms=duration, events=events, collected_rounds=8,
++                          raw_events=[], k=4, seed=42, model='illustrative', config='illustrative',
++                          timing_kind='SYNTHETIC CUDA-event-style execution spans', overrides={},
++                          resolved_config={}, outputs=[], git_commit='synthetic'))
++    return dict(schema_version=1, synthetic=True, cases=cases)
++
++
++def validate(data):
++    if data.get('schema_version') != 1 or {c['mode'] for c in data['cases']} != {'off', 'on'} or len(data['cases']) != 2:
++        raise ValueError('expected schema_version=1 and exactly one off/on case')
++    for case in data['cases']:
++        if case['duration_ms'] <= 0:
++            raise ValueError('duration must be positive')
++        for e in case['events']:
++            if e['lane'] not in ('compute', 'h2d', 'cpu') or e['kind'] not in PALETTE:
++                raise ValueError(f'unsupported event: {e}')
++            if not 0 <= e['start_ms'] <= e['end_ms'] <= case['duration_ms'] + 1e-4:
++                raise ValueError(f'event outside selected round: {e}')
++        if not any(e['kind'] == 'verify' for e in case['events']):
++            raise ValueError('selected round has no verification span')
++
++
++def draw(data, output):
++    validate(data)
++    import math
++    import matplotlib
++    matplotlib.use('Agg')
++    import matplotlib.pyplot as plt
++    from matplotlib.patches import Patch
++    plt.rcParams.update({'font.family': 'serif', 'font.serif': ['Times New Roman', 'DejaVu Serif'],
++                         'font.size': 8, 'axes.linewidth': .65, 'hatch.linewidth': .3,
++                         'pdf.fonttype': 42, 'ps.fonttype': 42, 'svg.fonttype': 'none'})
++    longest = max(c['duration_ms'] for c in data['cases'])
++    magnitude = 10 ** math.floor(math.log10(longest / 4))
++    step = next(v*magnitude for v in (1, 2, 2.5, 5, 10) if v*magnitude >= longest/4)
++    xmax = math.ceil(longest / step) * step
++    for case in sorted(data['cases'], key=lambda c: c['mode']):
++        fig, ax = plt.subplots(figsize=(3.5, 1.42))
++        fig.subplots_adjust(left=.14, right=.95, bottom=.26, top=.75)
++        centers = {'compute': 2, 'h2d': 1, 'cpu': 0}
++        for y in centers.values():
++            ax.barh(y, case['duration_ms'], height=.57, facecolor='#FAFAFA',
++                    edgecolor='#CEC9C5', linewidth=.45, zorder=0)
++        for lane, y in centers.items():
++            entries = sorted((e for e in case['events'] if e['lane']==lane), key=lambda e:e['start_ms'])
++            # Split simultaneous streams/threads into subtracks.
++            streams = sorted({e['stream_id'] for e in entries})
++            height = .57 / max(1, len(streams))
++            for e in entries:
++                cy = y-.285+height*(streams.index(e['stream_id'])+.5)
++                ax.barh(cy, e['end_ms']-e['start_ms'], left=e['start_ms'], height=height,
++                        color=PALETTE[e['kind']], edgecolor='white', linewidth=.35, zorder=3)
++        ax.set_yticks([2, 1, 0], ['GPU', 'PCIe', 'CPU'])
++        ax.tick_params(axis='y', length=0, pad=4)
++        ax.tick_params(axis='x', length=2, pad=2, labelsize=7)
++        ax.set_xlim(0, xmax)
++        ax.set_ylim(-.55, 2.55)
++        ax.set_xticks([i*step for i in range(round(xmax/step)+1)])
++        for spine in ax.spines.values():
++            spine.set_visible(True)
++            spine.set_linewidth(.65)
++            spine.set_color('#444')
++        ax.text(1, -.34, 'Time (ms)', transform=ax.transAxes, ha='right', va='top', fontsize=7.5)
++        legend = [Patch(facecolor=PALETTE[k], label=l) for k,l in
++                  [('draft','Draft'), ('verify','Verify'), ('expert_transfer','H2D'), ('cpu_work','CPU')]]
++        fig.legend(handles=legend, loc='upper center', bbox_to_anchor=(.56, .985), ncol=4,
++                   frameon=False, fontsize=7.2, handlelength=1.05, handleheight=.8,
++                   handletextpad=.35, columnspacing=.8)
++        output.parent.mkdir(parents=True, exist_ok=True)
++        for extension in ('png','pdf','svg'):
++            path = output.parent / f'{output.name}_{case["mode"]}.{extension}'
++            fig.savefig(path, dpi=300)
++        plt.close(fig)
++
++
++def main():
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument('--input', type=Path)
++    p.add_argument('--demo', action='store_true')
++    p.add_argument('--output', type=Path, required=True, help='Output filename stem')
++    a = p.parse_args()
++    if a.demo == bool(a.input):
++        p.error('choose exactly one of --demo and --input')
++    data = demo() if a.demo else json.loads(a.input.read_text())
++    a.output.parent.mkdir(parents=True, exist_ok=True)
++    if a.demo:
++        a.output.with_suffix('.json').write_text(json.dumps(data, indent=2)+'\n')
++    draw(data, a.output)
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/scripts/prefetch_pipeline/prompt.txt b/scripts/prefetch_pipeline/prompt.txt
+new file mode 100644
+--- /dev/null
++++ b/scripts/prefetch_pipeline/prompt.txt
+@@ -0,0 +1 @@
++Explain how a database index speeds up queries. Compare a full table scan with a B-tree lookup, and give a concrete example of each. Then discuss when an index might not help.
+diff --git a/scripts/prefetch_pipeline/run.py b/scripts/prefetch_pipeline/run.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/prefetch_pipeline/run.py
+@@ -0,0 +1,90 @@
++#!/usr/bin/env python3
++"""Run independent prefetch off/on requests and collect one round from each."""
++import argparse
++import dataclasses
++import json
++from pathlib import Path
++import random
++import subprocess
++import sys
++
++# Works both after git apply and from experiments/prefetch_pipeline/files/.
++ROOT = next((p for p in Path(__file__).resolve().parents if (p / 'nanovllm').is_dir()),
++            Path(__file__).resolve().parents[2])
++sys.path.insert(0, str(ROOT))
++
++
++def parser():
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument('--model', required=True)
++    p.add_argument('--config', default='auto')
++    p.add_argument('--overrides', type=Path, help='JSON object passed as LLM keyword overrides')
++    p.add_argument('--prompt-file', type=Path, required=True, help='UTF-8 plain text, no implicit chat template')
++    p.add_argument('--output', type=Path, required=True, help='New directory; existing results are never overwritten')
++    p.add_argument('--round-index', type=int, default=2, help='Zero-based decode round, after initialization/prefill')
++    p.add_argument('--output-tokens', type=int, default=64)
++    p.add_argument('--k', type=int, default=4)
++    p.add_argument('--seed', type=int, default=42)
++    p.add_argument('--mode', choices=['off', 'on'], help=argparse.SUPPRESS)
++    return p
++
++
++def worker(args):
++    import torch
++    from nanovllm import LLM, SamplingParams
++    from collect import Collector
++    overrides = json.loads(args.overrides.read_text()) if args.overrides else {}
++    overrides.update(inference_mode='spec', tensor_parallel_size=1,
++                     max_draft_tokens=args.k, draft_stop_policy='none', acceptance_predictor_enabled=False,
++                     draft_tpot_model_free_route_cost_mode='shadow', draft_tpot_stop_rule='first_increase',
++                     spec_enable_prefetch=args.mode == 'on',
++                     engine_profile=False, engine_profile_cuda_sync=False,
++                     profile_nvtx_ranges=False, draft_torch_profile_dir='',
++                     verify_torch_profile_dir='', transfer_aware_profile=False)
++    random.seed(args.seed)
++    torch.manual_seed(args.seed)
++    llm = LLM(args.model, config=args.config, **overrides)
++    collector = Collector()
++    collector.install()  # Graph capture / model initialization already completed.
++    try:
++        random.seed(args.seed)
++        torch.manual_seed(args.seed)
++        collector.start()
++        outputs = llm.generate([args.prompt_file.read_text(encoding='utf-8')],
++                               SamplingParams(temperature=0, max_tokens=args.output_tokens, ignore_eos=True))
++        result = collector.finish(args.round_index)
++        result.update(mode=args.mode, schema_version=1, synthetic=False, k=args.k,
++                      seed=args.seed, model=args.model, config=args.config,
++                      timing_kind='CUDA-event execution spans; includes dependency and host-enqueue gaps',
++                      overrides=overrides, outputs=outputs,
++                      resolved_config=dataclasses.asdict(llm.config),
++                      git_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip())
++        args.output.mkdir(parents=True, exist_ok=True)
++        (args.output / f'{args.mode}.json').write_text(json.dumps(result, indent=2, default=str)+'\n')
++    finally:
++        collector.restore()
++
++
++def main():
++    args = parser().parse_args()
++    if args.k < 1 or args.round_index < 0 or args.output_tokens < 1:
++        raise SystemExit('k/output-tokens must be positive; round-index must be nonnegative')
++    if args.mode:
++        worker(args)
++        return
++    args.output.mkdir(parents=True, exist_ok=False)
++    commands = []
++    for mode in ('off', 'on'):
++        command = [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], '--mode', mode]
++        commands.append(command)
++        (args.output / 'commands.json').write_text(json.dumps(commands, indent=2)+'\n')
++        with (args.output / f'{mode}.log').open('w') as log:
++            subprocess.run(command, cwd=Path.cwd(), stdout=log, stderr=subprocess.STDOUT, check=True)
++    cases = [json.loads((args.output / f'{mode}.json').read_text()) for mode in ('off', 'on')]
++    payload = dict(schema_version=1, synthetic=False, cases=cases)
++    (args.output / 'pipeline.json').write_text(json.dumps(payload, indent=2)+'\n')
++    print(args.output / 'pipeline.json')
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/scripts/prefetch_pipeline/test_collect.py b/scripts/prefetch_pipeline/test_collect.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/prefetch_pipeline/test_collect.py
+@@ -0,0 +1,56 @@
++"""CPU-only checks for temporal selection, cross-round transfers, and missing rounds."""
++import threading
++import unittest
++from types import SimpleNamespace
++from collect import Collector
++from plot import demo, validate
++
++
++class SelectionTests(unittest.TestCase):
++    def collector(self):
++        c = Collector.__new__(Collector)
++        c.torch = SimpleNamespace(cuda=SimpleNamespace(synchronize=lambda: None))
++        c.origin = SimpleNamespace(elapsed_time=lambda event: event)
++        c.lock = threading.Condition()
++        c.inflight = 0
++        c.events = [
++            dict(lane='round', kind='round', round_id=1, start=10., end=20.),
++            dict(lane='compute', kind='verify', round_id=1, start=12., end=19.),
++            # The prior round submitted this transfer; selection must use overlap.
++            dict(lane='h2d', kind='expert_transfer', round_id=0, start=8., end=14.),
++            dict(lane='h2d', kind='expert_transfer', round_id=1, start=19., end=24.),
++            dict(lane='h2d', kind='expert_transfer', round_id=0, start=1., end=9.),
++        ]
++        return c
++
++    def test_cross_round_transfers_clipped_and_clock_rebased(self):
++        result = self.collector().finish(0)
++        transfer = [e for e in result['events'] if e['lane']=='h2d']
++        self.assertEqual([(e['start_ms'], e['end_ms'], e['clipped']) for e in transfer],
++                         [(0., 4., True), (9., 10., True)])
++        self.assertEqual(result['duration_ms'], 10.)
++        self.assertEqual(result['raw_events'][0]['start_ms'], 10.)
++
++    def test_missing_round_errors_instead_of_substituting(self):
++        with self.assertRaisesRegex(ValueError, 'unavailable'):
++            self.collector().finish(3)
++
++    def test_host_interval_shares_selected_round_origin(self):
++        c = self.collector()
++        c.host_origin = 100.
++        c.events.append(dict(lane='cpu', kind='cpu_work', round_id=1,
++                             host_start=100.011, host_end=100.017, stream_id=7))
++        row = next(e for e in c.finish(0)['events'] if e['lane']=='cpu')
++        self.assertAlmostEqual(row['start_ms'], 1.)
++        self.assertAlmostEqual(row['end_ms'], 7.)
++
++    def test_demo_uses_production_schema(self):
++        validate(demo())
++        data = demo()
++        data['cases'][0]['events'][0]['end_ms'] = 10000
++        with self.assertRaises(ValueError):
++            validate(data)
++
++
++if __name__ == '__main__':
++    unittest.main()

@@ -1,0 +1,15 @@
+diff --git a/experiments/cache_update_optimization_20260911/summarize_profiles.py b/experiments/cache_update_optimization_20260911/summarize_profiles.py
+index a7d7324..088ed51 100644
+--- a/experiments/cache_update_optimization_20260911/summarize_profiles.py
++++ b/experiments/cache_update_optimization_20260911/summarize_profiles.py
+@@ -60,6 +60,10 @@ def summarize(run):
+     }
+     result['verify_stats_host_ms'] = totals.get('model_verify_metadata_profile_async_loop_ms')
+     result['worker_yield_count'] = totals.get('model_prefetch_metadata_worker_yield_count')
++    result['admission_pruned_candidates'] = {
++        phase: totals.get(f'model_predictive_cyclic_{phase}_admission_pruned_candidate_count')
++        for phase in ('draft', 'verify')
++    }
+     result['actual_prefetch_sources'] = {
+         phase: {
+             source: totals.get(f'model_predictive_cyclic_{phase}_submit_{source}_count')

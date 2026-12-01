@@ -1,0 +1,13 @@
+{
+  "parent_commit": "96bfd013dcd67a75957c619b45480c1a43266117",
+  "cpu_list": "0",
+  "CUDA_VISIBLE_DEVICES": "",
+  "python": "/home/linke/miniconda3/envs/nano_moe_refactor/bin/python",
+  "failures": "First new M3 assertion incorrectly expected a miss expert to be cached. Combined first run found a development-only missing iterator phase argument after API edit; fixed exact two cyclic call sites. Original failures preserved.",
+  "source_sha256": {
+    "nanovllm/expert/prefetcher/indexes.py": "b497fdd236694a54243e165255309aadf190410cfdcebc676bf5c05e82d21650",
+    "nanovllm/expert/prefetcher/predictive.py": "9aa7789e783f715a08fa466e81b8da64a03f9a581f706fb3399d621b3e1b50ec",
+    "nanovllm/expert/prefetcher/base.py": "8d4f191d5e808040f8413b7457911fbf25ef794fcdb37b0d31ee0c1a2c46fb1e",
+    "nanovllm/engine/prefetch_wiring.py": "a2c2c1d64fbecbcfde463c8530eb0d02e757928d86e7c5b1af7ef451ae841e3f"
+  }
+}
